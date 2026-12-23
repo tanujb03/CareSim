@@ -8,7 +8,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Next
 
-**S1-01**, the workspace and its checks.
+**S1-01**, the workspace and its checks. Type `/chapter`.
 
 ## Done
 
@@ -20,8 +20,8 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
-| Nothing has been tried on a real phone | S0 | S1-10 |
-| The room is too heavy for phones: about 1.5 million faces | S0 | S1-10, spike SP-1 |
+| Nothing has been tried on a real phone | S0 | S1-12 |
+| The room is too heavy for phones: about 1.5 million faces | S0 | S1-12, spike SP-1 |
 | Screens not yet seen in Hindi or Marathi, at 200% zoom, or with a screen reader | S0 | With each screen's chapter |
 | One continuous house | S0 | Later. Conditions in design section 12.9 |
 
@@ -29,6 +29,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Day | What |
 |---|---|
-| +3 | Free Vercel, Render and Atlas accounts |
+| +3 | Protect `main` in the repository settings |
 | +8 | Open the clay figure on his own phone |
+| +8 | Free Vercel, Render and Atlas accounts |
 | +9 | Hugging Face terms, then the voice script |

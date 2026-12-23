@@ -325,8 +325,8 @@ Every earlier "Proposed" item was checked. Two changed as a result.
 
 | Day | What | Time | Why then |
 |---|---|---|---|
-| +3 | Create free Vercel, Render and Atlas accounts, joined to GitHub account `tanujb03` | 40 min | First deployment is the first thing S1 does |
 | +8 | Open the clay figure on his own phone | 10 min | Decides 3D or still pictures on phones |
+| +8 | Create free Vercel, Render and Atlas accounts, joined to GitHub account `tanujb03` | 40 min | First deployment, when there is a sign-in page to deploy |
 | **+9** | **Hugging Face: accept two models' terms, run the voice script in Colab, pick the best voice** | **30 min, plus waiting** | **The clay figure exists by then, so he can judge voice and face together. The result is needed on +16** |
 | +12 | Send three voice clips and the line list to 5 people, at least 2 native in each language | 15 min | Leaves four days to redo lines |
 | +16 | Create free keys for the AI services | 20 min | S3 is the first stage that calls them |
@@ -359,9 +359,9 @@ In the order they must be made, because each depends on the ones before.
 | 3a | Libraries and free resources | `04b-libraries-and-resources.md` | Done |
 | 4 | Design system | `04-design-system.md`, `design/` | **Locked, version 1.2** |
 | 5 | Screen specs, made with Claude Design | `05-screens/` | **Locked, version 1.0.** 90 screens |
-| 6 | `CLAUDE.md` and harness files (rules, hooks, checks) | repository root and `.claude/` | After 2 |
+| 6 | `CLAUDE.md` and harness files (rules, hooks, checks) | repository root and `.claude/` | Done |
 | 3b | The patient's voice | `04c-patient-voice.md` | Ready to try |
-| 7 | Promptbook | `private/promptbook/` | Last, because it refers to all the others. Not public |
+| 7 | Promptbook | `private/promptbook/` | Done: 56 chapters. Not public |
 
 **How the promptbook will run.** One chapter is one Claude Code session. Each chapter ends with a command that must pass before the next begins, and a handover note in `docs/status.md`. Chapters run in parallel only when they touch different packages, for example art beside backend. Hard rules go in hooks and automated checks, not only in `CLAUDE.md`, which stays under 200 lines.
 
