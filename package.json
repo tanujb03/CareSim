@@ -16,8 +16,8 @@
     "format:check": "biome format .",
     "lint": "biome lint --error-on-warnings . && node tools/check-style.mjs",
     "imports": "node tools/check-imports.mjs",
-    "types": "turbo run types",
-    "build": "turbo run build",
+    "types": "turbo run types --output-logs=new-only",
+    "build": "turbo run build --output-logs=new-only",
     "sizes": "node tools/check-sizes.mjs",
     "secrets": "node tools/check-secrets.mjs"
   },

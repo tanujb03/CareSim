@@ -3,7 +3,9 @@ import { createApp } from './app.ts';
 
 const settings = z.object({ PORT: z.coerce.number().int().min(1).max(65535).default(4000) }).safeParse(process.env);
 if (!settings.success) {
-  console.error(`The API cannot start. Check these settings: ${settings.error.issues.map((i) => i.path.join('.')).join(', ')}`);
+  console.error(
+    `The API cannot start. Check these settings: ${settings.error.issues.map((i) => i.path.join('.')).join(', ')}`,
+  );
   process.exit(1);
 }
 

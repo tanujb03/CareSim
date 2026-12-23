@@ -1,0 +1,32 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "defaultBranch": "main" },
+  "files": {
+    "includes": [
+      "**",
+      "!!docs",
+      "!!private",
+      "!!Claude outputs",
+      "!!.claude",
+      "!!.githooks",
+      "!!tools/guard.mjs",
+      "!!tools/setup-git.mjs",
+      "!!**/*.md",
+      "!!pnpm-lock.yaml"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120, "lineEnding": "lf" },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noSkippedTests": "error",
+        "noFocusedTests": "error",
+        "noTsIgnore": "off"
+      },
+      "style": { "noNonNullAssertion": "error" }
+    }
+  }
+}
