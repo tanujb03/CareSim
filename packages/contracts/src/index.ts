@@ -1,6 +1,22 @@
-const OUTSIDE_THE_API = ['/health', '/ready'];
-
-/** The full path of a route. Only the two health routes sit outside /api/v1 (contract, section 1). */
-export function routePath(path: string): string {
-  return OUTSIDE_THE_API.includes(path) ? path : `/api/v1${path}`;
-}
+export * from './access.ts';
+export * from './errors.ts';
+export * from './limits.ts';
+export * from './path.ts';
+export * from './permissions.ts';
+export * from './rate-limits.ts';
+export * from './routes.ts';
+export * from './shapes/account.ts';
+export * from './shapes/assignments.ts';
+export * from './shapes/centres.ts';
+export * from './shapes/common.ts';
+export * from './shapes/copilot.ts';
+export * from './shapes/debrief.ts';
+export * from './shapes/framework.ts';
+export * from './shapes/index.ts';
+export * from './shapes/insight.ts';
+export * from './shapes/integrity.ts';
+export * from './shapes/platform.ts';
+export * from './shapes/practice.ts';
+export * from './shapes/review.ts';
+export * from './shapes/scenario.ts';
+export * from './shapes/streams.ts';
