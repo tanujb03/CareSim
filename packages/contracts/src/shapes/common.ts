@@ -19,6 +19,13 @@ export const words = (max: number) =>
     .refine((text) => !longerThan(text, max), { error: `At most ${max} characters` })
     .describe(`At most ${max} characters, counted as a person sees them`);
 
+/** Text that may be empty, such as the value of an empty box. */
+export const maybeEmpty = (max: number) =>
+  z
+    .string()
+    .refine((text) => !longerThan(text, max), { error: `At most ${max} characters` })
+    .describe(`At most ${max} characters, counted as a person sees them. May be empty`);
+
 /** Text the server writes. */
 export const line = z.string();
 

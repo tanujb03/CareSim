@@ -15,8 +15,13 @@ const PURE = /^packages\/engine\/src\//;
 const OUTSIDE = new Set([
   ...['performance', 'crypto', 'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'navigator'],
   ...['setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask', 'requestAnimationFrame'],
+  ...['Temporal', 'AbortSignal', 'Worker', 'MessageChannel', 'BroadcastChannel'],
   ...['process', 'globalThis', 'global', 'window', 'self', 'eval', 'Function', 'require'],
 ]);
+
+// Reached through any value: "constructor" can build a function from text; the rest use the computer's own time zone.
+const INWARD =
+  /^(constructor|getTimezoneOffset|toLocale\w*String|(to)(Date|Time)String|[gs]et(FullYear|Month|Date|Day|Hours|Minutes|Seconds|Milliseconds))$/;
 
 const NAMED =
   'white|black|red|green|blue|yellow|orange|purple|pink|brown|gr[ae]y|gold|silver|navy|teal|maroon|beige|ivory';
@@ -60,12 +65,15 @@ function impureUses(program) {
     MemberExpression: (n) => {
       if (!n.computed) fine.add(n.property.start);
       const name = n.computed ? n.property.value : n.property.name;
+      if (INWARD.test(name)) found.push({ start: n.start, what: `"${name}" in the engine, which must stay pure` });
+      if (n.object.name === 'Intl' && name === 'Segmenter') fine.add(n.object.start);
       if (n.object.name === 'Math' && typeof name === 'string' && name !== 'random') fine.add(n.object.start);
       if (n.object.name === 'Date' && (name === 'UTC' || name === 'parse')) fine.add(n.object.start);
     },
     Identifier: (n) => {
       if (fine.has(n.start)) return;
       if (n.name === 'Date') found.push({ start: n.start, what: 'the clock in the engine. Pass the time in' });
+      else if (n.name === 'Intl') found.push({ start: n.start, what: 'the clock or the place in the engine' });
       else if (n.name === 'Math') found.push({ start: n.start, what: 'chance in the engine. Pass the number in' });
       else if (OUTSIDE.has(n.name))
         found.push({ start: n.start, what: `"${n.name}" in the engine, which must stay pure. Pass in what it needs` });

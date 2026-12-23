@@ -9,7 +9,6 @@ export const Framework = z.strictObject({
   id: Id,
   code: words(LIMITS.name),
   version: words(LIMITS.name),
-  title: title.optional(),
   sourceUrl: z.url({ protocol: /^https?$/ }),
   checkedOn: Day,
   units: z

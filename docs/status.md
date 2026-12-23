@@ -25,6 +25,9 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | No stand-in for AI in `pnpm dev` yet | S1-01 | S3-04 |
 | The screen "Me" saves "Day or evening", but Settings in the contract has no such field | S1-03 | A decision before S1-09 |
 | A trainee should see that something was missed, and a trainer which hidden facts were never found (contract section 6). Debrief and Evidence have no field for either | S1-03 | A decision before S3-08 |
+| Text limits count what a person sees, and one visible character can hide thousands of joined marks. A second cap on raw length is needed | S1-03 | The lead chooses the number, before S1-04 |
+| After an override a trainee may see the original AI result (contract section 6), but Debrief has no field for it | S1-03 | A decision before S3-08 |
+| Hidden facts must not reach the Copilot when a trainer opens it in the studio. No schema can stop that | S1-03 | S4-02 |
 | The design's table lets only four roles delete their account. `me.delete` is open to everyone signed in | S1-03 | A decision before S6-03 |
 | `pnpm sizes` measures JavaScript only | S1-01 | 3D, sound and fonts with the chapters that add them |
 | Nothing has been tried on a real phone | S0 | S1-12 |

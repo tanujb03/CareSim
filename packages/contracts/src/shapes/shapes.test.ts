@@ -335,6 +335,54 @@ describe('the contract, section 3', () => {
   });
 });
 
+/** Fields the contract gives in words or in another section, by shape. Anything else that is new must be noticed. */
+const IN_WORDS: Record<string, string[]> = {
+  Text: ['en'],
+  Assignment: ['title', 'recorded'],
+  QueueItem: ['scenario', 'trainee'],
+  Evidence: ['turns'],
+};
+/** The fields a shape's row gives, with those of any shape the row names. */
+function givenBy(name: string): string[] {
+  const row = CONTRACT.split(`| **${name}** |`)[1]?.split('\n')[0] ?? '';
+  const plain = row.replace(/`[^`]*`/g, '');
+  const others = Object.keys(SHAPES).filter((n) => n !== name && n !== 'Text' && new RegExp(`\\b${n}\\b`).test(plain));
+  return [...[...row.matchAll(/`(\w+)`/g)].map((m) => m[1] ?? ''), ...others.flatMap(givenBy)];
+}
+test.each(Object.entries(SHAPES))('%s has no field the contract does not give', (name, shape) => {
+  const parts = shape instanceof z.ZodUnion ? shape.options : [shape];
+  const fields = parts.flatMap((p) => (p instanceof z.ZodObject ? Object.keys(p.shape) : []));
+  const given = new Set([...givenBy(name), ...(IN_WORDS[name] ?? [])]);
+  expect([...new Set(fields)].filter((f) => !given.has(f))).toEqual([]);
+});
+
+describe('while a visit goes on', () => {
+  const after = { events: [{ event: 'named_hidden_fact', certainty: 'clear' }], moodChange: 1, because: ['x'] };
+  test.each(Object.entries(after))('INV-01 %s is refused in an open attempt and in a reply', (field, value) => {
+    const told = { ...turnView, [field]: value };
+    const seen = (status: string) => SHAPES.AttemptView.safeParse({ ...attempt, status, turns: [told] }).success;
+    expect([seen('active'), seen('paused'), seen('completed')]).toEqual([false, false, true]);
+    expect(TurnEvents.reply.safeParse({ turn: told, ended: null }).success).toBe(false);
+  });
+  test('INV-07 the stub refuses any conversation', () => {
+    const stub = { id, title: 'Bath', startedAt: at, elsewhere: true };
+    expect(SHAPES.AttemptView.safeParse(stub).success).toBe(true);
+    expect(SHAPES.AttemptView.safeParse({ ...stub, turns: [turnView] }).success).toBe(false);
+  });
+});
+
+test('INV-12 an override always keeps the AI result', () => {
+  const [good] = EXAMPLES.Evidence as [{ overrides: object[] }, object];
+  const overrides = good.overrides.map((o) => ({ ...o, ai: undefined }));
+  expect(SHAPES.Evidence.safeParse({ ...good, overrides }).success).toBe(false);
+});
+
+test('an empty box does not stop the Copilot', () => {
+  const [control] = screen.controls;
+  const controls = [{ ...control, state: { value: '', disabled: false } }];
+  expect(SHAPES.CopilotScreen.safeParse({ ...screen, controls, text: ' ' }).success).toBe(true);
+});
+
 describe('lengths', () => {
   test('count what a person sees, so Marathi has the same room as English', () => {
     const letter = 'स्त्री'; // 6 code units, fewer characters
@@ -347,6 +395,7 @@ describe('lengths', () => {
     const turn = (n: number) => ({ turnId: id, n: 0, input: 'text', text: 'कि'.repeat(n) });
     expect(SHAPES.TurnInput.safeParse(turn(LIMITS.turnText)).success).toBe(true);
     expect(SHAPES.TurnInput.safeParse(turn(LIMITS.turnText + 1)).success).toBe(false);
+    expect(SHAPES.TurnInput.safeParse({ ...turn(1), heard: 'x'.repeat(LIMITS.turnText + 1) }).success).toBe(false);
   });
   test('spaces alone are not words', () => expect(words(10).safeParse('  \n').success).toBe(false));
   test('requests are 100 KB, with the exceptions', () => {
@@ -402,7 +451,7 @@ describe('what goes together', () => {
     );
   });
   test('null removes a value only where that means something', () => {
-    expect(UpdateAssignment.safeParse({ rev: 1, limit: null }).success).toBe(true);
+    expect(UpdateAssignment.safeParse({ rev: 1, limit: null, recipientIds: null }).success).toBe(true);
     expect(UpdateAssignment.safeParse({ rev: 1, due: null }).success).toBe(false);
     expect(UpdateCentre.safeParse({ rev: 1, name: null }).success).toBe(false);
     expect(UpdateCentre.safeParse({ name: 'x' }).success).toBe(false);

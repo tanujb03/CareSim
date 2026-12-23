@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { LIMITS } from '../limits.ts';
 import { Settings } from './account.ts';
-import { count, Id, Language, line, words } from './common.ts';
+import { count, Id, Language, line, maybeEmpty, words } from './common.ts';
 
 const label = words(LIMITS.controlLabel);
 const value = words(LIMITS.controlValue);
@@ -12,14 +12,18 @@ export const Control = z.strictObject({
   label,
   kind: z.enum(['button', 'link', 'text', 'choice', 'date', 'switch', 'list_item']),
   risk: z.enum(['safe', 'change', 'critical']),
-  state: z.strictObject({ value: value.optional(), disabled: z.boolean(), why: value.optional() }),
+  state: z.strictObject({
+    value: maybeEmpty(LIMITS.controlValue).optional(),
+    disabled: z.boolean(),
+    why: value.optional(),
+  }),
   describe: value,
 });
 export const CopilotScreen = z.strictObject({
   page: label,
   controls: z.array(Control).max(LIMITS.controls),
   /** Visible words of the page. Always untrusted (INV-17). */
-  text: words(LIMITS.pageText).or(z.literal('')),
+  text: maybeEmpty(LIMITS.pageText),
   language: Language,
 });
 export type CopilotScreen = z.infer<typeof CopilotScreen>;

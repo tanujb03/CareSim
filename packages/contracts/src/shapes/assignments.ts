@@ -49,8 +49,12 @@ export const ListAssignments = z.strictObject({
   batchId: Id.optional(),
 });
 export const CreateAssignment = AssignmentSettings.extend({ id: Id, scenarioId: Id, version: versionNumber });
-/** null takes the limit away. */
-export const UpdateAssignment = AssignmentSettings.partial().extend({ rev, limit: tries.nullable().optional() });
+/** null takes the limit away, or gives the assignment to everyone again. */
+export const UpdateAssignment = AssignmentSettings.partial().extend({
+  rev,
+  limit: tries.nullable().optional(),
+  recipientIds: AssignmentSettings.shape.recipientIds.unwrap().nullable().optional(),
+});
 export const ReopenAssignment = z.strictObject({ due: At });
 export const AssignmentProgress = listOf(
   z.strictObject({ trainee: Ref, status: TraineeProgress, attemptIds: z.array(Id) }),

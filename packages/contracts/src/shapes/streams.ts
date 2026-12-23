@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ErrorAnswer } from '../errors.ts';
 import { EndingKind, Id, key, line, mood } from './common.ts';
-import { TurnView } from './practice.ts';
+import { LiveTurn } from './practice.ts';
 
 const audio = z.strictObject({ url: line });
 const count = z.int().min(0);
@@ -11,7 +11,7 @@ export const TurnEvents = {
   accepted: z.strictObject({ turnId: Id }),
   cue: z.strictObject({ cue: key, description: line, mood }),
   reply: z.strictObject({
-    turn: TurnView,
+    turn: LiveTurn,
     ended: EndingKind.nullable(),
     safetyStop: z.strictObject({ message: line }).optional(),
   }),

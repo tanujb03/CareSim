@@ -75,6 +75,8 @@ export const TurnView = z.strictObject({
   because: z.array(line).optional(),
 });
 export type TurnView = z.infer<typeof TurnView>;
+/** What may be sent while the visit goes on: nothing about events, scores or reasons (API 6, SDD 9.2). */
+export const LiveTurn = TurnView.omit({ events: true, moodChange: true, because: true });
 
 export const AttemptKind = z.enum(['assigned', 'free', 'branch', 'preview', 'demo']);
 export const AttemptStatus = z.enum(['active', 'paused', 'completed', 'debriefed', 'reviewed', 'abandoned', 'stopped']);
@@ -95,10 +97,18 @@ export const FullAttempt = z.strictObject({
 });
 /** All that any other device may see while the attempt is open (INV-07). */
 export const AttemptElsewhere = z.strictObject({ id: Id, title: line, startedAt: At, elsewhere: z.literal(true) });
-export const AttemptView = z.union([FullAttempt, AttemptElsewhere]);
+const isOpen = (status: string) => status === 'active' || status === 'paused';
+export const AttemptView = z.union([
+  FullAttempt.refine((a) => !isOpen(a.status) || a.turns.every((t) => LiveTurn.safeParse(t).success), {
+    error: 'Events and reasons only after the attempt',
+    path: ['turns'],
+  }),
+  AttemptElsewhere,
+]);
 export type AttemptView = z.infer<typeof AttemptView>;
 
 export const AttemptStart = FullAttempt.extend({
+  turns: z.array(LiveTurn),
   deviceKey: z.string(),
   deviceNo: z.int().min(1),
   briefing: line,

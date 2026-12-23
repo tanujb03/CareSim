@@ -68,10 +68,16 @@ describe('the engine stays pure', () => {
     ['setTimeout', 'setTimeout(f, 1);'],
     ['process', 'const e = process.env;'],
     ['globalThis', 'const g = globalThis;'],
+    ['Intl.DateTimeFormat', "const t = new Intl.DateTimeFormat('en').format();"],
+    ['Temporal', 'const t = Temporal.Now.instant();'],
+    ['a function made from text', "const n = (() => 0).constructor('return 1')();"],
+    ['the time zone of the computer', 'const h = at.getHours();'],
   ])('refuses %s', (_what, text) => expect(count(text, file)).toBe(1));
   test.each([
     ['new Date(value)', 'const t = new Date(at);'],
     ['Date as a type', 'const f = (at: Date) => at.getTime();'],
+    ['Intl.Segmenter', "const s = new Intl.Segmenter('hi');"],
+    ['UTC parts of a given time', 'const h = at.getUTCHours();'],
     ['Date.UTC', 'const t = Date.UTC(2026, 11, 23);'],
     ['other Math', 'const n = Math.min(10, Math.max(0, x));'],
     ['the same word as a name of something else', 'const a = { process: 1 }; const b = a.process;'],

@@ -82,6 +82,16 @@ describe('inputs and outputs, against the tables of section 4', () => {
     'assignments.update': ['draft'],
   };
 
+  /** Rows that begin with a shape's name but give something more, or less. */
+  const ITS_OWN: Record<string, string> = {
+    'me.withdrawConsent': 'also what stops working',
+    'centres.create': 'also the link',
+    'batches.get': 'also its people',
+    'frameworks.list': 'a list',
+    'attempts.savedTurn': 'a turn as it may be seen during the visit',
+    'debrief.get': 'or only that the self-rating is needed',
+  };
+
   test('there is a row for each route', () => expect(rows.map((r) => r.id).sort()).toEqual([...ROUTE_IDS].sort()));
 
   test.each(rows)('$id takes what its row says', ({ id, send }) => {
@@ -100,22 +110,14 @@ describe('inputs and outputs, against the tables of section 4', () => {
     if (get.startsWith('Nothing')) return expect(output).toEqual({ kind: 'nothing' });
     if (get.startsWith('Stream')) return expect(output).toMatchObject({ kind: 'stream' });
     if (/^(JPEG|CSV|Audio|One ZIP)/.test(get)) return expect(output).toMatchObject({ kind: 'file' });
-    const gives = written(output);
-    const page = get.match(/^Page of (\w+)/);
+    const page = get.match(/^Page of (\w+)/)?.[1];
     if (page) {
-      expect(gives).toContain('"next"');
-      expect(gives).toContain(
-        written(SHAPES[page[1] as keyof typeof SHAPES])
-          .replace(/^\{"\$schema":"[^"]*",/, '')
-          .slice(0, 60),
-      );
+      const items = output instanceof z.ZodObject ? output.shape.items : undefined;
+      expect(output instanceof z.ZodObject && 'next' in output.shape).toBe(true);
+      return expect(items instanceof z.ZodArray && items.element === SHAPES[page as keyof typeof SHAPES]).toBe(true);
     }
-    const only = get.match(/^([A-Z]\w+)(?:[.,:]|$| with)/)?.[1];
-    if (only && only in SHAPES && !/ with |, one-time|, and what/.test(get)) {
-      const wanted = z.toJSONSchema(SHAPES[only as keyof typeof SHAPES], { io: 'input' });
-      const fields = Object.keys(wanted.properties ?? {});
-      expect(fields.filter((f) => !gives.includes(`"${f}"`))).toEqual([]);
-    }
+    const named = get.match(/^([A-Z]\w+)/)?.[1] ?? '';
+    if (named in SHAPES && !(id in ITS_OWN)) expect(output === SHAPES[named as keyof typeof SHAPES]).toBe(true);
   });
 });
 
@@ -134,6 +136,26 @@ describe('every route', () => {
       for (const input of [r.query, r.body])
         if (input instanceof z.ZodType)
           expect(JSON.stringify(input.safeParse({ mistyped: 1 }).error?.issues), r.id).toContain('unrecognized_keys');
+  });
+  test('is closed at every level: no object lets an unknown field in or out', () => {
+    const open: string[] = [];
+    const walk = (node: unknown, at: string): void => {
+      if (typeof node !== 'object' || node === null) return;
+      if ('properties' in node && !('additionalProperties' in node && node.additionalProperties !== undefined))
+        open.push(at);
+      if ('additionalProperties' in node && JSON.stringify(node.additionalProperties) === '{}') open.push(at);
+      for (const [k, v] of Object.entries(node)) walk(v, `${at}.${k}`);
+    };
+    const see = (shape: unknown, at: string) => {
+      if (shape instanceof z.ZodType)
+        for (const io of ['input', 'output'] as const) walk(z.toJSONSchema(shape, { io, unrepresentable: 'any' }), at);
+    };
+    for (const r of list) {
+      for (const part of ['params', 'query', 'body', 'output'] as const) see(r[part], `${r.id}.${part}`);
+      if ('kind' in r.output && r.output.kind === 'stream')
+        for (const [event, data] of Object.entries(r.output.events)) see(data, `${r.id}.${event}`);
+    }
+    expect(open).toEqual([]);
   });
   test('GET sends no body; 204 means nothing', () => {
     for (const r of list) {
@@ -165,7 +187,7 @@ describe('rules that must never be broken', () => {
       for (const input of [r.params, r.query, r.body])
         if (input instanceof z.ZodType)
           expect(JSON.stringify(z.toJSONSchema(input, { io: 'input', unrepresentable: 'any' })), r.id).not.toMatch(
-            /"centre(Id)?":/,
+            /"centre\w*":/i,
           );
   });
   test('INV-09 only signing in and health are outside a scope', () =>

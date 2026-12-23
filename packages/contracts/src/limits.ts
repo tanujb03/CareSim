@@ -7,7 +7,7 @@ export const LIMITS = {
   name: 100, // New. Names, titles and the search box
   goal: 300, // New. Centre goals, drafting goal and setting, refresher topic
   note: 1000, // New. Notes, reasons, comments, disagreements, Copilot request and answer
-  courseTitle: 200, // New. Official course and unit titles
+  courseTitle: 200, // New. Official unit titles
   courseText: 1000, // New. Official wording is never cut
   line: 500, // New. One line of a scenario
   longText: 2000, // New. Briefing, persona, one part of an outline

@@ -4172,11 +4172,6 @@
                             "pattern": "\\S",
                             "description": "At most 100 characters, counted as a person sees them"
                           },
-                          "title": {
-                            "type": "string",
-                            "pattern": "\\S",
-                            "description": "At most 200 characters, counted as a person sees them"
-                          },
                           "sourceUrl": {
                             "type": "string",
                             "format": "uri"
@@ -7344,14 +7339,21 @@
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                   },
                   "recipientIds": {
-                    "minItems": 1,
-                    "maxItems": 60,
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-                    }
+                    "anyOf": [
+                      {
+                        "minItems": 1,
+                        "maxItems": 60,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "mode": {
                     "type": "string",
@@ -8559,7 +8561,114 @@
                       "type": "object",
                       "properties": {
                         "turn": {
-                          "$ref": "#/components/schemas/TurnView"
+                          "type": "object",
+                          "properties": {
+                            "turnId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                            },
+                            "n": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "text": {
+                              "type": "string"
+                            },
+                            "body": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "event": {
+                                    "type": "string",
+                                    "enum": [
+                                      "came_to_level",
+                                      "moved_closer",
+                                      "gave_space",
+                                      "moved_away"
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "button",
+                                      "key",
+                                      "camera"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "event",
+                                  "source"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "cue": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                            },
+                            "reply": {
+                              "type": "object",
+                              "properties": {
+                                "text": {
+                                  "type": "string"
+                                },
+                                "language": {
+                                  "type": "string",
+                                  "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?$"
+                                },
+                                "audioUrl": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "text",
+                                "language"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "hint": {
+                              "type": "string"
+                            },
+                            "nudge": {
+                              "type": "object",
+                              "properties": {
+                                "afterMs": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "cue": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                                },
+                                "description": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "afterMs",
+                                "cue",
+                                "description"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "turnId",
+                            "n",
+                            "at",
+                            "cue"
+                          ],
+                          "additionalProperties": false
                         },
                         "ended": {
                           "anyOf": [
@@ -8803,7 +8912,114 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TurnView"
+                  "type": "object",
+                  "properties": {
+                    "turnId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    },
+                    "n": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "body": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "event": {
+                            "type": "string",
+                            "enum": [
+                              "came_to_level",
+                              "moved_closer",
+                              "gave_space",
+                              "moved_away"
+                            ]
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "button",
+                              "key",
+                              "camera"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "event",
+                          "source"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "cue": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                    },
+                    "reply": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "language": {
+                          "type": "string",
+                          "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?$"
+                        },
+                        "audioUrl": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "language"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "hint": {
+                      "type": "string"
+                    },
+                    "nudge": {
+                      "type": "object",
+                      "properties": {
+                        "afterMs": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "cue": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                        },
+                        "description": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "afterMs",
+                        "cue",
+                        "description"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "turnId",
+                    "n",
+                    "at",
+                    "cue"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -12380,8 +12596,7 @@
                           "properties": {
                             "value": {
                               "type": "string",
-                              "pattern": "\\S",
-                              "description": "At most 300 characters, counted as a person sees them"
+                              "description": "At most 300 characters, counted as a person sees them. May be empty"
                             },
                             "disabled": {
                               "type": "boolean"
@@ -12415,17 +12630,8 @@
                     }
                   },
                   "text": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "pattern": "\\S",
-                        "description": "At most 8000 characters, counted as a person sees them"
-                      },
-                      {
-                        "type": "string",
-                        "const": ""
-                      }
-                    ]
+                    "type": "string",
+                    "description": "At most 8000 characters, counted as a person sees them. May be empty"
                   },
                   "language": {
                     "type": "string",
@@ -12824,8 +13030,7 @@
                           "properties": {
                             "value": {
                               "type": "string",
-                              "pattern": "\\S",
-                              "description": "At most 300 characters, counted as a person sees them"
+                              "description": "At most 300 characters, counted as a person sees them. May be empty"
                             },
                             "disabled": {
                               "type": "boolean"
@@ -12859,17 +13064,8 @@
                     }
                   },
                   "text": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "pattern": "\\S",
-                        "description": "At most 8000 characters, counted as a person sees them"
-                      },
-                      {
-                        "type": "string",
-                        "const": ""
-                      }
-                    ]
+                    "type": "string",
+                    "description": "At most 8000 characters, counted as a person sees them. May be empty"
                   },
                   "language": {
                     "type": "string",
@@ -15540,11 +15736,6 @@
             "pattern": "\\S",
             "description": "At most 100 characters, counted as a person sees them"
           },
-          "title": {
-            "type": "string",
-            "pattern": "\\S",
-            "description": "At most 200 characters, counted as a person sees them"
-          },
           "sourceUrl": {
             "type": "string",
             "format": "uri"
@@ -17260,7 +17451,114 @@
           "turns": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TurnView"
+              "type": "object",
+              "properties": {
+                "turnId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                },
+                "n": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "body": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "event": {
+                        "type": "string",
+                        "enum": [
+                          "came_to_level",
+                          "moved_closer",
+                          "gave_space",
+                          "moved_away"
+                        ]
+                      },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "button",
+                          "key",
+                          "camera"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "event",
+                      "source"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "cue": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                },
+                "reply": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    },
+                    "language": {
+                      "type": "string",
+                      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?$"
+                    },
+                    "audioUrl": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text",
+                    "language"
+                  ],
+                  "additionalProperties": false
+                },
+                "hint": {
+                  "type": "string"
+                },
+                "nudge": {
+                  "type": "object",
+                  "properties": {
+                    "afterMs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "cue": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "afterMs",
+                    "cue",
+                    "description"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "turnId",
+                "n",
+                "at",
+                "cue"
+              ],
+              "additionalProperties": false
             }
           },
           "endedAs": {
@@ -17345,6 +17643,111 @@
           "scene"
         ],
         "additionalProperties": false
+      },
+      "AttemptSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "assigned",
+              "free",
+              "branch",
+              "preview",
+              "demo"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "completed",
+              "debriefed",
+              "reviewed",
+              "abandoned",
+              "stopped"
+            ]
+          },
+          "started": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "garland": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "bloom",
+                "half",
+                "droop",
+                "knot"
+              ]
+            }
+          },
+          "reviewed": {
+            "type": "boolean"
+          },
+          "shared": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "status",
+          "started",
+          "garland",
+          "reviewed",
+          "shared"
+        ],
+        "additionalProperties": false
+      },
+      "AttemptView": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/FullAttempt"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "startedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "elsewhere": {
+                "type": "boolean",
+                "const": true
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "startedAt",
+              "elsewhere"
+            ],
+            "additionalProperties": false
+          }
+        ]
       },
       "TurnView": {
         "type": "object",
@@ -17493,111 +17896,6 @@
           "cue"
         ],
         "additionalProperties": false
-      },
-      "AttemptSummary": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "assigned",
-              "free",
-              "branch",
-              "preview",
-              "demo"
-            ]
-          },
-          "title": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "active",
-              "paused",
-              "completed",
-              "debriefed",
-              "reviewed",
-              "abandoned",
-              "stopped"
-            ]
-          },
-          "started": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-          },
-          "garland": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "bloom",
-                "half",
-                "droop",
-                "knot"
-              ]
-            }
-          },
-          "reviewed": {
-            "type": "boolean"
-          },
-          "shared": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "title",
-          "status",
-          "started",
-          "garland",
-          "reviewed",
-          "shared"
-        ],
-        "additionalProperties": false
-      },
-      "AttemptView": {
-        "anyOf": [
-          {
-            "$ref": "#/components/schemas/FullAttempt"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-              },
-              "title": {
-                "type": "string"
-              },
-              "startedAt": {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              "elsewhere": {
-                "type": "boolean",
-                "const": true
-              }
-            },
-            "required": [
-              "id",
-              "title",
-              "startedAt",
-              "elsewhere"
-            ],
-            "additionalProperties": false
-          }
-        ]
       },
       "FullAttempt": {
         "type": "object",
