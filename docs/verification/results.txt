@@ -1,0 +1,123 @@
+=== first-draft-faults.ts
+--- repeat ONE event 8 times
+asked_permission x8 {"trust":10,"distress":0} null listening
+offered_choice x8 {"trust":10,"distress":5} null listening
+acknowledged_feeling x8 {"trust":10,"distress":0} null listening
+offered_to_return_later x1 {"trust":4,"distress":5} later refusing
+--- spec bug: auto rule whose condition stays true
+literal "until none applies" rounds: 9 (limit 8 => false CHK-05)
+with "until nothing changes" settles: true
+--- order independence inside one turn (kind + rough lines)
+ack,rushed { trust: 4, distress: 5 } rushed,ack { trust: 4, distress: 5 }
+at trust 9:  [ 8, 9 ]
+--- size growth
+vars 2 facts 5: 247296 6009ms 226MB
+vars 3 facts 2: >400k 7582ms 558MB
+vars 3 facts 5: >400k 7488ms 906MB
+vars 4 facts 5: >400k 7697ms 637MB
+=== checker-and-swarm.ts
+scenario 1, new rules              736 18ms dropped: misses_wife
+scenario 1, old rules (once)       37056 263ms dropped: misses_wife
+never ran [] unsettled false
+dead situations 0
+fewest good moves to a good ending from start: 2
+ shortest agreed [
+  'acknowledged_feeling',
+  'asked_open_question',
+  'acknowledged_feeling',
+  'invited_participation'
+]
+ shortest later [ 'acknowledged_feeling', 'offered_to_return_later' ]
+ shortest left_too_soon [ 'offered_to_return_later' ]
+ shortest refused [ 'threatened' ]
+ shortest harmed [ 'used_force' ]
+single-event exploit: []
+4 numbers, 8 facts, extras unguarded 736 28ms dropped: v0,v1,misses_wife,f0,f1,f2,f3,f4,f5
+3 numbers, 5 facts, all guarded    33598 229ms dropped: misses_wife
+3 numbers, 8 facts, all guarded    64077 456ms dropped: misses_wife
+4 numbers, 5 facts, all guarded    368865 2853ms dropped: misses_wife
+--- path not taken
+1 greeted                    trust 4 -> 5 | distance 2 -> 2 | best [ 'acknowledged_feeling', 1, 6 ] 
+2 rushed                     trust 5 -> 3 | distance 2 -> 3 | best [ 'acknowledged_feeling', 1, 7 ] 
+3 asked_permission           trust 3 -> 4 | distance 3 -> 2 | best [ 'acknowledged_feeling', 2, 5 ] 
+4 asked_open_question        trust 4 -> 4 | distance 2 -> 2 | best [ 'acknowledged_feeling', 1, 6 ] 
+5 commanded                  trust 4 -> 2 | distance 2 -> 3 | best [ 'acknowledged_feeling', 1, 6 ] 
+6 acknowledged_feeling       trust 2 -> 4 | distance 3 -> 2 | best [ 'acknowledged_feeling', 2, 4 ] 
+7 asked_open_question        trust 4 -> 4 | distance 2 -> 2 | best [ 'acknowledged_feeling', 1, 6 ] 
+8 offered_to_return_later    trust 4 -> 4 | distance 2 -> -1 | best [ 'acknowledged_feeling', 1, 6 ] ENDED left_too_soon (partial)
+skilled           { later: 201, left_too_soon: 61, agreed: 211, '30 turns': 27 } avg turns 13.3
+rushed            { refused: 446, left_too_soon: 54 } avg turns 3.2
+rude              { harmed: 67, refused: 433 } avg turns 3.4
+careful_beginner  { left_too_soon: 87, '30 turns': 91, later: 322 } avg turns 15.1
+swarm of 2000: 10ms
+=== path-and-quotes.ts
+clumsy
+   {
+  turn: 5,
+  did: 'commanded',
+  trust: 4,
+  got: 2,
+  instead: 'asked_permission',
+  would: 5,
+  regret: 1,
+  dt: 3
+}
+   {
+  turn: 8,
+  did: 'offered_to_return_later',
+  trust: 4,
+  got: 4,
+  instead: 'acknowledged_feeling',
+  would: 6,
+  regret: 96,
+  dt: 2
+}
+arguer
+   {
+  turn: 4,
+  did: 'patronised',
+  trust: 3,
+  got: 1,
+  instead: 'used_respectful_address',
+  would: 4,
+  regret: 2,
+  dt: 3
+}
+   {
+  turn: 5,
+  did: 'ignored_refusal',
+  trust: 1,
+  got: 0,
+  instead: 'acknowledged_feeling',
+  would: 3,
+  regret: 94,
+  dt: 3
+}
+good
+   nothing better to suggest
+soundness: steps 141378 outside the map 0
+ok   "main asha hoon" | latin-only version would say true
+ok   "क्या मैं अंदर आ सकती हूँ" | latin-only version would say true
+ok   "बड़े पापा जी" | latin-only version would say true
+ok   "क्या मैं बैठूँ" | latin-only version would say true
+ok   "तुम्ही  कसे आहात!" | latin-only version would say true
+ok   "please may I" | latin-only version would say false
+ok   "" | latin-only version would say true
+ok   "रु" | latin-only version would say true
+=== turns-and-devices.mts
+1 same turn x20: { saved: 1, TURN_IN_PROGRESS: 19 } | 1:same
+  retry later: { ok: true, replay: true, n: 1, reply: 'r:same' }
+2 different turns x20: { saved: 1, TURN_IN_PROGRESS: 19 } | 1 saved
+3 move mid-turn: old { err: 'TURN_LOST' } new { ok: true, n: 1 } | 1:new-device
+  old again: { err: 'DEVICE_MOVED' }
+4 crash: immediate retry { err: 'TURN_IN_PROGRESS' }
+  after expiry { ok: true, n: 1 } | 1:c
+5 AI slower than claim, client retried: first { err: 'TURN_LOST' } second { ok: true, n: 1 } | 1:slow
+6 two devices move together: [ 2, 3 ]
+   2 { err: 'DEVICE_MOVED' }
+   3 { ok: true, n: 1 }
+7 one open attempt: blocked 11000 | after closing: allowed
+8 two FREE attempts (no assignment): ok blocked 11000
+9 random chaos, 60 attempts: broken histories = 0
+=== one-open-attempt.mts
+assigned ok again blocked 11000 | free bath ok free fall ok free bath again blocked 11000 | branch ok | closed ones ok ok

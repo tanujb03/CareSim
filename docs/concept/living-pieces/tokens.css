@@ -1,0 +1,124 @@
+/* CareSim — generated from tokens.json */
+:root, [data-theme="day"] {
+  --wall: #D3E6DA;
+  --wall-soft: #EBF3EE;
+  --slate: #FFFFFF;
+  --dado: #0F4A48;
+  --action: #0F4A48;
+  --on-action: #FFFFFF;
+  --dado-deep: #0A3533;
+  --wall-line: #FFFFFF;
+  --paper: #FFFCF3;
+  --ink: #10302F;
+  --ink-soft: #3E5C59;
+  --on-paper: #10302F;
+  --on-paper-soft: #3E5C59;
+  --on-dado: #EAF5EF;
+  --on-dado-soft: #A9C9C1;
+  --edge: #5F7E78;
+  --edge-on-paper: #5F7E78;
+  --hairline: #BCD3C8;
+  --chalk: #FFFFFF;
+  --marigold: #F5A800;
+  --marigold-ink: #7A4700;
+  --bucket: #1C5AA6;
+  --bucket-on-paper: #1C5AA6;
+  --thread: #B3142B;
+  --bucket-soft: #D9E7F7;
+  --focus-on-dado: #9CC7FF;
+  --kumkum: #B3142B;
+  --kumkum-fill: #B3142B;
+  --on-kumkum: #FFFFFF;
+  --kumkum-soft: #FBE6E4;
+  --shadow-paper: 0 1px 0 rgba(16,48,47,0.18), 3px 8px 14px -6px rgba(16,48,47,0.30);
+  --shadow-clay: inset 0 2px 0 rgba(255,255,255,0.22), inset 0 -4px 0 rgba(0,0,0,0.26), 2px 6px 9px -3px rgba(16,48,47,0.45);
+  --shadow-clay-pressed: inset 0 3px 5px rgba(0,0,0,0.35);
+  --shadow-lifted: 0 2px 0 rgba(16,48,47,0.12), 6px 20px 36px -10px rgba(16,48,47,0.45);
+}
+[data-theme="evening"] {
+  --wall: #17403F;
+  --wall-soft: #1D4A48;
+  --slate: #235654;
+  --dado: #0A2928;
+  --action: #EDF6F1;
+  --on-action: #10302F;
+  --dado-deep: #061C1B;
+  --wall-line: #8FB5AC;
+  --paper: #ECE2CB;
+  --ink: #EDF6F1;
+  --ink-soft: #B4CFC8;
+  --on-paper: #10302F;
+  --on-paper-soft: #3D5552;
+  --on-dado: #EAF5EF;
+  --on-dado-soft: #A9C9C1;
+  --edge: #7FA59D;
+  --edge-on-paper: #6A7F76;
+  --hairline: #2F6361;
+  --chalk: #EDF6F1;
+  --marigold: #FFBE3D;
+  --marigold-ink: #FFD487;
+  --bucket: #9CC7FF;
+  --bucket-on-paper: #1C5AA6;
+  --thread: #E0475D;
+  --bucket-soft: #24506B;
+  --focus-on-dado: #9CC7FF;
+  --kumkum: #FFA9B0;
+  --kumkum-fill: #B3142B;
+  --on-kumkum: #FFFFFF;
+  --kumkum-soft: #4A2B31;
+  --shadow-paper: 0 1px 0 rgba(0,0,0,0.4), 3px 8px 16px -6px rgba(0,0,0,0.6);
+  --shadow-clay: inset 0 2px 0 rgba(255,255,255,0.18), inset 0 -4px 0 rgba(0,0,0,0.34), 2px 6px 9px -3px rgba(0,0,0,0.6);
+  --shadow-clay-pressed: inset 0 3px 5px rgba(0,0,0,0.5);
+  --shadow-lifted: 0 2px 0 rgba(0,0,0,0.4), 6px 20px 40px -10px rgba(0,0,0,0.75);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-18: 72px;
+  --target: 48px;
+  --target-work: 36px;
+  --dado-phone: 136px;
+  --dado-side: 232px;
+  --radius-wall: 0px;
+  --radius-paper: 2px;
+  --radius-field: 5px;
+  --radius-clay: 18px;
+  --radius-round: 999px;
+  --time-press: 90ms;
+  --time-quick: 150ms;
+  --time-open: 280ms;
+  --time-place: 600ms;
+  --time-mood: 1500ms;
+  --time-frame: 83ms;
+  --ease-rest: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-door: cubic-bezier(0.62, 0.05, 0.1, 1);
+  --ease-leave: cubic-bezier(0.5, 0, 0.9, 0.4);
+  --font-app: "Anek Latin", "Anek Devanagari", system-ui, sans-serif;
+  --font-person: "Tiro", "Noto Serif Devanagari", Georgia, serif;
+  --font-person-mr: "Tiro", "Tiro Marathi", "Noto Serif Devanagari", Georgia, serif;
+  --font-hint: "Kalam", "Comic Sans MS", cursive;
+}
+.sign { font-family: var(--font-app); font-size: 56px; line-height: 56px; font-weight: 800; letter-spacing: -1.1px; }
+.title { font-family: var(--font-app); font-size: 32px; line-height: 36px; font-weight: 750; letter-spacing: -0.4px; }
+.heading { font-family: var(--font-app); font-size: 22px; line-height: 28px; font-weight: 700; }
+.body { font-family: var(--font-app); font-size: 17px; line-height: 26px; font-weight: 430; }
+.label { font-family: var(--font-app); font-size: 17px; line-height: 22px; font-weight: 650; }
+.work { font-family: var(--font-app); font-size: 15px; line-height: 22px; font-weight: 430; }
+.work-label { font-family: var(--font-app); font-size: 15px; line-height: 20px; font-weight: 650; }
+.small { font-family: var(--font-app); font-size: 14px; line-height: 20px; font-weight: 450; }
+.spoken { font-family: var(--font-person); font-size: 28px; line-height: 40px; font-weight: 400; }
+.quote { font-family: var(--font-person); font-size: 20px; line-height: 30px; font-weight: 400; }
+.hint { font-family: var(--font-hint); font-size: 20px; line-height: 28px; font-weight: 400; }
+@font-face { font-family: "Anek Latin"; src: url("fonts/AnekLatin.woff2") format("woff2"); font-weight: 100 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Anek Devanagari"; src: url("fonts/AnekDevanagari-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF; }
+@font-face { font-family: "Anek Devanagari"; src: url("fonts/AnekDevanagari-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF; }
+@font-face { font-family: "Tiro"; src: url("fonts/TiroHindi-Latin.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: "Tiro"; src: url("fonts/TiroHindi-Devanagari.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF; }
+@font-face { font-family: "Tiro Marathi"; src: url("fonts/TiroMarathi-Devanagari.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF; }
+@font-face { font-family: "Kalam"; src: url("fonts/Kalam-Latin.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Kalam"; src: url("fonts/Kalam-Devanagari.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; unicode-range: U+0900-097F, U+200C-200D, U+25CC; }

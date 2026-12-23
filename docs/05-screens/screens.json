@@ -1,0 +1,3966 @@
+[
+ {
+  "name": "Main",
+  "title": "Landing: the first moment",
+  "group": "Website",
+  "width": 1280,
+  "height": 800,
+  "url": "/",
+  "who": "Everyone",
+  "data": [
+   "auth.guest",
+   "attempts.start",
+   "attempts.turn",
+   "speech.toText"
+  ],
+  "controls": [
+   {
+    "label": "Hold to talk",
+    "risk": "safe",
+    "route": "attempts.turn"
+   },
+   {
+    "label": "Type instead",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "How it works",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Look around first",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Sign in",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "Opening: a small lit circle widens over 1.2 s; he looks up; then the line appears",
+   "Server asleep or AI limit reached: the same scene runs in the browser with three suggested replies. Nothing says “error”",
+   "Microphone refused: the type box opens by itself",
+   "Reduced motion or no 3D: this still picture"
+  ],
+  "notes": [
+   "The guest session and demo attempt are created only on the first press, so visitors who only look cost nothing.",
+   "Sound stays off until the first press.",
+   "Up to 6 turns, then DemoEnd."
+  ],
+  "links": [
+   "Guest",
+   "LandingTalk",
+   "SignIn",
+   "Story"
+  ]
+ },
+ {
+  "name": "LandingPhone",
+  "title": "Landing on a phone",
+  "group": "Website",
+  "width": 390,
+  "height": 844,
+  "url": "/",
+  "who": "Everyone",
+  "data": [
+   "auth.guest",
+   "attempts.start",
+   "attempts.turn"
+  ],
+  "controls": [
+   {
+    "label": "Hold to talk",
+    "risk": "safe",
+    "route": "attempts.turn"
+   },
+   {
+    "label": "Type instead",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Sign in",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "Same as the wide landing"
+  ],
+  "notes": [
+   "First download under 3 MB including code. The still shows first; 3D replaces it when ready."
+  ],
+  "links": [
+   "LandingTalk",
+   "SignIn"
+  ]
+ },
+ {
+  "name": "LandingTalk",
+  "title": "Landing: talking to him",
+  "group": "Website",
+  "width": 1280,
+  "height": 800,
+  "url": "/",
+  "who": "Everyone",
+  "data": [
+   "attempts.turn",
+   "attempts.savedTurn",
+   "speech.audio"
+  ],
+  "controls": [
+   {
+    "label": "Say it",
+    "risk": "safe",
+    "route": "attempts.turn"
+   },
+   {
+    "label": "A suggested reply",
+    "risk": "safe",
+    "route": "attempts.turn"
+   },
+   {
+    "label": "Hold to talk",
+    "risk": "safe",
+    "route": "attempts.turn"
+   }
+  ],
+  "states": [
+   "His body reacts first, then the words",
+   "Offline version uses prepared lines and marks nothing as live AI"
+  ],
+  "notes": [
+   "Suggested replies include a poor choice on purpose. Seeing him close up teaches more than being right."
+  ],
+  "links": [
+   "LandingEnd"
+  ]
+ },
+ {
+  "name": "LandingEnd",
+  "title": "Landing: after the last line",
+  "group": "Website",
+  "width": 1280,
+  "height": 800,
+  "url": "/",
+  "who": "Everyone",
+  "data": [
+   "debrief.get"
+  ],
+  "controls": [
+   {
+    "label": "Look around CareSim",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Start again",
+    "risk": "safe",
+    "route": "attempts.start"
+   }
+  ],
+  "states": [
+   "Ended badly: “He has had enough for today”, with the same two buttons",
+   "Nothing better: the garland only"
+  ],
+  "notes": [
+   "The heading and sentences come from the ending reached and from saved turns, not from AI."
+  ],
+  "links": [
+   "Guest",
+   "Main"
+  ]
+ },
+ {
+  "name": "Guest",
+  "title": "Look around as",
+  "group": "Website",
+  "width": 1280,
+  "height": 800,
+  "url": "/look-around",
+  "who": "Everyone",
+  "data": [
+   "auth.guest",
+   "me.switch"
+  ],
+  "controls": [
+   {
+    "label": "A trainee",
+    "risk": "safe",
+    "route": "me.switch"
+   },
+   {
+    "label": "A trainer",
+    "risk": "safe",
+    "route": "me.switch"
+   },
+   {
+    "label": "A centre manager",
+    "risk": "safe",
+    "route": "me.switch"
+   },
+   {
+    "label": "A content reviewer",
+    "risk": "safe",
+    "route": "me.switch"
+   }
+  ],
+  "states": [
+   "Too many visitors today: “The demo is full until tomorrow”, with the film and the code link"
+  ],
+  "notes": [
+   "A banner on every guest page offers a change of role."
+  ],
+  "links": [
+   "Centre",
+   "ContentReview",
+   "Home",
+   "Queue"
+  ]
+ },
+ {
+  "name": "Story",
+  "title": "Landing: one day in the house (scrolling)",
+  "group": "Website",
+  "width": 1280,
+  "height": 2376,
+  "url": "/ (scrolling)",
+  "who": "Everyone",
+  "data": [
+   "health.live"
+  ],
+  "controls": [
+   {
+    "label": "Talk to Mr. Joshi",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Look around first",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "How well the AI does",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "The page light follows the sun as you scroll; with reduced motion each section simply has its own light"
+  ],
+  "notes": [
+   "Each section uses a real component, not a picture of one.",
+   "health.live is called once on arrival to wake the server."
+  ],
+  "links": [
+   "Guest",
+   "Main",
+   "Quality"
+  ]
+ },
+ {
+  "name": "Quality",
+  "title": "AI quality report",
+  "group": "Website",
+  "width": 1280,
+  "height": 800,
+  "url": "/quality",
+  "who": "Everyone",
+  "data": [],
+  "controls": [
+   {
+    "label": "CareSim",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "Before S6: “Not measured yet”, as drawn. Never an invented number",
+   "After S6: each result opens its test cases"
+  ],
+  "notes": [
+   "Built as a static page from the test results file, so it needs no server."
+  ],
+  "links": [
+   "Main"
+  ]
+ },
+ {
+  "name": "SignIn",
+  "title": "Sign in",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/sign-in",
+  "who": "Everyone with an account",
+  "data": [
+   "auth.signIn",
+   "auth.signOut"
+  ],
+  "controls": [
+   {
+    "label": "Your ID",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "PIN",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Open the door",
+    "risk": "safe",
+    "route": "auth.signIn"
+   },
+   {
+    "label": "First time here",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "I forgot my PIN",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "Right: the door opens (0.7 s) and the light fills the page",
+   "Wrong: “That ID and PIN don’t match. 3 tries left”, under the PIN",
+   "Locked: “Too many tries. Try again in 15 minutes, or ask your trainer”",
+   "Staff who type an email see a password field instead of a PIN"
+  ],
+  "notes": [
+   "Marked “never” for the Copilot. It cannot see or fill this page."
+  ],
+  "links": [
+   "Activate",
+   "Home",
+   "SignInHelp"
+  ]
+ },
+ {
+  "name": "SignInHelp",
+  "title": "Sign in: wrong PIN",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/sign-in",
+  "who": "Everyone with an account",
+  "data": [
+   "auth.signIn"
+  ],
+  "controls": [
+   {
+    "label": "Open the door",
+    "risk": "safe",
+    "route": "auth.signIn"
+   }
+  ],
+  "states": [
+   "BAD_CREDENTIALS",
+   "SIGN_IN_LOCKED"
+  ],
+  "notes": [
+   "The message never says which of the two was wrong."
+  ],
+  "links": [
+   "Home"
+  ]
+ },
+ {
+  "name": "Activate",
+  "title": "First time: choose a PIN",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/activate",
+  "who": "Invited people",
+  "data": [
+   "auth.activate"
+  ],
+  "controls": [
+   {
+    "label": "Code from your trainer",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "New PIN",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "I am 18 or older",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Save my PIN",
+    "risk": "safe",
+    "route": "auth.activate"
+   }
+  ],
+  "states": [
+   "Code wrong, used or old: “That code no longer works. Ask your trainer for a new one”",
+   "Easy PIN: “Too easy to guess. Try another”"
+  ],
+  "notes": [
+   "Staff set a password of 10 or more characters on the same page."
+  ],
+  "links": [
+   "Language",
+   "SignIn"
+  ]
+ },
+ {
+  "name": "Language",
+  "title": "First time: language",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/welcome",
+  "who": "New trainee",
+  "data": [
+   "me.update"
+  ],
+  "controls": [
+   {
+    "label": "Language",
+    "risk": "change",
+    "route": "me.update"
+   },
+   {
+    "label": "Continue",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "A language that is not ready is not shown"
+  ],
+  "notes": [
+   "Choosing a language changes this page at once, so people can see that it worked."
+  ],
+  "links": [
+   "Privacy"
+  ]
+ },
+ {
+  "name": "Privacy",
+  "title": "First time: what is kept",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/welcome/privacy",
+  "who": "New trainee",
+  "data": [
+   "me.consents"
+  ],
+  "controls": [
+   {
+    "label": "I understand",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "Wording changed later: shown once more, with the change at the top"
+  ],
+  "notes": [
+   "This is information, not a consent. Consents are asked for one at a time, when first needed."
+  ],
+  "links": [
+   "Home"
+  ]
+ },
+ {
+  "name": "Home",
+  "title": "Visits",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visits",
+  "who": "Trainee",
+  "data": [
+   "assignments.list",
+   "me.get",
+   "insight.me",
+   "notifications.list"
+  ],
+  "controls": [
+   {
+    "label": "Go in",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Messages",
+    "risk": "safe",
+    "route": "notifications.list"
+   },
+   {
+    "label": "Open Copilot",
+    "risk": "safe",
+    "route": "copilot.start"
+   }
+  ],
+  "states": [
+   "Unfinished visit: “Mr. Joshi is waiting where you left off”, and Continue",
+   "Nothing set: HomeEmpty",
+   "Late: “Was due Friday. You can still go”",
+   "Trainer asks for another try: the door returns with their note"
+  ],
+  "notes": [
+   "Finished garlands hang above the first door as a toran."
+  ],
+  "links": [
+   "Briefing",
+   "CopilotPhone",
+   "Garlands",
+   "Home",
+   "Me",
+   "Notifications",
+   "Practise"
+  ]
+ },
+ {
+  "name": "HomeEvening",
+  "title": "Visits, evening",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visits",
+  "who": "Trainee",
+  "data": [
+   "assignments.list"
+  ],
+  "controls": [],
+  "states": [
+   "Evening theme follows the phone’s setting, or is chosen in Me"
+  ],
+  "notes": [
+   "Same page. Drawn to prove the theme."
+  ],
+  "links": [
+   "Briefing",
+   "CopilotPhone",
+   "Garlands",
+   "Home",
+   "Me",
+   "Notifications",
+   "Practise"
+  ]
+ },
+ {
+  "name": "HomeEmpty",
+  "title": "Visits: nothing set",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visits",
+  "who": "Trainee",
+  "data": [
+   "assignments.list"
+  ],
+  "controls": [
+   {
+    "label": "Practise",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [],
+  "notes": [],
+  "links": [
+   "CopilotPhone",
+   "Garlands",
+   "Home",
+   "Me",
+   "Practise"
+  ]
+ },
+ {
+  "name": "Notifications",
+  "title": "Messages",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/messages",
+  "who": "Everyone signed in",
+  "data": [
+   "notifications.list",
+   "notifications.read"
+  ],
+  "controls": [
+   {
+    "label": "Mark all read",
+    "risk": "change",
+    "route": "notifications.read"
+   },
+   {
+    "label": "Open a message",
+    "risk": "safe",
+    "route": "notifications.read"
+   }
+  ],
+  "states": [
+   "Empty: “Nothing new”",
+   "Asked once a minute, only while the page is visible"
+  ],
+  "notes": [
+   "Staff see the same list in a panel from the side navigation."
+  ],
+  "links": [
+   "CopilotPhone",
+   "Garlands",
+   "Home",
+   "Me",
+   "Practise"
+  ]
+ },
+ {
+  "name": "Briefing",
+  "title": "Before you go in",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visits/:id",
+  "who": "Trainee",
+  "data": [
+   "assignments.get",
+   "attempts.start"
+  ],
+  "controls": [
+   {
+    "label": "Language",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Knock and go in",
+    "risk": "safe",
+    "route": "attempts.start"
+   }
+  ],
+  "states": [
+   "Independent: “3 tries, 2 left. No hints. What is recorded:” followed by the list, before anything starts",
+   "Supervised: a box for the class code",
+   "Attempt open elsewhere: leads to Elsewhere",
+   "Closed or suspended: says which, and what to do"
+  ],
+  "notes": [
+   "What will be recorded is always shown here, before starting."
+  ],
+  "links": [
+   "Home",
+   "Practice"
+  ]
+ },
+ {
+  "name": "CameraConsent",
+  "title": "Before an independent visit: camera",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visits/:id/camera",
+  "who": "Trainee",
+  "data": [
+   "me.consents",
+   "me.giveConsent"
+  ],
+  "controls": [
+   {
+    "label": "Allow the camera",
+    "risk": "critical",
+    "route": "me.giveConsent"
+   },
+   {
+    "label": "No, I’ll do it in class",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "Already allowed: this page is skipped, and the camera light says so",
+   "The phone itself blocks the camera: how to turn it on, in pictures"
+  ],
+  "notes": [
+   "Critical: the Copilot stops here and points.",
+   "Presence and photo are two separate consents. If only presence is asked for, the photo line is not shown."
+  ],
+  "links": [
+   "Briefing",
+   "CameraCheck",
+   "Home"
+  ]
+ },
+ {
+  "name": "CameraCheck",
+  "title": "Start photo",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visits/:id/photo",
+  "who": "Trainee",
+  "data": [
+   "attempts.photo"
+  ],
+  "controls": [
+   {
+    "label": "Take the photo",
+    "risk": "safe",
+    "route": "attempts.photo"
+   }
+  ],
+  "states": [
+   "After taking: “Use this” or “Again”",
+   "Too dark is advice, never a block"
+  ],
+  "notes": [
+   "At most 60 KB. The first turn waits for it."
+  ],
+  "links": [
+   "CameraConsent",
+   "PracticeIndependent"
+  ]
+ },
+ {
+  "name": "Practice",
+  "title": "Practice: he is wary",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId",
+  "who": "Trainee, active device",
+  "data": [
+   "attempts.get",
+   "attempts.turn",
+   "attempts.heartbeat",
+   "speech.toText",
+   "speech.audio"
+  ],
+  "controls": [
+   {
+    "label": "Hold to talk",
+    "risk": "safe",
+    "route": "attempts.turn"
+   },
+   {
+    "label": "Type",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Break",
+    "risk": "safe",
+    "route": "attempts.pause"
+   },
+   {
+    "label": "Come down to his level",
+    "risk": "safe",
+    "route": "attempts.turn"
+   },
+   {
+    "label": "Sound",
+    "risk": "safe",
+    "route": "me.update"
+   },
+   {
+    "label": "Leave the visit",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "Mood 1 to 5 changes light, body, colour and sound over 1.5 s",
+   "He says it again: press his paper strip",
+   "He looks at you when you say nothing for a while (nudge)",
+   "Low level: still pictures, cross-faded"
+  ],
+  "notes": [
+   "No garland, score or number is shown during a visit.",
+   "The Copilot’s sparrow is not on this screen.",
+   "The phone’s bottom edge belongs to talking: nothing else sits near the talk button."
+  ],
+  "links": [
+   "Leave",
+   "PracticeBreak",
+   "PracticeLevel",
+   "PracticeListening",
+   "PracticeType"
+  ]
+ },
+ {
+  "name": "PracticeListening",
+  "title": "Practice: you are speaking",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId",
+  "who": "Trainee, active device",
+  "data": [
+   "speech.toText"
+  ],
+  "controls": [
+   {
+    "label": "Let go to finish",
+    "risk": "safe",
+    "route": "speech.toText"
+   }
+  ],
+  "states": [
+   "Tapped instead of held: listening stays on until tapped again",
+   "First time ever: asks the voice consent (me.giveConsent)",
+   "60 seconds: finishes by itself",
+   "Too noisy: “I couldn’t hear you well. Move closer, or type”"
+  ],
+  "notes": [
+   "The marigold colour here means “your turn is on”. The wave follows real loudness."
+  ],
+  "links": [
+   "Leave",
+   "PracticeCheck"
+  ]
+ },
+ {
+  "name": "PracticeCheck",
+  "title": "Practice: is this what you said?",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId",
+  "who": "Trainee, active device",
+  "data": [
+   "attempts.turn"
+  ],
+  "controls": [
+   {
+    "label": "Say it to him",
+    "risk": "safe",
+    "route": "attempts.turn"
+   },
+   {
+    "label": "Fix it",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Speak again",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "Send by itself (a setting): goes after 1.5 s unless touched",
+   "What was heard before correction is saved with the turn"
+  ],
+  "notes": [
+   "A misheard word must never cost the trainee anything."
+  ],
+  "links": [
+   "PracticeListening",
+   "PracticeThinking"
+  ]
+ },
+ {
+  "name": "PracticeThinking",
+  "title": "Practice: his body answers first",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId",
+  "who": "Trainee, active device",
+  "data": [
+   "attempts.turn",
+   "attempts.savedTurn"
+  ],
+  "controls": [
+   {
+    "label": "Break",
+    "risk": "safe",
+    "route": "attempts.pause"
+   }
+  ],
+  "states": [
+   "Over 8 s: he hums “हम्म…” from the prepared lines",
+   "Connection lost: asks for the saved turn; if it was never saved, sends it again with the same ID",
+   "AI busy: a prepared line is used and the turn still counts"
+  ],
+  "notes": [
+   "The cue arrives before any words, so waiting looks like a person thinking."
+  ],
+  "links": [
+   "Leave",
+   "PracticeBreak",
+   "PracticeTrust"
+  ]
+ },
+ {
+  "name": "PracticeTrust",
+  "title": "Practice: he trusts you",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId",
+  "who": "Trainee, active device",
+  "data": [
+   "attempts.turn"
+  ],
+  "controls": [
+   {
+    "label": "Hold to talk",
+    "risk": "safe",
+    "route": "attempts.turn"
+   }
+  ],
+  "states": [
+   "An ending reached: the light holds for 2 seconds, then VisitEnd"
+  ],
+  "notes": [
+   "He has just told you why. The room says so before any feedback does."
+  ],
+  "links": [
+   "Leave",
+   "PracticeBreak",
+   "PracticeType",
+   "VisitEnd"
+  ]
+ },
+ {
+  "name": "PracticeLevel",
+  "title": "Practice: at his level",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId",
+  "who": "Trainee, active device",
+  "data": [
+   "attempts.turn",
+   "me.giveConsent"
+  ],
+  "controls": [
+   {
+    "label": "Stand up",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Hold to talk",
+    "risk": "safe",
+    "route": "attempts.turn"
+   }
+  ],
+  "states": [
+   "By button, by the arrow-down key, or by really lowering yourself with the camera on",
+   "Reduced motion: the picture changes with a fade"
+  ],
+  "notes": [
+   "Creates the event came_to_level. The camera light shows whenever the camera is on."
+  ],
+  "links": [
+   "Leave",
+   "Practice",
+   "PracticeListening",
+   "PracticeType"
+  ]
+ },
+ {
+  "name": "PracticeType",
+  "title": "Practice: typing",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId",
+  "who": "Trainee, active device",
+  "data": [
+   "attempts.turn"
+  ],
+  "controls": [
+   {
+    "label": "What do you say?",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Say it to him",
+    "risk": "safe",
+    "route": "attempts.turn"
+   },
+   {
+    "label": "Speak instead",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "Pasted text is recorded in independent visits only, and the trainee was told"
+  ],
+  "notes": [
+   "The picture moves up so that the phone keyboard never covers his words."
+  ],
+  "links": [
+   "Practice",
+   "PracticeThinking"
+  ]
+ },
+ {
+  "name": "PracticeIndependent",
+  "title": "Practice: independent visit",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId",
+  "who": "Trainee, active device",
+  "data": [
+   "attempts.turn",
+   "attempts.signals",
+   "attempts.heartbeat"
+  ],
+  "controls": [
+   {
+    "label": "Hold to talk",
+    "risk": "safe",
+    "route": "attempts.turn"
+   }
+  ],
+  "states": [
+   "No hints, no Copilot",
+   "Camera covered for 5 s: “I can’t see you. Carry on if you like; the time is noted”"
+  ],
+  "notes": [
+   "Also drawn in the evening theme, to prove it."
+  ],
+  "links": [
+   "Leave",
+   "PracticeBreak",
+   "PracticeListening",
+   "PracticeType"
+  ]
+ },
+ {
+  "name": "PracticeBreak",
+  "title": "A break",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId",
+  "who": "Trainee, active device",
+  "data": [
+   "attempts.pause",
+   "attempts.resume"
+  ],
+  "controls": [
+   {
+    "label": "Go back to him",
+    "risk": "safe",
+    "route": "attempts.resume"
+   },
+   {
+    "label": "Stop for today",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "A real person needs help now",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "After 30 quiet minutes the visit pauses by itself and shows this page"
+  ],
+  "notes": [
+   "Never counts down, never asks why."
+  ],
+  "links": [
+   "Emergency",
+   "Home",
+   "Practice"
+  ]
+ },
+ {
+  "name": "Emergency",
+  "title": "A real emergency",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId/stop",
+  "who": "Trainee",
+  "data": [
+   "attempts.pause"
+  ],
+  "controls": [
+   {
+    "label": "Call 112",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "I’m safe. Go to my visits",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "Shown when the trainee presses the link, or when their words describe a real emergency"
+  ],
+  "notes": [
+   "The attempt becomes stopped, and never counts.",
+   "On a laptop the number is large text, because a call may not be possible."
+  ],
+  "links": [
+   "Home"
+  ]
+ },
+ {
+  "name": "Leave",
+  "title": "Leave the visit?",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId",
+  "who": "Trainee, active device",
+  "data": [
+   "attempts.pause",
+   "attempts.finish",
+   "attempts.abandon"
+  ],
+  "controls": [
+   {
+    "label": "Keep my place",
+    "risk": "safe",
+    "route": "attempts.pause"
+   },
+   {
+    "label": "Finish now and see how it went",
+    "risk": "critical",
+    "route": "attempts.finish"
+   },
+   {
+    "label": "Give up this visit",
+    "risk": "critical",
+    "route": "attempts.abandon"
+   }
+  ],
+  "states": [
+   "Before the first turn: only “Leave”. Nothing is used up"
+  ],
+  "notes": [
+   "Finish and give up are critical: a person’s click, with a confirmation code."
+  ],
+  "links": [
+   "Home",
+   "VisitEnd"
+  ]
+ },
+ {
+  "name": "Elsewhere",
+  "title": "Open on another device",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId",
+  "who": "Trainee, second device",
+  "data": [
+   "attempts.get",
+   "attempts.move"
+  ],
+  "controls": [
+   {
+    "label": "Reason",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Your PIN",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Bring it here",
+    "risk": "safe",
+    "route": "attempts.move"
+   }
+  ],
+  "states": [
+   "Same browser, tab closed by accident: one button, “Carry on”, and no signal is recorded",
+   "The first device shows: “This visit moved to another device at 4:32”, and nothing of the conversation"
+  ],
+  "notes": [
+   "No words from the visit are shown here. A readable second screen would help a helper."
+  ],
+  "links": [
+   "Practice"
+  ]
+ },
+ {
+  "name": "VisitEnd",
+  "title": "The visit ends: how do you think it went?",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId/after",
+  "who": "Trainee",
+  "data": [
+   "debrief.get",
+   "debrief.selfRate"
+  ],
+  "controls": [
+   {
+    "label": "How it went, 1 to 5",
+    "risk": "change",
+    "route": "debrief.selfRate"
+   },
+   {
+    "label": "What makes you say so?",
+    "risk": "change",
+    "route": "debrief.selfRate"
+   },
+   {
+    "label": "Show me",
+    "risk": "safe",
+    "route": "debrief.selfRate"
+   }
+  ],
+  "states": [
+   "Feedback still preparing: the diya, “Reading your visit. About 20 seconds”, and Read the conversation",
+   "Ended badly: “He has had enough for today”",
+   "The heading is the ending’s own wording"
+  ],
+  "notes": [
+   "Must be answered before any feedback is sent by the server."
+  ],
+  "links": [
+   "Debrief"
+  ]
+ },
+ {
+  "name": "Debrief",
+  "title": "How it went",
+  "group": "Trainee",
+  "width": 390,
+  "height": 1546,
+  "url": "/visit/:attemptId/after",
+  "who": "Trainee",
+  "data": [
+   "debrief.get",
+   "attempts.transcript"
+  ],
+  "controls": [
+   {
+    "label": "A flower",
+    "risk": "safe",
+    "route": "attempts.transcript"
+   },
+   {
+    "label": "Try from here",
+    "risk": "safe",
+    "route": "attempts.branch"
+   },
+   {
+    "label": "I disagree",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Compare the two paths",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "See it through his eyes",
+    "risk": "safe",
+    "route": "attempts.replay"
+   },
+   {
+    "label": "What was noted on this visit",
+    "risk": "safe",
+    "route": "signals.get"
+   }
+  ],
+  "states": [
+   "Safety concern: its own red notice comes first, after “What went well”",
+   "Reviewed: “Reviewed by Kavita”, with her note at the top",
+   "Partly ready (AI unavailable): rule results and the path show; the rest says “still being read”",
+   "Saved for reading without internet"
+  ],
+  "notes": [
+   "Order is fixed by design section 11.3.",
+   "At most 3 points, one at a time."
+  ],
+  "links": [
+   "Disagree",
+   "HisEyes",
+   "Home",
+   "PathNotTaken",
+   "Signals",
+   "TryAgain"
+  ]
+ },
+ {
+  "name": "Disagree",
+  "title": "I disagree",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId/after",
+  "who": "Trainee",
+  "data": [
+   "debrief.disagree"
+  ],
+  "controls": [
+   {
+    "label": "What was missed?",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Send to Kavita",
+    "risk": "safe",
+    "route": "debrief.disagree"
+   }
+  ],
+  "states": [
+   "Sent: the point shows “You disagreed. Kavita will answer”"
+  ],
+  "notes": [
+   "The Copilot can never send this; the words must be the trainee’s own."
+  ],
+  "links": [
+   "Debrief"
+  ]
+ },
+ {
+  "name": "PathNotTaken",
+  "title": "The path not taken",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId/after/path",
+  "who": "Trainee",
+  "data": [
+   "debrief.get",
+   "attempts.branch"
+  ],
+  "controls": [
+   {
+    "label": "Go back to that moment",
+    "risk": "safe",
+    "route": "attempts.branch"
+   }
+  ],
+  "states": [
+   "Nothing better: “We looked at every turn. There was no better path.”",
+   "Two moments at most, never the same advice twice"
+  ],
+  "notes": [
+   "The two threads draw together, then part at the turn that mattered (0.7 s)."
+  ],
+  "links": [
+   "Debrief",
+   "TryAgain"
+  ]
+ },
+ {
+  "name": "TryAgain",
+  "title": "Back at that moment",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId",
+  "who": "Trainee",
+  "data": [
+   "attempts.branch",
+   "attempts.turn"
+  ],
+  "controls": [
+   {
+    "label": "Hold to talk",
+    "risk": "safe",
+    "route": "attempts.turn"
+   }
+  ],
+  "states": [
+   "Closed while an independent visit to the same person is open"
+  ],
+  "notes": [
+   "A branch never changes the original visit or its feedback."
+  ],
+  "links": [
+   "Debrief",
+   "PracticeBreak",
+   "PracticeListening",
+   "PracticeType"
+  ]
+ },
+ {
+  "name": "HisEyes",
+  "title": "Through his eyes: an order",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId/after/his-eyes",
+  "who": "Trainee",
+  "data": [
+   "attempts.replay"
+  ],
+  "controls": [
+   {
+    "label": "Next moment",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "A flower",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Leave",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "Opens with the “artistic impression” line for 3 seconds",
+   "Rushed: his words run together and slide past before they can be read. An order: one large word, the rest lost",
+   "Reduced motion: still pictures and words"
+  ],
+  "notes": [
+   "**Never frightening.** The room stays bright and she stays an ordinary, decent person having a busy morning. What he feels is confusion, and only the words and her height show it. No darkness, no blur on people, no reaching hands.",
+   "No AI: it follows the scenario’s perception table."
+  ],
+  "links": [
+   "Debrief",
+   "HisEyesCalm"
+  ]
+ },
+ {
+  "name": "HisEyesCalm",
+  "title": "Through his eyes: coming to his level",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId/after/his-eyes",
+  "who": "Trainee",
+  "data": [
+   "attempts.replay"
+  ],
+  "controls": [
+   {
+    "label": "Next moment",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Leave",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "The words arrive one at a time, at the speed she says them. Her hands stay on her lap"
+  ],
+  "notes": [
+   "Turn 6 of the same visit. The contrast with turn 5 is the lesson."
+  ],
+  "links": [
+   "Debrief"
+  ]
+ },
+ {
+  "name": "Practise",
+  "title": "Practise on your own",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/practise",
+  "who": "Trainee",
+  "data": [
+   "library.list",
+   "attempts.start",
+   "attempts.list"
+  ],
+  "controls": [
+   {
+    "label": "Go in",
+    "risk": "safe",
+    "route": "attempts.start"
+   },
+   {
+    "label": "Language filter",
+    "risk": "safe",
+    "route": "library.list"
+   }
+  ],
+  "states": [
+   "Not in your language yet: says which languages it has",
+   "Practice is busy today (AI limits): what still works, and when to come back"
+  ],
+  "notes": [
+   "Closed doors say why, in the same place as the subtitle."
+  ],
+  "links": [
+   "Briefing",
+   "CopilotPhone",
+   "Garlands",
+   "Home",
+   "Me",
+   "Practise"
+  ]
+ },
+ {
+  "name": "Garlands",
+  "title": "Garlands: your progress",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/garlands",
+  "who": "Trainee",
+  "data": [
+   "insight.me",
+   "attempts.list",
+   "strengths.get"
+  ],
+  "controls": [
+   {
+    "label": "A garland",
+    "risk": "safe",
+    "route": "debrief.get"
+   },
+   {
+    "label": "Share a free visit",
+    "risk": "critical",
+    "route": "attempts.share"
+   },
+   {
+    "label": "Stop sharing",
+    "risk": "change",
+    "route": "attempts.unshare"
+   },
+   {
+    "label": "Delete a free visit",
+    "risk": "critical",
+    "route": "attempts.delete"
+   }
+  ],
+  "states": [
+   "Empty: the shut book, “Your first garland will hang here”",
+   "Strengths approved by the trainer are listed first, under their own heading",
+   "AI-only and reviewed results are never mixed in one number"
+  ],
+  "notes": [
+   "Free visits have a menu: share with Kavita, or delete."
+  ],
+  "links": [
+   "CopilotPhone",
+   "Garlands",
+   "Home",
+   "Me",
+   "Practise"
+  ]
+ },
+ {
+  "name": "Me",
+  "title": "Me",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/me",
+  "who": "Trainee",
+  "data": [
+   "me.get",
+   "me.update",
+   "me.switch",
+   "auth.signOut"
+  ],
+  "controls": [
+   {
+    "label": "Language",
+    "risk": "change",
+    "route": "me.update"
+   },
+   {
+    "label": "Day or evening",
+    "risk": "change",
+    "route": "me.update"
+   },
+   {
+    "label": "Sounds",
+    "risk": "change",
+    "route": "me.update"
+   },
+   {
+    "label": "Less movement",
+    "risk": "change",
+    "route": "me.update"
+   },
+   {
+    "label": "Send without asking",
+    "risk": "change",
+    "route": "me.update"
+   },
+   {
+    "label": "Sign out",
+    "risk": "safe",
+    "route": "auth.signOut"
+   }
+  ],
+  "states": [
+   "Several centres: a list to switch between them",
+   "Shared phone: “Someone else’s turn” signs out and shows the sign-in door"
+  ],
+  "notes": [
+   "Room quality (automatic, high, medium, still pictures) sits under Less movement."
+  ],
+  "links": [
+   "CopilotPhone",
+   "Garlands",
+   "Home",
+   "Language",
+   "Me",
+   "MeSecurity",
+   "MyData",
+   "Practise",
+   "SignIn"
+  ]
+ },
+ {
+  "name": "MeSecurity",
+  "title": "PIN and devices",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/me/security",
+  "who": "Everyone signed in",
+  "data": [
+   "me.changeSecret",
+   "me.sessions",
+   "me.endSession"
+  ],
+  "controls": [
+   {
+    "label": "Change PIN",
+    "risk": "safe",
+    "route": "me.changeSecret"
+   },
+   {
+    "label": "Sign out a device",
+    "risk": "safe",
+    "route": "me.endSession"
+   }
+  ],
+  "states": [
+   "Changed: all other devices are signed out, and the page says so"
+  ],
+  "notes": [
+   "Closed to the Copilot."
+  ],
+  "links": [
+   "CopilotPhone",
+   "Garlands",
+   "Home",
+   "Me",
+   "Practise"
+  ]
+ },
+ {
+  "name": "MyData",
+  "title": "My records and choices",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/me/records",
+  "who": "Everyone signed in",
+  "data": [
+   "me.consents",
+   "me.giveConsent",
+   "me.withdrawConsent",
+   "me.shares",
+   "me.export",
+   "me.delete",
+   "me.cancelDelete"
+  ],
+  "controls": [
+   {
+    "label": "Allow",
+    "risk": "critical",
+    "route": "me.giveConsent"
+   },
+   {
+    "label": "Stop",
+    "risk": "critical",
+    "route": "me.withdrawConsent"
+   },
+   {
+    "label": "Download everything about me",
+    "risk": "critical",
+    "route": "me.export"
+   },
+   {
+    "label": "Delete my account",
+    "risk": "critical",
+    "route": "me.delete"
+   },
+   {
+    "label": "Keep my account",
+    "risk": "safe",
+    "route": "me.cancelDelete"
+   }
+  ],
+  "states": [
+   "Withdrawing says first what will stop working",
+   "Leaving: a page with only “Keep my account” and “Download”"
+  ],
+  "notes": [
+   "Deleting asks for the PIN again."
+  ],
+  "links": [
+   "CopilotPhone",
+   "Garlands",
+   "Home",
+   "Me",
+   "Practise",
+   "ShareStrengths"
+  ]
+ },
+ {
+  "name": "ShareStrengths",
+  "title": "Share my strengths",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/me/records/share",
+  "who": "Trainee",
+  "data": [
+   "me.shares",
+   "me.share",
+   "me.endShare",
+   "strengths.get"
+  ],
+  "controls": [
+   {
+    "label": "Who",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Until",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Share until 30 June",
+    "risk": "critical",
+    "route": "me.share"
+   },
+   {
+    "label": "Stop sharing",
+    "risk": "change",
+    "route": "me.endShare"
+   }
+  ],
+  "states": [
+   "No supervisors at this centre: the page says so and offers nothing"
+  ],
+  "notes": [
+   "Shows exactly what the other person will see, taken from the same source."
+  ],
+  "links": [
+   "MyData"
+  ]
+ },
+ {
+  "name": "Signals",
+  "title": "What was noted",
+  "group": "Trainee",
+  "width": 390,
+  "height": 844,
+  "url": "/visit/:attemptId/after/noted",
+  "who": "Trainee",
+  "data": [
+   "signals.get",
+   "signals.explain",
+   "photos.get"
+  ],
+  "controls": [
+   {
+    "label": "Explain",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Add this",
+    "risk": "safe",
+    "route": "signals.explain"
+   }
+  ],
+  "states": [
+   "Nothing noted: the link to this page is not shown",
+   "Start photo, if taken, is shown here with the date it will be deleted"
+  ],
+  "notes": [
+   "No score, no colour, no count at the top."
+  ],
+  "links": [
+   "CopilotPhone",
+   "Debrief",
+   "Garlands",
+   "Home",
+   "Me",
+   "Practise"
+  ]
+ },
+ {
+  "name": "PracticeLaptop",
+  "title": "Practice on a laptop",
+  "group": "Trainee",
+  "width": 1280,
+  "height": 800,
+  "url": "/visit/:attemptId",
+  "who": "Trainee, active device",
+  "data": [
+   "attempts.turn"
+  ],
+  "controls": [
+   {
+    "label": "What do you say?",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Say it to him",
+    "risk": "safe",
+    "route": "attempts.turn"
+   },
+   {
+    "label": "Hold to talk (space)",
+    "risk": "safe",
+    "route": "attempts.turn"
+   },
+   {
+    "label": "Break (B)",
+    "risk": "safe",
+    "route": "attempts.pause"
+   },
+   {
+    "label": "Come down (arrow down)",
+    "risk": "safe",
+    "route": "attempts.turn"
+   }
+  ],
+  "states": [
+   "Same states as the phone"
+  ],
+  "notes": [
+   "His strip sits beside him, never over his face or hands."
+  ],
+  "links": [
+   "Leave",
+   "PracticeBreak"
+  ]
+ },
+ {
+  "name": "DebriefLaptop",
+  "title": "How it went, on a laptop",
+  "group": "Trainee",
+  "width": 1280,
+  "height": 800,
+  "url": "/visit/:attemptId/after",
+  "who": "Trainee",
+  "data": [
+   "debrief.get"
+  ],
+  "controls": [
+   {
+    "label": "A flower",
+    "risk": "safe",
+    "route": "attempts.transcript"
+   },
+   {
+    "label": "Try again from here",
+    "risk": "safe",
+    "route": "attempts.branch"
+   },
+   {
+    "label": "I disagree",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "See it through his eyes",
+    "risk": "safe",
+    "route": "attempts.replay"
+   }
+  ],
+  "states": [
+   "Same states as the phone"
+  ],
+  "notes": [
+   "Left and right arrow keys move along the garland."
+  ],
+  "links": [
+   "Disagree",
+   "HisEyes",
+   "TryAgain"
+  ]
+ },
+ {
+  "name": "CopilotPhone",
+  "title": "Copilot on a phone",
+  "group": "Copilot and states",
+  "width": 390,
+  "height": 844,
+  "url": "Any page except a visit",
+  "who": "Everyone signed in",
+  "data": [
+   "copilot.start",
+   "copilot.step",
+   "copilot.stop",
+   "copilot.runs"
+  ],
+  "controls": [
+   {
+    "label": "Message",
+    "risk": "safe",
+    "route": "copilot.start"
+   },
+   {
+    "label": "Hold to talk",
+    "risk": "safe",
+    "route": "speech.toText"
+   },
+   {
+    "label": "Shrink",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Close",
+    "risk": "safe",
+    "route": "copilot.stop"
+   }
+  ],
+  "states": [
+   "Listening, thinking, speaking, asking, working, waiting for you, done, could not do it",
+   "Off: “I’m away while your independent visit is open”"
+  ],
+  "notes": [
+   "Opens from the sparrow in 0.4 s and returns to it."
+  ],
+  "links": [
+   "Briefing",
+   "CopilotPhone",
+   "Garlands",
+   "Home",
+   "Me",
+   "Practise"
+  ]
+ },
+ {
+  "name": "Errors",
+  "title": "When something goes wrong",
+  "group": "Copilot and states",
+  "width": 390,
+  "height": 844,
+  "url": "Any page",
+  "who": "Everyone",
+  "data": [
+   "health.ready"
+  ],
+  "controls": [
+   {
+    "label": "Try again",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Read them",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "No internet, as drawn",
+   "Something broke on our side: “Something broke here, not on your side”, with a code to tell us",
+   "Not found: “There is no room here”, and the way home",
+   "Not allowed: “This page belongs to trainers”"
+  ],
+  "notes": [
+   "The radio crackles once, only if sound is on."
+  ],
+  "links": [
+   "CopilotPhone",
+   "Garlands",
+   "Home",
+   "Me",
+   "Practise"
+  ]
+ },
+ {
+  "name": "Waking",
+  "title": "The server is waking up",
+  "group": "Copilot and states",
+  "width": 390,
+  "height": 844,
+  "url": "Any page",
+  "who": "Everyone",
+  "data": [
+   "health.live"
+  ],
+  "controls": [],
+  "states": [
+   "Under 1 second: nothing is shown",
+   "1 to 5 seconds: the diya alone",
+   "Longer: as drawn, with the honest reason"
+  ],
+  "notes": [
+   "The free server sleeps. We say so."
+  ],
+  "links": []
+ },
+ {
+  "name": "Queue",
+  "title": "To review",
+  "group": "Trainer",
+  "width": 1280,
+  "height": 800,
+  "url": "/review",
+  "who": "Trainer",
+  "data": [
+   "review.queue",
+   "batches.list"
+  ],
+  "controls": [
+   {
+    "label": "Waiting, Reviewed, Everything",
+    "risk": "safe",
+    "route": "review.queue"
+   },
+   {
+    "label": "Batch",
+    "risk": "safe",
+    "route": "review.queue"
+   },
+   {
+    "label": "Open a visit",
+    "risk": "safe",
+    "route": "review.get"
+   },
+   {
+    "label": "Mark several as reviewed",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "Empty: the stool, “Nobody is waiting for you”",
+   "Order: safety, disagreement, unsure, oldest. It cannot be changed, and the page says why on hover"
+  ],
+  "notes": [
+   "J and K move the line, Enter opens it."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "GroupReview",
+   "Queue",
+   "Review",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "Review",
+  "title": "Reviewing one visit",
+  "group": "Trainer",
+  "width": 1280,
+  "height": 848,
+  "url": "/review/:attemptId",
+  "who": "Trainer",
+  "data": [
+   "review.get",
+   "signals.get",
+   "photos.get",
+   "review.comment"
+  ],
+  "controls": [
+   {
+    "label": "Go to turn 3",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Change a result",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Add a comment here",
+    "risk": "change",
+    "route": "review.comment"
+   },
+   {
+    "label": "Look at the start photo",
+    "risk": "safe",
+    "route": "photos.get"
+   },
+   {
+    "label": "Mark as reviewed",
+    "risk": "critical",
+    "route": "review.complete"
+   },
+   {
+    "label": "Next visit",
+    "risk": "safe",
+    "route": "review.queue"
+   }
+  ],
+  "states": [
+   "Disagreement: the trainee’s words sit above the result they are about",
+   "Which AI models and versions were used: a line at the bottom of the page",
+   "Photo opening is written to the activity log"
+  ],
+  "notes": [
+   "Numbers are shown to trainers. Trainees see them only after the visit.",
+   "The two columns stack on a small screen: conversation first."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "Override",
+   "Queue",
+   "ReviewDone",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "ReviewFirst",
+  "title": "You score first",
+  "group": "Trainer",
+  "width": 1280,
+  "height": 800,
+  "url": "/review/:attemptId",
+  "who": "Trainer",
+  "data": [
+   "review.get",
+   "review.scores"
+  ],
+  "controls": [
+   {
+    "label": "A result for each goal",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Save and show the AI’s view",
+    "risk": "safe",
+    "route": "review.scores"
+   }
+  ],
+  "states": [
+   "After saving: both views side by side, with differences marked in words"
+  ],
+  "notes": [
+   "Closed to the Copilot: the trainer’s own judgement is the point.",
+   "The flowers come from rules, not AI, so they stay visible."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "Queue",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "Override",
+  "title": "Change a result",
+  "group": "Trainer",
+  "width": 1280,
+  "height": 800,
+  "url": "/review/:attemptId",
+  "who": "Trainer",
+  "data": [
+   "review.override"
+  ],
+  "controls": [
+   {
+    "label": "Your result",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Why",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Turns",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Change to Shown",
+    "risk": "critical",
+    "route": "review.override"
+   }
+  ],
+  "states": [
+   "The button names the new result",
+   "Saved: both results stay visible for good"
+  ],
+  "notes": [
+   "A reason is required."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "Queue",
+   "Review",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "ReviewDone",
+  "title": "Mark as reviewed",
+  "group": "Trainer",
+  "width": 1280,
+  "height": 800,
+  "url": "/review/:attemptId",
+  "who": "Trainer",
+  "data": [
+   "review.complete"
+  ],
+  "controls": [
+   {
+    "label": "Strengths",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Note",
+    "risk": "safe",
+    "route": "review.comment"
+   },
+   {
+    "label": "Mark as reviewed",
+    "risk": "critical",
+    "route": "review.complete"
+   }
+  ],
+  "states": [
+   "Done: “Reviewed. Asha has been told”, and the next visit opens"
+  ],
+  "notes": [],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "Queue",
+   "Review",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "GroupReview",
+  "title": "Mark several as reviewed",
+  "group": "Trainer",
+  "width": 1280,
+  "height": 800,
+  "url": "/review/group",
+  "who": "Trainer",
+  "data": [
+   "review.queue",
+   "review.completeGroup"
+  ],
+  "controls": [
+   {
+    "label": "Mark 3 as reviewed",
+    "risk": "critical",
+    "route": "review.completeGroup"
+   }
+  ],
+  "states": [
+   "After: what was marked, and what was skipped and why"
+  ],
+  "notes": [
+   "At most 30 at once."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "Queue",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "Assignments",
+  "title": "Assignments",
+  "group": "Trainer",
+  "width": 1280,
+  "height": 800,
+  "url": "/assignments",
+  "who": "Trainer",
+  "data": [
+   "assignments.list"
+  ],
+  "controls": [
+   {
+    "label": "Set a visit",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Open, Drafts, Closed",
+    "risk": "safe",
+    "route": "assignments.list"
+   },
+   {
+    "label": "Open this one",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "Empty: the shut book, “Set your first visit”"
+  ],
+  "notes": [],
+  "links": [
+   "AssignmentNew",
+   "AssignmentProgress",
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "Queue",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "AssignmentNew",
+  "title": "Set a visit, by hand",
+  "group": "Trainer",
+  "width": 1280,
+  "height": 800,
+  "url": "/assignments/new",
+  "who": "Trainer",
+  "data": [
+   "scenarios.list",
+   "batches.list",
+   "assignments.create",
+   "assignments.open",
+   "assignments.update"
+  ],
+  "controls": [
+   {
+    "label": "Which visit",
+    "risk": "change",
+    "route": null
+   },
+   {
+    "label": "For",
+    "risk": "change",
+    "route": null
+   },
+   {
+    "label": "Due",
+    "risk": "change",
+    "route": null
+   },
+   {
+    "label": "Kind",
+    "risk": "change",
+    "route": null
+   },
+   {
+    "label": "Languages",
+    "risk": "change",
+    "route": null
+   },
+   {
+    "label": "They answer by",
+    "risk": "change",
+    "route": null
+   },
+   {
+    "label": "Tries",
+    "risk": "change",
+    "route": null
+   },
+   {
+    "label": "Camera",
+    "risk": "change",
+    "route": null
+   },
+   {
+    "label": "In class, with a code",
+    "risk": "change",
+    "route": null
+   },
+   {
+    "label": "Open to Batch 3",
+    "risk": "change",
+    "route": "assignments.open"
+   },
+   {
+    "label": "Save as draft",
+    "risk": "change",
+    "route": "assignments.create"
+   }
+  ],
+  "states": [
+   "A day in the past: “That day has passed. Choose today or later”, under the date",
+   "Language not approved for this scenario: listed, with why it can’t be chosen",
+   "Some people only: a list with search"
+  ],
+  "notes": [
+   "Opening an assignment is not a critical action, so the Copilot may finish it if asked to."
+  ],
+  "links": [
+   "AssignmentProgress",
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "Queue",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "CopilotAssign",
+  "title": "The Copilot sets a visit",
+  "group": "Trainer",
+  "width": 1280,
+  "height": 800,
+  "url": "/assignments/new",
+  "who": "Trainer",
+  "data": [
+   "copilot.start",
+   "copilot.step",
+   "copilot.stop"
+  ],
+  "controls": [
+   {
+    "label": "Pause",
+    "risk": "safe",
+    "route": "copilot.stop"
+   },
+   {
+    "label": "Message",
+    "risk": "safe",
+    "route": "copilot.step"
+   }
+  ],
+  "states": [
+   "Show me: the sparrow flies 0.6 s, lands, and types letter by letter",
+   "Guide me: the sparrow lands, looks down and waits, and the control wears a marigold ring",
+   "Just do it: no sparrow, the list ticks"
+  ],
+  "notes": [
+   "The field being filled shows the same focus ring a person would see.",
+   "Any key, click or mouse movement by the person pauses it at once."
+  ],
+  "links": [
+   "AssignmentProgress",
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "Queue",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "CopilotStops",
+  "title": "The Copilot stops for a person",
+  "group": "Trainer",
+  "width": 1280,
+  "height": 800,
+  "url": "/scenarios/:id/versions/:n",
+  "who": "Trainer",
+  "data": [
+   "copilot.step",
+   "me.confirm",
+   "versions.publish",
+   "versions.compare"
+  ],
+  "controls": [
+   {
+    "label": "Publish version 3",
+    "risk": "critical",
+    "route": "versions.publish"
+   },
+   {
+    "label": "Not today",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "Pressed by the person: “Published”, and the Copilot reports what the server confirmed"
+  ],
+  "notes": [
+   "Two locks: the browser refuses critical controls, and the server asks for a confirmation code that only a real press can get."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "Queue",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "CopilotBar",
+  "title": "The Copilot, small and voice",
+  "group": "Trainer",
+  "width": 1280,
+  "height": 800,
+  "url": "Any staff page",
+  "who": "Everyone signed in",
+  "data": [
+   "copilot.start",
+   "speech.toText",
+   "speech.audio"
+  ],
+  "controls": [
+   {
+    "label": "Stop",
+    "risk": "safe",
+    "route": "copilot.stop"
+   },
+   {
+    "label": "Open",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "Bar while working; panel when it needs an answer",
+   "Speaking over it stops it",
+   "Names, dates and numbers are read back before they are used"
+  ],
+  "notes": [
+   "Drawn together to save space. Only one of the two is ever on screen."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "Queue",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "AssignmentProgress",
+  "title": "One assignment",
+  "group": "Trainer",
+  "width": 1280,
+  "height": 800,
+  "url": "/assignments/:id",
+  "who": "Trainer",
+  "data": [
+   "assignments.get",
+   "assignments.progress",
+   "assignments.classCode",
+   "assignments.update",
+   "assignments.close",
+   "assignments.reopen"
+  ],
+  "controls": [
+   {
+    "label": "More time",
+    "risk": "change",
+    "route": "assignments.update"
+   },
+   {
+    "label": "Close it",
+    "risk": "change",
+    "route": "assignments.close"
+   },
+   {
+    "label": "Open again",
+    "risk": "change",
+    "route": "assignments.reopen"
+   },
+   {
+    "label": "Give one person more time",
+    "risk": "change",
+    "route": "assignments.update"
+   },
+   {
+    "label": "New code",
+    "risk": "change",
+    "route": "assignments.classCode"
+   },
+   {
+    "label": "Review",
+    "risk": "safe",
+    "route": "review.get"
+   }
+  ],
+  "states": [
+   "No words from unfinished visits are ever shown here",
+   "Closed: “Open again” replaces “Close it”"
+  ],
+  "notes": [
+   "The class code shows only for visits done in class."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "Queue",
+   "Review",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "BatchPage",
+  "title": "A batch",
+  "group": "Trainer",
+  "width": 1280,
+  "height": 800,
+  "url": "/batches/:id",
+  "who": "Trainer, centre manager",
+  "data": [
+   "batches.list",
+   "batches.get",
+   "insight.batch",
+   "people.list",
+   "people.get",
+   "strengths.get",
+   "export.records",
+   "people.resetSecret"
+  ],
+  "controls": [
+   {
+    "label": "Download records",
+    "risk": "critical",
+    "route": "export.records"
+   },
+   {
+    "label": "New sign-in code",
+    "risk": "safe",
+    "route": "people.resetSecret"
+   },
+   {
+    "label": "A person",
+    "risk": "safe",
+    "route": "people.get"
+   }
+  ],
+  "states": [
+   "Under 5 people: counts only, no shares",
+   "A person opens on the right: finished visits, approved strengths"
+  ],
+  "notes": [
+   "Reviewed and AI-only results are never added together in words.",
+   "A manager also sees Change and Archive (batches.update, batches.archive)."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "NewCode",
+   "Queue",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "NewCode",
+  "title": "A new sign-in code",
+  "group": "Trainer",
+  "width": 1280,
+  "height": 800,
+  "url": "/batches/:id",
+  "who": "Trainer, centre manager",
+  "data": [
+   "people.resetSecret"
+  ],
+  "controls": [
+   {
+    "label": "Copy",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "I’ve given it to her",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [],
+  "notes": [
+   "The Copilot never sees this page: codes are secrets."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "Queue",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "TrainerPractice",
+  "title": "Try a visit yourself",
+  "group": "Trainer",
+  "width": 1280,
+  "height": 800,
+  "url": "/try",
+  "who": "Trainer, content reviewer",
+  "data": [
+   "library.list",
+   "attempts.start"
+  ],
+  "controls": [
+   {
+    "label": "Go in",
+    "risk": "safe",
+    "route": "attempts.start"
+   }
+  ],
+  "states": [
+   "Saving a draft ends its open tries, and says so"
+  ],
+  "notes": [],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "PracticeLaptop",
+   "Queue",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "Scenarios",
+  "title": "Scenarios",
+  "group": "Studio",
+  "width": 1280,
+  "height": 800,
+  "url": "/scenarios",
+  "who": "Trainer, content reviewer, centre manager",
+  "data": [
+   "scenarios.list",
+   "scenarios.create",
+   "scenarios.get",
+   "versions.create",
+   "versions.suspend",
+   "versions.restore",
+   "versions.retire",
+   "versions.discard"
+  ],
+  "controls": [
+   {
+    "label": "New scenario",
+    "risk": "change",
+    "route": "scenarios.create"
+   },
+   {
+    "label": "Draft one with the Copilot",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Search",
+    "risk": "safe",
+    "route": "scenarios.list"
+   },
+   {
+    "label": "New version",
+    "risk": "change",
+    "route": "versions.create"
+   },
+   {
+    "label": "Pause a scenario",
+    "risk": "critical",
+    "route": "versions.suspend"
+   },
+   {
+    "label": "Start it again",
+    "risk": "critical",
+    "route": "versions.restore"
+   },
+   {
+    "label": "Retire it",
+    "risk": "critical",
+    "route": "versions.retire"
+   },
+   {
+    "label": "Throw away a draft",
+    "risk": "critical",
+    "route": "versions.discard"
+   }
+  ],
+  "states": [
+   "The menu at the end of a line holds pause, retire and throw away, each asking why"
+  ],
+  "notes": [
+   "“Paused” is the word on screen for suspended."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "CopilotStops",
+   "Drafting",
+   "PauseScenario",
+   "Queue",
+   "Scenarios",
+   "Studio",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "Studio",
+  "title": "Studio: the map",
+  "group": "Studio",
+  "width": 1280,
+  "height": 860,
+  "url": "/scenarios/:id/versions/:n/map",
+  "who": "Trainer",
+  "data": [
+   "versions.get",
+   "versions.save"
+  ],
+  "controls": [
+   {
+    "label": "A moment",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Name",
+    "risk": "change",
+    "route": "versions.save"
+   },
+   {
+    "label": "What his body does",
+    "risk": "change",
+    "route": "versions.save"
+   },
+   {
+    "label": "Add a rule",
+    "risk": "change",
+    "route": "versions.save"
+   },
+   {
+    "label": "Try it",
+    "risk": "safe",
+    "route": "attempts.start"
+   },
+   {
+    "label": "Send for review",
+    "risk": "change",
+    "route": "versions.submit"
+   }
+  ],
+  "states": [
+   "Someone else saved: “Ravi changed this 2 minutes ago”, and both versions side by side",
+   "Published versions open read-only, with “Make version 4”",
+   "Zoom by wheel, pinch or plus and minus"
+  ],
+  "notes": [
+   "The map can also be read and edited as a plain list, for keyboards and small screens.",
+   "Editing a rule reads as a sentence: when, if, then."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "PracticeLaptop",
+   "Queue",
+   "Scenarios",
+   "Studio",
+   "StudioCheck",
+   "StudioGoals",
+   "StudioPeople",
+   "StudioSwarm",
+   "StudioWords",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "StudioPeople",
+  "title": "Studio: people and secrets",
+  "group": "Studio",
+  "width": 1280,
+  "height": 820,
+  "url": "/scenarios/:id/versions/:n/people",
+  "who": "Trainer",
+  "data": [
+   "versions.save"
+  ],
+  "controls": [
+   {
+    "label": "Age, speech, figure, languages",
+    "risk": "change",
+    "route": "versions.save"
+   },
+   {
+    "label": "Add a fact",
+    "risk": "change",
+    "route": "versions.save"
+   },
+   {
+    "label": "What he lets slip",
+    "risk": "change",
+    "route": "versions.save"
+   },
+   {
+    "label": "Words that give it away",
+    "risk": "change",
+    "route": "versions.save"
+   },
+   {
+    "label": "Opens when",
+    "risk": "change",
+    "route": "versions.save"
+   }
+  ],
+  "states": [
+   "At most 10 secrets and 2 people"
+  ],
+  "notes": [
+   "This page teaches the central idea: a secret is never sent to the AI, only its “slip”."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "PracticeLaptop",
+   "Queue",
+   "Scenarios",
+   "Studio",
+   "StudioCheck",
+   "StudioGoals",
+   "StudioPeople",
+   "StudioSwarm",
+   "StudioWords",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "StudioWords",
+  "title": "Studio: words in each language",
+  "group": "Studio",
+  "width": 1280,
+  "height": 800,
+  "url": "/scenarios/:id/versions/:n/words",
+  "who": "Trainer",
+  "data": [
+   "versions.save"
+  ],
+  "controls": [
+   {
+    "label": "A line",
+    "risk": "change",
+    "route": "versions.save"
+   },
+   {
+    "label": "Suggest one",
+    "risk": "change",
+    "route": null
+   }
+  ],
+  "states": [
+   "A language stays off until every line exists and a reviewer has approved it"
+  ],
+  "notes": [
+   "Suggested lines are marked “written by AI” until someone edits or accepts them."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "PracticeLaptop",
+   "Queue",
+   "Scenarios",
+   "Studio",
+   "StudioCheck",
+   "StudioGoals",
+   "StudioPeople",
+   "StudioSwarm",
+   "StudioWords",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "StudioGoals",
+  "title": "Studio: goals",
+  "group": "Studio",
+  "width": 1280,
+  "height": 800,
+  "url": "/scenarios/:id/versions/:n/goals",
+  "who": "Trainer",
+  "data": [
+   "frameworks.get",
+   "frameworks.list",
+   "goals.list",
+   "goals.create",
+   "goals.update",
+   "versions.save"
+  ],
+  "controls": [
+   {
+    "label": "Add a goal",
+    "risk": "change",
+    "route": "versions.save"
+   },
+   {
+    "label": "Write a centre goal",
+    "risk": "change",
+    "route": "goals.create"
+   },
+   {
+    "label": "What shows it",
+    "risk": "change",
+    "route": "versions.save"
+   }
+  ],
+  "states": [
+   "Course goals show their source link and the day it was last checked"
+  ],
+  "notes": [
+   "Course wording can never be edited here."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "PracticeLaptop",
+   "Queue",
+   "Scenarios",
+   "Studio",
+   "StudioCheck",
+   "StudioGoals",
+   "StudioPeople",
+   "StudioSwarm",
+   "StudioWords",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "StudioCheck",
+  "title": "Studio: the checker",
+  "group": "Studio",
+  "width": 1280,
+  "height": 800,
+  "url": "/scenarios/:id/versions/:n/check",
+  "who": "Trainer, content reviewer",
+  "data": [
+   "versions.check",
+   "versions.submit"
+  ],
+  "controls": [
+   {
+    "label": "Fix it",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Play the steps",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Send for review",
+    "risk": "change",
+    "route": "versions.submit"
+   }
+  ],
+  "states": [
+   "Nothing wrong: “Nothing is broken. 736 situations walked”, and Send for review becomes the clay button",
+   "Too large: “Too many situations to walk. Use a ceiling instead of once”"
+  ],
+  "notes": [
+   "Runs in the browser while you type; the server repeats it before review.",
+   "Sentences come from finding codes CHK-01 to CHK-19."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "PracticeLaptop",
+   "Queue",
+   "Scenarios",
+   "Studio",
+   "StudioCheck",
+   "StudioGoals",
+   "StudioPeople",
+   "StudioSwarm",
+   "StudioWords",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "StudioSwarm",
+  "title": "Studio: the swarm",
+  "group": "Studio",
+  "width": 1280,
+  "height": 860,
+  "url": "/scenarios/:id/versions/:n/swarm",
+  "who": "Trainer",
+  "data": [
+   "versions.get"
+  ],
+  "controls": [
+   {
+    "label": "Send them again",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Go to Listening",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "Points stream along the lines for about 6 seconds, gather, then settle at the endings",
+   "Reduced motion: the end result only"
+  ],
+  "notes": [
+   "The studio goes dark for this one view, so that the points can be seen.",
+   "Runs in a background worker in the browser."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "PracticeLaptop",
+   "Queue",
+   "Scenarios",
+   "Studio",
+   "StudioCheck",
+   "StudioGoals",
+   "StudioPeople",
+   "StudioSwarm",
+   "StudioWords",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "Drafting",
+  "title": "Drafting a scenario with the Copilot",
+  "group": "Studio",
+  "width": 1280,
+  "height": 800,
+  "url": "/scenarios/:id/drafting",
+  "who": "Trainer",
+  "data": [
+   "drafting.start",
+   "drafting.get",
+   "drafting.answer",
+   "drafting.stop"
+  ],
+  "controls": [
+   {
+    "label": "The outline",
+    "risk": "change",
+    "route": null
+   },
+   {
+    "label": "Write the scenario",
+    "risk": "change",
+    "route": "drafting.answer"
+   },
+   {
+    "label": "Stop",
+    "risk": "safe",
+    "route": "drafting.stop"
+   }
+  ],
+  "states": [
+   "Writing: each finished step ticks, with the diya beside the current one",
+   "Still broken after 4 repairs: handed over as a draft with the findings listed"
+  ],
+  "notes": [
+   "AI writes, the checker proves it wrong, AI repairs it, and a person decides."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "Queue",
+   "Scenarios",
+   "Studio",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "ContentReview",
+  "title": "Deciding on a scenario",
+  "group": "Reviewer and centre",
+  "width": 1280,
+  "height": 800,
+  "url": "/reviews/:scenarioId/:n",
+  "who": "Content reviewer",
+  "data": [
+   "scenarios.list",
+   "versions.get",
+   "versions.compare",
+   "versions.decide",
+   "versions.check"
+  ],
+  "controls": [
+   {
+    "label": "Try it",
+    "risk": "safe",
+    "route": "attempts.start"
+   },
+   {
+    "label": "Decision",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Why",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Languages I have read",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Approve version 3",
+    "risk": "critical",
+    "route": "versions.decide"
+   }
+  ],
+  "states": [
+   "Own scenario: “You wrote this, so someone else must decide”",
+   "Demo account: a line says no real professional reviewed this"
+  ],
+  "notes": [
+   "A language is switched on only if the reviewer has read it."
+  ],
+  "links": [
+   "ContentReview",
+   "CopilotBar",
+   "Coverage",
+   "PracticeLaptop",
+   "Scenarios",
+   "Studio"
+  ]
+ },
+ {
+  "name": "Centre",
+  "title": "Centre overview",
+  "group": "Reviewer and centre",
+  "width": 1280,
+  "height": 800,
+  "url": "/centre",
+  "who": "Centre manager",
+  "data": [
+   "centre.get",
+   "insight.centre",
+   "review.patterns"
+  ],
+  "controls": [
+   {
+    "label": "Look",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "From and to dates",
+    "risk": "safe",
+    "route": "insight.centre"
+   }
+  ],
+  "states": [
+   "A new centre: three steps in order. Invite trainers, make a batch, invite trainees"
+  ],
+  "notes": [
+   "No trainee is named here. A manager sees patterns, not conversations.",
+   "How often trainers change AI results sits under Trainers (review.patterns)."
+  ],
+  "links": [
+   "Access",
+   "Activity",
+   "BatchEdit",
+   "Centre",
+   "CentreSettings",
+   "CopilotBar",
+   "Coverage",
+   "People"
+  ]
+ },
+ {
+  "name": "People",
+  "title": "People",
+  "group": "Reviewer and centre",
+  "width": 1280,
+  "height": 800,
+  "url": "/centre/people",
+  "who": "Centre manager",
+  "data": [
+   "people.list",
+   "people.get",
+   "people.setRoles",
+   "people.remove",
+   "people.resetSecret"
+  ],
+  "controls": [
+   {
+    "label": "Invite people",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Search",
+    "risk": "safe",
+    "route": "people.list"
+   },
+   {
+    "label": "Change what she does",
+    "risk": "critical",
+    "route": "people.setRoles"
+   },
+   {
+    "label": "New sign-in code",
+    "risk": "safe",
+    "route": "people.resetSecret"
+   },
+   {
+    "label": "Remove, and hand over her work",
+    "risk": "critical",
+    "route": "people.remove"
+   }
+  ],
+  "states": [
+   "Last manager: “Name another manager first”",
+   "Trainer with open work: choose who takes it over"
+  ],
+  "notes": [],
+  "links": [
+   "Access",
+   "Activity",
+   "BatchEdit",
+   "Centre",
+   "CentreSettings",
+   "CopilotBar",
+   "Coverage",
+   "Invite",
+   "People"
+  ]
+ },
+ {
+  "name": "Invite",
+  "title": "Invite people",
+  "group": "Reviewer and centre",
+  "width": 1280,
+  "height": 800,
+  "url": "/centre/people/invite",
+  "who": "Centre manager",
+  "data": [
+   "people.invite",
+   "batches.list"
+  ],
+  "controls": [
+   {
+    "label": "They will be",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Batch",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Names",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Invite 3 trainees",
+    "risk": "critical",
+    "route": "people.invite"
+   }
+  ],
+  "states": [
+   "One line is wrong: nobody is invited, and that line says why",
+   "Staff: email addresses instead of names"
+  ],
+  "notes": [
+   "All or nothing."
+  ],
+  "links": [
+   "Access",
+   "Activity",
+   "BatchEdit",
+   "Centre",
+   "CentreSettings",
+   "CopilotBar",
+   "Coverage",
+   "InviteCodes",
+   "People"
+  ]
+ },
+ {
+  "name": "InviteCodes",
+  "title": "Sign-in cards",
+  "group": "Reviewer and centre",
+  "width": 1280,
+  "height": 800,
+  "url": "/centre/people/invite/cards",
+  "who": "Centre manager",
+  "data": [
+   "people.invite"
+  ],
+  "controls": [
+   {
+    "label": "Print",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Done",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "Leaving without printing asks once"
+  ],
+  "notes": [
+   "Prints four cards to an A4 page, black on white."
+  ],
+  "links": [
+   "Access",
+   "Activity",
+   "BatchEdit",
+   "Centre",
+   "CentreSettings",
+   "CopilotBar",
+   "Coverage",
+   "People"
+  ]
+ },
+ {
+  "name": "Coverage",
+  "title": "What the course asks, and what we have",
+  "group": "Reviewer and centre",
+  "width": 1280,
+  "height": 860,
+  "url": "/centre/coverage",
+  "who": "Trainer, content reviewer, centre manager",
+  "data": [
+   "coverage.get",
+   "frameworks.list",
+   "frameworks.get",
+   "goals.list",
+   "goals.create",
+   "goals.update"
+  ],
+  "controls": [
+   {
+    "label": "Source",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Add a goal",
+    "risk": "change",
+    "route": "goals.create"
+   },
+   {
+    "label": "Change a goal",
+    "risk": "change",
+    "route": "goals.update"
+   }
+  ],
+  "states": [
+   "Two course versions: a switch between them"
+  ],
+  "notes": [
+   "Official wording is copied, never shortened, edited or generated."
+  ],
+  "links": [
+   "Access",
+   "Activity",
+   "BatchEdit",
+   "Centre",
+   "CentreSettings",
+   "CopilotBar",
+   "Coverage",
+   "People"
+  ]
+ },
+ {
+  "name": "Access",
+  "title": "Evidence access",
+  "group": "Reviewer and centre",
+  "width": 1280,
+  "height": 800,
+  "url": "/centre/access",
+  "who": "Centre manager",
+  "data": [
+   "grants.list",
+   "grants.create",
+   "grants.end"
+  ],
+  "controls": [
+   {
+    "label": "Assessor",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Choose visits",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Until",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Give access until 15 January",
+    "risk": "critical",
+    "route": "grants.create"
+   },
+   {
+    "label": "End now",
+    "risk": "change",
+    "route": "grants.end"
+   }
+  ],
+  "states": [
+   "Assessor also trains one of them: “Ritu is Farhan’s trainer, so she can’t assess him”"
+  ],
+  "notes": [
+   "Consent-based sharing with care supervisors belongs to the trainee, not to the manager."
+  ],
+  "links": [
+   "Access",
+   "Activity",
+   "BatchEdit",
+   "Centre",
+   "CentreSettings",
+   "CopilotBar",
+   "Coverage",
+   "People"
+  ]
+ },
+ {
+  "name": "Activity",
+  "title": "Activity",
+  "group": "Reviewer and centre",
+  "width": 1280,
+  "height": 800,
+  "url": "/centre/activity",
+  "who": "Centre manager",
+  "data": [
+   "audit.list"
+  ],
+  "controls": [
+   {
+    "label": "Who",
+    "risk": "safe",
+    "route": "audit.list"
+   },
+   {
+    "label": "From, To",
+    "risk": "safe",
+    "route": "audit.list"
+   }
+  ],
+  "states": [
+   "A line opens to show before and after"
+  ],
+  "notes": [
+   "Everything the Copilot did carries its name beside the person’s."
+  ],
+  "links": [
+   "Access",
+   "Activity",
+   "BatchEdit",
+   "Centre",
+   "CentreSettings",
+   "CopilotBar",
+   "Coverage",
+   "People"
+  ]
+ },
+ {
+  "name": "CentreSettings",
+  "title": "Centre settings",
+  "group": "Reviewer and centre",
+  "width": 1280,
+  "height": 800,
+  "url": "/centre/settings",
+  "who": "Centre manager",
+  "data": [
+   "centre.get",
+   "centre.update"
+  ],
+  "controls": [
+   {
+    "label": "Name",
+    "risk": "change",
+    "route": "centre.update"
+   },
+   {
+    "label": "Languages",
+    "risk": "change",
+    "route": "centre.update"
+   },
+   {
+    "label": "Keep visits for",
+    "risk": "change",
+    "route": "centre.update"
+   },
+   {
+    "label": "Tries",
+    "risk": "change",
+    "route": "centre.update"
+   },
+   {
+    "label": "Publish without a reviewer",
+    "risk": "change",
+    "route": "centre.update"
+   },
+   {
+    "label": "Save",
+    "risk": "change",
+    "route": "centre.update"
+   }
+  ],
+  "states": [
+   "Keeping for less time: says how many visits will be removed, and when"
+  ],
+  "notes": [],
+  "links": [
+   "Access",
+   "Activity",
+   "BatchEdit",
+   "Centre",
+   "CentreSettings",
+   "CopilotBar",
+   "Coverage",
+   "People"
+  ]
+ },
+ {
+  "name": "BatchEdit",
+  "title": "A batch, for the manager",
+  "group": "Reviewer and centre",
+  "width": 1280,
+  "height": 800,
+  "url": "/centre/batches",
+  "who": "Centre manager",
+  "data": [
+   "batches.list",
+   "batches.create",
+   "batches.update",
+   "batches.archive"
+  ],
+  "controls": [
+   {
+    "label": "New batch",
+    "risk": "change",
+    "route": "batches.create"
+   },
+   {
+    "label": "Name, course, trainers",
+    "risk": "change",
+    "route": "batches.update"
+   },
+   {
+    "label": "Archive",
+    "risk": "change",
+    "route": "batches.archive"
+   }
+  ],
+  "states": [
+   "Open assignments: “Close 2 assignments first”, with links"
+  ],
+  "notes": [],
+  "links": [
+   "Access",
+   "Activity",
+   "BatchEdit",
+   "BatchPage",
+   "Centre",
+   "CentreSettings",
+   "CopilotBar",
+   "Coverage",
+   "People"
+  ]
+ },
+ {
+  "name": "Assessor",
+  "title": "Evidence for an assessor",
+  "group": "Outside and platform",
+  "width": 1280,
+  "height": 800,
+  "url": "/evidence/:attemptId",
+  "who": "External assessor",
+  "data": [
+   "grants.mine",
+   "review.get",
+   "signals.get",
+   "strengths.get"
+  ],
+  "controls": [
+   {
+    "label": "A visit",
+    "risk": "safe",
+    "route": "review.get"
+   }
+  ],
+  "states": [
+   "Access ended: “Your access ended on 15 January. Ask the centre if you need more time”",
+   "List of visits: one table, with name, visit and end date"
+  ],
+  "notes": [
+   "Never shows drafts, exact numbers, hidden facts or photos."
+  ],
+  "links": [
+   "Assessor",
+   "CopilotBar"
+  ]
+ },
+ {
+  "name": "Supervisor",
+  "title": "Strengths shared with a care supervisor",
+  "group": "Outside and platform",
+  "width": 1280,
+  "height": 800,
+  "url": "/shared",
+  "who": "Care supervisor",
+  "data": [
+   "shared.list",
+   "strengths.get",
+   "refreshers.request"
+  ],
+  "controls": [
+   {
+    "label": "Topic",
+    "risk": "change",
+    "route": null
+   },
+   {
+    "label": "Why",
+    "risk": "change",
+    "route": null
+   },
+   {
+    "label": "Ask Asha",
+    "risk": "change",
+    "route": "refreshers.request"
+   }
+  ],
+  "states": [
+   "Nobody has shared: the stool, and how people share"
+  ],
+  "notes": [
+   "Nothing here may be used as a hiring score, and there is no number to use."
+  ],
+  "links": [
+   "CopilotBar",
+   "Supervisor"
+  ]
+ },
+ {
+  "name": "Operator",
+  "title": "Centres on the platform",
+  "group": "Outside and platform",
+  "width": 1280,
+  "height": 800,
+  "url": "/platform",
+  "who": "Platform operator",
+  "data": [
+   "centres.list",
+   "centres.create",
+   "centres.managerLink",
+   "frameworks.list",
+   "frameworks.create"
+  ],
+  "controls": [
+   {
+    "label": "Add a centre",
+    "risk": "critical",
+    "route": "centres.create"
+   },
+   {
+    "label": "New manager link",
+    "risk": "critical",
+    "route": "centres.managerLink"
+   },
+   {
+    "label": "Add a course version",
+    "risk": "change",
+    "route": "frameworks.create"
+   }
+  ],
+  "states": [
+   "Code already used: says so under the field"
+  ],
+  "notes": [],
+  "links": [
+   "CopilotBar",
+   "Operator",
+   "Usage"
+  ]
+ },
+ {
+  "name": "Usage",
+  "title": "Free limits used today",
+  "group": "Outside and platform",
+  "width": 1280,
+  "height": 800,
+  "url": "/platform/usage",
+  "who": "Platform operator",
+  "data": [
+   "platform.usage",
+   "health.ready"
+  ],
+  "controls": [
+   {
+    "label": "Day",
+    "risk": "safe",
+    "route": "platform.usage"
+   }
+  ],
+  "states": [
+   "Everything used: a notice at the top, and what trainees see now"
+  ],
+  "notes": [],
+  "links": [
+   "CopilotBar",
+   "Operator",
+   "Usage"
+  ]
+ },
+ {
+  "name": "QueueEvening",
+  "title": "To review, evening",
+  "group": "Copilot and states",
+  "width": 1280,
+  "height": 800,
+  "url": "/review",
+  "who": "Trainer",
+  "data": [
+   "review.queue"
+  ],
+  "controls": [],
+  "states": [
+   "Same page. Drawn to prove the evening theme on working screens"
+  ],
+  "notes": [],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "GroupReview",
+   "Queue",
+   "Review",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "QueuePhone",
+  "title": "To review, on a phone",
+  "group": "Copilot and states",
+  "width": 390,
+  "height": 1000,
+  "url": "/review",
+  "who": "Trainer",
+  "data": [
+   "review.queue"
+  ],
+  "controls": [],
+  "states": [
+   "Side navigation becomes a row on top; the table scrolls sideways in its own box"
+  ],
+  "notes": [
+   "Trainers can review on a phone. The studio is for laptops, and says so on a small screen."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "GroupReview",
+   "Queue",
+   "Review",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ },
+ {
+  "name": "PauseScenario",
+  "title": "Pausing a scenario",
+  "group": "Copilot and states",
+  "width": 1280,
+  "height": 800,
+  "url": "/scenarios",
+  "who": "Trainer (own), content reviewer, centre manager",
+  "data": [
+   "versions.suspend",
+   "me.confirm"
+  ],
+  "controls": [
+   {
+    "label": "Why",
+    "risk": "safe",
+    "route": null
+   },
+   {
+    "label": "Pause it",
+    "risk": "critical",
+    "route": "versions.suspend"
+   },
+   {
+    "label": "Keep it running",
+    "risk": "safe",
+    "route": null
+   }
+  ],
+  "states": [
+   "The pattern for every critical dialog: what happens, to whom, why, and a button that names the act"
+  ],
+  "notes": [
+   "Red clay is used only for acts that stop or remove something."
+  ],
+  "links": [
+   "Assignments",
+   "BatchPage",
+   "CopilotBar",
+   "Queue",
+   "Scenarios",
+   "TrainerPractice"
+  ]
+ }
+]

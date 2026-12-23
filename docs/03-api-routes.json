@@ -1,0 +1,2433 @@
+[
+ {
+  "id": "auth.signIn",
+  "method": "POST",
+  "path": "/api/v1/auth/sign-in",
+  "roles": [
+   "public"
+  ],
+  "scope": "public",
+  "errors": [
+   "BAD_CREDENTIALS",
+   "SIGN_IN_LOCKED"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "signin",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "auth.activate",
+  "method": "POST",
+  "path": "/api/v1/auth/activate",
+  "roles": [
+   "public"
+  ],
+  "scope": "public",
+  "errors": [
+   "CODE_INVALID"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "signin",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "auth.guest",
+  "method": "POST",
+  "path": "/api/v1/auth/guest",
+  "roles": [
+   "public"
+  ],
+  "scope": "public",
+  "errors": [
+   "DEMO_LIMIT"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "demo",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "auth.signOut",
+  "method": "POST",
+  "path": "/api/v1/auth/sign-out",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "write",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "me.get",
+  "method": "GET",
+  "path": "/api/v1/me",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "me.update",
+  "method": "PATCH",
+  "path": "/api/v1/me",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [
+   "LANGUAGE_NOT_READY"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "write",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "me.switch",
+  "method": "POST",
+  "path": "/api/v1/me/membership",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "write",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "me.changeSecret",
+  "method": "POST",
+  "path": "/api/v1/me/secret",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [
+   "BAD_CREDENTIALS"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": false,
+  "audit": true,
+  "limit": "signin",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "me.sessions",
+  "method": "GET",
+  "path": "/api/v1/me/sessions",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "me.endSession",
+  "method": "POST",
+  "path": "/api/v1/me/sessions/:id/end",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "me.confirm",
+  "method": "POST",
+  "path": "/api/v1/confirmations",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "write",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "me.consents",
+  "method": "GET",
+  "path": "/api/v1/me/consents",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "me.giveConsent",
+  "method": "POST",
+  "path": "/api/v1/me/consents",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "me.withdrawConsent",
+  "method": "POST",
+  "path": "/api/v1/me/consents/:purpose/withdraw",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "me.shares",
+  "method": "GET",
+  "path": "/api/v1/me/shares",
+  "roles": [
+   "trainee"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "me.share",
+  "method": "POST",
+  "path": "/api/v1/me/shares",
+  "roles": [
+   "trainee"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": false,
+  "audit": true,
+  "limit": "write",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "me.endShare",
+  "method": "POST",
+  "path": "/api/v1/me/shares/:id/end",
+  "roles": [
+   "trainee"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": false,
+  "audit": true,
+  "limit": "write",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "me.export",
+  "method": "POST",
+  "path": "/api/v1/me/export",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": false,
+  "audit": true,
+  "limit": "export",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "me.delete",
+  "method": "POST",
+  "path": "/api/v1/me/deletion",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [
+   "BAD_CREDENTIALS",
+   "HAS_OPEN_WORK"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": false,
+  "audit": true,
+  "limit": "write",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "me.cancelDelete",
+  "method": "POST",
+  "path": "/api/v1/me/deletion/cancel",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": false,
+  "audit": true,
+  "limit": "write",
+  "module": "Signing in and account"
+ },
+ {
+  "id": "centres.list",
+  "method": "GET",
+  "path": "/api/v1/centres",
+  "roles": [
+   "operator"
+  ],
+  "scope": "platform",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "centres.create",
+  "method": "POST",
+  "path": "/api/v1/centres",
+  "roles": [
+   "operator"
+  ],
+  "scope": "platform",
+  "errors": [
+   "ID_IN_USE"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "centres.managerLink",
+  "method": "POST",
+  "path": "/api/v1/centres/:id/manager-link",
+  "roles": [
+   "operator"
+  ],
+  "scope": "platform",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "centre.get",
+  "method": "GET",
+  "path": "/api/v1/centre",
+  "roles": [
+   "trainer",
+   "reviewer",
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "centre.update",
+  "method": "PATCH",
+  "path": "/api/v1/centre",
+  "roles": [
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [
+   "EDIT_CONFLICT"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": false,
+  "audit": true,
+  "limit": "write",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "people.list",
+  "method": "GET",
+  "path": "/api/v1/people",
+  "roles": [
+   "trainer",
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "people.get",
+  "method": "GET",
+  "path": "/api/v1/people/:id",
+  "roles": [
+   "trainer",
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "people.invite",
+  "method": "POST",
+  "path": "/api/v1/people",
+  "roles": [
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [
+   "ID_IN_USE",
+   "EMAIL_IN_USE"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": false,
+  "audit": true,
+  "limit": "write",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "people.setRoles",
+  "method": "PUT",
+  "path": "/api/v1/people/:id/roles",
+  "roles": [
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [
+   "EDIT_CONFLICT",
+   "LAST_MANAGER"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": false,
+  "audit": true,
+  "limit": "write",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "people.remove",
+  "method": "POST",
+  "path": "/api/v1/people/:id/remove",
+  "roles": [
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [
+   "HAS_OPEN_WORK",
+   "LAST_MANAGER"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": false,
+  "audit": true,
+  "limit": "write",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "people.resetSecret",
+  "method": "POST",
+  "path": "/api/v1/people/:id/reset",
+  "roles": [
+   "trainer",
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": false,
+  "audit": true,
+  "limit": "write",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "batches.list",
+  "method": "GET",
+  "path": "/api/v1/batches",
+  "roles": [
+   "trainer",
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "batches.create",
+  "method": "POST",
+  "path": "/api/v1/batches",
+  "roles": [
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [
+   "ID_IN_USE"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "batches.get",
+  "method": "GET",
+  "path": "/api/v1/batches/:id",
+  "roles": [
+   "trainer",
+   "manager"
+  ],
+  "scope": "batch",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "batches.update",
+  "method": "PATCH",
+  "path": "/api/v1/batches/:id",
+  "roles": [
+   "manager"
+  ],
+  "scope": "batch",
+  "errors": [
+   "EDIT_CONFLICT"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "batches.archive",
+  "method": "POST",
+  "path": "/api/v1/batches/:id/archive",
+  "roles": [
+   "manager"
+  ],
+  "scope": "batch",
+  "errors": [
+   "HAS_OPEN_WORK"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "grants.list",
+  "method": "GET",
+  "path": "/api/v1/grants",
+  "roles": [
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "grants.create",
+  "method": "POST",
+  "path": "/api/v1/grants",
+  "roles": [
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [
+   "SEPARATION_OF_DUTY"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": false,
+  "audit": true,
+  "limit": "write",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "grants.end",
+  "method": "POST",
+  "path": "/api/v1/grants/:id/end",
+  "roles": [
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": false,
+  "audit": true,
+  "limit": "write",
+  "module": "Centres, people and batches"
+ },
+ {
+  "id": "frameworks.list",
+  "method": "GET",
+  "path": "/api/v1/frameworks",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "platform",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Course framework"
+ },
+ {
+  "id": "frameworks.get",
+  "method": "GET",
+  "path": "/api/v1/frameworks/:id",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "platform",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Course framework"
+ },
+ {
+  "id": "frameworks.create",
+  "method": "POST",
+  "path": "/api/v1/frameworks",
+  "roles": [
+   "operator"
+  ],
+  "scope": "platform",
+  "errors": [
+   "ID_IN_USE"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Course framework"
+ },
+ {
+  "id": "goals.list",
+  "method": "GET",
+  "path": "/api/v1/goals",
+  "roles": [
+   "trainer",
+   "reviewer",
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Course framework"
+ },
+ {
+  "id": "goals.create",
+  "method": "POST",
+  "path": "/api/v1/goals",
+  "roles": [
+   "trainer",
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [
+   "ID_IN_USE"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Course framework"
+ },
+ {
+  "id": "goals.update",
+  "method": "PATCH",
+  "path": "/api/v1/goals/:id",
+  "roles": [
+   "trainer",
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [
+   "EDIT_CONFLICT"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Course framework"
+ },
+ {
+  "id": "coverage.get",
+  "method": "GET",
+  "path": "/api/v1/coverage",
+  "roles": [
+   "trainer",
+   "reviewer",
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Course framework"
+ },
+ {
+  "id": "scenarios.list",
+  "method": "GET",
+  "path": "/api/v1/scenarios",
+  "roles": [
+   "trainer",
+   "reviewer",
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "scenarios.create",
+  "method": "POST",
+  "path": "/api/v1/scenarios",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "centre",
+  "errors": [
+   "ID_IN_USE"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "scenarios.get",
+  "method": "GET",
+  "path": "/api/v1/scenarios/:id",
+  "roles": [
+   "trainer",
+   "reviewer",
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "versions.create",
+  "method": "POST",
+  "path": "/api/v1/scenarios/:id/versions",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "centre",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "versions.get",
+  "method": "GET",
+  "path": "/api/v1/scenarios/:id/versions/:n",
+  "roles": [
+   "trainer",
+   "reviewer",
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "versions.compare",
+  "method": "GET",
+  "path": "/api/v1/scenarios/:id/versions/:n/changes",
+  "roles": [
+   "trainer",
+   "reviewer",
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "versions.save",
+  "method": "PUT",
+  "path": "/api/v1/scenarios/:id/versions/:n",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "centre",
+  "errors": [
+   "EDIT_CONFLICT",
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "write",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "versions.check",
+  "method": "POST",
+  "path": "/api/v1/scenarios/:id/versions/:n/check",
+  "roles": [
+   "trainer",
+   "reviewer"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "heavy",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "versions.submit",
+  "method": "POST",
+  "path": "/api/v1/scenarios/:id/versions/:n/submit",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "centre",
+  "errors": [
+   "CHECKER_FAILED",
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "heavy",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "versions.decide",
+  "method": "POST",
+  "path": "/api/v1/scenarios/:id/versions/:n/decision",
+  "roles": [
+   "reviewer"
+  ],
+  "scope": "centre",
+  "errors": [
+   "SEPARATION_OF_DUTY",
+   "INVALID_STATE"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "versions.publish",
+  "method": "POST",
+  "path": "/api/v1/scenarios/:id/versions/:n/publish",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "centre",
+  "errors": [
+   "CHECKER_FAILED",
+   "INVALID_STATE"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "heavy",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "versions.suspend",
+  "method": "POST",
+  "path": "/api/v1/scenarios/:id/versions/:n/suspend",
+  "roles": [
+   "trainer",
+   "reviewer",
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "versions.restore",
+  "method": "POST",
+  "path": "/api/v1/scenarios/:id/versions/:n/restore",
+  "roles": [
+   "reviewer"
+  ],
+  "scope": "centre",
+  "errors": [
+   "SEPARATION_OF_DUTY",
+   "INVALID_STATE"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "versions.retire",
+  "method": "POST",
+  "path": "/api/v1/scenarios/:id/versions/:n/retire",
+  "roles": [
+   "trainer",
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [
+   "HAS_OPEN_WORK",
+   "INVALID_STATE"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "versions.discard",
+  "method": "POST",
+  "path": "/api/v1/scenarios/:id/versions/:n/discard",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "centre",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "drafting.start",
+  "method": "POST",
+  "path": "/api/v1/scenarios/:id/drafting",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "centre",
+  "errors": [
+   "AI_BUSY"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "ai",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "drafting.get",
+  "method": "GET",
+  "path": "/api/v1/drafting/:id",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "drafting.answer",
+  "method": "POST",
+  "path": "/api/v1/drafting/:id/answer",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "centre",
+  "errors": [
+   "INVALID_STATE",
+   "AI_BUSY"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "ai",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "drafting.stop",
+  "method": "POST",
+  "path": "/api/v1/drafting/:id/stop",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "centre",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "write",
+  "module": "Scenario studio"
+ },
+ {
+  "id": "assignments.list",
+  "method": "GET",
+  "path": "/api/v1/assignments",
+  "roles": [
+   "trainee",
+   "trainer",
+   "manager"
+  ],
+  "scope": "batch",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Assignments"
+ },
+ {
+  "id": "assignments.create",
+  "method": "POST",
+  "path": "/api/v1/assignments",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "batch",
+  "errors": [
+   "ID_IN_USE",
+   "INVALID_STATE",
+   "LANGUAGE_NOT_READY"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Assignments"
+ },
+ {
+  "id": "assignments.get",
+  "method": "GET",
+  "path": "/api/v1/assignments/:id",
+  "roles": [
+   "trainee",
+   "trainer",
+   "manager"
+  ],
+  "scope": "batch",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Assignments"
+ },
+ {
+  "id": "assignments.update",
+  "method": "PATCH",
+  "path": "/api/v1/assignments/:id",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "batch",
+  "errors": [
+   "EDIT_CONFLICT",
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Assignments"
+ },
+ {
+  "id": "assignments.open",
+  "method": "POST",
+  "path": "/api/v1/assignments/:id/open",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "batch",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Assignments"
+ },
+ {
+  "id": "assignments.close",
+  "method": "POST",
+  "path": "/api/v1/assignments/:id/close",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "batch",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Assignments"
+ },
+ {
+  "id": "assignments.reopen",
+  "method": "POST",
+  "path": "/api/v1/assignments/:id/reopen",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "batch",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Assignments"
+ },
+ {
+  "id": "assignments.progress",
+  "method": "GET",
+  "path": "/api/v1/assignments/:id/progress",
+  "roles": [
+   "trainer",
+   "manager"
+  ],
+  "scope": "batch",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Assignments"
+ },
+ {
+  "id": "assignments.classCode",
+  "method": "POST",
+  "path": "/api/v1/assignments/:id/class-code",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "batch",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Assignments"
+ },
+ {
+  "id": "library.list",
+  "method": "GET",
+  "path": "/api/v1/library",
+  "roles": [
+   "trainee",
+   "trainer",
+   "reviewer"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.start",
+  "method": "POST",
+  "path": "/api/v1/attempts",
+  "roles": [
+   "trainee",
+   "trainer",
+   "reviewer"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "ID_IN_USE",
+   "ATTEMPT_OPEN",
+   "ATTEMPT_LIMIT",
+   "PRACTICE_CLOSED",
+   "ASSIGNMENT_CLOSED",
+   "SCENARIO_SUSPENDED",
+   "CONSENT_REQUIRED",
+   "CLASS_CODE_INVALID",
+   "DEMO_LIMIT"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "start",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.list",
+  "method": "GET",
+  "path": "/api/v1/attempts",
+  "roles": [
+   "trainee",
+   "trainer",
+   "reviewer"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.get",
+  "method": "GET",
+  "path": "/api/v1/attempts/:id",
+  "roles": [
+   "trainee",
+   "trainer",
+   "reviewer"
+  ],
+  "scope": "attempt",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.turn",
+  "method": "POST",
+  "path": "/api/v1/attempts/:id/turns",
+  "roles": [
+   "trainee",
+   "trainer",
+   "reviewer"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "TURN_IN_PROGRESS",
+   "TURN_OUT_OF_ORDER",
+   "TURN_LOST",
+   "DEVICE_MOVED",
+   "INVALID_STATE",
+   "PHOTO_NEEDED",
+   "AI_BUSY"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": true,
+  "guests": true,
+  "audit": false,
+  "limit": "turn",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.savedTurn",
+  "method": "GET",
+  "path": "/api/v1/attempts/:id/turns/:turnId",
+  "roles": [
+   "trainee",
+   "trainer",
+   "reviewer"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "TURN_IN_PROGRESS",
+   "DEVICE_MOVED"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": true,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.heartbeat",
+  "method": "POST",
+  "path": "/api/v1/attempts/:id/heartbeat",
+  "roles": [
+   "trainee",
+   "trainer",
+   "reviewer"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "DEVICE_MOVED"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": true,
+  "guests": true,
+  "audit": false,
+  "limit": "heartbeat",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.pause",
+  "method": "POST",
+  "path": "/api/v1/attempts/:id/pause",
+  "roles": [
+   "trainee",
+   "trainer",
+   "reviewer"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "TURN_IN_PROGRESS",
+   "DEVICE_MOVED",
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": true,
+  "guests": true,
+  "audit": false,
+  "limit": "write",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.resume",
+  "method": "POST",
+  "path": "/api/v1/attempts/:id/resume",
+  "roles": [
+   "trainee",
+   "trainer",
+   "reviewer"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "DEVICE_MOVED",
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": true,
+  "guests": true,
+  "audit": false,
+  "limit": "write",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.finish",
+  "method": "POST",
+  "path": "/api/v1/attempts/:id/finish",
+  "roles": [
+   "trainee",
+   "trainer",
+   "reviewer"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "TURN_IN_PROGRESS",
+   "DEVICE_MOVED",
+   "INVALID_STATE"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": true,
+  "guests": true,
+  "audit": false,
+  "limit": "write",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.abandon",
+  "method": "POST",
+  "path": "/api/v1/attempts/:id/abandon",
+  "roles": [
+   "trainee",
+   "trainer",
+   "reviewer"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "DEVICE_MOVED",
+   "INVALID_STATE"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": true,
+  "guests": true,
+  "audit": false,
+  "limit": "write",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.move",
+  "method": "POST",
+  "path": "/api/v1/attempts/:id/device",
+  "roles": [
+   "trainee"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "BAD_CREDENTIALS",
+   "SIGN_IN_LOCKED",
+   "INVALID_STATE",
+   "CONSENT_REQUIRED"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": false,
+  "audit": true,
+  "limit": "signin",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.photo",
+  "method": "PUT",
+  "path": "/api/v1/attempts/:id/photo",
+  "roles": [
+   "trainee"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "CONSENT_REQUIRED",
+   "DEVICE_MOVED",
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": true,
+  "guests": false,
+  "audit": false,
+  "limit": "write",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.signals",
+  "method": "POST",
+  "path": "/api/v1/attempts/:id/signals",
+  "roles": [
+   "trainee"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "DEVICE_MOVED"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": true,
+  "guests": true,
+  "audit": false,
+  "limit": "write",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.transcript",
+  "method": "GET",
+  "path": "/api/v1/attempts/:id/turns",
+  "roles": [
+   "trainee",
+   "trainer",
+   "reviewer"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.replay",
+  "method": "GET",
+  "path": "/api/v1/attempts/:id/replay",
+  "roles": [
+   "trainee",
+   "trainer",
+   "reviewer"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.branch",
+  "method": "POST",
+  "path": "/api/v1/attempts/:id/branches",
+  "roles": [
+   "trainee"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "ATTEMPT_OPEN",
+   "INVALID_STATE",
+   "PRACTICE_CLOSED"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "write",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.share",
+  "method": "POST",
+  "path": "/api/v1/attempts/:id/share",
+  "roles": [
+   "trainee"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.unshare",
+  "method": "POST",
+  "path": "/api/v1/attempts/:id/unshare",
+  "roles": [
+   "trainee"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Practice"
+ },
+ {
+  "id": "attempts.delete",
+  "method": "POST",
+  "path": "/api/v1/attempts/:id/delete",
+  "roles": [
+   "trainee"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Practice"
+ },
+ {
+  "id": "debrief.get",
+  "method": "GET",
+  "path": "/api/v1/attempts/:id/debrief",
+  "roles": [
+   "trainee",
+   "trainer",
+   "reviewer"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Debrief"
+ },
+ {
+  "id": "debrief.selfRate",
+  "method": "PUT",
+  "path": "/api/v1/attempts/:id/self-rating",
+  "roles": [
+   "trainee"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "write",
+  "module": "Debrief"
+ },
+ {
+  "id": "debrief.disagree",
+  "method": "POST",
+  "path": "/api/v1/attempts/:id/disagreements",
+  "roles": [
+   "trainee"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Debrief"
+ },
+ {
+  "id": "review.queue",
+  "method": "GET",
+  "path": "/api/v1/review/queue",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "batch",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Trainer review and evidence"
+ },
+ {
+  "id": "review.get",
+  "method": "GET",
+  "path": "/api/v1/review/attempts/:id",
+  "roles": [
+   "trainer",
+   "assessor"
+  ],
+  "scope": "attempt",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "read",
+  "module": "Trainer review and evidence"
+ },
+ {
+  "id": "review.scores",
+  "method": "PUT",
+  "path": "/api/v1/review/attempts/:id/scores",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Trainer review and evidence"
+ },
+ {
+  "id": "review.override",
+  "method": "POST",
+  "path": "/api/v1/review/attempts/:id/overrides",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "INVALID_STATE",
+   "SCORES_FIRST"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Trainer review and evidence"
+ },
+ {
+  "id": "review.comment",
+  "method": "POST",
+  "path": "/api/v1/review/attempts/:id/comments",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "attempt",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Trainer review and evidence"
+ },
+ {
+  "id": "review.complete",
+  "method": "POST",
+  "path": "/api/v1/review/attempts/:id/complete",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "INVALID_STATE",
+   "SCORES_FIRST"
+  ],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Trainer review and evidence"
+ },
+ {
+  "id": "review.completeGroup",
+  "method": "POST",
+  "path": "/api/v1/review/complete-group",
+  "roles": [
+   "trainer"
+  ],
+  "scope": "batch",
+  "errors": [],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Trainer review and evidence"
+ },
+ {
+  "id": "review.patterns",
+  "method": "GET",
+  "path": "/api/v1/review/patterns",
+  "roles": [
+   "trainer",
+   "manager"
+  ],
+  "scope": "batch",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Trainer review and evidence"
+ },
+ {
+  "id": "grants.mine",
+  "method": "GET",
+  "path": "/api/v1/evidence",
+  "roles": [
+   "assessor"
+  ],
+  "scope": "attempt",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Trainer review and evidence"
+ },
+ {
+  "id": "signals.get",
+  "method": "GET",
+  "path": "/api/v1/attempts/:id/signals",
+  "roles": [
+   "trainee",
+   "trainer",
+   "assessor"
+  ],
+  "scope": "attempt",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Integrity"
+ },
+ {
+  "id": "signals.explain",
+  "method": "PUT",
+  "path": "/api/v1/attempts/:id/signals/:signalId/note",
+  "roles": [
+   "trainee"
+  ],
+  "scope": "attempt",
+  "errors": [
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Integrity"
+ },
+ {
+  "id": "photos.get",
+  "method": "GET",
+  "path": "/api/v1/attempts/:id/photo",
+  "roles": [
+   "trainee",
+   "trainer"
+  ],
+  "scope": "attempt",
+  "errors": [],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "read",
+  "module": "Integrity"
+ },
+ {
+  "id": "speech.toText",
+  "method": "POST",
+  "path": "/api/v1/speech/text",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [
+   "CONSENT_REQUIRED",
+   "SPEECH_UNAVAILABLE",
+   "UNSUPPORTED_MEDIA"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "speech",
+  "module": "Speech"
+ },
+ {
+  "id": "speech.audio",
+  "method": "GET",
+  "path": "/api/v1/speech/audio/:token",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [
+   "SPEECH_UNAVAILABLE"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Speech"
+ },
+ {
+  "id": "copilot.start",
+  "method": "POST",
+  "path": "/api/v1/copilot/runs",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [
+   "COPILOT_OFF",
+   "AI_BUSY"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "copilot",
+  "module": "Copilot"
+ },
+ {
+  "id": "copilot.step",
+  "method": "POST",
+  "path": "/api/v1/copilot/runs/:id/steps",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [
+   "COPILOT_OFF",
+   "AI_BUSY",
+   "INVALID_STATE"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "copilot",
+  "module": "Copilot"
+ },
+ {
+  "id": "copilot.stop",
+  "method": "POST",
+  "path": "/api/v1/copilot/runs/:id/stop",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "write",
+  "module": "Copilot"
+ },
+ {
+  "id": "copilot.runs",
+  "method": "GET",
+  "path": "/api/v1/copilot/runs",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Copilot"
+ },
+ {
+  "id": "insight.me",
+  "method": "GET",
+  "path": "/api/v1/insight/me",
+  "roles": [
+   "trainee"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Progress, sharing and export"
+ },
+ {
+  "id": "insight.batch",
+  "method": "GET",
+  "path": "/api/v1/insight/batches/:id",
+  "roles": [
+   "trainer",
+   "manager"
+  ],
+  "scope": "batch",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Progress, sharing and export"
+ },
+ {
+  "id": "insight.centre",
+  "method": "GET",
+  "path": "/api/v1/insight/centre",
+  "roles": [
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Progress, sharing and export"
+ },
+ {
+  "id": "strengths.get",
+  "method": "GET",
+  "path": "/api/v1/people/:id/strengths",
+  "roles": [
+   "trainee",
+   "trainer",
+   "manager",
+   "assessor",
+   "supervisor"
+  ],
+  "scope": "attempt",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "read",
+  "module": "Progress, sharing and export"
+ },
+ {
+  "id": "shared.list",
+  "method": "GET",
+  "path": "/api/v1/shared-with-me",
+  "roles": [
+   "supervisor"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Progress, sharing and export"
+ },
+ {
+  "id": "refreshers.request",
+  "method": "POST",
+  "path": "/api/v1/people/:id/refresher-requests",
+  "roles": [
+   "supervisor"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": true,
+  "limit": "write",
+  "module": "Progress, sharing and export"
+ },
+ {
+  "id": "export.records",
+  "method": "POST",
+  "path": "/api/v1/exports",
+  "roles": [
+   "trainer",
+   "manager"
+  ],
+  "scope": "batch",
+  "errors": [],
+  "critical": true,
+  "copilot": "prepare-only",
+  "device": false,
+  "guests": false,
+  "audit": true,
+  "limit": "export",
+  "module": "Progress, sharing and export"
+ },
+ {
+  "id": "notifications.list",
+  "method": "GET",
+  "path": "/api/v1/notifications",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Notifications and platform"
+ },
+ {
+  "id": "notifications.read",
+  "method": "POST",
+  "path": "/api/v1/notifications/read",
+  "roles": [
+   "signed in"
+  ],
+  "scope": "self",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "write",
+  "module": "Notifications and platform"
+ },
+ {
+  "id": "audit.list",
+  "method": "GET",
+  "path": "/api/v1/audit",
+  "roles": [
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Notifications and platform"
+ },
+ {
+  "id": "platform.usage",
+  "method": "GET",
+  "path": "/api/v1/platform/usage",
+  "roles": [
+   "operator"
+  ],
+  "scope": "platform",
+  "errors": [],
+  "critical": false,
+  "copilot": "allowed",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "read",
+  "module": "Notifications and platform"
+ },
+ {
+  "id": "health.live",
+  "method": "GET",
+  "path": "/health",
+  "roles": [
+   "public"
+  ],
+  "scope": "public",
+  "errors": [],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "none",
+  "module": "Notifications and platform"
+ },
+ {
+  "id": "health.ready",
+  "method": "GET",
+  "path": "/ready",
+  "roles": [
+   "public"
+  ],
+  "scope": "public",
+  "errors": [
+   "DB_UNAVAILABLE"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": true,
+  "audit": false,
+  "limit": "none",
+  "module": "Notifications and platform"
+ }
+]

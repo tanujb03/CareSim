@@ -1,0 +1,27 @@
+# Never public: handoff notes, project notes, promptbook
+private/
+Claude outputs/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Made by tools
+node_modules/
+.next/
+dist/
+build-output/
+coverage/
+.turbo/
+.vercel/
+playwright-report/
+test-results/
+__pycache__/
+*.log
+.DS_Store
+Thumbs.db

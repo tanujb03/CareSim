@@ -1,0 +1,75 @@
+import json,re
+from export import *
+R={r['id']:r for r in json.load(open('../../03-api-routes.json'))}
+pages=sorted({S[n]['page'] for n in ORDER}); o=[]; w=o.append
+crit=sum(k=='critical' for n in ORDER for _,k,_ in S[n]['spec']['controls'])
+w(f'''# CareSim: Screens
+
+| | |
+|---|---|
+| Document | 05, Screens |
+| Version | **1.0, locked.** Approved by Tanuj on Day 0 |
+| Written | Day 0, by Claude |
+| Built from | `../01-product-spec.md`, `../02-system-design.md`, `../03-api-contract.md`, `../04-design-system.md` |
+| Authority | For what is on each screen and its words. For behaviour, `02-system-design.md` wins; for looks, `04-design-system.md` |
+
+## How to use this folder
+
+| File | What it is |
+|---|---|
+| `pictures/<Name>.jpg` | How the screen looks. Phones are at double size |
+| `html/<Name>.html` | The same screen as a page. Open one in a browser and press its buttons: they lead to the next screen. Start at `html/Main.html` |
+| `html/screens.css` | Layout, and the pieces the design system had not drawn: sheet, menu, date picker, search, camera light, bars, map, ledge |
+| `screens.json` | Everything in this document, as data |
+| `build/` | The scripts that make all of it, and the canvas in Claude Design |
+
+**For AI agents.** Before building a screen, open its picture, read its part below, then read the routes it names in `03-api-contract.md`. Use the words on the screen exactly. Take structure and class names from its HTML; build with the React components in `packages/ui`. If a state below has no drawing, build it from the design system and the words given here. Everything named, counted or dated on the drawings is made up.
+
+## Rules for every screen
+
+1. Every control below is registered with `useControl`, with the risk shown (design section 14.2).
+2. **Critical** means: a person's press, a confirmation code, and a button that names the act. The Copilot points and stops.
+3. The Copilot's sparrow perches on the white wall line: bottom right on phones, at the foot of the side band on laptops. It is absent on all practice screens, sign-in, codes, and "you score first".
+4. Every screen has a loading, an empty, an error and a no-internet state. Unless a screen says otherwise, they follow `Waking`, `HomeEmpty` and `Errors`.
+5. Phones first for trainees, laptops first for everyone else. Both must work on both. Below 760px the side band becomes a top row and side panels move under the main column.
+6. "Demonstration content, not clinically reviewed" is shown wherever an unreviewed scenario starts (INV-20).
+
+## All {len(ORDER)} screens
+''')
+for p in pages:
+    N=[n for n in ORDER if S[n]['page']==p]; w(f'### {p[2:]}: {len(N)}\n'); w('| Screen | Name | Address | Who |\n|---|---|---|---|')
+    for n in N: w(f"| {S[n]['title']} | [`{n}`](#{n.lower()}) | `{S[n]['spec']['url']}` | {S[n]['spec']['who']} |")
+    w('')
+w('---\n')
+for p in pages:
+    w(f'# {p[2:]}\n')
+    for n in [n for n in ORDER if S[n]['page']==p]:
+        s=S[n]; q=s['spec']; w(f'## {n}\n'); w(f"**{s['title']}.** `{q['url']}`. {q['who']}. [Picture](pictures/{n}.jpg), [page](html/{n}.html), {s['w']} px wide.\n")
+        if q['data']: w('**Data:** '+', '.join(f'`{r}`' for r in q['data'])+'\n')
+        if q['controls']:
+            w('| Control | Risk | Route |\n|---|---|---|')
+            for l,k,r in q['controls']: w(f"| {l} | {'**critical**' if k=='critical' else k} | {f'`{r}`' if r else '–'} |")
+            w('')
+        if q['states']: w('**States**\n'); [w(f'- {x}') for x in q['states']]; w('')
+        if q['notes']: w('**Notes**\n'); [w(f'- {x}') for x in q['notes']]; w('')
+used=sorted({r for n in ORDER for r in S[n]['spec']['data']+[c[2] for c in S[n]['spec']['controls'] if c[2]]})
+w(f'''---
+
+# Checks done on Day 0
+
+| Check | Result |
+|---|---|
+| Every route in the API contract appears on at least one screen | {len(used)} of {len(R)} |
+| Every control on a critical route is marked critical, and no other is | Pass, {crit} controls |
+| Every link between screens leads to a screen | Pass |
+| Every field has a name for screen readers; no id is used twice on a page | Pass |
+| No text under 14 px; nothing wider than its screen; nothing hidden under the bottom bar | Pass, measured in a browser |
+| Claude looked at every screen | Faults found and fixed: stretched radio buttons, a map wider than its box, a safety example that broke the scenario's own rules |
+
+**Not checked yet:** real phones, real screen readers, 200% zoom, Hindi and Marathi versions of the interface itself, and any person but Claude and Tanuj.
+
+**Pictures still to be made:** Mrs. Rao, Mrs. Fernandes and Meera with their rooms; a door for each home; the thirteen other poses of Mr. Joshi.
+''')
+open('../README.md','w').write('\n'.join(o))
+json.dump([dict(name=n,title=S[n]['title'],group=S[n]['page'][2:],width=S[n]['w'],height=S[n]['h'],url=S[n]['spec']['url'],who=S[n]['spec']['who'],data=S[n]['spec']['data'],controls=[dict(label=l,risk=k,route=r or None) for l,k,r in S[n]['spec']['controls']],states=S[n]['spec']['states'],notes=S[n]['spec']['notes'],links=sorted(set(re.findall(r'href="(\w+)\.dc\.html"',S[n]['html'])))) for n in ORDER],open('../screens.json','w'),indent=1,ensure_ascii=False)
+print(len('\n'.join(o)),len(used),len(R),crit)

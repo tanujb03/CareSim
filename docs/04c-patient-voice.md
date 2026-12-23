@@ -1,0 +1,131 @@
+# CareSim: The Patient's Voice
+
+| | |
+|---|---|
+| Version | 1.1 |
+| Written | 23 December 2026 (Day 0) |
+| Status | Method chosen. **The voice itself has not been made or heard yet** |
+| Rules | Design document section 15.2 and INV-23 |
+| Tanuj's turn | **Day +9**, about 30 minutes. Nothing to do before then |
+
+## 1. Who we are listening for
+
+Mr. Joshi, about 75, a retired schoolteacher from Pune. He has dementia, but he is not a caricature of it.
+
+| Quality | Yes | No |
+|---|---|---|
+| Age | Slightly rough, a little breath in it | Shaking or croaking |
+| Pace | Slow, with pauses where he searches for a word | Slow like a robot |
+| Mood when refusing | Guarded, tired, a little proud | Angry shouting |
+| Mood when trusting | Softer, lower, almost amused | Cheerful |
+
+## 2. What was considered
+
+| Option | Real older person? | Allowed? | Decision |
+|---|---|---|---|
+| IndicVoices-R recordings: Hindi, Marathi and others, with an age group for each speaker. The project's age groups include over 60 | Yes | The licence is open (CC BY 4.0) and speakers agreed to be recorded. The published consent does not mention copying a voice | **Not used to copy a person** |
+| Mozilla Common Voice, Marathi | One speaker in their sixties, 64 clips | Public domain, but identifying speakers is forbidden, and copying is not mentioned | **Not used** |
+| IndicF5, copying from a sample | Whoever is in the sample | Its terms allow only voices with explicit permission | **Used only with our own created voice** |
+| Indic Parler-TTS, a voice described in words | No. Belongs to nobody | Apache-2.0 | **Chosen** |
+| A voice artist or volunteer over 65 | Yes | With signed permission | **Better, if found.** Section 5 |
+
+## 3. How to make it
+
+Both models ask you to accept their terms on Hugging Face first. **Tanuj does this with his own account on Day +9.** Then run `concept/voice/make_voice.py` in a free Google Colab notebook with a GPU.
+
+| Step | Command | Result | Then |
+|---|---|---|---|
+| 1 | `python make_voice.py try` | 6 descriptions × 3 takes, in Hindi | Listen. Pick the best one |
+| 2 | Rename the pick to `reference.wav` | Mr. Joshi's voice, about 10 seconds | Keep it safe. Everything depends on it |
+| 3 | `python make_voice.py lines` | All lines in section 4.2, in Hindi and Marathi | Listen for skipped words. Make a bad line again |
+
+**The script has not been run yet**, because the models need that account. Expect small fixes on the first run.
+
+**Test (SP-7).** Five people hear three lines, without being told anything, and say how old the speaker is. Pass: at least four say over 65, and nobody says "computer" first. The line check in section 4.3 happens at the same time.
+
+## 4. How he speaks
+
+One person's ear is not enough, so the first draft was compared with published dialogues and with about 4.5 million written Hindi and Marathi sentences. **Most of the first draft changed.**
+
+### 4.1 Rules
+
+These bind the prepared lines and the live AI replies alike.
+
+| # | Rule | Evidence | Strength |
+|---|---|---|---|
+| 1 | He says **तुम** to a young carer, never आप | In all four scenes checked in a Hindi dementia toolkit from Canada, the older person uses तुम. Younger relatives answer with आप | Good for Hindi. The scenes are family, not hired carers |
+| 2 | **बेटा** appears only once he trusts the carer | In that toolkit it appears in the version of a scene that goes well | Fair |
+| 3 | Refusals are short and blunt, often doubled: *नहीं, नहीं* | Same toolkit: "नहीं! नहीं!", "मुझे तंग मत करो" | Good |
+| 4 | Simple sentences, few details, slow | A study of 6 Bengali speakers with Alzheimer's found slower speech and simpler sentences | Fair. Small, and another language |
+| 5 | He does **not** fill gaps with "वो… वो…" | The same study found *fewer* pronouns, the opposite of English speakers | Fair, as above |
+| 6 | Everyday words: गरम, ठंडा; not गुनगुना | An Indian dementia-care site uses गरम and ठंडा for bath water | Fair |
+| 7 | In Marathi, he starts with तुम्ही for a stranger, then moves to **तू** and **बाळा** | Reference works describe तू for family and close people | Weak for a man of 75 with a hired carer. **Listeners must judge** |
+| 8 | Nothing shows whether the trainee is a man or a woman | Hindi and Marathi verbs change with gender. *पकड़ोगी?* would be wrong for half the trainees | Certain |
+
+**What rule 1 corrected.** The first draft had him saying *मुझे हाथ मत लगाइए* and *आपका नाम क्या बताया?* That is a polite receptionist, not a proud old man.
+
+### 4.2 The lines
+
+**A** = the key words appear in a dementia dialogue. **B** = this wording, or nearly this, was found in ordinary written sentences. **–** = no example found; written by Claude, so listen to these most carefully.
+
+| # | Mood | Hindi | Marathi | Meaning | Hindi | Marathi |
+|---|---|---|---|---|---|---|
+| 1 | Wary | कौन है? | कोण आहे? | Who is it? | B | B |
+| 2 | Wary | कौन हो तुम? | कोण तुम्ही? | Who are you? | B | B |
+| 3 | Refusing | नहीं, नहीं। मुझे नहीं नहाना। | नाही, नाही. मला नको आंघोळ. | No, no. I don't want a bath. | A | – |
+| 4 | Refusing | नहा लिया मैंने। सुबह ही। | झाली माझी आंघोळ. सकाळीच. | I've had my bath. This morning. | – | B |
+| 5 | Refusing | इतनी क्या जल्दी है? | एवढी काय घाई आहे? | What's the hurry? | B | B |
+| 6 | Refusing | मुझे तंग मत करो। | मला त्रास देऊ नका. | Don't bother me. | A | B |
+| 7 | Refusing | हाथ मत लगाओ मुझे। | हात लावू नका मला. | Don't touch me. | B | B |
+| 8 | Hurt | मैं बच्चा नहीं हूँ। | मी काय लहान आहे का? | I'm not a child. / Am I a child? | B | – |
+| 9 | Thinking | हम्म… | हं… | Hmm… | – | – |
+| 10 | Softer | अच्छा… बैठो। | बरं… बसा. | All right… sit. | B | B |
+| 11 | Softer | क्या नाम है तुम्हारा? | नाव काय तुझं, बाळा? | What's your name? | B | B |
+| 12 | Opening up | फ़र्श… गीला रहता है वहाँ। | तिथली फरशी… ओली असते. | The floor… it's always wet there. | – | – |
+| 13 | Opening up | गिर गया था मैं। वहीं। | पडलो होतो मी. तिथेच. | I fell. Right there. | B | B |
+| 14 | Opening up | किसी को बताया नहीं। | कोणाला सांगितलं नाही. | I didn't tell anyone. | B | B |
+| 15 | Opening up | सुमन… पानी गरम करके रखती थी। | सुमन… पाणी गरम करून ठेवायची. | Suman… she used to keep the water warm. | – | – |
+| 16 | Trusting | पानी ठंडा तो नहीं है? | पाणी गार नाही ना? | The water isn't cold, is it? | – | – |
+| 17 | Trusting | हाथ पकड़ो ज़रा मेरा। | माझा हात धर जरा. | Hold my hand a moment. | – | – |
+| 18 | Trusting | ठीक है। धीरे चलना, बेटा। | ठीक आहे. सावकाश चल, बाळा. | All right. Go slowly, child. | A | B |
+| 19 | Later | अभी नहीं। शाम को देखेंगे। | आत्ता नको. संध्याकाळी बघू. | Not now. We'll see this evening. | – | B |
+| 20 | Closing | थक गया हूँ मैं। | दमलो मी. | I'm tired. | B | B |
+| 21 | Didn't hear | क्या कहा? | काय? ऐकू नाही आलं. | What did you say? | B | B |
+
+Lines 12 to 15 contain hidden facts. In the public demo that is allowed (INV-01). In real practice they are played only after the rules unlock them.
+
+**What the carer calls him.** *Dadaji* in Hindi and *Ajoba* or *Kaka* in Marathi, with आप or तुम्ही. The briefing says which he likes, and using it counts as `used_respectful_address`.
+
+### 4.3 What research cannot settle
+
+Written sentences are not speech, and many film subtitles are translated. No source we found records older Marathi speakers with dementia. So on Day +12, five people, at least two native in each language and one over 60 if possible, answer two questions for each line:
+
+1. Would an older man at home say this? *Yes, almost, no.*
+2. If not, what would he say?
+
+A line stays if nobody says no. Otherwise their wording replaces ours. This does not depend on Tanuj's own ear.
+
+## 5. If a real older voice becomes possible
+
+Local theatre groups, senior citizens' clubs and radio artists are good places to ask. One hour is enough. The permission must be written, in their language, and say:
+
+- the recording will be used to create a computer voice;
+- the voice will play a fictional man with dementia, in a public training project;
+- where it will be heard, and that others can hear it online;
+- they can withdraw, after which we stop using it and replace the lines;
+- whether their name is shown, and whether they are paid.
+
+## Sources
+
+| Fact | Source |
+|---|---|
+| IndicVoices-R licence and age groups | https://huggingface.co/datasets/ai4bharat/indicvoices_r |
+| What IndicVoices speakers agreed to | https://arxiv.org/html/2403.01926 (first two thirds read) |
+| Marathi speakers in Common Voice | https://datacollective.mozillafoundation.org/datasets/cmn2cxubn01ebo107piypnoix |
+| IndicF5 terms | https://huggingface.co/ai4bharat/IndicF5 |
+| Indic Parler-TTS | https://huggingface.co/ai4bharat/indic-parler-tts |
+| Hindi dementia dialogues | https://saisia.ca/wp-content/uploads/2022/04/%5BHindi%5D%20Interacting%20with%20person%20with%20Dementia.pdf |
+| Speech of Bengali speakers with Alzheimer's | https://www.frontiersin.org/journals/aging-neuroscience/articles/10.3389/fnagi.2021.707628/full |
+| Words used for bathing | https://dementiahindi.com/caregivers/toolkit/adl/ |
+| Marathi pronouns | https://wals.info/valuesets/45A-mhi |
+| Sentence collections counted | OpenSubtitles and Tatoeba, through https://huggingface.co/sentence-transformers; part of Samanantar, https://huggingface.co/datasets/ai4bharat/samanantar |

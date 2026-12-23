@@ -1,0 +1,22 @@
+n,mood,hi,mr,meaning
+1,Wary,कौन है?,कोण आहे?,Who is it?
+2,Wary,कौन हो तुम?,कोण तुम्ही?,Who are you?
+3,Refusing,"नहीं, नहीं। मुझे नहीं नहाना।","नाही, नाही. मला नको आंघोळ.","No, no. I don't want a bath."
+4,Refusing,नहा लिया मैंने। सुबह ही।,झाली माझी आंघोळ. सकाळीच.,I've had my bath. This morning.
+5,Refusing,इतनी क्या जल्दी है?,एवढी काय घाई आहे?,What's the hurry?
+6,Refusing,मुझे तंग मत करो।,मला त्रास देऊ नका.,Don't bother me.
+7,Refusing,हाथ मत लगाओ मुझे।,हात लावू नका मला.,Don't touch me.
+8,Hurt,मैं बच्चा नहीं हूँ।,मी काय लहान आहे का?,I'm not a child. / Am I a child?
+9,Thinking,हम्म…,हं…,Hmm…
+10,Softer,अच्छा… बैठो।,बरं… बसा.,All right… sit.
+11,Softer,क्या नाम है तुम्हारा?,"नाव काय तुझं, बाळा?",What's your name?
+12,Opening up,फ़र्श… गीला रहता है वहाँ।,तिथली फरशी… ओली असते.,The floor… it's always wet there.
+13,Opening up,गिर गया था मैं। वहीं।,पडलो होतो मी. तिथेच.,I fell. Right there.
+14,Opening up,किसी को बताया नहीं।,कोणाला सांगितलं नाही.,I didn't tell anyone.
+15,Opening up,सुमन… पानी गरम करके रखती थी।,सुमन… पाणी गरम करून ठेवायची.,Suman… she used to keep the water warm.
+16,Trusting,पानी ठंडा तो नहीं है?,पाणी गार नाही ना?,"The water isn't cold, is it?"
+17,Trusting,हाथ पकड़ो ज़रा मेरा।,माझा हात धर जरा.,Hold my hand a moment.
+18,Trusting,"ठीक है। धीरे चलना, बेटा।","ठीक आहे. सावकाश चल, बाळा.","All right. Go slowly, child."
+19,Later,अभी नहीं। शाम को देखेंगे।,आत्ता नको. संध्याकाळी बघू.,Not now. We'll see this evening.
+20,Closing,थक गया हूँ मैं।,दमलो मी.,I'm tired.
+21,Didn't hear,क्या कहा?,काय? ऐकू नाही आलं.,What did you say?

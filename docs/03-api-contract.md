@@ -1,0 +1,626 @@
+# CareSim: API Contract
+
+| | |
+|---|---|
+| Document | 03, API Contract |
+| Version | **1.0, locked** |
+| Written | 23 December 2026 (Day 0) |
+| Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
+| As data | `03-api-routes.json` lists the same 128 routes. `packages/contracts/routes.ts` starts from it, and a test fails if the two ever differ |
+
+**For AI agents.** Never invent a route, field or error code. If something is missing, stop and ask.
+
+### Change log
+
+| Version | Day | Change | Approved by |
+|---|---|---|---|
+| 1.0-rc1 | Day 0 | First full version | – |
+| 1.0 | Day 0 | 20 corrections, listed in `02a-design-review.md` section 6. Locked after testing | Claude, delegated by Tanuj |
+
+---
+
+## 1. Rules for every call
+
+| Topic | Rule |
+|---|---|
+| Address | `/api/v1/…` on the web app's own address. Never call the API server directly |
+| Format | JSON in UTF-8, except audio, photos and file downloads |
+| Names | `camelCase`. Unknown fields in a request are refused, so typing mistakes are caught |
+| IDs | UUID version 7. **The browser chooses the ID of what it creates.** The same request sent twice returns the first result |
+| Times | UTC, for example `2026-12-23T13:34:00.000Z`. Always the server's clock |
+| Empty values | A missing field is left out. `null` means "remove this value", and only in `PATCH` |
+| Lists | `limit` (25 unless given, at most 100) and `cursor`. Newest first unless stated |
+| Languages | Wording for the reader comes in the person's language. Editors receive every language as Text |
+| Editing | Send back the `rev` you read. If it is old: `EDIT_CONFLICT` |
+| Deleting and state changes | Named actions with `POST`, such as `/publish`. There is no `DELETE` method, so nothing is removed by accident |
+| Success | `200` with a body, `201` when something was created, `204` for "Nothing" |
+| Caching | Everything is `no-store`, except the course framework |
+| Compatibility | Adding an optional field is allowed in version 1. Anything else that breaks a client needs a new version |
+
+---
+
+## 2. Who is calling
+
+### 2.1 Session
+
+A random token in a cookie named `cs_session`: HTTP-only, secure, same-site `Lax`. It lasts 12 hours for staff, 30 days for a trainee's own phone, 12 hours if they chose "shared phone", and 2 hours for a guest.
+
+A second cookie, `cs_device`, holds a random value that only recognises a browser. It lets the server tell a trainee's usual phone from a stranger's, so a stranger's wrong PINs cannot lock the trainee out.
+
+### 2.2 Headers
+
+| Header | When | Purpose |
+|---|---|---|
+| `X-Anti-Forgery` | Every call except `GET`, once signed in | Value from Me |
+| `X-Device-Key`, `X-Device-No` | Routes marked **D** | Proves this is the active device |
+| `X-Confirm` | Routes marked **C** | One-time code from a person's click |
+| `X-Acting: copilot` | Whenever a call results from a Copilot step | Recorded in the audit log. Refused on **C** routes |
+| `Origin` | Every call except `GET` | Must be the web app's own address. Protects signing in, where no anti-forgery value exists yet |
+| `X-Request-Id` | Always returned; may be sent | Finds one call in the logs |
+| `X-Caresim-Edge`, `X-Caresim-Visitor` | Added by the web app's server only | Design section 17.1. Removed if a browser sends them |
+
+### 2.3 Active device
+
+`POST /attempts` and `POST /attempts/:id/device` return `deviceKey` and `deviceNo`. The browser keeps them in session storage only. If either is wrong, the answer is `DEVICE_MOVED`, and the page clears the conversation.
+
+### 2.4 Confirming a critical action
+
+| Step | What happens |
+|---|---|
+| 1 | The person presses the button. The page checks that the browser marks the click as real |
+| 2 | The page sends `POST /confirmations` with the route ID, the target's ID and `bodyHash`: the SHA-256 of the exact bytes it is about to send. For an empty body, the hash of nothing |
+| 3 | The server returns a code. It works once, for 2 minutes, for this person, this route, this target and these exact contents |
+| 4 | The page calls the critical route with `X-Confirm` |
+
+For the person it is one click. If anything changes between seeing and sending, the code no longer fits.
+
+- The fingerprint is stored only in a keyed form, because the contents can include a PIN.
+- **Never send a critical call again automatically.** If the answer is lost, fetch the item and look at its state. One-time codes for new people are shown once; if that answer is lost, reset them.
+
+### 2.5 Limits on every answer
+
+The server works out the centre from the session, never from the request. A route's `scope` then narrows it further.
+
+| Scope | Can reach |
+|---|---|
+| `public` | No session needed |
+| `self` | The caller's own things |
+| `batch` | Batches the caller trains, or belongs to. A centre manager reaches every batch in the centre |
+| `centre` | The active centre |
+| `attempt` | One attempt, if it is yours, you train its batch, or a grant covers it now |
+| `platform` | Shared things. Changing them needs the operator role |
+
+---
+
+## 3. Shapes
+
+Only the fields that matter to a caller. Exact limits live in the Zod schemas.
+
+| Shape | Contents |
+|---|---|
+| **Page of X** | `items`, `next` (empty at the end) |
+| **Text** | Wording by language, for example `{ "en": "…", "hi": "…" }`. English is always present |
+| **Session** | Me, and the cookie is set |
+| **Me** | `id`, `name`, `kind`: person or guest, `memberships` (`id`, centre name, `roles`), `active` membership, `settings`, `allowed` (route IDs this role may call), `needsConsent`, `antiForgery`, `unread`, `deletesOn` if leaving. For a guest also `demoScenarioId` |
+| **Settings** | `language`, `sceneLevel`: auto, high, medium or low; `motion`: full or reduced; `sound`, `autoSend`, `voiceTips`, `copilotSpeed` |
+| **Consent** | `purpose`: voice, movement_camera, presence_check, start_photo or share_strengths; `wordingVersion`, `text`, `given`, `withdrawn` |
+| **Centre** | `id`, `rev`, `name`, `code`, `languages`, `keepMonths`: 3 to 24, `trainersPublishDirectly`, `independentLimit` |
+| **Person** | `id`, `rev`, `name`, `login` or `email`, `roles`, `batches`, `status`: invited, active or removed; `lastSeen` (day only) |
+| **Batch** | `id`, `rev`, `name`, `framework`, `trainers`, `memberCount`, `status` |
+| **Grant** | `id`, `kind`: assessor or supervisor, `person`, `scope`, `until`, `ended` |
+| **Framework** | `id`, `code`, `version`, `sourceUrl`, `checkedOn`, `units` with `criteria` |
+| **Goal** | `id`, `rev`, `text`, `criterionIds`, `active`, `addedByCentre`: always true |
+| **Scenario** | `id`, `title`, `author`, `safetyCritical`, `versions` (`n`, `status`, `updated`), `live`: published version |
+| **Version** | `id`, `scenarioId`, `n`, `rev`, `status`, `content`, `fingerprint`, `findings`, `decisions`, `languages` with their approval |
+| **CheckReport** | `ok`, `findings` (`code`, `level`, `place`, `message`, `path`: shortest list of events), `size`, `ignored`, `ms`, `engine` |
+| **DraftRun** | `id`, `status`: outlining, waiting, writing, repairing, done, stopped or failed; `outline`, `round`: 1 to 4, `findings`, `version` |
+| **LibraryItem** | `scenarioId`, `title`, `briefing`, `contentNote`, `languages`, `open`: yes or no, `whyClosed`, `myBest`: ending kind |
+| **AssignmentSettings** | `batchId`, `recipientIds` or everyone, `mode`: guided or independent, `languages`, `inputs`: text, voice or both, `due`, `limit`, `camera`: off, presence or presence_photo; `supervised`, `hints`, `exceptions` (`traineeId`, `due`, `limit`) |
+| **Assignment** | `id`, `rev`, `status`, scenario title and `version`, AssignmentSettings, for a trainee also `briefing`, `contentNote`, `attemptsLeft`, `myStatus` and what will be recorded, **before** they start |
+| **AttemptStart** | AttemptView, `deviceKey`, `deviceNo`, `briefing`, `opening` (`text`, `cue`, `audioUrl`), `scene`: which room and figure |
+| **AttemptView** | `id`, `kind`, `mode`, `status`, `n`, `language`, `mood`: 1 to 5, `cue`, `nudge`, `spokenTurns`, `turns` (TurnView), `endedAs`. **On any other device only:** `id`, `title`, `startedAt`, `elsewhere`: true |
+| **AttemptSummary** | `id`, `kind`, `title`, `status`, `started`, `garland`: list of bloom, half, droop or knot; `reviewed`, `shared` |
+| **TurnInput** | `turnId`, `n`: the last turn number seen, `text`: up to 2,000 characters, `heard`: speech before correction, `input`: text or voice, `body`: up to 3 of `event`, `source`; `voice`: `ms`, `pauses`, `wordsPerMinute`, `overlaps`. **`text`, `body` or both, never neither** |
+| **TurnView** | `turnId`, `n`, `at`, `text`, `body`, `cue`, `reply` (`text`, `language`, `audioUrl`), `hint`, `nudge` (`afterMs`, `cue`, `description`): what his body does if nothing is said for a while. After the attempt also `events`, `moodChange`, `because` |
+| **Debrief** | `status`: preparing, ready or partial; `version`, `selfRating`, `wentWell`, `points` (up to 3: `id`, `turn`, `quote`, `why`, `better`), `safety`, `criteria` (design section 11.2), `pathNotTaken` (up to 2, or `nothingBetter`), `tips`, `disagreements`, `reviewed`, `trainerNotes` |
+| **QueueItem** | `attemptId`, trainee, scenario, `flags`: safety, disagreement or uncertain; `scoresFirst`, `waitingSince` |
+| **Evidence** | Everything in Debrief, all TurnView fields, `overrides` (AI result, trainer result, `reason`, who, when), `comments`, `signalCount`, `versions`: scenario, engine, prompts and models |
+| **Signal** | `id`, `kind`: device_move, pasted, away, long_reply, speech_changed, similar_answers, nobody_visible or several_people; `count`, `ms`, `turn`, `note` |
+| **CopilotScreen** | `page`, `controls` (design section 14.2, at most 150), `text`: visible text, always treated as untrusted, `language` |
+| **CopilotRun** | `id`, `request`, `status`: working, asking, waiting_for_person, done or stopped; `steps` (`n`, `did`, `result`), `summary` |
+| **Notification** | `id`, `kind`, `text`, `link`, `at`, `read` |
+| **AuditEntry** | `id`, `at`, `actor`, `byCopilot`, `action`, `target`, `before`, `after`. Never conversation text |
+
+---
+
+## 4. Routes
+
+**Reading the tables**
+
+| Mark | Meaning |
+|---|---|
+| **C** | Critical. Needs a person's confirmation; the Copilot may only prepare it |
+| **N** | The Copilot may never use it |
+| **D** | Needs the active device headers |
+| **A** | Written to the audit log |
+| **G** | Closed to guests |
+
+A route without **C** or **N** is open to the Copilot, within the person's own permissions. Paths leave out `/api/v1`. "Errors" lists only those beyond the common ones in section 7.1.
+
+### 4.1 Signing in and account
+
+No route reveals whether an ID or email exists.
+
+| Route | Who | Send | Get back | Errors | Marks |
+|---|---|---|---|---|---|
+| **auth.signIn**<br>`POST /auth/sign-in` | public | `login`, `secret` | Session | `BAD_CREDENTIALS`, `SIGN_IN_LOCKED` | **N** **A** |
+| **auth.activate**<br>`POST /auth/activate` | public | `login`, `code`, `newSecret`, `adultConfirmed` | Session | `CODE_INVALID` | **N** **A** |
+| **auth.guest**<br>`POST /auth/guest` | public | – | Session | `DEMO_LIMIT` | **N** |
+| **auth.signOut**<br>`POST /auth/sign-out` | signed in | – | Nothing | – | **N** |
+| **me.get**<br>`GET /me` | signed in | – | Me | – | – |
+| **me.update**<br>`PATCH /me` | signed in | Any of Settings | Me | `LANGUAGE_NOT_READY` | – |
+| **me.switch**<br>`POST /me/membership` | signed in | `membershipId`, or `role` for a guest | Me | – | – |
+| **me.changeSecret**<br>`POST /me/secret` | signed in | `current`, `next` | Nothing. Other devices are signed out | `BAD_CREDENTIALS` | **N** **A** **G** |
+| **me.sessions**<br>`GET /me/sessions` | signed in | – | List of device, last seen, this one or not | – | **N** |
+| **me.endSession**<br>`POST /me/sessions/:id/end` | signed in | – | Nothing | – | **N** **A** |
+| **me.confirm**<br>`POST /confirmations` | signed in | `route`, `path`, `bodyHash` | `code`, `expiresAt` | – | **N** |
+| **me.consents**<br>`GET /me/consents` | signed in | – | List of Consent, with current wording | – | – |
+| **me.giveConsent**<br>`POST /me/consents` | signed in | `purpose`, `wordingVersion`, `language` | Consent | – | **C** **A** |
+| **me.withdrawConsent**<br>`POST /me/consents/:purpose/withdraw` | signed in | – | Consent, and what stops working | – | **C** **A** |
+| **me.shares**<br>`GET /me/shares` | trainee | – | Who can see my strengths, until when; and `canShareWith`: the centre's care supervisors | – | – |
+| **me.share**<br>`POST /me/shares` | trainee | `id`, `supervisorId`, `until` (at most 6 months) | Grant | – | **C** **A** **G** |
+| **me.endShare**<br>`POST /me/shares/:id/end` | trainee | – | Grant | – | **A** **G** |
+| **me.export**<br>`POST /me/export` | signed in | – | One ZIP file with everything held about me | – | **C** **A** **G** |
+| **me.delete**<br>`POST /me/deletion` | signed in | `secret` | `deletesOn`, 30 days ahead | `BAD_CREDENTIALS`, `HAS_OPEN_WORK` | **C** **A** **G** |
+| **me.cancelDelete**<br>`POST /me/deletion/cancel` | signed in | – | Me | `INVALID_STATE` | **N** **A** **G** |
+
+### 4.2 Centres, people and batches
+
+| Route | Who | Send | Get back | Errors | Marks |
+|---|---|---|---|---|---|
+| **centres.list**<br>`GET /centres` | operator | – | Page of Centre | – | – |
+| **centres.create**<br>`POST /centres` | operator | `id`, `name`, `code`, `languages`, first manager's `email` | Centre, one-time link | `ID_IN_USE` | **C** **A** |
+| **centres.managerLink**<br>`POST /centres/:id/manager-link` | operator | `email` | New one-time link, if the first was lost or old | `INVALID_STATE` | **C** **A** |
+| **centre.get**<br>`GET /centre` | trainer, reviewer, manager | – | Centre | – | – |
+| **centre.update**<br>`PATCH /centre` | manager | `rev`, any of Centre settings | Centre | `EDIT_CONFLICT` | **A** **G** |
+| **people.list**<br>`GET /people` | trainer, manager | `q`, `role`, `batchId`, `status` | Page of Person. A trainer sees own batches only | – | – |
+| **people.get**<br>`GET /people/:id` | trainer, manager | – | Person | – | – |
+| **people.invite**<br>`POST /people` | manager | `people`: 1 to 60 of `id`, `name`, `roles`, `email` (staff), `batchId` | For each: Person, one-time code or link, shown once | `ID_IN_USE`, `EMAIL_IN_USE` | **C** **A** **G** |
+| **people.setRoles**<br>`PUT /people/:id/roles` | manager | `rev`, `roles` | Person | `EDIT_CONFLICT`, `LAST_MANAGER` | **C** **A** **G** |
+| **people.remove**<br>`POST /people/:id/remove` | manager | `handOverTo` for a trainer | Person | `HAS_OPEN_WORK`, `LAST_MANAGER` | **C** **A** **G** |
+| **people.resetSecret**<br>`POST /people/:id/reset` | trainer, manager | – | One-time code, shown once. Signs out all devices | – | **N** **A** **G** |
+| **batches.list**<br>`GET /batches` | trainer, manager | `status` | Page of Batch | – | – |
+| **batches.create**<br>`POST /batches` | manager | `id`, `name`, `frameworkId`, `trainerIds`, `memberIds` | Batch | `ID_IN_USE` | **A** |
+| **batches.get**<br>`GET /batches/:id` | trainer, manager | – | Batch with its people | – | – |
+| **batches.update**<br>`PATCH /batches/:id` | manager | `rev`, any of the fields above | Batch | `EDIT_CONFLICT` | **A** |
+| **batches.archive**<br>`POST /batches/:id/archive` | manager | – | Batch | `HAS_OPEN_WORK` | **A** |
+| **grants.list**<br>`GET /grants` | manager | – | Page of Grant | – | – |
+| **grants.create**<br>`POST /grants` | manager | `id`, `assessorId`, `attemptIds` (1 to 50), `until` (at most 90 days) | Grant | `SEPARATION_OF_DUTY` | **C** **A** **G** |
+| **grants.end**<br>`POST /grants/:id/end` | manager | – | Grant | – | **A** **G** |
+
+### 4.3 Course framework
+
+Official criteria are never edited or generated here.
+
+| Route | Who | Send | Get back | Errors | Marks |
+|---|---|---|---|---|---|
+| **frameworks.list**<br>`GET /frameworks` | signed in | – | List of `id`, `code`, `version`, source link, date checked | – | – |
+| **frameworks.get**<br>`GET /frameworks/:id` | signed in | – | Framework with units and criteria | – | – |
+| **frameworks.create**<br>`POST /frameworks` | operator | Framework | Framework | `ID_IN_USE` | **A** |
+| **goals.list**<br>`GET /goals` | trainer, reviewer, manager | – | List of Goal | – | – |
+| **goals.create**<br>`POST /goals` | trainer, manager | `id`, `text`, `criterionIds` | Goal, always marked "added by centre" | `ID_IN_USE` | **A** |
+| **goals.update**<br>`PATCH /goals/:id` | trainer, manager | `rev`, `text`, `criterionIds`, `active` | Goal. Published versions keep the old wording | `EDIT_CONFLICT` | **A** |
+| **coverage.get**<br>`GET /coverage` | trainer, reviewer, manager | `frameworkId` | For each criterion: published scenarios that can show it | – | – |
+
+### 4.4 Scenario studio
+
+`:n` is the version number. Content follows section 6 of the design document.
+
+| Route | Who | Send | Get back | Errors | Marks |
+|---|---|---|---|---|---|
+| **scenarios.list**<br>`GET /scenarios` | trainer, reviewer, manager | `status`, `criterionId`, `q` | Page of Scenario | – | – |
+| **scenarios.create**<br>`POST /scenarios` | trainer | `id`, `title`, optional `copyFrom` version | Scenario with draft 1 | `ID_IN_USE` | **A** |
+| **scenarios.get**<br>`GET /scenarios/:id` | trainer, reviewer, manager | – | Scenario with its versions | – | – |
+| **versions.create**<br>`POST /scenarios/:id/versions` | trainer | `from`: a version number | Version, `draft` | `INVALID_STATE` | **A** |
+| **versions.get**<br>`GET /scenarios/:id/versions/:n` | trainer, reviewer, manager | – | Version. A manager gets everything except hidden facts | – | – |
+| **versions.compare**<br>`GET /scenarios/:id/versions/:n/changes` | trainer, reviewer, manager | `since`: a version number | List of changes in plain words | – | – |
+| **versions.save**<br>`PUT /scenarios/:id/versions/:n` | trainer | `rev`, `content` | Version, with quick findings | `EDIT_CONFLICT`, `INVALID_STATE` | – |
+| **versions.check**<br>`POST /scenarios/:id/versions/:n/check` | trainer, reviewer | – | CheckReport | – | – |
+| **versions.submit**<br>`POST /scenarios/:id/versions/:n/submit` | trainer | `note` | Version: `in_review`, or `approved` where the centre allows it | `CHECKER_FAILED`, `INVALID_STATE` | **A** |
+| **versions.decide**<br>`POST /scenarios/:id/versions/:n/decision` | reviewer | `decision`: approve or return, `reason`, `languages` approved | Version | `SEPARATION_OF_DUTY`, `INVALID_STATE` | **C** **A** |
+| **versions.publish**<br>`POST /scenarios/:id/versions/:n/publish` | trainer | – | Version, `published`, with its fingerprint | `CHECKER_FAILED`, `INVALID_STATE` | **C** **A** |
+| **versions.suspend**<br>`POST /scenarios/:id/versions/:n/suspend` | trainer, reviewer, manager | `reason` | Version | `INVALID_STATE` | **C** **A** |
+| **versions.restore**<br>`POST /scenarios/:id/versions/:n/restore` | reviewer | `reason` | Version | `SEPARATION_OF_DUTY`, `INVALID_STATE` | **C** **A** |
+| **versions.retire**<br>`POST /scenarios/:id/versions/:n/retire` | trainer, manager | – | Version | `HAS_OPEN_WORK`, `INVALID_STATE` | **C** **A** |
+| **versions.discard**<br>`POST /scenarios/:id/versions/:n/discard` | trainer | – | Nothing. Only a draft that was never approved | `INVALID_STATE` | **C** **A** |
+| **drafting.start**<br>`POST /scenarios/:id/drafting` | trainer | `id`, `goal`, `criterionIds`, `languages`, `setting` | DraftRun | `AI_BUSY` | **A** |
+| **drafting.get**<br>`GET /drafting/:id` | trainer | – | DraftRun. Ask every 2 seconds while it works | – | – |
+| **drafting.answer**<br>`POST /drafting/:id/answer` | trainer | `outline`, edited or accepted | DraftRun | `INVALID_STATE`, `AI_BUSY` | – |
+| **drafting.stop**<br>`POST /drafting/:id/stop` | trainer | – | DraftRun | `INVALID_STATE` | – |
+
+### 4.5 Assignments
+
+A trainer reaches only their own batches.
+
+| Route | Who | Send | Get back | Errors | Marks |
+|---|---|---|---|---|---|
+| **assignments.list**<br>`GET /assignments` | trainee, trainer, manager | `status`, `batchId` | Page of Assignment. A trainee sees their own | – | – |
+| **assignments.create**<br>`POST /assignments` | trainer | `id`, `scenarioId`, `version`, AssignmentSettings | Assignment, `draft` | `ID_IN_USE`, `INVALID_STATE`, `LANGUAGE_NOT_READY` | **A** |
+| **assignments.get**<br>`GET /assignments/:id` | trainee, trainer, manager | – | Assignment | – | – |
+| **assignments.update**<br>`PATCH /assignments/:id` | trainer | `rev`, any setting while `draft`. Once open: only a later `due`, a higher `limit`, or `exceptions` | Assignment | `EDIT_CONFLICT`, `INVALID_STATE` | **A** |
+| **assignments.open**<br>`POST /assignments/:id/open` | trainer | – | Assignment, `open`. Trainees are notified | `INVALID_STATE` | **A** |
+| **assignments.close**<br>`POST /assignments/:id/close` | trainer | – | Assignment, `closed` | `INVALID_STATE` | **A** |
+| **assignments.reopen**<br>`POST /assignments/:id/reopen` | trainer | `due` | Assignment, `open` | `INVALID_STATE` | **A** |
+| **assignments.progress**<br>`GET /assignments/:id/progress` | trainer, manager | – | For each trainee: not started, open, done, late or reviewed, and `attemptIds` of counted attempts. No content | – | – |
+| **assignments.classCode**<br>`POST /assignments/:id/class-code` | trainer | – | `code`, valid 3 hours. An older code stops working | `INVALID_STATE` | **A** |
+
+### 4.6 Practice
+
+Routes marked **D** need the device headers from section 2.3. A trainee's own attempts only.
+
+| Route | Who | Send | Get back | Errors | Marks |
+|---|---|---|---|---|---|
+| **library.list**<br>`GET /library` | trainee, trainer, reviewer | `language`, `criterionId` | Page of LibraryItem | – | – |
+| **attempts.start**<br>`POST /attempts` | trainee, trainer, reviewer | `id`, `kind`, `language`, one of `assignmentId`, `scenarioId` or `versionId`; `classCode` if supervised | AttemptStart | `ID_IN_USE`, `ATTEMPT_OPEN`, `ATTEMPT_LIMIT`, `PRACTICE_CLOSED`, `ASSIGNMENT_CLOSED`, `SCENARIO_SUSPENDED`, `CONSENT_REQUIRED`, `CLASS_CODE_INVALID`, `DEMO_LIMIT` | **N** |
+| **attempts.list**<br>`GET /attempts` | trainee, trainer, reviewer | `kind`, `scenarioId`, `status` | Page of AttemptSummary, own only | – | – |
+| **attempts.get**<br>`GET /attempts/:id` | trainee, trainer, reviewer | – | AttemptView. Only a stub on any other device | – | – |
+| **attempts.turn**<br>`POST /attempts/:id/turns` | trainee, trainer, reviewer | TurnInput | Stream (section 5) | `TURN_IN_PROGRESS`, `TURN_OUT_OF_ORDER`, `TURN_LOST`, `DEVICE_MOVED`, `INVALID_STATE`, `PHOTO_NEEDED`, `AI_BUSY` | **N** **D** |
+| **attempts.savedTurn**<br>`GET /attempts/:id/turns/:turnId` | trainee, trainer, reviewer | – | TurnView, or `TURN_IN_PROGRESS` | `TURN_IN_PROGRESS`, `DEVICE_MOVED` | **N** **D** |
+| **attempts.heartbeat**<br>`POST /attempts/:id/heartbeat` | trainee, trainer, reviewer | `visible`: yes or no | `status`, `n` | `DEVICE_MOVED` | **N** **D** |
+| **attempts.pause**<br>`POST /attempts/:id/pause` | trainee, trainer, reviewer | `break`: yes or no | AttemptView | `TURN_IN_PROGRESS`, `DEVICE_MOVED`, `INVALID_STATE` | **N** **D** |
+| **attempts.resume**<br>`POST /attempts/:id/resume` | trainee, trainer, reviewer | – | AttemptView | `DEVICE_MOVED`, `INVALID_STATE` | **N** **D** |
+| **attempts.finish**<br>`POST /attempts/:id/finish` | trainee, trainer, reviewer | – | AttemptView, `completed` | `TURN_IN_PROGRESS`, `DEVICE_MOVED`, `INVALID_STATE` | **C** **D** |
+| **attempts.abandon**<br>`POST /attempts/:id/abandon` | trainee, trainer, reviewer | – | AttemptView, `abandoned` | `DEVICE_MOVED`, `INVALID_STATE` | **C** **D** |
+| **attempts.move**<br>`POST /attempts/:id/device` | trainee | `secret`, `reason`: closed_tab, battery, network or other | AttemptStart with a new device key | `BAD_CREDENTIALS`, `SIGN_IN_LOCKED`, `INVALID_STATE`, `CONSENT_REQUIRED` | **N** **A** **G** |
+| **attempts.photo**<br>`PUT /attempts/:id/photo` | trainee | JPEG, at most 60 KB | Nothing | `CONSENT_REQUIRED`, `DEVICE_MOVED`, `INVALID_STATE` | **N** **D** **G** |
+| **attempts.signals**<br>`POST /attempts/:id/signals` | trainee | 1 to 20 of `kind`, `count`, `ms`, `turn` | Nothing | `DEVICE_MOVED` | **N** **D** |
+| **attempts.transcript**<br>`GET /attempts/:id/turns` | trainee, trainer, reviewer | – | List of TurnView, once no longer in progress | `INVALID_STATE` | – |
+| **attempts.replay**<br>`GET /attempts/:id/replay` | trainee, trainer, reviewer | – | Saved states and perception cues, for Through their eyes | `INVALID_STATE` | – |
+| **attempts.branch**<br>`POST /attempts/:id/branches` | trainee | `id`, `turn` | AttemptStart | `ATTEMPT_OPEN`, `INVALID_STATE`, `PRACTICE_CLOSED` | **N** |
+| **attempts.share**<br>`POST /attempts/:id/share` | trainee | – | AttemptSummary. Free practice only | `INVALID_STATE` | **C** **A** |
+| **attempts.unshare**<br>`POST /attempts/:id/unshare` | trainee | – | AttemptSummary | `INVALID_STATE` | **A** |
+| **attempts.delete**<br>`POST /attempts/:id/delete` | trainee | – | Nothing. Free practice and branches only | `INVALID_STATE` | **C** **A** |
+
+### 4.7 Debrief
+
+| Route | Who | Send | Get back | Errors | Marks |
+|---|---|---|---|---|---|
+| **debrief.get**<br>`GET /attempts/:id/debrief` | trainee, trainer, reviewer | – | Debrief. Until the self-rating is given, only `selfRatingNeeded` | `INVALID_STATE` | – |
+| **debrief.selfRate**<br>`PUT /attempts/:id/self-rating` | trainee | `answer`: 1 to 5, `note` | Debrief | `INVALID_STATE` | **N** |
+| **debrief.disagree**<br>`POST /attempts/:id/disagreements` | trainee | `id`, `about`: a criterion or point, `note` | Debrief | `INVALID_STATE` | **N** **A** |
+
+### 4.8 Trainer review and evidence
+
+| Route | Who | Send | Get back | Errors | Marks |
+|---|---|---|---|---|---|
+| **review.queue**<br>`GET /review/queue` | trainer | `show`: waiting, reviewed or all; `batchId`, `assignmentId`, `traineeId`, `only`: safety, disagreement or uncertain | Page of QueueItem, in the order of design section 11.4 | – | – |
+| **review.get**<br>`GET /review/attempts/:id` | trainer, assessor | – | Evidence. In a scores-first sample, AI results are left out until `review.scores` | – | **A** |
+| **review.scores**<br>`PUT /review/attempts/:id/scores` | trainer | A result for each criterion | Evidence, now with AI results | `INVALID_STATE` | **N** **A** |
+| **review.override**<br>`POST /review/attempts/:id/overrides` | trainer | `id`, `criterionId`, `result`, `reason`, `evidence` turns | Evidence | `INVALID_STATE`, `SCORES_FIRST` | **C** **A** |
+| **review.comment**<br>`POST /review/attempts/:id/comments` | trainer | `id`, `text`, optional `turn` | Evidence | – | **A** |
+| **review.complete**<br>`POST /review/attempts/:id/complete` | trainer | `strengths`: approved, up to 3 | Evidence, `reviewed` | `INVALID_STATE`, `SCORES_FIRST` | **C** **A** |
+| **review.completeGroup**<br>`POST /review/complete-group` | trainer | `attemptIds`, 1 to 30, each opened before | What was marked, and what was skipped and why | – | **C** **A** |
+| **review.patterns**<br>`GET /review/patterns` | trainer, manager | `trainerId`, `from`, `to` | How often and where results were changed | – | – |
+| **grants.mine**<br>`GET /evidence` | assessor | – | List of `attemptId`, `title`, `until` | – | – |
+
+### 4.9 Integrity
+
+Signals are facts, never scores.
+
+| Route | Who | Send | Get back | Errors | Marks |
+|---|---|---|---|---|---|
+| **signals.get**<br>`GET /attempts/:id/signals` | trainee, trainer, assessor | – | List of Signal | – | – |
+| **signals.explain**<br>`PUT /attempts/:id/signals/:signalId/note` | trainee | `note` | Signal | `INVALID_STATE` | **N** **A** |
+| **photos.get**<br>`GET /attempts/:id/photo` | trainee, trainer | – | JPEG, never cached | – | **N** **A** |
+
+### 4.10 Speech
+
+| Route | Who | Send | Get back | Errors | Marks |
+|---|---|---|---|---|---|
+| **speech.toText**<br>`POST /speech/text` | signed in | Audio, at most 60 seconds and 2 MB; `language`, `use`: practice or copilot, `attemptId` | `text`, `unsure` parts, `noise`: ok or high | `CONSENT_REQUIRED`, `SPEECH_UNAVAILABLE`, `UNSUPPORTED_MEDIA` | **N** |
+| **speech.audio**<br>`GET /speech/audio/:token` | signed in | – | Audio. The link works 10 minutes, for this session only | `SPEECH_UNAVAILABLE` | **N** |
+
+### 4.11 Copilot
+
+Refused while the person has an independent attempt open.
+
+| Route | Who | Send | Get back | Errors | Marks |
+|---|---|---|---|---|---|
+| **copilot.start**<br>`POST /copilot/runs` | signed in | `id`, `request`, `speed`, CopilotScreen | Stream (section 5) | `COPILOT_OFF`, `AI_BUSY` | **N** |
+| **copilot.step**<br>`POST /copilot/runs/:id/steps` | signed in | `n`, result of the last step, CopilotScreen, optional `answer` | Stream (section 5) | `COPILOT_OFF`, `AI_BUSY`, `INVALID_STATE` | **N** |
+| **copilot.stop**<br>`POST /copilot/runs/:id/stop` | signed in | `by`: person, limit or critical | CopilotRun | – | **N** |
+| **copilot.runs**<br>`GET /copilot/runs` | signed in | – | Page of CopilotRun, own only | – | – |
+
+### 4.12 Progress, sharing and export
+
+AI-only and trainer-reviewed results are always separate fields.
+
+| Route | Who | Send | Get back | Errors | Marks |
+|---|---|---|---|---|---|
+| **insight.me**<br>`GET /insight/me` | trainee | – | Progress, garland shapes, suggested refreshers | – | – |
+| **insight.batch**<br>`GET /insight/batches/:id` | trainer, manager | – | Completion, criteria often missed. Groups under 5 show no percentages | – | – |
+| **insight.centre**<br>`GET /insight/centre` | manager | `from`, `to` | The same for all batches, and trainer workload | – | – |
+| **strengths.get**<br>`GET /people/:id/strengths` | trainee, trainer, manager, assessor, supervisor | – | Trainer-approved strengths and completion only | – | **A** |
+| **shared.list**<br>`GET /shared-with-me` | supervisor | – | List of trainees who shared: `id`, `name`, `until` | – | – |
+| **refreshers.request**<br>`POST /people/:id/refresher-requests` | supervisor | `id`, `topic`, `note` | Nothing. The trainee and trainer are notified | – | **A** |
+| **export.records**<br>`POST /exports` | trainer, manager | `batchId`, `from`, `to` | CSV file. No transcripts | – | **C** **A** **G** |
+
+### 4.13 Notifications and platform
+
+| Route | Who | Send | Get back | Errors | Marks |
+|---|---|---|---|---|---|
+| **notifications.list**<br>`GET /notifications` | signed in | `unread` | Page of Notification | – | – |
+| **notifications.read**<br>`POST /notifications/read` | signed in | `ids`, or `all` | Number still unread | – | – |
+| **audit.list**<br>`GET /audit` | manager | `actorId`, `action`, `from`, `to` | Page of AuditEntry | – | – |
+| **platform.usage**<br>`GET /platform/usage` | operator | `day` | Calls to each AI and speech service against its limit | – | – |
+| **health.live**<br>`GET /health` | public | – | `ok` | – | **N** |
+| **health.ready**<br>`GET /ready` | public | – | `ok`, or 503 | `DB_UNAVAILABLE` | **N** |
+
+Two health routes sit outside `/api/v1`: `/health` and `/ready`.
+
+**Details that are easy to get wrong**
+
+| Route | Rule |
+|---|---|
+| `attempts.start` | A trainee may use `assigned`, `free` and, as a guest, `demo`. Trainers and reviewers may use only `preview`. `branch` is made only by `attempts.branch` |
+| `attempts.turn` | If the attempt has been idle for 30 minutes, the answer is `INVALID_STATE` with status `paused`. The page resumes, then sends the same `turnId` again |
+| `attempts.finish` | Works only when `active`. The page resumes a paused attempt first |
+| `attempts.get` | Device headers are optional. Without the right ones, an open attempt gives only the stub |
+| `attempts.abandon` | Clears any turn in progress. A lost phone is handled by moving the attempt first |
+| `attempts.start` | Starting a `preview` or `demo` ends the previous one of the same kind. Nobody should be blocked by a tab they closed |
+| `attempts.move` | A new device needs its own consent for the camera and start photo. If the same browser is only reopening a closed tab, it is recorded as `reopened`, and **not** as a signal |
+| `attempts.turn` | `PHOTO_NEEDED` if the assignment asks for a start photo and none has arrived |
+| `debrief.get` | While `preparing`, ask every 2 seconds for 30 seconds, then every 10 |
+| `notifications.list` | Ask once a minute, only while the page is visible |
+| `people.invite` | A repeat with the same IDs returns the people, without their codes |
+| `attempts.signals` | Accepted for independent attempts only. Otherwise ignored without an error |
+| `review.completeGroup` | Skips any attempt with a safety flag, an uncertain result, a disagreement or one the trainer has not opened |
+| `me.delete` | During the 30 days, signing in offers only "cancel" and "export" |
+| `drafting.*` | Writes only into a new draft version. Never into one a person has edited since |
+| `people.invite` | All or nothing. If one entry is wrong, nobody is invited |
+
+---
+
+## 5. Streams
+
+Three routes answer with server-sent events: `attempts.turn`, `copilot.start` and `copilot.step`. They are `POST` calls, so the page reads them with `fetch`, not `EventSource`.
+
+- An error **before** the first event is an ordinary HTTP error. After that, it arrives as an `error` event and the stream ends.
+- A comment line (`: keep`) is sent every 15 seconds.
+- Every stream ends with `reply`, `done` or `error`. If it stops without one, the page must ask for the saved result, not send again with a new ID.
+
+### 5.1 A practice turn
+
+| Order | Event | Data |
+|---|---|---|
+| 1 | `accepted` | `turnId` |
+| 2 | `cue` | `cue`, `description` in words, `mood`: 1 to 5 |
+| 3 | `reply` | TurnView with the new `n`; `ended`: empty, or the ending's kind; `safetyStop` with its message, if one happened |
+| 4 | `audio` | `url`, if voice is on. It may be missing; the text is never delayed for it |
+
+`audio` is the one event that may follow `reply`. The page waits for it at most 3 seconds, then uses the device's voice.
+
+A turn with only a body event gives `accepted`, `cue` and `reply` with no words. No AI is called.
+
+### 5.2 A Copilot step
+
+| Event | Data | Meaning |
+|---|---|---|
+| `say` | `text` piece | Words appearing in the panel |
+| `plan` | List of steps | Only for tasks with more than two changes |
+| `step` | `n`, `action`: click, type, choose, open, point or wait; `controlId`, `value` | The page carries it out, then calls `copilot.step` |
+| `audio` | `url` | The words of `say`, spoken, if voice is on |
+| `ask` | `question`, `options` | Needs an answer from the person |
+| `handover` | `controlId`, `why` | A critical button. It is highlighted, and a person must press it |
+| `done` | `summary`, built from what the server confirmed | End |
+| `error` | Error shape | End |
+
+At most one `step`, `ask`, `handover` or `done` in each stream.
+
+---
+
+## 6. Who sees what in an attempt
+
+The server removes these fields before sending. Hiding them on the screen is not enough.
+
+| Field | Trainee, during | Trainee, after | Trainer | Assessor | Care supervisor |
+|---|---|---|---|---|---|
+| Own words and replies | Yes | Yes | Yes | Yes | No |
+| Mood, 1 to 5 | Yes | Yes | Yes | Yes | No |
+| Exact trust and other numbers | No | Yes | Yes | No | No |
+| Detected events and reasons | No | Yes | Yes | Yes | No |
+| Hidden facts never unlocked | No | Only that something was missed | Yes | No | No |
+| AI feedback | No | Yes, marked unreviewed | Yes, unless scores-first | Reviewed only | No |
+| Original AI result after an override | No | Yes | Yes | Yes | No |
+| Signals | Told what is being recorded | Yes | Yes | Yes | No |
+| Start photo | No | Yes | Yes | No | No |
+| Approved strengths | No | Yes | Yes | Yes | With consent |
+| AI model names and versions | No | No | Yes | Yes | No |
+
+A trainer sees free practice only if the trainee has shared it.
+
+---
+
+## 7. Errors
+
+Every error has the same shape: `code`, `message` in the person's language, `retry`, `requestId`, and sometimes `details`.
+
+| `retry` | What the page does |
+|---|---|
+| `no` | Do not send again. Show the message, or do what the table says |
+| `once` | Send again once, automatically |
+| `later` | Wait for `Retry-After`, or 2, 4 and 8 seconds, with the **same ID** |
+
+### 7.1 Common to all routes
+
+`UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `PAYLOAD_TOO_LARGE`, `CSRF_FAILED`, `EDGE_REQUIRED`, `RATE_LIMITED`, `DB_UNAVAILABLE`, `INTERNAL`. Every route that accepts an `id` may also give `ID_IN_USE`. Critical routes add `CONFIRMATION_REQUIRED`, `CONFIRMATION_INVALID` and `COPILOT_FORBIDDEN`.
+
+### 7.2 Full list
+
+| Code | HTTP | Retry | Meaning |
+|---|---|---|---|
+| `VALIDATION_FAILED` | 400 | no | Something in the request is missing or wrong. `details` lists each field |
+| `UNSUPPORTED_MEDIA` | 415 | no | File type not accepted |
+| `PAYLOAD_TOO_LARGE` | 413 | no | Too big |
+| `UNAUTHENTICATED` | 401 | no | Not signed in, or the session has ended |
+| `BAD_CREDENTIALS` | 401 | no | ID, email, PIN or password is wrong. Never says which |
+| `CODE_INVALID` | 401 | no | One-time code is wrong, used or old |
+| `SIGN_IN_LOCKED` | 429 | later | Locked on this device, or for the day. `details.until` |
+| `CSRF_FAILED` | 403 | once | Anti-forgery value missing or old. Fetch `/me`, then retry |
+| `EDGE_REQUIRED` | 403 | no | Did not come through the web app |
+| `FORBIDDEN` | 403 | no | Your role in this centre cannot do this |
+| `NOT_FOUND` | 404 | no | Does not exist, or belongs to another centre. We never say which |
+| `SEPARATION_OF_DUTY` | 403 | no | You wrote it, trained them, or otherwise may not judge it |
+| `COPILOT_FORBIDDEN` | 403 | no | A critical action came from the Copilot |
+| `COPILOT_OFF` | 409 | no | The Copilot is off during an independent attempt |
+| `CONFIRMATION_REQUIRED` | 428 | no | A person must confirm first |
+| `CONFIRMATION_INVALID` | 403 | no | Code used, older than 2 minutes, or for different contents |
+| `CONSENT_REQUIRED` | 403 | no | `details.purpose` says which consent is needed |
+| `INVALID_STATE` | 409 | no | Not possible now. `details.status` gives the current state |
+| `EDIT_CONFLICT` | 409 | no | Someone else saved first. `details` gives who, when and the current `rev` |
+| `ID_IN_USE` | 409 | no | That ID already exists with different contents |
+| `EMAIL_IN_USE` | 409 | no | That person already belongs to this centre |
+| `PHOTO_NEEDED` | 409 | no | This assignment needs the start photo first, or a supervised session |
+| `LAST_MANAGER` | 409 | no | A centre must keep one manager |
+| `HAS_OPEN_WORK` | 409 | no | Open assignments, attempts or reviews remain. `details` lists them |
+| `CHECKER_FAILED` | 409 | no | The scenario has errors. `details` holds the findings |
+| `LANGUAGE_NOT_READY` | 409 | no | That language is not approved for this scenario, or not switched on |
+| `ATTEMPT_OPEN` | 409 | no | You already have one open. `details.attemptId` |
+| `ATTEMPT_LIMIT` | 409 | no | No attempts left |
+| `PRACTICE_CLOSED` | 409 | no | Closed for free practice while an independent assignment is open |
+| `ASSIGNMENT_CLOSED` | 409 | no | Closed by the trainer |
+| `SCENARIO_SUSPENDED` | 409 | no | Suspended for new attempts |
+| `CLASS_CODE_INVALID` | 409 | no | Wrong or old class code |
+| `TURN_IN_PROGRESS` | 409 | later | This attempt is still working on a turn |
+| `TURN_OUT_OF_ORDER` | 409 | no | `details.n` gives the last saved turn. Fetch the attempt |
+| `TURN_LOST` | 409 | no | The turn could not be saved. Fetch the attempt, then decide |
+| `DEVICE_MOVED` | 409 | no | The attempt continues on another device. Clear the screen |
+| `SCORES_FIRST` | 409 | no | Give your own scores before seeing or changing AI results |
+| `RATE_LIMITED` | 429 | later | Too many requests. `Retry-After` says how long |
+| `DEMO_LIMIT` | 429 | no | Demo limit reached. Offer the version that needs no AI |
+| `AI_BUSY` | 503 | later | Every AI service is at its limit or failing. Nothing was saved |
+| `SPEECH_UNAVAILABLE` | 503 | later | Use text |
+| `DB_UNAVAILABLE` | 503 | later | Cannot save right now |
+| `INTERNAL` | 500 | once | Our fault. `requestId` helps find it |
+
+---
+
+## 8. Rate limits
+
+Counted for each person, or for each address before signing in.
+
+| Group | Limit | Covers |
+|---|---|---|
+| `read` | 300 a minute | GET routes, unless another group is named |
+| `write` | 60 a minute | Other routes, unless another group is named |
+| `signin` | 10 a minute for each ID, and 60 **wrong** tries in 10 minutes for each address, plus the locks in design section 17.1 | Signing in and entering a secret |
+| `start` | 20 an hour | Starting attempts |
+| `turn` | 20 a minute | Turns |
+| `heartbeat` | 10 a minute | Heartbeat |
+| `speech` | 30 a minute | Speech to text |
+| `ai` | 10 an hour | Drafting |
+| `copilot` | 40 a minute | Copilot steps |
+| `heavy` | 10 a minute | Checker runs |
+| `export` | 5 a day | Files |
+| `demo` | 30 visits a day for each address, and a daily total | Guest visits |
+| `none` | – | Health |
+
+---
+
+## 9. Worked examples
+
+### 9.1 One spoken turn
+
+The trainee says: *"Dadaji, kya main aapke paas baith sakti hoon?"*
+
+Request, `POST /api/v1/attempts/0193…a1/turns`:
+
+```json
+{
+  "turnId": "0193f2a0-1111-7abc-8def-0123456789ab",
+  "n": 4,
+  "input": "voice",
+  "heard": "Dadaji, kya main aapke paas bait sakti hoon?",
+  "text": "Dadaji, kya main aapke paas baith sakti hoon?",
+  "body": [{ "event": "came_to_level", "source": "camera" }],
+  "voice": { "ms": 3900, "pauses": [600], "wordsPerMinute": 131, "overlaps": 0 }
+}
+```
+
+Answer, as a stream:
+
+```text
+event: accepted
+data: {"turnId":"0193f2a0-1111-7abc-8def-0123456789ab"}
+
+event: cue
+data: {"cue":"looks_up","description":"He looks up. His hands loosen on the towel.","mood":3}
+
+event: reply
+data: {"turn":{"n":5,"reply":{"text":"Hmm. Baitho.","language":"hi-Latn"}},"ended":null}
+
+event: audio
+data: {"url":"/api/v1/speech/audio/9f2c…"}
+```
+
+### 9.2 The connection drops after `cue`
+
+| Step | Page | Server |
+|---|---|---|
+| 1 | Stream ends without `reply` | The turn may or may not be saved |
+| 2 | `GET /attempts/:id/turns/:turnId` | Saved: returns it. The page shows the reply as if nothing happened |
+| 3 | If `TURN_IN_PROGRESS`, wait 2, 4, then 8 seconds | Still working |
+| 4 | If `NOT_FOUND`, send the same turn again with the same `turnId` | Processed once |
+
+### 9.3 The Copilot is asked to publish
+
+| Step | What happens |
+|---|---|
+| 1 | "Publish the bath scenario." The Copilot opens the page and moves to the button |
+| 2 | The server answers `handover`, because `versions.publish` is critical |
+| 3 | The button is highlighted: "Please press this yourself" |
+| 4 | The person presses it. The page gets a code and publishes |
+| 5 | If the Copilot's own code tried to call the route, the marker header gives `COPILOT_FORBIDDEN`; without a code, `CONFIRMATION_REQUIRED` |
+
+### 9.4 An error
+
+```json
+{
+  "code": "ATTEMPT_OPEN",
+  "message": "You already have this open. Continue there, or finish it first.",
+  "retry": "no",
+  "requestId": "01J…",
+  "details": { "attemptId": "0193f2a0-2222-7abc-8def-0123456789ab" }
+}
+```
+
+---
+
+## 10. How this contract was checked
+
+**On paper**, by a script, against the design document.
+
+| Check | Result |
+|---|---|
+| Every action in the permission table has a route, with exactly the same roles | Pass |
+| Every change of state a person can cause has a route | Pass |
+| The critical routes match the critical actions list | Pass |
+| No `GET` route changes anything critical | Pass |
+| Every error code used is defined, and every defined code is used | Pass |
+| Every shape named in a route is defined | Pass |
+| No two routes share a method and path | Pass |
+
+**As data moving between screens.** Twelve complete journeys were traced, step by step. Every value a page must send has to come from something it already received or the person typed. This found most of the 20 corrections.
+
+**As a running server.** A test server was built directly from `03-api-routes.json` and called over HTTP. Numbers are in `verification/results-api.txt`.
+
+| Check | Result |
+|---|---|
+| Every route, called as each of the seven roles, a guest and a stranger | Allowed exactly where the tables say |
+| Every route with another centre's item | Always `NOT_FOUND`, never "forbidden" |
+| Every changing route without its anti-forgery value, or from another website | Refused |
+| Every critical route without a code, with changed contents, with a used code, with another person's code, and from the Copilot | Refused |
+| Every device route with a missing or old device key | `DEVICE_MOVED` |
+| Calls that skip the web app | Refused, except health |
+
+**Not checked yet:** the real modules behind the routes. Their tests are generated from the same list in stage S1.

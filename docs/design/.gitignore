@@ -1,0 +1,4 @@
+_*
+__pycache__/
+build/artifact/
+build/blobs.json

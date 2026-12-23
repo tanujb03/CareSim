@@ -1,0 +1,19 @@
+== journeys
+12 journeys, 73 steps, 128 routes read, 31 shapes read
+every value has a source
+== server
+  861 checks all pass   Each role on each route 
+  123 checks all pass   Guest on each route 
+  123 checks all pass   Stranger on each route 
+  123 checks all pass   Skipping the web app 
+   77 checks all pass   No anti-forgery value 
+   77 checks all pass   Sent from another website 
+   52 checks all pass   Copilot on closed routes 
+   68 checks all pass   Another centre's item looks the same as nothing 
+   25 checks all pass   Critical: no code 
+   25 checks all pass   Critical: contents changed 
+   25 checks all pass   Critical: code used twice 
+   25 checks all pass   Critical: another person's code 
+   15 checks all pass   Critical: code for another item 
+   18 checks all pass   Old or missing device key 
+128 routes, 2052 calls, 0 failures

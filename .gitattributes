@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.webp binary
+*.png binary
+*.jpg binary
+*.woff2 binary
+*.glb binary
+*.bin binary
+docs/05-screens/html/** linguist-documentation
+docs/** linguist-documentation
