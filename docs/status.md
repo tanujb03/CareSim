@@ -4,16 +4,17 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-**S1-01**, the workspace and its checks: built, waiting for the lead.
+Nothing is being built. S1-01 is merged.
 
 ## Next
 
-**S1-02**, checks on GitHub.
+**S1-02**, checks on GitHub. Type `/chapter`.
 
 ## Done
 
 | Chapter | What works |
 |---|---|
+| S1-01 | `pnpm dev` starts the database, API and web app. `pnpm check` runs nine checks. Eleven packages, with a check on who imports whom |
 | S0 | Product spec, system design 1.3, API contract 1.0 (128 routes), design system 1.2, 90 screens 1.0, `CLAUDE.md`, checks on who commits and what is pushed |
 
 ## Broken or postponed
