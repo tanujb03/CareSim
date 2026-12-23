@@ -1,6 +1,7 @@
 // The second half of pnpm lint: rules Biome does not have.
 // 1. Everywhere: no @ts-ignore or @ts-expect-error without a reason beside it.
 // 2. In apps/web and packages/ui: no raw colours, pixel sizes or times. They come from the design tokens.
+// 3. In packages/engine/src, except tests: no clock, chance, network or other way out (design, sections 4.1 and 7.3).
 import { readFileSync } from 'node:fs';
 import { parseSync, Visitor } from 'oxc-parser';
 import { finish, isCode, lineAt, ROOT, repoFiles } from './files.mjs';
@@ -8,6 +9,14 @@ import { finish, isCode, lineAt, ROOT, repoFiles } from './files.mjs';
 const STYLED = /^(apps\/web|packages\/ui)\//;
 const TOKENS = /^packages\/ui\/(.+\/)?tokens\.(css|ts)$/;
 const TEST = /\.test\.[cm]?[jt]sx?$/;
+
+const PURE = /^packages\/engine\/src\//;
+// Built into the language or the platform, so the import check cannot see them.
+const OUTSIDE = new Set([
+  ...['performance', 'crypto', 'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'navigator'],
+  ...['setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask', 'requestAnimationFrame'],
+  ...['process', 'globalThis', 'global', 'window', 'self', 'eval', 'Function', 'require'],
+]);
 
 const NAMED =
   'white|black|red|green|blue|yellow|orange|purple|pink|brown|gr[ae]y|gold|silver|navy|teal|maroon|beige|ivory';
@@ -31,6 +40,40 @@ function numberIn(node) {
   return node?.type === 'Literal' && typeof node.value === 'number' && node.value !== 0;
 }
 
+/** Names of things, not uses of them: x.fetch, { fetch: 1 }, and types. */
+const LABELS = ['Property', 'MethodDefinition', 'PropertyDefinition', 'TSPropertySignature', 'TSMethodSignature'];
+
+function impureUses(program) {
+  const found = [];
+  const fine = new Set();
+  const label = (n) => {
+    if (!n.computed && !n.shorthand) fine.add(n.key.start);
+  };
+  // Parents are visited before what is inside them, so "fine" is filled in time.
+  new Visitor({
+    ...Object.fromEntries(LABELS.map((type) => [type, label])),
+    TSTypeReference: (n) => fine.add(n.typeName.start),
+    NewExpression: (n) => {
+      const given = n.arguments.length > 0 && n.arguments[0].type !== 'SpreadElement';
+      if (n.callee.name === 'Date' && given) fine.add(n.callee.start);
+    },
+    MemberExpression: (n) => {
+      if (!n.computed) fine.add(n.property.start);
+      const name = n.computed ? n.property.value : n.property.name;
+      if (n.object.name === 'Math' && typeof name === 'string' && name !== 'random') fine.add(n.object.start);
+      if (n.object.name === 'Date' && (name === 'UTC' || name === 'parse')) fine.add(n.object.start);
+    },
+    Identifier: (n) => {
+      if (fine.has(n.start)) return;
+      if (n.name === 'Date') found.push({ start: n.start, what: 'the clock in the engine. Pass the time in' });
+      else if (n.name === 'Math') found.push({ start: n.start, what: 'chance in the engine. Pass the number in' });
+      else if (OUTSIDE.has(n.name))
+        found.push({ start: n.start, what: `"${n.name}" in the engine, which must stay pure. Pass in what it needs` });
+    },
+  }).visit(program);
+  return found;
+}
+
 function codeProblems(file, text) {
   const { program, comments, errors } = parseSync(file, text);
   if (errors.length) return [{ start: 0, what: `code that cannot be read (${errors[0].message})` }];
@@ -39,6 +82,7 @@ function codeProblems(file, text) {
     const m = c.value.match(/^[\s*/]*@ts-(ignore|expect-error|nocheck)\b(.*)/s);
     if (m && !/\p{L}{3,}/u.test(m[2])) found.push({ start: c.start, what: `@ts-${m[1]} without a reason beside it` });
   }
+  if (PURE.test(file) && !TEST.test(file)) found.push(...impureUses(program));
   if (!STYLED.test(file) || TOKENS.test(file) || TEST.test(file)) return found;
 
   const skipped = new Set(); // Texts that are addresses, not looks.

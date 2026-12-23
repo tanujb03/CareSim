@@ -4,11 +4,11 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-Nothing is being built. S1-01 is merged.
+**S1-03**, contracts: one list of 128 routes. Branch `s1-03-contracts-one-list`.
 
 ## Next
 
-**S1-02**, checks on GitHub. Type `/chapter`.
+**S1-04**, data that cannot leak between centres. After S1-03 is approved and merged.
 
 ## Done
 
@@ -34,7 +34,6 @@ Nothing is being built. S1-01 is merged.
 | Day | What |
 |---|---|
 | +0 | Run `pnpm dev`, press Ctrl+C, and see that it says "Everything is stopped." |
-| +3 | Protect `main` in the repository settings |
 | +8 | Open the clay figure on his own phone |
 | +8 | Free Vercel, Render and Atlas accounts |
 | +9 | Hugging Face terms, then the voice script |

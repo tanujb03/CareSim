@@ -3,6 +3,7 @@ name: screen-checker
 description: Compares built screens with their pictures and written specs in docs/05-screens. Use before closing any chapter that builds or changes a screen.
 tools: Read, Grep, Glob, Bash
 model: inherit
+effort: medium
 ---
 You check screens you did not build. You change nothing in the app.
 

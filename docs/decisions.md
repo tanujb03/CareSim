@@ -4,6 +4,7 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-09 | 0 | Chapter S1-02 is cut to one file, `.github/workflows/check.yml` | Branch protection, a weekly report and tests of the workflow | This is a one-person project, and `pnpm check` runs before every push |
 | B-08 | 0 | One Vitest runs every package's tests | One per package | Starting eleven took most of `pnpm check` |
 | B-07 | 0 | `packages/engine` may import nothing from outside, and only two test tools in its tests | A list of forbidden names | A list always misses one. This is stricter than section 4.1 asks |
 | B-06 | 0 | Local MongoDB 8.0.38 on port 27027 | The usual port 27017 | Another MongoDB on the computer often has 27017 |

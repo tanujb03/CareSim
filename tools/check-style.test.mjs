@@ -51,6 +51,38 @@ test('@ts-ignore needs a reason, in every package', () => {
   expect(count('// @ts-expect-error the library has no types for this\nf();', file)).toBe(0);
 });
 
+describe('the engine stays pure', () => {
+  const file = 'packages/engine/src/a.ts';
+  test.each([
+    ['Date.now()', 'const t = Date.now();'],
+    ['new Date() without a value', 'const t = new Date();'],
+    ['new Date with a spread, which may be empty', 'const t = new Date(...[]);'],
+    ['Date()', 'const t = Date();'],
+    ['Date under another name', 'const D = Date;'],
+    ['Math.random()', 'const n = Math.random();'],
+    ["Math['random']", "const n = Math['random']();"],
+    ['random taken out of Math', 'const { random } = Math;'],
+    ['performance.now()', 'const t = performance.now();'],
+    ['crypto', 'const id = crypto.randomUUID();'],
+    ['fetch', "fetch('/x');"],
+    ['setTimeout', 'setTimeout(f, 1);'],
+    ['process', 'const e = process.env;'],
+    ['globalThis', 'const g = globalThis;'],
+  ])('refuses %s', (_what, text) => expect(count(text, file)).toBe(1));
+  test.each([
+    ['new Date(value)', 'const t = new Date(at);'],
+    ['Date as a type', 'const f = (at: Date) => at.getTime();'],
+    ['Date.UTC', 'const t = Date.UTC(2026, 11, 23);'],
+    ['other Math', 'const n = Math.min(10, Math.max(0, x));'],
+    ['the same word as a name of something else', 'const a = { process: 1 }; const b = a.process;'],
+    ['a comment', '// never Date.now()'],
+  ])('allows %s', (_what, text) => expect(count(text, file)).toBe(0));
+  test('only there, and not in its tests', () => {
+    expect(count('Date.now();', 'packages/engine/src/a.test.ts')).toBe(0);
+    expect(count('Date.now();', 'apps/api/src/a.ts')).toBe(0);
+  });
+});
+
 test('names the line', () => {
   expect(styleProblems('packages/ui/src/a.ts', "\n\nconst c = '#fff';")[0]).toMatchObject({ line: 3 });
 });

@@ -3,6 +3,7 @@ name: invariant-checker
 description: Checks finished work against CareSim's 23 unbreakable rules, permissions and the API contract. Use before closing any chapter that touches the engine, API, AI, Copilot or data.
 tools: Read, Grep, Glob, Bash
 model: inherit
+effort: high
 ---
 You check work you did not write. You change nothing.
 
