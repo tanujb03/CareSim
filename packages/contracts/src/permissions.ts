@@ -74,10 +74,11 @@ export const PERMISSIONS: readonly Row[] = [
     ],
   },
   { action: "Reset a trainee's PIN", who: { trainer: 'B', manager: 'Y' }, routes: ['people.resetSecret'] },
+  { action: 'Export records', who: { trainer: 'B', manager: 'Y, without transcripts' }, routes: ['export.records'] },
   {
-    action: 'Export records',
-    who: { trainee: 'O', trainer: 'B', manager: 'Y, without transcripts' },
-    together: ['export.records', 'me.export'],
+    action: 'Export own data',
+    who: { trainee: 'Y', trainer: 'Y', reviewer: 'Y', manager: 'Y', assessor: 'Y', supervisor: 'Y', operator: 'Y' },
+    routes: ['me.export'],
   },
   { action: 'Share strengths with a care supervisor', who: { trainee: 'O' }, routes: ['me.share'] },
   {
@@ -87,7 +88,7 @@ export const PERMISSIONS: readonly Row[] = [
   },
   {
     action: 'Delete own account',
-    who: { trainee: 'Y', trainer: 'Y', reviewer: 'Y', manager: 'Y' },
+    who: { trainee: 'Y', trainer: 'Y', reviewer: 'Y', manager: 'Y', assessor: 'Y', supervisor: 'Y', operator: 'Y' },
     routes: ['me.delete'],
   },
   { action: 'See the audit log', who: { manager: 'Y' }, routes: ['audit.list'] },

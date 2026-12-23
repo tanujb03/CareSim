@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.0, locked** |
+| Version | **1.1, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 128 routes. `packages/contracts/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -16,6 +16,7 @@
 |---|---|---|---|
 | 1.0-rc1 | Day 0 | First full version | – |
 | 1.0 | Day 0 | 20 corrections, listed in `02a-design-review.md` section 6. Locked after testing | Claude, delegated by Tanuj |
+| 1.1 | Day 1 | Section 3: `theme` in Settings, `missedSomething` in Debrief, `factsNeverFound` in Evidence, and the original AI result beside a trainer's. Section 6 promised the last three, but no field carried them | Tanuj, with the lead |
 
 ---
 
@@ -102,7 +103,7 @@ Only the fields that matter to a caller. Exact limits live in the Zod schemas.
 | **Text** | Wording by language, for example `{ "en": "…", "hi": "…" }`. English is always present |
 | **Session** | Me, and the cookie is set |
 | **Me** | `id`, `name`, `kind`: person or guest, `memberships` (`id`, centre name, `roles`), `active` membership, `settings`, `allowed` (route IDs this role may call), `needsConsent`, `antiForgery`, `unread`, `deletesOn` if leaving. For a guest also `demoScenarioId` |
-| **Settings** | `language`, `sceneLevel`: auto, high, medium or low; `motion`: full or reduced; `sound`, `autoSend`, `voiceTips`, `copilotSpeed` |
+| **Settings** | `language`, `sceneLevel`: auto, high, medium or low; `theme`: auto, day or evening; `motion`: full or reduced; `sound`, `autoSend`, `voiceTips`, `copilotSpeed` |
 | **Consent** | `purpose`: voice, movement_camera, presence_check, start_photo or share_strengths; `wordingVersion`, `text`, `given`, `withdrawn` |
 | **Centre** | `id`, `rev`, `name`, `code`, `languages`, `keepMonths`: 3 to 24, `trainersPublishDirectly`, `independentLimit` |
 | **Person** | `id`, `rev`, `name`, `login` or `email`, `roles`, `batches`, `status`: invited, active or removed; `lastSeen` (day only) |
@@ -122,9 +123,9 @@ Only the fields that matter to a caller. Exact limits live in the Zod schemas.
 | **AttemptSummary** | `id`, `kind`, `title`, `status`, `started`, `garland`: list of bloom, half, droop or knot; `reviewed`, `shared` |
 | **TurnInput** | `turnId`, `n`: the last turn number seen, `text`: up to 2,000 characters, `heard`: speech before correction, `input`: text or voice, `body`: up to 3 of `event`, `source`; `voice`: `ms`, `pauses`, `wordsPerMinute`, `overlaps`. **`text`, `body` or both, never neither** |
 | **TurnView** | `turnId`, `n`, `at`, `text`, `body`, `cue`, `reply` (`text`, `language`, `audioUrl`), `hint`, `nudge` (`afterMs`, `cue`, `description`): what his body does if nothing is said for a while. After the attempt also `events`, `moodChange`, `because` |
-| **Debrief** | `status`: preparing, ready or partial; `version`, `selfRating`, `wentWell`, `points` (up to 3: `id`, `turn`, `quote`, `why`, `better`), `safety`, `criteria` (design section 11.2), `pathNotTaken` (up to 2, or `nothingBetter`), `tips`, `disagreements`, `reviewed`, `trainerNotes` |
+| **Debrief** | `status`: preparing, ready or partial; `version`, `selfRating`, `wentWell`, `points` (up to 3: `id`, `turn`, `quote`, `why`, `better`), `safety`, `criteria` (design section 11.2, with `aiResult` when a trainer changed it), `missedSomething`: yes or no, `pathNotTaken` (up to 2, or `nothingBetter`), `tips`, `disagreements`, `reviewed`, `trainerNotes` |
 | **QueueItem** | `attemptId`, trainee, scenario, `flags`: safety, disagreement or uncertain; `scoresFirst`, `waitingSince` |
-| **Evidence** | Everything in Debrief, all TurnView fields, `overrides` (AI result, trainer result, `reason`, who, when), `comments`, `signalCount`, `versions`: scenario, engine, prompts and models |
+| **Evidence** | Everything in Debrief, all TurnView fields, `factsNeverFound`: for the trainer only, never a trainee or an assessor; `overrides` (AI result, trainer result, `reason`, who, when), `comments`, `signalCount`, `versions`: scenario, engine, prompts and models |
 | **Signal** | `id`, `kind`: device_move, pasted, away, long_reply, speech_changed, similar_answers, nobody_visible or several_people; `count`, `ms`, `turn`, `note` |
 | **CopilotScreen** | `page`, `controls` (design section 14.2, at most 150), `text`: visible text, always treated as untrusted, `language` |
 | **CopilotRun** | `id`, `request`, `status`: working, asking, waiting_for_person, done or stopped; `steps` (`n`, `did`, `result`), `summary` |

@@ -28,6 +28,7 @@ export const OneTimeCode = z
 export const Settings = z.strictObject({
   language: Language,
   sceneLevel: z.enum(['auto', 'high', 'medium', 'low']),
+  theme: z.enum(['auto', 'day', 'evening']),
   motion: z.enum(['full', 'reduced']),
   sound: z.boolean(),
   autoSend: z.boolean(),

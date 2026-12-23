@@ -30,8 +30,12 @@ export const Evidence = Debrief.partial({
   safety: true,
   criteria: true,
   tips: true,
+  // Left out for an assessor (API 6):
+  missedSomething: true,
 }).extend({
   turns: z.array(TurnView),
+  /** In words. For the trainer only: never sent to a trainee, left out for an assessor (API 6). */
+  factsNeverFound: z.array(line).optional(),
   overrides: z.array(
     z.strictObject({
       id: Id,

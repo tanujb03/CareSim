@@ -12,15 +12,22 @@ export const Result = z.enum([
 ]);
 
 /** SDD 11.2 */
-export const CriterionResult = z.strictObject({
-  criterionId: Id,
-  text: line,
-  result: Result,
-  source: z.enum(['rule', 'ai', 'trainer']),
-  evidence: z.array(z.strictObject({ turn, quote: line })),
-  certainty: z.enum(['clear', 'uncertain']),
-  official: z.boolean(),
-});
+export const CriterionResult = z
+  .strictObject({
+    criterionId: Id,
+    text: line,
+    result: Result,
+    source: z.enum(['rule', 'ai', 'trainer']),
+    evidence: z.array(z.strictObject({ turn, quote: line })),
+    certainty: z.enum(['clear', 'uncertain']),
+    official: z.boolean(),
+    /** The original AI result, kept beside the trainer's (INV-12). */
+    aiResult: Result.optional(),
+  })
+  .refine((c) => c.aiResult === undefined || c.source === 'trainer', {
+    error: 'Only beside a result from a trainer',
+    path: ['aiResult'],
+  });
 
 const Point = z.strictObject({ id: Id, turn, quote: line, why: line, better: line });
 const trust = z.int().min(0).max(LIMITS.varMax);
@@ -46,6 +53,8 @@ export const Debrief = z.strictObject({
   points: z.array(Point).max(3),
   safety: z.array(z.strictObject({ turn, quote: line.optional(), text: line })),
   criteria: z.array(CriterionResult),
+  /** That a hidden fact was never found. Never which one: that is in Evidence, for the trainer. */
+  missedSomething: z.boolean(),
   pathNotTaken: z
     .union([
       z.strictObject({ moments: z.array(Moment).min(1).max(2) }),

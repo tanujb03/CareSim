@@ -6,7 +6,7 @@ import { LIMITS, maxRequestBytes } from '../limits.ts';
 import { Activate, OneTimeCode, Secret } from './account.ts';
 import { ClassCode, UpdateAssignment } from './assignments.ts';
 import { InvitePeople, UpdateCentre } from './centres.ts';
-import { pageOf, Ref, words } from './common.ts';
+import { maybeEmpty, pageOf, Ref, words } from './common.ts';
 import { SHAPES } from './index.ts';
 import { AttemptElsewhere, StartAttempt } from './practice.ts';
 import { CompleteContent, SaveVersion } from './scenario.ts';
@@ -20,6 +20,7 @@ const kavita = { id, name: 'Kavita Deshmukh' };
 const settings = {
   language: 'mr',
   sceneLevel: 'auto',
+  theme: 'evening',
   motion: 'full',
   sound: true,
   autoSend: true,
@@ -117,6 +118,7 @@ const debrief = {
   pathNotTaken: {
     moments: [{ turn: 5, did: 'commanded', better: 'asked_permission', trustBefore: 4, trustAfter: 2, trustCould: 5 }],
   },
+  missedSomething: true,
   tips: [],
   disagreements: [{ id, about: { criterionId: id }, note: 'मी आधी विचारलं होतं.' }],
   trainerNotes: [],
@@ -289,6 +291,7 @@ const EXAMPLES: Record<keyof typeof SHAPES, [good: object, bad: object]> = {
     {
       ...debrief,
       turns: [turnView],
+      factsNeverFound: ['He fell in the bathroom'],
       overrides: [
         { id, criterionId: id, ai: 'partly_shown', trainer: 'shown', reason: 'x', evidence: [2, 4], by: kavita, at },
       ],
@@ -377,6 +380,18 @@ test('INV-12 an override always keeps the AI result', () => {
   expect(SHAPES.Evidence.safeParse({ ...good, overrides }).success).toBe(false);
 });
 
+test('INV-12 the AI result stays beside the trainer’s, and only there', () => {
+  const [criterion] = debrief.criteria;
+  const takes = (source: string) =>
+    SHAPES.Debrief.safeParse({ ...debrief, criteria: [{ ...criterion, source, aiResult: 'not_shown' }] }).success;
+  expect([takes('trainer'), takes('ai'), takes('rule')]).toEqual([true, false, false]);
+});
+
+test('INV-01 a debrief says that something was missed, never what', () => {
+  expect(SHAPES.Debrief.safeParse({ ...debrief, missedSomething: undefined }).success).toBe(false);
+  expect(SHAPES.Debrief.safeParse({ ...debrief, factsNeverFound: ['He fell'] }).success).toBe(false);
+});
+
 test('an empty box does not stop the Copilot', () => {
   const [control] = screen.controls;
   const controls = [{ ...control, state: { value: '', disabled: false } }];
@@ -385,17 +400,26 @@ test('an empty box does not stop the Copilot', () => {
 
 describe('lengths', () => {
   test('count what a person sees, so Marathi has the same room as English', () => {
-    const letter = 'स्त्री'; // 6 code units, fewer characters
-    const seen = [...new Intl.Segmenter().segment(letter)].length;
-    expect(seen).toBeLessThan(letter.length);
-    expect(words(seen).safeParse(letter).success).toBe(true);
-    expect(words(seen - 1).safeParse(letter).success).toBe(false);
+    const sentence = 'ती स्त्री घरात आहे.'; // More code units than characters
+    const seen = [...new Intl.Segmenter().segment(sentence)].length;
+    expect(seen).toBeLessThan(sentence.length);
+    expect(words(seen).safeParse(sentence).success).toBe(true);
+    expect(words(seen - 1).safeParse(sentence).success).toBe(false);
   });
   test('a turn takes 2,000 characters and not one more', () => {
     const turn = (n: number) => ({ turnId: id, n: 0, input: 'text', text: 'कि'.repeat(n) });
     expect(SHAPES.TurnInput.safeParse(turn(LIMITS.turnText)).success).toBe(true);
     expect(SHAPES.TurnInput.safeParse(turn(LIMITS.turnText + 1)).success).toBe(false);
     expect(SHAPES.TurnInput.safeParse({ ...turn(1), heard: 'x'.repeat(LIMITS.turnText + 1) }).success).toBe(false);
+  });
+  test('one character cannot hide thousands of marks', () => {
+    const hiding = (marks: number) => `a${'\u0301'.repeat(marks)}`;
+    for (const shape of [words(10), maybeEmpty(10)]) {
+      expect(shape.safeParse(hiding(39)).success).toBe(true); // 40 code units
+      expect(shape.safeParse(hiding(40)).success).toBe(false);
+    }
+    const turn = { turnId: id, n: 0, input: 'text', text: hiding(45_000) };
+    expect(SHAPES.TurnInput.safeParse(turn).success).toBe(false);
   });
   test('spaces alone are not words', () => expect(words(10).safeParse('  \n').success).toBe(false));
   test('requests are 100 KB, with the exceptions', () => {

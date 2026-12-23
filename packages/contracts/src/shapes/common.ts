@@ -1,11 +1,12 @@
 import { z } from 'zod';
-import { LIMITS } from '../limits.ts';
+import { LIMITS, RAW_LENGTH_FACTOR } from '../limits.ts';
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
-/** Length as a person sees it. Stops counting once it is over the limit. */
+/** Length as a person sees it, with a cap on what one character can hide. Stops counting once it is over the limit. */
 function longerThan(text: string, max: number): boolean {
   if (text.length <= max) return false; // Never more characters than code units.
+  if (text.length > max * RAW_LENGTH_FACTOR) return true;
   let seen = 0;
   for (const _ of segmenter.segment(text)) if (++seen > max) return true;
   return false;

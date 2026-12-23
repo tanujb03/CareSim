@@ -25,28 +25,14 @@ const table = (text: string) =>
 const ROLES = Role.options;
 const DESIGN = table(section(doc('02-system-design.md'), '### 17.2', '**Separation'));
 
-/**
- * Cells where the design's table says no and the route list says yes. Both routes are for "signed in" in the
- * contract. Reported to the lead in S1-03; nobody reaches anything but their own data through them.
- */
-const EXPLAINED: Record<string, string> = {
-  'Delete own account: assessor': 'me.delete is open to everyone signed in',
-  'Delete own account: supervisor': 'me.delete is open to everyone signed in',
-  'Delete own account: operator': 'me.delete is open to everyone signed in',
-  'Export records: reviewer': 'me.export gives people a copy of their own data, not records',
-  'Export records: assessor': 'me.export gives people a copy of their own data, not records',
-  'Export records: supervisor': 'me.export gives people a copy of their own data, not records',
-  'Export records: operator': 'me.export gives people a copy of their own data, not records',
-};
-
 describe('the permission table of the design, section 17.2', () => {
   test('is the same as our data', () => {
     const ours = PERMISSIONS.map((row) => [row.action, ...ROLES.map((role) => row.who[role] ?? '–')]);
     expect(ours).toEqual(DESIGN);
-    expect(DESIGN).toHaveLength(25);
+    expect(DESIGN).toHaveLength(26);
   });
 
-  test('each cell agrees with the routes, except those explained', () => {
+  test('each cell agrees with the routes', () => {
     const different = PERMISSIONS.flatMap((row) =>
       ROLES.filter((role) => {
         const says = row.who[role] !== undefined;
@@ -55,7 +41,7 @@ describe('the permission table of the design, section 17.2', () => {
           : row.routes.some((id) => allowed(role, id) !== says);
       }).map((role) => `${row.action}: ${role}`),
     );
-    expect(different.sort()).toEqual(Object.keys(EXPLAINED).sort());
+    expect(different).toEqual([]);
   });
 });
 

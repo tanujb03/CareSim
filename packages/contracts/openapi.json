@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.0",
+    "version": "1.1",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -468,6 +468,14 @@
                       "high",
                       "medium",
                       "low"
+                    ]
+                  },
+                  "theme": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "day",
+                      "evening"
                     ]
                   },
                   "motion": {
@@ -15311,6 +15319,14 @@
               "low"
             ]
           },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "day",
+              "evening"
+            ]
+          },
           "motion": {
             "type": "string",
             "enum": [
@@ -15339,6 +15355,7 @@
         "required": [
           "language",
           "sceneLevel",
+          "theme",
           "motion",
           "sound",
           "autoSend",
@@ -18279,6 +18296,17 @@
                 },
                 "official": {
                   "type": "boolean"
+                },
+                "aiResult": {
+                  "type": "string",
+                  "enum": [
+                    "shown",
+                    "partly_shown",
+                    "not_shown",
+                    "not_observed",
+                    "not_enough_evidence",
+                    "not_applicable"
+                  ]
                 }
               },
               "required": [
@@ -18292,6 +18320,9 @@
               ],
               "additionalProperties": false
             }
+          },
+          "missedSomething": {
+            "type": "boolean"
           },
           "pathNotTaken": {
             "anyOf": [
@@ -18493,6 +18524,7 @@
           "points",
           "safety",
           "criteria",
+          "missedSomething",
           "tips",
           "disagreements",
           "trainerNotes"
@@ -18721,6 +18753,17 @@
                 },
                 "official": {
                   "type": "boolean"
+                },
+                "aiResult": {
+                  "type": "string",
+                  "enum": [
+                    "shown",
+                    "partly_shown",
+                    "not_shown",
+                    "not_observed",
+                    "not_enough_evidence",
+                    "not_applicable"
+                  ]
                 }
               },
               "required": [
@@ -18734,6 +18777,9 @@
               ],
               "additionalProperties": false
             }
+          },
+          "missedSomething": {
+            "type": "boolean"
           },
           "pathNotTaken": {
             "anyOf": [
@@ -18931,6 +18977,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TurnView"
+            }
+          },
+          "factsNeverFound": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           },
           "overrides": {

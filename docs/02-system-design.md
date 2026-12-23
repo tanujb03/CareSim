@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.3, locked** |
+| Version | **1.4, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -29,6 +29,7 @@
 | 1.1 | Day 0 | 5.1, 5.3, 6, 9.3, 13, 15.2, 17.1, 22, 24 | Discarding drafts; closed tabs; nudges; start photo; sign-in on shared Wi-Fi; how Mr. Joshi speaks | Found by tracing 12 journeys and testing the API contract; research on older speakers | Claude, delegated by Tanuj |
 | 1.2 | Day 0 | 12.1, 14.1 | Baked light for the room; the Copilot is a hand, not a figure with a hand | Found while making the design system. | Tanuj, with the design system |
 | 1.3 | Day 0 | 4.4, 12.3, 12.9, 14.1, 14.3 to 14.5 | The Copilot is a clay sparrow, not a hand. Through their eyes may confuse, but never frighten. One continuous house, as a *later* extra. All GitHub activity under Tanuj's account only | Tanuj: the hand looked cut off, and the figure looked like a horror film | Tanuj |
+| 1.4 | Day 1 | 11.2, 17.2 | `aiResult` keeps the AI's result beside a trainer's. Everybody may delete their own account and export their own data, which now has its own row | The table was narrower than the API contract, and a trainee had no way to see the original AI result | Tanuj, with the lead |
 
 ---
 
@@ -661,6 +662,7 @@ It runs as a background job, normally within 20 seconds. The trainee can read th
 |---|---|
 | `result` | `shown`, `partly_shown`, `not_shown`, `not_observed`, `not_enough_evidence`, `not_applicable` |
 | `source` | `rule`, `ai`, or `trainer` for an override |
+| `aiResult` | The original AI result. Only when `source` is `trainer` |
 | `evidence` | Turn numbers and quotes |
 | `certainty` | `clear` or `uncertain` |
 | `official` | Whether the criterion is official or added by the centre |
@@ -1103,10 +1105,11 @@ Y = yes. O = own only. B = own batches. C = with the trainee's consent. T = time
 | See start photo | O | B | – | – | – | – | – |
 | Manage people and batches | – | – | – | Y | – | – | – |
 | Reset a trainee's PIN | – | B | – | Y | – | – | – |
-| Export records | O | B | – | Y, without transcripts | – | – | – |
+| Export records | – | B | – | Y, without transcripts | – | – | – |
+| Export own data | Y | Y | Y | Y | Y | Y | Y |
 | Share strengths with a care supervisor | O | – | – | – | – | – | – |
 | Choose what an assessor sees, and until when | – | – | – | Y | – | – | – |
-| Delete own account | Y | Y | Y | Y | – | – | – |
+| Delete own account | Y | Y | Y | Y | Y | Y | Y |
 | See the audit log | – | – | – | Y | – | – | – |
 | See override patterns | – | O | – | Y | – | – | – |
 | Request refresher practice | – | – | – | – | – | C | – |

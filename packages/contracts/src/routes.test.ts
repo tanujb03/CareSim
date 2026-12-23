@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, expectTypeOf, test } from 'vitest';
 import { z } from 'zod';
-import { type AnswerOf, type RequestOf, ROUTE_IDS, ROUTES, type RouteEntry } from './routes.ts';
+import { allowed } from './access.ts';
+import { type AnswerOf, type RequestOf, ROUTE_IDS, ROUTES, type RouteEntry, type RouteId } from './routes.ts';
 import type { Me } from './shapes/account.ts';
 import { SHAPES } from './shapes/index.ts';
 
@@ -189,6 +190,15 @@ describe('rules that must never be broken', () => {
           expect(JSON.stringify(z.toJSONSchema(input, { io: 'input', unrepresentable: 'any' })), r.id).not.toMatch(
             /"centre\w*":/i,
           );
+  });
+  test('INV-01 no route a trainee may call can answer with the facts never found', () => {
+    const answers = (id: RouteId) =>
+      JSON.stringify(
+        ROUTES[id].output instanceof z.ZodType ? z.toJSONSchema(ROUTES[id].output, { unrepresentable: 'any' }) : {},
+      );
+    const telling = ROUTE_IDS.filter((id) => answers(id).includes('factsNeverFound'));
+    expect(telling).toContain('review.get');
+    expect(telling.filter((id) => allowed('trainee', id))).toEqual([]);
   });
   test('INV-09 only signing in and health are outside a scope', () =>
     expect(list.filter((r) => r.scope === 'public').map((r) => r.id)).toEqual([

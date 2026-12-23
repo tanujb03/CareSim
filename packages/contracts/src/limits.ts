@@ -2,6 +2,12 @@
 // SDD is docs/02-system-design.md, API is docs/03-api-contract.md.
 // Lengths count characters as a person sees them, so Hindi and Marathi get the same room as English.
 
+/**
+ * One visible character can hide thousands of joined marks, so no text may be longer in code units than
+ * this many times its limit. New, see decisions B-14.
+ */
+export const RAW_LENGTH_FACTOR = 4;
+
 export const LIMITS = {
   // Lengths
   name: 100, // New. Names, titles and the search box
