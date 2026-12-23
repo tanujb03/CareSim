@@ -2572,7 +2572,7 @@ type Routes = typeof ROUTES;
 type Sent<R, Part extends string> = R extends { readonly [K in Part]: infer S }
   ? S extends z.ZodType
     ? z.input<S>
-    : Blob
+    : Uint8Array
   : undefined;
 type Read<R, Part extends string> = R extends { readonly [K in Part]: infer S }
   ? S extends z.ZodType
@@ -2599,6 +2599,6 @@ export type AnswerOf<K extends RouteId> = Routes[K]['output'] extends infer O
     : O extends { kind: 'stream'; events: infer E }
       ? { [Name in keyof E]: E[Name] extends z.ZodType ? z.output<E[Name]> : never }
       : O extends { kind: 'file' }
-        ? Blob
+        ? Uint8Array
         : undefined
   : never;

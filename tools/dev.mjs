@@ -163,6 +163,7 @@ try {
     await databaseIsReady();
     rebuildOnChange();
     start('api', 'apps/api', ['--watch', '--watch-preserve-output', 'src/main.ts'], {
+      NODE_ENV: 'development',
       PORT: String(API),
       MONGODB_URI: mongoUri,
       MONGODB_DB: 'caresim',
@@ -175,7 +176,7 @@ try {
   }
   if (!stopping) {
     console.log(
-      `\nReady.\n  Web       ${address(WEB)}\n  API       ${address(API)}\n  Database  ${mongoUri}\nCtrl+C stops all three.\n`,
+      `\nReady.\n  Web       ${address(WEB)}\n  API       ${address(API)}\n  API pages ${address(API)}/api/docs\n  Database  ${mongoUri}\nCtrl+C stops all three.\n`,
     );
   }
 } catch (error) {

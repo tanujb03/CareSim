@@ -7,3 +7,4 @@
 *.bin binary
 docs/05-screens/html/** linguist-documentation
 docs/** linguist-documentation
+packages/contracts/openapi.json linguist-generated

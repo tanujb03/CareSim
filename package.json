@@ -12,6 +12,7 @@
     "test": "node tools/test.mjs",
     "test:e2e": "turbo run build && pnpm --filter @caresim/tests run e2e",
     "eval": "pnpm --filter @caresim/evals run eval",
+    "openapi": "pnpm --filter @caresim/contracts run openapi",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "lint": "biome lint --error-on-warnings . && node tools/check-style.mjs",

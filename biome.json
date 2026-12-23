@@ -12,6 +12,7 @@
       "!!tools/guard.mjs",
       "!!tools/setup-git.mjs",
       "!!**/*.md",
+      "!!packages/contracts/openapi.json",
       "!!pnpm-lock.yaml"
     ]
   },
