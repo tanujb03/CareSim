@@ -17,7 +17,7 @@ The documents are finished and locked. Your job is to build exactly what they sa
 
 Checked by `.githooks/`, `tools/guard.mjs` and `.claude/hooks/`. New copy of the repository: run `node tools/setup-git.mjs` once.
 
-Commit messages: one plain line in the imperative, at most 72 letters, such as "Add the turn-saving steps". Add a body only to explain why. Work on a branch named after the chapter, such as `s1-03-sign-in`, then a pull request, then merge when every check is green.
+Commit messages: one plain line in the imperative, at most 72 letters, such as "Add the turn-saving steps". Add a body only to explain why. Work on a branch named after the chapter, such as `s1-03-sign-in`, then a pull request. **Merge only after Tanuj passes on the lead's approval** (see "How to work").
 
 ## Where the truth is
 
@@ -59,7 +59,9 @@ All 23 are in section 2 of the design, `INV-01` to `INV-23`. Each has at least o
 3. Write the test first for rules, permissions, money, and anything with an INV number.
 4. Build the smallest piece that runs. Run it. Then the next.
 5. Before you say it is done, run `pnpm check` and look at the screen or call the route yourself.
-6. Update `docs/status.md`. Commit. Push.
+6. Update `docs/status.md`. Commit. Push the branch, open the pull request, print your report and stop.
+
+A lead, in another chat, checks every chapter independently and answers through Tanuj with corrections or "approved". Report what is true, not what sounds finished: the lead will run it.
 
 - **Never invent.** If the documents do not give a value, a word or a behaviour, stop and ask.
 - **Never fake.** No made-up results, no test changed to pass, no "should work". If you could not check something, say so.
