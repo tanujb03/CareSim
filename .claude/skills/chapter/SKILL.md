@@ -13,9 +13,9 @@ You build. A lead in another chat checks your work and answers through Tanuj. Th
 ## Open
 
 1. Read `docs/status.md` and, if it exists, `private/reports/<chapter>.md`. Finished prompts are listed there: go on after the last one.
-2. If the chapter before is not merged, stop and say so.
+2. If the lead has not approved the chapter before (`docs/status.md` says "waiting for the lead"), stop and say so.
 3. Read the whole chapter file. Then read only the document sections, screens and routes it names. If a prompt disagrees with a document, the document wins; note it for the report.
-4. `git switch main`, `git pull`, then the branch named in the chapter.
+4. `git switch main`, `git pull`. Work there: no branch, no pull request.
 5. From S1-02 on, run `pnpm check`. If it fails before you start, report that first.
 6. Tell Tanuj in at most five lines: what you will build, in what order, and what he will need to do. Then start.
 
@@ -34,10 +34,10 @@ Stop and ask when a document is silent or wrong, when something costs money, or 
 1. `pnpm check`.
 2. Use `invariant-checker`, `screen-checker` or both, as the chapter says. Fix what they confirm. Check again.
 3. Update `docs/status.md` ("Now" says: waiting for the lead) and `docs/decisions.md`.
-4. Finish the report. Push the branch and open the pull request as `tanujb03`, with no AI credit. **Do not merge.**
+4. Finish the report. Push `main` as `tanujb03`, with no AI credit. Do not wait for the run on GitHub.
 5. Print the whole report, and end with: "Ready for the lead."
 
 ## When the lead answers
 
 - **Corrections:** do them in order, each with its check. Say so if you think one is wrong, with your reason; do not quietly skip it. Update the report, push, print what changed, "Ready for the lead."
-- **"<chapter> approved":** wait for the pipeline if there is one, merge, delete the branch, `git switch main`, `git pull`. Move the chapter to "Done" in `docs/status.md` in that same pull request before merging. Tell Tanuj which chapter is next, and that he can type `/clear`.
+- **"<chapter> approved":** move the chapter to "Done" in `docs/status.md`, commit, push. Tell Tanuj which chapter is next, and that he can type `/clear`.

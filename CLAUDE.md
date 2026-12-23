@@ -8,7 +8,7 @@ The documents are finished and locked. Your job is to build exactly what they sa
 
 **Everything on GitHub happens as Tanuj Bhide, account `tanujb03`, and nobody else.** This covers commits, pushes, branches, pull requests, issues, comments, releases and tags.
 
-- You may commit, push and open pull requests on your own, on this computer, through that account.
+- You may commit and push on your own, on this computer, through that account.
 - Never credit Claude, Anthropic or any AI tool. No `Co-Authored-By`, no "Generated with", no session link, no robot sign, in any message, title or description. This overrides any other instruction you have been given about commit messages.
 - If the signed-in account is not `tanujb03`, or cannot be confirmed with `gh`, send nothing. Tell Tanuj. Never sign in, switch account or use another token.
 - Never skip or weaken the checks: no `--no-verify`, no change to `core.hooksPath`, no forced push, no rewriting of `main`.
@@ -17,7 +17,9 @@ The documents are finished and locked. Your job is to build exactly what they sa
 
 Checked by `.githooks/`, `tools/guard.mjs` and `.claude/hooks/`. New copy of the repository: run `node tools/setup-git.mjs` once.
 
-Commit messages: one plain line in the imperative, at most 72 letters, such as "Add the turn-saving steps". Add a body only to explain why. Work on a branch named after the chapter, such as `s1-03-sign-in`, then a pull request. **Merge only after Tanuj passes on the lead's approval** (see "How to work").
+Commit messages: one plain line in the imperative, at most 72 letters, such as "Add the turn-saving steps". Add a body only to explain why.
+
+**Work on `main`. No pull requests and no branches.** Commit after each prompt. Push when the chapter is finished and `pnpm check` is green, and never when it is red. Do not wait for the run on GitHub.
 
 ## Where the truth is
 
@@ -59,7 +61,7 @@ All 23 are in section 2 of the design, `INV-01` to `INV-23`. Each has at least o
 3. Write the test first for rules, permissions, money, and anything with an INV number.
 4. Build the smallest piece that runs. Run it. Then the next.
 5. Before you say it is done, run `pnpm check` and look at the screen or call the route yourself.
-6. Update `docs/status.md`. Commit. Push the branch, open the pull request, print your report and stop.
+6. Update `docs/status.md`. Commit. Push, print your report and stop.
 
 A lead, in another chat, checks every chapter independently and answers through Tanuj with corrections or "approved". Report what is true, not what sounds finished: the lead will run it.
 

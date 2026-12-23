@@ -4,6 +4,7 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-14 | 1 | Work on `main` and push when `pnpm check` is green | A branch and a pull request for each chapter | One person's project. The lead checks after the push, and corrections are new commits |
 | B-13 | 1 | While a visit is open, a turn is sent as `LiveTurn`: TurnView without events, mood change and reasons. An open AttemptView with them is refused | One TurnView for both times | The contract gives those fields only after the attempt, and a schema that allows them cannot catch a leak |
 | B-12 | 1 | The API pages are our own plain page at `/api/docs` on the API's port, in development only | Swagger UI or a similar package | One page of text needs no new package |
 | B-11 | 1 | Names chosen where the contract describes a field only in words, in `packages/contracts/src/shapes`. Among them: a list that has no pages is `{ items }`; the first stage is where a visit starts; an assignment without `recipientIds` is for everyone; strengths are criterion IDs, not free text; audio and photos are sent as the body itself, with the other values in the address; difficulty, setting, cues and figures are short names, because no document lists them | Waiting for each chapter to choose its own | The web app and the API need one name from the start |
