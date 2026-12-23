@@ -1,0 +1,33 @@
+{
+  "name": "caresim",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.28.0",
+  "engines": {
+    "node": ">=22.18 <23"
+  },
+  "scripts": {
+    "dev": "node tools/dev.mjs",
+    "check": "node tools/check.mjs",
+    "test": "node tools/test.mjs",
+    "test:e2e": "turbo run build && pnpm --filter @caresim/tests run e2e",
+    "eval": "pnpm --filter @caresim/evals run eval",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "biome lint --error-on-warnings . && node tools/check-style.mjs",
+    "imports": "node tools/check-imports.mjs",
+    "types": "turbo run types",
+    "build": "turbo run build",
+    "sizes": "node tools/check-sizes.mjs",
+    "secrets": "node tools/check-secrets.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "mongodb": "catalog:",
+    "mongodb-memory-server": "catalog:",
+    "oxc-parser": "catalog:",
+    "turbo": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

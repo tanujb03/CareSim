@@ -1,0 +1,23 @@
+{
+  "name": "@caresim/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "types": "tsc -p tsconfig.json",
+    "test": "vitest run --dir src",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@caresim/contracts": "workspace:*",
+    "express": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/express": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

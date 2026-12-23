@@ -1,0 +1,27 @@
+{
+  "name": "@caresim/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "next build",
+    "types": "next typegen && tsc -p tsconfig.json",
+    "test": "vitest run --dir src",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@caresim/contracts": "workspace:*",
+    "@caresim/lang": "workspace:*",
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
