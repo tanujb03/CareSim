@@ -19,7 +19,6 @@
   --gloss: linear-gradient(100deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 40%);
   --tint-press: rgba(95, 126, 120, 0.14);
   --tint-row: rgba(95, 126, 120, 0.1);
-  --tint-paper-line: rgba(16, 48, 47, 0.16);
   --highlight: rgba(245, 168, 0, 0.42);
   --veil: rgba(211, 230, 218, 0.5);
   --lift-flower: drop-shadow(2px 4px 3px rgba(16, 48, 47, 0.38));
@@ -31,8 +30,6 @@
 
   /* Type that is not a style of its own */
   --text-body-tall: 430 17px / 30px var(--font-app);
-  --text-pin: 22px;
-  --text-section: 700 20px / 26px var(--font-app);
   --text-brand: 800 22px / 26px var(--font-app);
   --text-mine: 430 20px / 30px var(--font-app);
   --text-tab-bar: 450 14px / 18px var(--font-app);
@@ -66,7 +63,6 @@
   --talk: 88px;
   --talk-pad: 0 0 4px;
   --talk-corners: 44px 41px 45px 42px / 42px 45px 41px 44px;
-  --talk-bar: 140px;
   --talk-bar-wide: 104px;
   --talk-words: 150px;
   --wave: 40px;

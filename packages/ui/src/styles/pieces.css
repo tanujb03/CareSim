@@ -1,0 +1,225 @@
+@layer components {
+  .sheet {
+    position: fixed;
+    z-index: 21;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 100%;
+    overflow: auto;
+    display: grid;
+    gap: var(--bars-gap);
+    padding: var(--sheet-pad);
+    color: var(--ink);
+    font: var(--text-body);
+    background: var(--wall-soft);
+    border-top: var(--rule-4) solid var(--wall-line);
+    box-shadow: var(--shadow-sheet);
+    animation: rise var(--time-open) var(--ease-rest);
+  }
+  .sheet :is(h2, p) {
+    margin: 0;
+  }
+  .sheet > .btn {
+    width: 100%;
+  }
+  @keyframes rise {
+    from {
+      translate: 0 100%;
+    }
+  }
+
+  .cal {
+    width: var(--cal);
+    max-width: 100%;
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    color: var(--ink);
+    background: var(--slate);
+    border: var(--rule-2) solid var(--edge);
+    border-radius: var(--radius-field);
+    box-shadow: var(--shadow-lifted);
+  }
+  .cal-popover {
+    z-index: 25;
+    animation: appear var(--time-quick) var(--ease-rest);
+  }
+  .cal-head {
+    display: flex;
+    align-items: center;
+    gap: var(--rule-2);
+  }
+  .cal-head b {
+    margin-right: auto;
+  }
+  .cal-head .btn {
+    padding: var(--cal-turn-pad);
+  }
+  .cal table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    text-align: center;
+    font: var(--text-small);
+  }
+  .cal th {
+    font-weight: 450;
+    color: var(--ink-soft);
+    padding: var(--space-1) 0;
+  }
+  .cal td {
+    padding: 0;
+  }
+  .cal td button {
+    appearance: none;
+    width: 100%;
+    min-height: var(--target-work);
+    border: 0;
+    border-radius: var(--round-small);
+    background: none;
+    font: inherit;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .cal td button:hover {
+    background: var(--bucket-soft);
+  }
+  .cal td button[aria-disabled="true"] {
+    color: var(--ink-soft);
+    background: none;
+    text-decoration: line-through;
+    cursor: default;
+  }
+  .cal td[aria-selected="true"] button {
+    background: var(--bucket);
+    color: var(--slate);
+    font-weight: 700;
+  }
+  .cal td button:focus-visible {
+    outline-offset: 0;
+  }
+  @media (pointer: coarse) {
+    .cal td button {
+      min-height: var(--finger);
+    }
+  }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--menu-row);
+    min-width: var(--search-width);
+    padding: 0 var(--cue-gap);
+    background: var(--slate);
+    border: var(--rule-2) solid var(--edge);
+    border-radius: var(--radius-field);
+  }
+  .search input {
+    width: 100%;
+    min-height: var(--icon-talk);
+    padding: 0;
+    border: 0;
+    background: none;
+    font: var(--text-work);
+    color: var(--ink);
+    outline: none;
+  }
+  /* The ring goes round the whole box, not inside it. */
+  .search:focus-within {
+    outline: var(--rule-3) solid var(--bucket);
+    outline-offset: var(--rule-3);
+  }
+  .search ::placeholder {
+    color: var(--ink-soft);
+    opacity: 1;
+  }
+  @media (pointer: coarse) {
+    .search {
+      min-height: var(--finger);
+    }
+  }
+
+  .bars-box {
+    display: grid;
+    gap: var(--screen-gap);
+    font: var(--text-work);
+  }
+  .bars {
+    display: grid;
+    gap: var(--cue-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .bars li {
+    display: grid;
+    grid-template-columns: minmax(var(--bar-name), 1.3fr) 2fr var(--bar-value);
+    gap: var(--bars-gap);
+    align-items: center;
+  }
+  .bars .track {
+    display: flex;
+    height: var(--bar);
+    overflow: hidden;
+    background: var(--hairline);
+    border-radius: var(--rule-3);
+  }
+  .bars .track i,
+  .key-reviewed {
+    background: var(--action);
+  }
+  .bars .track i + i,
+  .key-ai {
+    background: var(--marigold);
+  }
+  .bars .v {
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 480px) {
+    .bars li {
+      grid-template-columns: 1fr var(--bar-value);
+    }
+    .bars .track {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--screen-gap);
+    margin: 0;
+    font: var(--text-small);
+    color: var(--ink-soft);
+  }
+  .key i {
+    display: inline-block;
+    width: var(--key-box);
+    height: var(--key-box);
+    margin-right: var(--nudge);
+    border-radius: var(--rule-3);
+    vertical-align: calc(-1 * var(--rule-2));
+  }
+
+  .cam {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    min-height: var(--target-work);
+    padding: var(--cam-pad);
+    font: var(--text-small);
+    font-weight: 650;
+    color: var(--on-dado);
+    background: var(--dado-deep);
+    border-radius: var(--radius-field);
+  }
+  .cam i {
+    width: var(--cam-light);
+    height: var(--cam-light);
+    border-radius: 50%;
+    background: var(--marigold);
+  }
+}

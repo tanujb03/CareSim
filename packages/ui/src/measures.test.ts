@@ -36,13 +36,14 @@ test('every component size is one the design uses', () => {
   expect(strange).toEqual([]);
 });
 
-test('every name used exists', () => {
+test('every component size is used, and every name used exists', () => {
   const files = readdirSync(new URL('styles/', import.meta.url)).filter((f) => f.endsWith('.css'));
   const css = files.map((f) => read(`styles/${f}`)).join('\n');
   const all = css + read('styles/measures/tokens.css');
   const known = new Set([...all.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
   const used = new Set([...all.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]));
   // Set by a component while it runs.
-  const running = new Set(['--turns', '--pictures']);
+  const running = new Set(['--turns']);
   expect([...used].filter((n) => !known.has(n) && !running.has(n ?? ''))).toEqual([]);
+  expect(measures.map((m) => m.name).filter((n) => !used.has(n))).toEqual([]);
 });

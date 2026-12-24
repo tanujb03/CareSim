@@ -6,4 +6,6 @@ export const WAIT = {
   howLong: 10_000,
   /** Toast: how long it stays. */
   toast: 6000,
+  /** CopilotSparrow: it waits so that the eye can catch up. */
+  landed: 200,
 } as const;

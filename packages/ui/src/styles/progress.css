@@ -1,0 +1,229 @@
+@layer components {
+  /* Past what fits, it scrolls sideways. A flower never gets smaller. */
+  .garland-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    padding: var(--space-2) 0;
+  }
+  .garland {
+    position: relative;
+    width: fit-content;
+  }
+  .garland ol {
+    display: flex;
+    align-items: flex-start;
+    padding: 0 var(--garland-ends);
+    margin: 0;
+    list-style: none;
+  }
+  .garland .thread {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .garland path {
+    fill: none;
+    stroke: var(--thread);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .garland path.is-drawing {
+    stroke-dasharray: 1;
+    animation: draw calc(var(--turns) * var(--flower-time)) linear backwards;
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  .garland li {
+    position: relative;
+    flex: none;
+    width: var(--flower-step);
+    display: grid;
+    justify-items: center;
+    gap: var(--rule-1);
+  }
+  .garland button {
+    appearance: none;
+    border: 0;
+    background: none;
+    padding: 0;
+    width: var(--flower-step);
+    height: var(--flower-press);
+    cursor: pointer;
+    border-radius: var(--switch-h);
+    display: grid;
+    place-items: center;
+  }
+  .flower {
+    width: var(--flower-bloom);
+    height: var(--flower-bloom);
+    background-image: url("../../assets/clay/flower-bloom.webp");
+    filter: var(--lift-flower);
+  }
+  .flower--half {
+    width: var(--flower-half);
+    height: var(--flower-half);
+    background-image: url("../../assets/clay/flower-half.webp");
+  }
+  .flower--droop {
+    width: var(--flower-droop);
+    height: var(--flower-droop);
+    margin-top: var(--space-2);
+    background-image: url("../../assets/clay/flower-droop.webp");
+  }
+  .flower--knot {
+    width: var(--flower-knot);
+    height: var(--flower-knot);
+    background-image: url("../../assets/clay/flower-knot.webp");
+  }
+  .garland .n {
+    font: var(--text-small);
+    font-weight: 650;
+    color: var(--ink-soft);
+    min-width: var(--choice-box);
+    text-align: center;
+    border-radius: var(--round-small);
+  }
+  .garland li.is-open {
+    z-index: 1;
+  }
+  .garland li.is-open .flower {
+    transform: scale(1.16);
+  }
+  .garland li.is-open .n {
+    color: var(--slate);
+    background: var(--bucket);
+  }
+  .garland--pale .flower {
+    opacity: 0.5;
+    filter: saturate(0.45);
+  }
+  .path-not-taken {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .path-not-taken p {
+    margin: 0;
+    max-width: var(--width-text);
+  }
+
+  .point {
+    display: grid;
+    gap: var(--space-3);
+    max-width: var(--point-width);
+  }
+  .point :is(h3, p) {
+    margin: 0;
+  }
+  .said {
+    display: grid;
+    grid-template-columns: var(--said-name) 1fr;
+    gap: var(--said-gap);
+    margin: 0;
+  }
+  .said dt {
+    font: var(--text-small);
+    font-weight: 650;
+    color: var(--on-paper-soft);
+    padding-top: var(--nudge);
+  }
+  .said dd {
+    margin: 0;
+  }
+  /* A marigold pen on paper. */
+  .better {
+    background: linear-gradient(transparent 62%, var(--highlight) 62% 92%, transparent 92%);
+    box-decoration-break: clone;
+  }
+  .reviewed {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    font: var(--text-small);
+    color: var(--on-paper-soft);
+  }
+  .reviewed svg.i {
+    width: var(--icon-small);
+    height: var(--icon-small);
+  }
+  .point-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--door-gap);
+  }
+
+  .door {
+    display: grid;
+    grid-template-columns: var(--door) 1fr;
+    gap: var(--door-gap);
+    align-items: end;
+    color: inherit;
+    text-decoration: none;
+  }
+  .door .what {
+    padding-bottom: var(--cue-gap);
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+  }
+  .door :is(h3, p) {
+    margin: 0;
+  }
+  .door .clay {
+    width: var(--door);
+    aspect-ratio: 240 / 340;
+    filter: var(--lift-object);
+  }
+  .door-shut {
+    background-image: url("../../assets/clay/door-shut.webp");
+  }
+  /* Eight pictures. It stands ajar at the fifth, and swings to the eighth in three steps, so no two are blended. */
+  .swing {
+    background: url("../../assets/clay/strip-door.webp") calc(400% / 7) 0 / 800% 100% no-repeat;
+    transition: background-position var(--door-swing) steps(3);
+  }
+  .door:hover .swing,
+  .door:focus-visible .swing,
+  .door:active .swing,
+  .door.is-opening .swing {
+    background-position-x: 100%;
+  }
+  .door-light {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--wall-soft);
+    animation: appear var(--time-mood) var(--ease-door);
+  }
+
+  .empty {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-3);
+    max-width: var(--empty-width);
+  }
+  .empty :is(h3, p) {
+    margin: 0;
+  }
+  .empty .clay {
+    width: var(--empty);
+    height: var(--empty);
+    margin: var(--empty-out);
+    filter: var(--lift-empty);
+  }
+  .empty-stool {
+    background-image: url("../../assets/clay/stool.webp");
+  }
+  .empty-book {
+    background-image: url("../../assets/clay/book.webp");
+  }
+  .empty-radio {
+    background-image: url("../../assets/clay/radio.webp");
+  }
+}

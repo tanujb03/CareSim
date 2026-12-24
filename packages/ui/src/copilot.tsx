@@ -1,0 +1,236 @@
+'use client';
+import { type ComponentType, type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type Control, useControl } from './controls.tsx';
+import {
+  CheckIcon,
+  CircleIcon,
+  HandIcon,
+  Maximize2Icon,
+  MinusIcon,
+  MousePointerClickIcon,
+  SquareIcon,
+  XIcon,
+} from './icons.ts';
+import { WAIT } from './measures/tokens.ts';
+import { useReducedMotion } from './motion.ts';
+import { type Listening, TalkButton } from './talk.tsx';
+import { TIME } from './tokens.ts';
+import { useWords } from './words.tsx';
+
+export type StepState = 'done' | 'now' | 'later' | 'stop';
+
+export interface CopilotStep {
+  state: StepState;
+  text: string;
+}
+
+const STEP_ICONS: Record<StepState, ComponentType> = {
+  done: CheckIcon,
+  now: MousePointerClickIcon,
+  later: CircleIcon,
+  // Stopped for a person: they must press this themselves.
+  stop: HandIcon,
+};
+
+function HeadButton(props: { control: Control; label: string; icon: ComponentType; onClick: () => void }) {
+  const { control, label, icon: Icon, onClick } = props;
+  const registered = useControl(control, { label, kind: 'button' });
+  return (
+    <button {...registered} type="button" aria-label={label} onClick={onClick}>
+      <Icon />
+    </button>
+  );
+}
+
+export interface CopilotPanelProps {
+  controls: { shrink: Control; close: Control; message: Control; send: Control; talk: Control };
+  /** What the person asked for. */
+  asked?: string;
+  steps: CopilotStep[];
+  /** An answer, or a question with its buttons. */
+  children?: ReactNode;
+  listening: Listening;
+  onListening: (next: Listening) => void;
+  onSend: (message: string) => void;
+  onShrink: () => void;
+  onClose: () => void;
+}
+
+export function CopilotPanel(props: CopilotPanelProps) {
+  const { controls, asked, steps, children, listening, onListening, onSend, onShrink, onClose } = props;
+  const say = useWords();
+  const [message, setMessage] = useState('');
+  const name = say('copilot.message');
+  const registered = useControl(controls.message, { label: name, kind: 'text', value: message });
+  const send = (e: FormEvent) => {
+    e.preventDefault();
+    const words = message.trim();
+    if (!words) return;
+    onSend(words);
+    setMessage('');
+  };
+  return (
+    <section className="copilot work" aria-label={say('copilot.name')}>
+      <header>
+        <span className="clay sparrow-hello" />
+        <span className="grow">{say('copilot.name')}</span>
+        <HeadButton control={controls.shrink} label={say('copilot.shrink')} icon={MinusIcon} onClick={onShrink} />
+        <HeadButton control={controls.close} label={say('copilot.close')} icon={XIcon} onClick={onClose} />
+      </header>
+      <div className="talkback">
+        {asked && <p className="asked">{asked}</p>}
+        {steps.length > 0 && (
+          <ol className="steps" aria-live="polite">
+            {steps.map(({ state, text }, i) => {
+              const Icon = STEP_ICONS[state];
+              return (
+                <li key={i} className={state} aria-current={state === 'now' ? 'step' : undefined}>
+                  <Icon />
+                  <span>{text}</span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        {children}
+      </div>
+      <form onSubmit={send}>
+        <input
+          {...registered}
+          aria-label={name}
+          placeholder={say('copilot.sayOrType')}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+        />
+        <TalkButton
+          control={controls.talk}
+          label={say('copilot.hold')}
+          listening={listening}
+          onListening={onListening}
+          small
+        />
+      </form>
+    </section>
+  );
+}
+
+export interface CopilotBarProps {
+  controls: { stop: Control; open: Control };
+  /** The current step. */
+  step: string;
+  onStop: () => void;
+  onOpen: () => void;
+}
+
+/** Shrunk: a bar with the current step and Stop. */
+export function CopilotBar({ controls, step, onStop, onOpen }: CopilotBarProps) {
+  const say = useWords();
+  return (
+    <section className="copilot work" aria-label={say('copilot.name')}>
+      <header>
+        <span className="clay sparrow-hello" />
+        <span className="grow" role="status">
+          {step}
+        </span>
+        <HeadButton control={controls.stop} label={say('copilot.stop')} icon={SquareIcon} onClick={onStop} />
+        <HeadButton control={controls.open} label={say('copilot.open')} icon={Maximize2Icon} onClick={onOpen} />
+      </header>
+    </section>
+  );
+}
+
+export interface CopilotPerchProps {
+  control: Control;
+  /** At the foot of the side band on laptops, on the wall line of the lower bar on phones. */
+  at: 'side' | 'bar';
+  /** Why it is away: during an independent visit it sleeps. */
+  asleepWhy?: string | undefined;
+  onOpen: () => void;
+}
+
+/** The sparrow at rest on the white wall line. Pressed, the panel opens from there. */
+export function CopilotPerch({ control, at, asleepWhy, onOpen }: CopilotPerchProps) {
+  const say = useWords();
+  const label = say('copilot.openPanel');
+  const registered = useControl(control, { label, kind: 'button', disabledWhy: asleepWhy });
+  return (
+    <button
+      {...registered}
+      type="button"
+      className={at === 'side' ? 'cop' : 'ledge'}
+      aria-label={asleepWhy ?? label}
+      disabled={Boolean(asleepWhy)}
+      onClick={onOpen}
+    >
+      <span className={asleepWhy ? 'clay sparrow-sleep' : 'clay sparrow-rest'} />
+      <span className="ledge-word">{say('copilot.name')}</span>
+    </button>
+  );
+}
+
+/** The point on a control's top edge where the sparrow stands, near its right end. */
+export interface Spot {
+  x: number;
+  y: number;
+}
+
+export interface CopilotSparrowProps {
+  /** Where to stand, measured from the box around it. */
+  at: Spot;
+  /** Tap: use the control. Look: a person must press this one, so it stands still and looks down. */
+  act: 'tap' | 'look';
+  /** After it landed, waited, and tapped or looked. */
+  onDone?: () => void;
+}
+
+/** The Copilot's visible cursor. It never covers a control's words, and never replaces the person's own cursor. */
+export function CopilotSparrow({ at, act, onDone }: CopilotSparrowProps) {
+  const still = useReducedMotion();
+  const [from, setFrom] = useState(at);
+  const [pose, setPose] = useState<'fly' | 'land' | 'tap' | 'look'>('land');
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  }, [onDone]);
+  const last = useRef(at);
+
+  useEffect(() => {
+    const start = last.current;
+    last.current = at;
+    const far = start.x !== at.x || start.y !== at.y;
+    setFrom(start);
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const later = (ms: number, what: () => void) => timers.push(setTimeout(what, ms));
+    const flight = far && !still ? TIME.place : 0;
+    setPose(flight ? 'fly' : 'land');
+    if (flight) later(flight, () => setPose('land'));
+    later(flight + WAIT.landed, () => setPose(act));
+    later(flight + WAIT.landed + PECK * TIME.frame, () => done.current?.());
+    return () => {
+      for (const timer of timers) clearTimeout(timer);
+    };
+  }, [at.x, at.y, act, still]);
+
+  const bend = { x: (from.x + at.x) / 2, y: Math.min(from.y, at.y) - Math.abs(at.x - from.x) / 8 };
+  const path = `M${from.x} ${from.y} Q${bend.x} ${bend.y} ${at.x} ${at.y}`;
+  const flying = pose === 'fly';
+  return (
+    <div className="sparrow-layer" aria-hidden="true">
+      {flying && (
+        <svg aria-hidden="true">
+          <path className="sparrow-trail" pathLength={1} d={path} />
+        </svg>
+      )}
+      <span
+        key={still ? `${at.x} ${at.y}` : 'sparrow'}
+        className={`sparrow sparrow--${pose}`}
+        style={flying ? { offsetPath: `path("${path}")` } : { left: at.x, top: at.y }}
+      >
+        <span className="clay" />
+      </span>
+    </div>
+  );
+}
+
+/** The pictures in strip-peck. */
+const PECK = 7;

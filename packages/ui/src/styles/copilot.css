@@ -1,0 +1,244 @@
+@layer components {
+  .copilot {
+    display: grid;
+    width: min(var(--copilot), 100%);
+    background: var(--slate);
+    color: var(--ink);
+    border: var(--rule-2) solid var(--marigold);
+    border-radius: var(--radius-field);
+    box-shadow: var(--shadow-lifted);
+  }
+  .copilot header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--copilot-head-pad);
+    background: var(--marigold);
+    color: var(--on-paper);
+    font-weight: 700;
+  }
+  .grow {
+    flex: 1;
+    min-width: 0;
+  }
+  .copilot header button {
+    appearance: none;
+    flex: none;
+    border: 0;
+    background: none;
+    color: inherit;
+    width: var(--target-work);
+    height: var(--target-work);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  /* Marigold is light in both themes, so the ring on it is dark. */
+  .copilot header :focus-visible {
+    outline-color: var(--on-paper);
+    outline-offset: calc(-1 * var(--rule-3));
+  }
+  @media (pointer: coarse) {
+    .copilot header button {
+      width: var(--finger);
+      height: var(--finger);
+    }
+  }
+  .sparrow-hello {
+    width: var(--copilot-bird);
+    height: var(--copilot-bird);
+    margin: var(--copilot-bird-out);
+    background-image: url("../../assets/clay/sparrow-hello.webp");
+  }
+  .talkback {
+    padding: var(--copilot-talk-pad);
+    display: grid;
+    gap: var(--space-3);
+  }
+  .talkback p {
+    margin: 0;
+  }
+  .talkback .asked {
+    color: var(--ink-soft);
+  }
+  .steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--nudge);
+  }
+  .steps li {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+  }
+  .steps svg.i {
+    width: var(--icon-small);
+    height: var(--icon-small);
+    margin-top: var(--rule-2);
+  }
+  .steps .now {
+    font-weight: 700;
+  }
+  .steps .later {
+    color: var(--ink-soft);
+  }
+  .copilot form {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    padding: var(--copilot-foot-pad);
+  }
+  .copilot form input {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--nav-row);
+    padding: var(--copilot-input-pad);
+    font: inherit;
+    color: var(--ink);
+    background: var(--slate);
+    border: var(--rule-2) solid var(--edge);
+    border-radius: var(--radius-field);
+  }
+  .copilot ::placeholder {
+    color: var(--ink-soft);
+    opacity: 1;
+  }
+
+  /* At rest, its feet on the wall line. */
+  .ledge,
+  .cop {
+    appearance: none;
+    border: 0;
+    cursor: pointer;
+    color: var(--on-dado);
+  }
+  .ledge {
+    position: absolute;
+    right: var(--rule-2);
+    top: var(--ledge-up);
+    width: var(--ledge);
+    height: var(--ledge-h);
+    padding: 0;
+    background: none;
+    font: var(--text-tab-bar);
+  }
+  .ledge .clay,
+  .cop .clay {
+    position: absolute;
+    width: var(--ledge);
+    height: var(--ledge);
+    filter: var(--lift-perched);
+  }
+  .ledge .clay {
+    left: 0;
+    top: 0;
+  }
+  .ledge-word {
+    color: var(--on-dado-soft);
+  }
+  .ledge .ledge-word {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--ledge-word);
+    text-align: center;
+  }
+  .cop {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--cop);
+    display: flex;
+    align-items: center;
+    padding: 0 var(--icon-small);
+    border-top: var(--rule-4) solid var(--wall-line);
+    background: var(--dado-deep);
+    font: var(--text-work-label);
+  }
+  .cop .clay {
+    right: var(--key-box);
+    top: var(--ledge-up);
+  }
+  .sparrow-rest {
+    background-image: url("../../assets/clay/sparrow-rest.webp");
+  }
+  .sparrow-sleep {
+    background-image: url("../../assets/clay/sparrow-sleep.webp");
+  }
+
+  /* The cursor. Its feet are 51% from the left and 88% from the top of every standing picture. */
+  .sparrow-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    pointer-events: none;
+  }
+  .sparrow-layer svg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .sparrow {
+    position: absolute;
+    width: 0;
+    height: 0;
+    offset-rotate: 0deg;
+    animation: appear var(--time-quick) linear;
+  }
+  .sparrow .clay {
+    width: var(--sparrow);
+    height: var(--sparrow);
+    translate: -51% -88%;
+    filter: var(--lift-flying);
+    background-image: url("../../assets/clay/sparrow-rest.webp");
+  }
+  .sparrow--look .clay {
+    background-image: url("../../assets/clay/sparrow-look.webp");
+  }
+  .sparrow--tap .clay {
+    background: url("../../assets/clay/strip-peck.webp") 0 0 / 700% 100% no-repeat;
+    animation: strip calc(7 * var(--time-frame)) steps(7, jump-none) both;
+  }
+  .sparrow--fly {
+    animation: fly var(--time-place) var(--ease-rest) both;
+  }
+  .sparrow--fly .clay {
+    background: url("../../assets/clay/strip-flap.webp") 0 0 / 600% 100% no-repeat;
+    animation: strip calc(6 * var(--time-frame)) steps(6, jump-none) infinite;
+  }
+  .sparrow-trail {
+    fill: none;
+    stroke: var(--marigold);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 0.2 2;
+    animation: trail var(--time-place) var(--ease-rest) both;
+  }
+  @keyframes fly {
+    from {
+      offset-distance: 0%;
+    }
+    to {
+      offset-distance: 100%;
+    }
+  }
+  @keyframes trail {
+    from {
+      stroke-dashoffset: 0.2;
+    }
+    to {
+      stroke-dashoffset: -0.8;
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* With no strips moving, each still picture stands for its strip. */
+  .sparrow--tap .clay {
+    background: url("../../assets/clay/sparrow-press.webp") center / contain no-repeat;
+  }
+}

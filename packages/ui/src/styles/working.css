@@ -1,0 +1,328 @@
+@layer components {
+  .scroll {
+    overflow-x: auto;
+  }
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--slate);
+    font: var(--text-work);
+  }
+  .table th {
+    font-weight: 650;
+    text-align: left;
+    color: var(--ink-soft);
+    padding: var(--head-pad);
+    border-bottom: var(--rule-2) solid var(--edge);
+    white-space: nowrap;
+  }
+  .table tbody :is(th, td) {
+    padding: var(--cell-pad);
+    border-bottom: var(--rule-1) solid var(--hairline);
+    vertical-align: middle;
+  }
+  .table tbody th {
+    color: var(--ink);
+    white-space: normal;
+  }
+  .table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .table tbody tr {
+    cursor: pointer;
+  }
+  .table tbody tr:hover :is(th, td) {
+    background: var(--tint-row);
+  }
+  .table tbody tr.is-on :is(th, td) {
+    background: var(--bucket-soft);
+  }
+  .table tbody tr:focus-visible {
+    outline-offset: calc(-1 * var(--rule-3));
+  }
+  @media (max-width: 760px) {
+    /* Two lines for each row: name and reason, then visit and time. */
+    .table--lines,
+    .table--lines tbody {
+      display: block;
+    }
+    .table--lines thead {
+      position: absolute;
+      width: var(--rule-1);
+      height: var(--rule-1);
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .table--lines tbody tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-areas: "name reason" "visit time";
+      gap: var(--space-1) var(--space-3);
+      padding: var(--cell-pad);
+      border-bottom: var(--rule-1) solid var(--hairline);
+    }
+    .table--lines tbody tr :is(th, td) {
+      padding: 0;
+      border: 0;
+    }
+    .table--lines tbody tr:hover {
+      background: var(--tint-row);
+    }
+    .table--lines tbody tr.is-on {
+      background: var(--bucket-soft);
+    }
+    .table--lines tbody tr:hover :is(th, td) {
+      background: none;
+    }
+    .on-phone-name {
+      grid-area: name;
+    }
+    .on-phone-reason {
+      grid-area: reason;
+    }
+    .on-phone-visit {
+      grid-area: visit;
+    }
+    .on-phone-time {
+      grid-area: time;
+    }
+  }
+
+  .nav {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: var(--rule-2);
+    width: var(--dado-side);
+    padding: var(--nav-pad);
+    font: var(--text-work);
+    font-weight: 450;
+  }
+  .dado--side {
+    border-top: 0;
+    border-right: var(--rule-4) solid var(--wall-line);
+  }
+  .brand {
+    font: var(--text-brand);
+    padding: var(--space-1) var(--icon-small) var(--door-gap);
+  }
+  .nav a {
+    display: flex;
+    gap: var(--cue-gap);
+    align-items: center;
+    min-height: var(--nav-row);
+    padding: var(--nav-row-pad);
+    color: var(--on-dado-soft);
+    text-decoration: none;
+  }
+  .nav a:hover {
+    color: var(--on-dado);
+  }
+  .nav a[aria-current] {
+    color: var(--on-dado);
+    font-weight: 700;
+    background: var(--dado-deep);
+  }
+  /* The ring would be cut off by the edge of the band. */
+  .nav a:focus-visible,
+  .cop:focus-visible {
+    outline-offset: calc(-1 * var(--rule-3));
+  }
+  .nav .count {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .nav-who {
+    padding: var(--door-gap) var(--icon-small) 0;
+    color: var(--on-dado-soft);
+    font: var(--text-small);
+  }
+  .nav:has(.cop) {
+    padding-bottom: calc(var(--cop) + var(--space-12));
+  }
+  @media (max-width: 760px) {
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+    .nav a {
+      min-height: var(--finger);
+    }
+    .nav-who {
+      display: none;
+    }
+    .dado--side {
+      border-right: 0;
+      border-bottom: var(--rule-4) solid var(--wall-line);
+    }
+  }
+
+  .tab-bar {
+    position: relative;
+    height: var(--tab-bar);
+    display: grid;
+    grid-template-columns: repeat(4, var(--tab-bar-place)) 1fr;
+    padding-left: var(--nudge);
+    align-items: center;
+    font: var(--text-tab-bar);
+    text-align: center;
+  }
+  .tab-bar a {
+    color: var(--on-dado-soft);
+    text-decoration: none;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: var(--space-1);
+    min-height: var(--flower-press);
+  }
+  .tab-bar a[aria-current] {
+    color: var(--on-dado);
+    font-weight: 700;
+  }
+
+  .tabs {
+    display: flex;
+    gap: var(--door-gap);
+    border-bottom: var(--rule-2) solid var(--edge);
+    overflow-x: auto;
+  }
+  .tabs button {
+    appearance: none;
+    flex: none;
+    background: none;
+    border: 0;
+    border-bottom: var(--rule-4) solid transparent;
+    padding: var(--tab-pad);
+    min-height: var(--target-work);
+    font: var(--text-work);
+    font-weight: 450;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .tabs button[aria-selected="true"] {
+    color: var(--ink);
+    font-weight: 700;
+    border-color: var(--ink);
+  }
+  .tabs button:focus-visible {
+    outline-offset: calc(-1 * var(--rule-3));
+  }
+  @media (pointer: coarse) {
+    .tabs button {
+      min-height: var(--finger);
+    }
+  }
+
+  .stage {
+    appearance: none;
+    display: block;
+    width: var(--stage);
+    padding: var(--stage-pad);
+    text-align: left;
+    color: var(--ink);
+    background: var(--slate);
+    border: var(--rule-2) solid var(--edge);
+    border-radius: var(--radius-field);
+    font: var(--text-work);
+    line-height: 1.34;
+    cursor: pointer;
+  }
+  .stage b {
+    display: block;
+    margin-bottom: var(--space-1);
+    font-weight: 700;
+  }
+  .stage span {
+    color: var(--ink-soft);
+  }
+  .stage--end {
+    border-bottom-width: var(--nudge);
+  }
+  .stage.is-wrong {
+    border-color: var(--kumkum);
+    border-style: dashed;
+  }
+  .stage.is-on {
+    border-color: var(--bucket);
+    box-shadow: 0 0 0 var(--rule-2) var(--bucket);
+  }
+  .map {
+    position: relative;
+    height: var(--map);
+    overflow: hidden;
+    background: var(--wall-soft);
+    border: var(--rule-2) solid var(--edge);
+    border-radius: var(--radius-field);
+  }
+  .map .edges {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    fill: none;
+    stroke: var(--edge);
+    stroke-width: 2;
+  }
+  .map-label {
+    position: absolute;
+    font: var(--text-tab-bar);
+    color: var(--ink);
+    background: var(--wall-soft);
+    padding: var(--map-label-pad);
+    transform: translate(-50%, -50%);
+  }
+
+  .finding {
+    display: grid;
+    grid-template-columns: var(--icon) 1fr auto;
+    gap: var(--finding-gap);
+    align-items: start;
+    padding: var(--space-3) 0;
+    border-bottom: var(--rule-1) solid var(--hairline);
+    font: var(--text-work);
+    max-width: var(--finding-width);
+  }
+  .finding :is(h4, p) {
+    margin: 0;
+    font: inherit;
+  }
+  .finding h4 {
+    font-weight: 650;
+  }
+  .finding p {
+    color: var(--ink-soft);
+  }
+  .finding > svg {
+    color: var(--kumkum);
+  }
+  .finding--warn > svg {
+    color: var(--marigold-ink);
+  }
+  .finding details {
+    font: var(--text-small);
+    color: var(--ink-soft);
+  }
+  .finding summary {
+    width: fit-content;
+    cursor: pointer;
+  }
+  .path {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--path-gap);
+    margin: var(--space-1) 0 0;
+    padding: 0;
+    list-style: none;
+    font: var(--text-small);
+  }
+  @media (max-width: 480px) {
+    .finding .btn {
+      grid-column: 2 / -1;
+      justify-self: start;
+    }
+  }
+}
