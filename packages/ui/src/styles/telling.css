@@ -1,0 +1,210 @@
+@layer components {
+  .notice {
+    display: grid;
+    grid-template-columns: var(--choice-box) 1fr auto;
+    gap: var(--finding-gap);
+    align-items: start;
+    padding: var(--notice-pad);
+    max-width: var(--finding-width);
+    background: var(--slate);
+    border: var(--rule-2) solid var(--edge);
+    border-radius: var(--radius-field);
+  }
+  .notice p {
+    margin: 0;
+  }
+  .notice .btn {
+    align-self: center;
+  }
+  .notice strong {
+    font-weight: 700;
+  }
+  .notice--safety {
+    background: var(--kumkum-soft);
+    border-color: var(--kumkum);
+  }
+  .notice--safety > svg,
+  .notice--safety strong {
+    color: var(--kumkum);
+  }
+  /* On a phone the button goes under the words. */
+  @media (max-width: 480px) {
+    .notice .btn {
+      grid-column: 2 / -1;
+      justify-self: start;
+    }
+  }
+  .demo-label {
+    font: var(--text-small);
+    color: var(--ink-soft);
+    margin: 0;
+  }
+
+  .toasts {
+    position: fixed;
+    left: var(--space-6);
+    bottom: var(--space-6);
+    z-index: 30;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    outline: none;
+  }
+  @media (max-width: 760px) {
+    .toasts {
+      left: var(--space-4);
+      right: var(--space-4);
+      bottom: calc(var(--dado-phone) + var(--space-4));
+    }
+  }
+  .toast {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--toast-pad);
+    font: var(--text-work);
+    color: var(--on-dado);
+    background: var(--dado);
+    border: var(--rule-2) solid var(--wall-line);
+    border-radius: var(--radius-field);
+    box-shadow: var(--shadow-lifted);
+    animation: appear var(--time-quick) var(--ease-rest);
+  }
+  .toast .btn--text {
+    color: var(--focus-on-dado);
+  }
+  .toast :focus-visible,
+  .toast:focus-visible {
+    outline-color: var(--focus-on-dado);
+  }
+
+  .veil {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: var(--veil);
+    animation: appear var(--time-quick) linear;
+  }
+  .dialog {
+    position: fixed;
+    z-index: 21;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: min(var(--dialog), calc(100% - var(--space-8)));
+    max-height: calc(100% - var(--space-8));
+    overflow: auto;
+    display: grid;
+    gap: var(--bars-gap);
+    padding: var(--space-6);
+    color: var(--ink);
+    font: var(--text-body);
+    background: var(--slate);
+    border-radius: var(--radius-field);
+    box-shadow: var(--shadow-lifted);
+    animation: open var(--time-open) var(--ease-rest);
+  }
+  .dialog:focus {
+    outline: none;
+  }
+  .dialog :is(h2, p) {
+    margin: 0;
+  }
+  .acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--nudge);
+  }
+
+  .menu {
+    z-index: 25;
+    background: var(--slate);
+    color: var(--ink);
+    border: var(--rule-2) solid var(--edge);
+    border-radius: var(--radius-field);
+    box-shadow: var(--shadow-lifted);
+    padding: var(--nudge);
+    display: grid;
+    min-width: var(--menu-width);
+    animation: appear var(--time-quick) var(--ease-rest);
+  }
+  .menu-row {
+    font: var(--text-work);
+    padding: var(--menu-row-pad);
+    border-radius: var(--round-small);
+    cursor: pointer;
+    min-height: var(--menu-row);
+    outline: none;
+  }
+  .menu-row[data-highlighted] {
+    background: var(--bucket-soft);
+    box-shadow: inset 0 0 0 var(--rule-2) var(--bucket);
+  }
+  .menu-row.is-final {
+    color: var(--kumkum);
+  }
+  @media (pointer: coarse) {
+    .menu-row {
+      min-height: var(--finger);
+    }
+  }
+
+  .waiting {
+    display: flex;
+    gap: var(--door-gap);
+    align-items: center;
+  }
+  .waiting p {
+    margin: 0;
+  }
+  .diya {
+    width: var(--diya);
+    height: var(--diya);
+    background: url("../../assets/clay/strip-diya.webp") 0 0 / 800% 100% no-repeat;
+    animation: strip var(--diya-loop) steps(8, jump-none) infinite;
+  }
+
+  .tag {
+    display: inline-flex;
+    gap: var(--nudge);
+    align-items: center;
+    font: var(--text-small);
+    font-weight: 650;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .tag svg.i {
+    width: var(--icon-small);
+    height: var(--icon-small);
+  }
+  .tag--soft {
+    color: var(--ink-soft);
+    font-weight: 450;
+  }
+  .tag--safety {
+    color: var(--kumkum);
+  }
+
+  /* From the first picture of a strip to its last, one at a time. */
+  @keyframes strip {
+    from {
+      background-position: 0 0;
+    }
+    to {
+      background-position: 100% 0;
+    }
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+  /* Grows out of the place it was called from, as near as a centred box can. */
+  @keyframes open {
+    from {
+      opacity: 0;
+      scale: 0.94;
+    }
+  }
+}

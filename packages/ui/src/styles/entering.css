@@ -1,0 +1,146 @@
+@layer components {
+  .field {
+    display: grid;
+    gap: var(--space-1);
+    max-width: var(--field-width);
+  }
+  fieldset.field {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+    min-width: 0;
+  }
+  .field > label:not(.choice),
+  .field legend {
+    font: var(--text-label);
+    padding: 0;
+  }
+  .field legend {
+    margin-bottom: var(--nudge);
+  }
+  .field :is(input:not([type="checkbox"], [type="radio"]), select, textarea, .field-button) {
+    width: 100%;
+    min-height: var(--target);
+    padding: var(--field-pad);
+    font: var(--text-body);
+    color: var(--ink);
+    background: var(--slate);
+    border: var(--rule-2) solid var(--edge);
+    border-radius: var(--radius-field);
+    text-align: left;
+  }
+  .field ::placeholder {
+    color: var(--ink-soft);
+    opacity: 1;
+  }
+  .field .help {
+    font: var(--text-small);
+    color: var(--ink-soft);
+  }
+  .field.is-wrong :is(input:not([type="checkbox"], [type="radio"]), select, textarea, .field-button) {
+    border-color: var(--kumkum);
+    border-width: var(--rule-3);
+    padding: var(--field-pad-wrong);
+  }
+  .field .wrong {
+    display: flex;
+    gap: var(--nudge);
+    align-items: flex-start;
+    font: var(--text-small);
+    font-weight: 650;
+    color: var(--kumkum);
+  }
+  .field .wrong svg.i {
+    width: var(--icon-small);
+    height: var(--icon-small);
+    margin-top: var(--rule-1);
+  }
+  .work .field > label:not(.choice),
+  .work .field legend {
+    font: var(--text-work-label);
+  }
+  .work .field :is(input:not([type="checkbox"], [type="radio"]), select, textarea, .field-button) {
+    min-height: var(--target-work);
+    padding: var(--field-pad-work);
+    font: var(--text-work);
+  }
+
+  .choice {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+    padding: var(--choice-pad);
+    min-height: var(--target);
+    cursor: pointer;
+  }
+  .choice .note {
+    display: block;
+    font: var(--text-small);
+    color: var(--ink-soft);
+  }
+  .choice input {
+    appearance: none;
+    flex: none;
+    width: var(--choice-box);
+    height: var(--choice-box);
+    margin: 0;
+    border: var(--rule-2) solid var(--edge);
+    background: var(--slate);
+    border-radius: var(--radius-field);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .choice:has(input:disabled) {
+    color: var(--ink-soft);
+    cursor: not-allowed;
+  }
+  .choice input[type="radio"] {
+    border-radius: 50%;
+  }
+  .choice input:checked {
+    background: var(--bucket);
+    border-color: var(--bucket);
+  }
+  .choice input[type="radio"]:checked::after {
+    content: "";
+    width: var(--choice-dot);
+    height: var(--choice-dot);
+    border-radius: 50%;
+    background: var(--slate);
+  }
+  .choice input[type="checkbox"]:checked::after {
+    content: "";
+    width: var(--choice-tick-w);
+    height: var(--choice-tick-h);
+    margin-top: calc(-1 * var(--rule-3));
+    border: solid var(--slate);
+    border-width: var(--choice-tick);
+    transform: rotate(43deg);
+  }
+  .choice.switch input {
+    width: var(--switch-w);
+    height: var(--switch-h);
+    border-radius: var(--switch-corner);
+    place-items: center start;
+    padding: 0 var(--rule-3);
+  }
+  .choice.switch input::after,
+  .choice.switch input[type="checkbox"]:checked::after {
+    content: "";
+    width: var(--icon-small);
+    height: var(--icon-small);
+    margin: 0;
+    border: 0;
+    border-radius: 50%;
+    transform: none;
+    background: var(--edge);
+  }
+  .choice.switch input[type="checkbox"]:checked::after {
+    background: var(--slate);
+  }
+  .choice.switch input:checked {
+    place-items: center end;
+  }
+}

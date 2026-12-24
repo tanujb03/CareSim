@@ -59,3 +59,8 @@ test('Devanagari files are asked for only by Devanagari letters, and text never 
     if (face.includes('Devanagari')) expect(face).toMatch(/unicode-range: U\+0900-097F/);
   }
 });
+
+test('INV-19 the components need no 3D, camera or sound library', () => {
+  const { dependencies } = JSON.parse(text('package.json'));
+  expect(Object.keys(dependencies).sort()).toEqual(['radix-ui', 'react', 'react-dom']);
+});
