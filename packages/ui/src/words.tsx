@@ -33,7 +33,7 @@ export const UI_WORDS = [
   'debrief.disagree',
   'finding.error',
   'finding.warning',
-  'finding.then',
+  'finding.next',
   'finding.details',
   'nav.main',
   'copilot.name',

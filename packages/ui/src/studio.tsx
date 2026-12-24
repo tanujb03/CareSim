@@ -98,7 +98,7 @@ export function Finding({ title, children, warning = false, steps, code, control
           <ol className="path">
             {steps.map((step, i) => (
               <li key={i}>
-                {i > 0 && <span className="soft">{say('finding.then')} </span>}
+                {i > 0 && <span className="soft">{say('finding.next')} </span>}
                 {step}
               </li>
             ))}

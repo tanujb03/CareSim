@@ -205,7 +205,7 @@ describe('Studio', () => {
     );
     expect(screen.getByRole('heading', { name: 'finding.error One polite phrase wins' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'finding.warning This rule never runs' })).toBeTruthy();
-    expect(screen.getAllByRole('listitem').map((l) => l.textContent)).toEqual(['asks', 'finding.then asks again']);
+    expect(screen.getAllByRole('listitem').map((l) => l.textContent)).toEqual(['asks', 'finding.next asks again']);
     expect(screen.getByText('CHK-17').tagName).toBe('DETAILS');
     expect(screen.getByRole('button', { name: 'Watch it happen' })).toBeTruthy();
   });
