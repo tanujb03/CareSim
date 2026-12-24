@@ -320,3 +320,77 @@ test('a code made as a manager stays, and a guest ends no code of the prepared c
   expect((await newVisitor().activate(two.login, prepared, '730164')).status).toBe(200);
   await guests.close();
 });
+
+describe('a code made as a trainer works only while they train that trainee in an active batch', () => {
+  /** Both ways in which a trainer stops training somebody without leaving themselves. */
+  type Send = (method: string, path: string, body?: object) => Promise<{ status: number }>;
+  const ways = [
+    [
+      'the trainee leaves the batch',
+      ({ call }: { call: Send }, id: string) => call('PATCH', `/batches/${id}`, { rev: 0, memberIds: [] }),
+    ],
+    ['the batch is archived', ({ call }: { call: Send }, id: string) => call('POST', `/batches/${id}/archive`)],
+  ] as const;
+  const codeFrom = async (by: Phone, who: Pick<Who, 'membershipId'>): Promise<string> =>
+    (await reset(by, who.membershipId)).answer.code;
+  const activates = async (who: Who, code: string) =>
+    (await newVisitor().activate(who.login, code, '730164')).answer.code ?? 'works';
+
+  test.each(ways)('when %s, it ends in the same step, and the audit log says how many', async (_, change) => {
+    const { phone, centreId } = await staff(['manager']);
+    const [trainer, other] = [await staff(['trainer'], { centreId }), await staff(['trainer'], { centreId })];
+    const [one, two] = [await person({ centreId }), await person({ centreId })];
+    const id = await batch(centreId, [trainer, other], [one, two]);
+    const codes = [await codeFrom(trainer.phone, one), await codeFrom(other.phone, two)] as const;
+    expect((await change(phone, id)).status).toBe(200);
+    expect([await activates(one, codes[0]), await activates(two, codes[1])]).toEqual(['CODE_INVALID', 'CODE_INVALID']);
+    const entry = await db.collection('audit').findOne({ 'target.id': id });
+    expect(entry?.after).toMatchObject({ endedSignInCodes: 2 });
+  });
+
+  test.each(ways)('when %s, a code made as a manager stays', async (_, change) => {
+    const { phone, centreId } = await staff(['manager']);
+    const both = await staff(['trainer', 'manager'], { centreId });
+    const [one, two] = [await person({ centreId }), await person({ centreId })];
+    const id = await batch(centreId, [both], [one, two]);
+    const codes = [await codeFrom(both.phone, one), await codeFrom(phone, two)] as const;
+    expect((await change(phone, id)).status).toBe(200);
+    expect([await activates(one, codes[0]), await activates(two, codes[1])]).toEqual(['works', 'works']);
+    const entry = await db.collection('audit').findOne({ 'target.id': id });
+    expect(entry?.after).toMatchObject({ endedSignInCodes: 0 });
+  });
+
+  test.each(ways)('when %s, it stays if the same trainer trains them in another active batch', async (_, change) => {
+    const { phone, centreId } = await staff(['manager']);
+    const [trainer, other] = [await staff(['trainer'], { centreId }), await staff(['trainer'], { centreId })];
+    const [same, elsewhere] = [await person({ centreId }), await person({ centreId })];
+    const id = await batch(centreId, [trainer], [same, elsewhere]);
+    await batch(centreId, [trainer], [same]);
+    // Another trainer's batch does not count, nor does an archived one of their own.
+    await batch(centreId, [other], [elsewhere]);
+    await batch(centreId, [trainer], [elsewhere], { status: 'archived' });
+    const codes = [await codeFrom(trainer.phone, same), await codeFrom(trainer.phone, elsewhere)] as const;
+    expect((await change(phone, id)).status).toBe(200);
+    expect(await activates(same, codes[0])).toBe('works');
+    expect(await activates(elsewhere, codes[1])).toBe('CODE_INVALID');
+  });
+
+  test.each(ways)("INV-22: when %s in a guest's visit, no real code ends", async (_, change) => {
+    const { userId, centreId } = await staff(['manager']);
+    const trainer = await staff(['trainer'], { centreId });
+    const one = await person({ centreId });
+    const id = await batch(centreId, [trainer], [one]);
+    const code = await codeFrom(trainer.phone, one);
+    // Nobody trains them any more, so only the guest's own guard keeps the code.
+    await raw('batches').updateOne({ _id: id }, { $set: { status: 'archived' } });
+    const guests = await testServer({ handlers: createHandlers({ ...database, identity }) });
+    const as = { userId, centreId, roles: ['manager' as const], guestVisit: newId() };
+    const send = async (method: string, path: string, body?: object) =>
+      guests.call(`/api/v1${path}`, { method, as, ...(body ? { body: JSON.stringify(body) } : {}) });
+    const own = { id: newId(), name: 'Mine', frameworkId: COURSE, trainerIds: ids([trainer]), memberIds: ids([one]) };
+    expect((await send('POST', '/batches', own)).status).toBe(201);
+    expect((await change({ call: send }, own.id)).status).toBe(200);
+    expect(await activates(one, code)).toBe('works');
+    await guests.close();
+  });
+});

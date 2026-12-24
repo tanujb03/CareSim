@@ -97,14 +97,19 @@ export function createBatches({ client, db }: Pick<CentresParts, 'client' | 'db'
       }
     }
   }
-  /** A trainer taken out of a batch may not keep a way into the accounts of trainees they no longer train. */
-  async function endCodesOfThoseWhoLeft(
+  /**
+   * A code that somebody made as a trainer works only while they train that trainee in an active batch: they know it,
+   * and could take over the account. Call it after the change, for every trainer it may concern.
+   */
+  async function endCodesOfTheUntrained(
     caller: Session,
-    left: readonly string[],
+    trainers: readonly string[],
     session: ClientSession,
   ): Promise<number> {
+    // A guest's batch is not real, and the codes of the prepared centre are not theirs to end.
+    if (caller.guestVisit !== undefined) return 0;
     let ended = 0;
-    for (const trainerId of left) {
+    for (const trainerId of trainers) {
       const trains = await batches.list(
         scopes.centre(caller),
         { status: 'active', trainerIds: trainerId },
@@ -178,11 +183,11 @@ export function createBatches({ client, db }: Pick<CentresParts, 'client' | 'db'
           ...(ids.trainerIds ? { trainerIds: batch.trainers.map((ref) => ref.id) } : {}),
           ...(ids.memberIds ? { memberIds: batch.members.map((ref) => ref.id) } : {}),
         });
-        const left = before.trainerIds.filter((one) => !saved.trainerIds.includes(one));
-        // A guest's batch is not real, and the codes of the prepared centre are not theirs to end.
-        const endedSignInCodes =
-          caller.guestVisit === undefined ? await endCodesOfThoseWhoLeft(caller, left, session) : 0;
-        const after = { ...seen(is), ...(left.length > 0 ? { endedSignInCodes } : {}) };
+        const gone = (field: keyof People) => before[field].filter((one) => !saved[field].includes(one));
+        // Without a trainee, every trainer of the batch has one less.
+        const concerned = gone('memberIds').length > 0 ? before.trainerIds : gone('trainerIds');
+        const endedSignInCodes = await endCodesOfTheUntrained(caller, concerned, session);
+        const after = { ...seen(is), ...(concerned.length > 0 ? { endedSignInCodes } : {}) };
         await audit.record({ target: { kind: 'batch', id }, before: seen(was), after }, { session });
         return plain(is);
       }),
@@ -203,8 +208,10 @@ export function createBatches({ client, db }: Pick<CentresParts, 'client' | 'db'
           throw new ApiError('HAS_OPEN_WORK', { details });
         }
         const saved = await batches.edit(scope, id, before.rev, { status: 'archived' }, { session });
+        const endedSignInCodes = await endCodesOfTheUntrained(caller, before.trainerIds, session);
         const target = { kind: 'batch', id };
-        await audit.record({ target, before: { status: 'active' }, after: { status: 'archived' } }, { session });
+        const after = { status: 'archived', endedSignInCodes };
+        await audit.record({ target, before: { status: 'active' }, after }, { session });
         return plain(await one(caller, saved, session));
       }),
   };
