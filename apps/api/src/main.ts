@@ -3,10 +3,10 @@ import { MongoClient } from 'mongodb';
 import { createApp } from './app.ts';
 import { migrate } from './data/migrations.ts';
 import { system } from './data/repository.ts';
+import { createHandlers } from './handlers.ts';
 import { createLimiter, memoryCounts, savedCounts } from './http/limits.ts';
 import { createLog } from './http/log.ts';
-import { type Handlers, missingRoutes } from './http/router.ts';
-import { platformRoutes } from './modules/platform/routes.ts';
+import { missingRoutes } from './http/router.ts';
 import { readSettings, type Settings, SettingsError } from './settings.ts';
 
 function settingsOrStop(): Settings {
@@ -27,7 +27,7 @@ const isDevelopment = settings.NODE_ENV === 'development';
 const client = new MongoClient(settings.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
 const db = client.db(settings.MONGODB_DB);
 
-const handlers: Handlers = { ...platformRoutes(db) };
+const handlers = createHandlers(db);
 
 const app = createApp({
   handlers,
