@@ -13,7 +13,9 @@ const hash = signInCodeHash(localSettings.FINGERPRINT_SECRET, login, code);
 const client = new MongoClient(memory.getUri());
 const db = client.db('caresim');
 const until = new Date(Date.now() + 86_400_000);
-await db.collection('users').insertOne({ _id: '0193f2a0-1111-7abc-8def-0123456789ab', login, name: 'आशा पवार', code: { hash, until } });
+await db
+  .collection('users')
+  .insertOne({ _id: '0193f2a0-1111-7abc-8def-0123456789ab', login, name: 'आशा पवार', code: { hash, until } });
 await client.close();
 
 await import('../apps/api/dist/main.js');
