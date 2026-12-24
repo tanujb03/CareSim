@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 05, Screens |
-| Version | **1.0, locked.** Approved by Tanuj on Day 0 |
+| Version | **1.1, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | Day 0, by Claude |
 | Built from | `../01-product-spec.md`, `../02-system-design.md`, `../03-api-contract.md`, `../04-design-system.md` |
 | Authority | For what is on each screen and its words. For behaviour, `02-system-design.md` wins; for looks, `04-design-system.md` |
@@ -411,6 +411,7 @@
 **Notes**
 
 - This is information, not a consent. Consents are asked for one at a time, when first needed.
+- Under “Who helps”: “What you say is sent, as text and without your name, to AI services run by other companies. They help work out his answer. Never use a real person’s name on a visit.”
 
 ## Home
 
@@ -2010,3 +2011,11 @@
 **Not checked yet:** real phones, real screen readers, 200% zoom, Hindi and Marathi versions of the interface itself, and any person but Claude and Tanuj.
 
 **Pictures still to be made:** Mrs. Rao, Mrs. Fernandes and Meera with their rooms; a door for each home; the thirteen other poses of Mr. Joshi.
+
+
+# Change log
+
+| Version | Day | Change | Reason | Approved by |
+|---|---|---|---|---|
+| 1.0 | Day 0 | First version | – | Tanuj |
+| 1.1 | Day 1 | Privacy: a part “Who helps” says that words go, as text, to AI services of other companies | It was true and not said | Tanuj |

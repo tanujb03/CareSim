@@ -1,0 +1,183 @@
+import { expect, type Page, test } from '@playwright/test';
+import { PASSWORD, PIN, someTrainee } from './people.ts';
+
+const secret = (page: Page) => page.getByLabel('PIN, 6 digits');
+const open = (page: Page) => page.getByRole('button', { name: 'Open the door' });
+const said = (page: Page) => page.locator('.field .wrong');
+
+async function tryPin(page: Page, login: string, pin: string) {
+  await page.getByLabel('Your ID').fill(login);
+  await secret(page).fill(pin);
+  await open(page).click();
+}
+
+/** Tab, until the control with this name has the focus. */
+async function tabTo(page: Page, name: string) {
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press('Tab');
+    const at = await page.evaluate(() => document.activeElement?.getAttribute('data-control'));
+    if (at === name) return;
+  }
+  throw new Error(`The Tab key never reaches ${name}`);
+}
+
+test('INV-19 from the printed code to the visits by keyboard only, with no 3D, camera or voice', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { value: () => null });
+    for (const name of ['mediaDevices', 'gpu']) Object.defineProperty(navigator, name, { value: undefined });
+    for (const name of ['speechSynthesis', 'SpeechRecognition', 'webkitSpeechRecognition', 'AudioContext'])
+      Object.defineProperty(window, name, { value: undefined });
+  });
+  const start = Date.now();
+  await page.goto('/sign-in');
+  await open(page).waitFor();
+  await tabTo(page, 'signIn.firstTime');
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/activate');
+  await page.getByLabel('Your ID').waitFor();
+  await tabTo(page, 'activate.id');
+  // As somebody types it from a card: small letters, and a space in the code.
+  await page.keyboard.type('shakti-9002', { delay: 60 });
+  await tabTo(page, 'activate.code');
+  await page.keyboard.type('abc 234', { delay: 60 });
+  await tabTo(page, 'activate.secret');
+  await page.keyboard.type('730164', { delay: 60 });
+  await tabTo(page, 'activate.adult');
+  await page.keyboard.press('Space');
+  await tabTo(page, 'activate.save');
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/welcome');
+  await page.getByRole('radio').first().waitFor();
+  await tabTo(page, 'welcome.continue');
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/welcome/privacy');
+  await page.getByRole('link', { name: 'I understand' }).waitFor();
+  await tabTo(page, 'privacy.understood');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Nobody is expecting you today' })).toBeVisible();
+  const seconds = (Date.now() - start) / 1000;
+  console.log(`From the door to the visits: ${seconds.toFixed(1)} s`);
+  expect(seconds).toBeLessThan(60);
+});
+
+test('the PIN is one field: a paste fills it, and a screen reader hears one name', async ({ page }) => {
+  await page.goto('/sign-in');
+  await page.getByLabel('Your ID').fill(someTrainee());
+  await expect(secret(page)).toHaveCount(1);
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate((pin) => navigator.clipboard.writeText(`${pin.slice(0, 3)} ${pin.slice(3)}`), PIN);
+  await secret(page).focus();
+  await page.keyboard.press('Control+V');
+  await expect(secret(page)).toHaveValue(PIN);
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/visits');
+});
+
+test('the door opens when it was right, and stands still for somebody who wants less movement', async ({ page }) => {
+  await page.goto('/sign-in');
+  await tryPin(page, someTrainee(), PIN);
+  await expect(page.locator('.entry-door.is-opening')).toBeVisible();
+  await page.waitForURL('**/visits');
+  await page.context().clearCookies();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/sign-in');
+  await tryPin(page, someTrainee(), PIN);
+  await page.waitForURL('**/visits');
+});
+
+test('wrong: how many tries are left, never which of the two; then locked, with the minutes', async ({ page }) => {
+  await page.goto('/sign-in');
+  for (const login of ['SHAKTI-0001', someTrainee()]) {
+    await tryPin(page, login, '111222');
+    await expect(said(page)).toHaveText('That ID and PIN don’t match. 4 tries left.');
+    await expect(secret(page)).toHaveValue('');
+    await expect(secret(page)).toBeFocused();
+  }
+  await expect(page.getByRole('heading', { name: 'Forgot your PIN?' })).toBeVisible();
+  const login = someTrainee();
+  for (const left of ['4 tries', '3 tries', '2 tries', '1 try', '0 tries']) {
+    await tryPin(page, login, '111222');
+    await expect(said(page)).toHaveText(`That ID and PIN don’t match. ${left} left.`);
+  }
+  await tryPin(page, login, PIN);
+  await expect(said(page)).toHaveText('Too many tries. Try again in 15 minutes, or ask your trainer.');
+});
+
+test('an ID closed to new phones says so, and the page does not try again by itself', async ({ page }) => {
+  let calls = 0;
+  await page.route('**/auth/sign-in', (route) => {
+    calls += 1;
+    const json = { code: 'SIGN_IN_LOCKED', message: '', retry: 'later', requestId: 'x' };
+    return route.fulfill({ status: 429, json });
+  });
+  await page.goto('/sign-in');
+  await tryPin(page, 'SHAKTI-0417', PIN);
+  await expect(said(page)).toHaveText('This ID is closed on new phones. Ask your centre for a new sign-in code.');
+  await page.waitForTimeout(6000);
+  expect(calls).toBe(1);
+});
+
+test('staff type an email and get a password; nothing they typed stays when it was wrong', async ({ page }) => {
+  await page.goto('/sign-in');
+  await page.getByLabel('Your ID').fill('neha@example.org');
+  await page.getByLabel('Password').fill('not-the-password');
+  await open(page).click();
+  await expect(said(page)).toHaveText('That email and password don’t match. 4 tries left.');
+  await page.getByLabel('Password').fill(PASSWORD);
+  await open(page).click();
+  await expect(page.locator('.nav-who')).toHaveText('Neha Joglekar');
+});
+
+test('a forgotten PIN: what to do takes the place of the link', async ({ page }) => {
+  await page.goto('/sign-in');
+  await page.getByRole('button', { name: 'I forgot my PIN' }).click();
+  await expect(page.getByText('Ask your trainer for a new code.')).toBeVisible();
+  await expect(page.locator('.card')).toBeFocused();
+});
+
+test('activating: an easy PIN, and someone who does not say they are 18', async ({ page }) => {
+  await page.goto('/activate');
+  await page.getByLabel('Your ID').fill('SHAKTI-9003');
+  await page.getByLabel('Code from your trainer').fill('ABC234');
+  await page.getByLabel('New PIN, 6 digits').fill('123456');
+  const save = page.getByRole('button', { name: 'Save my PIN' });
+  await save.click();
+  await expect(page.locator('.dado [role=alert]')).toContainText('Something is missing or not filled in right.');
+  await page.getByLabel('I am 18 or older').check();
+  await save.click();
+  await expect(said(page)).toHaveText('Too easy to guess. Try another.');
+});
+
+test('a phone that others use: said to the server, and the browser is not asked to remember the PIN', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/sign-in');
+  await expect(page.getByLabel('Other people use this phone too')).not.toBeChecked();
+  await page.getByLabel('Other people use this phone too').check();
+  await expect(secret(page)).toHaveAttribute('autocomplete', 'off');
+  await tryPin(page, someTrainee(), PIN);
+  await page.waitForURL('**/visits');
+  const me = await (await page.request.get('/api/v1/me')).json();
+  expect(me.sharedPhone).toBe(true);
+  expect((await context.cookies()).map(({ name }) => name).sort()).toEqual(['cs_device', 'cs_session']);
+  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
+});
+
+test('choosing a language changes the page at once, and it is there the next time', async ({ page }) => {
+  await page.goto('/sign-in');
+  await tryPin(page, someTrainee(), PIN);
+  await page.waitForURL('**/visits');
+  await page.goto('/welcome');
+  await expect(page.getByRole('radio')).toHaveCount(4);
+  await page.getByText('मराठी').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'mr');
+  // Its words come in S5-03. Until then the English ones carry a mark.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('[EN] Which language should CareSim use?');
+  await expect.poll(async () => (await (await page.request.get('/api/v1/me')).json()).settings.language).toBe('mr');
+  await page.reload();
+  await expect(page.getByText('मराठी')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'mr');
+  await page.getByText('English', { exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});

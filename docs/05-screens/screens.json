@@ -473,7 +473,8 @@
    "Wording changed later: shown once more, with the change at the top"
   ],
   "notes": [
-   "This is information, not a consent. Consents are asked for one at a time, when first needed."
+   "This is information, not a consent. Consents are asked for one at a time, when first needed.",
+   "Under “Who helps”: “What you say is sent, as text and without your name, to AI services run by other companies. They help work out his answer. Never use a real person’s name on a visit.”"
   ],
   "links": [
    "Home"

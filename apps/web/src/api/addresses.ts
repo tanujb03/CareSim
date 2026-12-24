@@ -8,7 +8,10 @@ type Addresses = { [K in RouteId]?: readonly [method: Of<K>['method'], path: Of<
  * would bring every schema of the API into every page.
  */
 export const ADDRESSES = {
+  'auth.signIn': ['POST', '/api/v1/auth/sign-in'],
+  'auth.activate': ['POST', '/api/v1/auth/activate'],
   'me.get': ['GET', '/api/v1/me'],
+  'me.update': ['PATCH', '/api/v1/me'],
   'health.live': ['GET', '/health'],
 } as const satisfies Addresses;
 

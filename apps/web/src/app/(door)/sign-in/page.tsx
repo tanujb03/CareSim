@@ -1,0 +1,132 @@
+'use client';
+import { control } from '@caresim/copilot';
+import { Button, Checkbox, EntryDoor, TextField } from '@caresim/ui';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
+import { useAction } from '../../../api/action.ts';
+import { CallFailed } from '../../../api/call.ts';
+import { useSend } from '../../../api/data.ts';
+import { useEnter } from '../../../door/enter.ts';
+import { toFirstWrong } from '../../../door/form.ts';
+import { isEmail, tidyLogin } from '../../../door/login.ts';
+import { SecretField } from '../../../door/secret-field.tsx';
+import { useProblem } from '../../../language/problems.ts';
+
+const MINUTE = 60_000;
+
+/** The screens SignIn and SignInHelp. */
+export default function Page() {
+  const t = useTranslations('door');
+  const send = useSend();
+  const { enter, opening } = useEnter();
+  const why = useWhy();
+  const form = useRef<HTMLFormElement>(null);
+  const [login, setLogin] = useState('');
+  const [secret, setSecret] = useState('');
+  const [sharedPhone, setShared] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const staff = isEmail(login);
+
+  const { run, busy, error } = useAction(async () => {
+    try {
+      const me = await send('auth.signIn', { body: { login: tidyLogin(login), secret, sharedPhone } });
+      enter(me, '/', true);
+    } catch (problem) {
+      setSecret('');
+      throw problem;
+    }
+  });
+  useEffect(() => {
+    if (error) toFirstWrong(form.current);
+  }, [error]);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void run();
+  };
+  // Wrong or locked: it says what to do about a forgotten PIN by itself, and the door makes room.
+  const help = forgot || error !== undefined;
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <div className={help ? 'h-[18dvh] overflow-hidden' : 'h-[35dvh] overflow-hidden'}>
+        <EntryDoor opening={opening} />
+      </div>
+      <div className="threshold px-4 pt-6 pb-6">
+        <form ref={form} className="grid max-w-[var(--width-text)] gap-4" onSubmit={submit} aria-busy={busy} noValidate>
+          <h1 className="title">{t('title')}</h1>
+          <TextField
+            control={control('signIn.id')}
+            label={t('id')}
+            help={help ? undefined : t('idHelp')}
+            autoComplete="username"
+            value={login}
+            onChange={setLogin}
+          />
+          <SecretField
+            name="signIn.secret"
+            forget={sharedPhone}
+            password={staff}
+            label={t(staff ? 'password' : 'pin')}
+            wrong={error === undefined ? undefined : why(error, staff)}
+            value={secret}
+            onChange={setSecret}
+          />
+          <Checkbox
+            control={control('signIn.shared')}
+            label={t('shared')}
+            note={t('sharedNote')}
+            on={sharedPhone}
+            onChange={setShared}
+          />
+          <Button control={control('signIn.open')} type="submit" label={t('open')} className="w-full" />
+          {help ? (
+            <Forgotten focus={forgot} />
+          ) : (
+            <div className="flex flex-wrap justify-between gap-3">
+              <Button control={control('signIn.firstTime')} kind="text" label={t('firstTime')} href="/activate" />
+              <Button
+                control={control('signIn.forgot')}
+                kind="text"
+                label={t('forgot')}
+                onClick={() => setForgot(true)}
+              />
+            </div>
+          )}
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/** Never says which of the two was wrong. */
+function useWhy(): (error: unknown, staff: boolean) => string {
+  const t = useTranslations('door');
+  const problem = useProblem();
+  return (error, staff) => {
+    if (!(error instanceof CallFailed)) return problem(error);
+    const { code, details, opensAt } = error;
+    const left: unknown = details && Reflect.get(details, 'triesLeft');
+    if (code === 'BAD_CREDENTIALS' && typeof left === 'number')
+      return t(staff ? 'wrongPassword' : 'wrongPin', { left });
+    if (code === 'SIGN_IN_LOCKED')
+      return opensAt
+        ? t('locked', { minutes: Math.max(1, Math.ceil((opensAt.getTime() - Date.now()) / MINUTE)) })
+        : t('closed');
+    return problem(error);
+  };
+}
+
+function Forgotten({ focus }: { focus: boolean }) {
+  const t = useTranslations('door');
+  const note = useRef<HTMLDivElement>(null);
+  // The link that was pressed is gone, so the words take its place for the keyboard and the screen reader.
+  useEffect(() => {
+    if (focus) note.current?.focus();
+  }, [focus]);
+  return (
+    <div ref={note} tabIndex={-1} className="card">
+      <h2 className="heading">{t('forgotTitle')}</h2>
+      <p className="body">{t('forgotBody')}</p>
+    </div>
+  );
+}

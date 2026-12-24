@@ -28,7 +28,11 @@ export const CONTROLS = {
   'signIn.open': { route: 'auth.signIn', risk: 'safe', closed: true, describe: 'Signs in.' },
   'signIn.firstTime': { risk: 'safe', closed: true, describe: 'Opens the page for a first sign-in with a code.' },
   'signIn.forgot': { risk: 'safe', closed: true, describe: 'Says what to do about a forgotten PIN.' },
+  'signIn.shared': { risk: 'safe', closed: true, describe: 'Says that other people use this phone too.' },
 
+  'activate.back': { risk: 'safe', closed: true, describe: 'Goes back to signing in.' },
+  'activate.id': { risk: 'safe', closed: true, describe: 'The ID or email on the card from the centre.' },
+  'activate.shared': { risk: 'safe', closed: true, describe: 'Says that other people use this phone too.' },
   'activate.code': { risk: 'safe', closed: true, describe: 'The sign-in code from the centre.' },
   'activate.secret': { risk: 'safe', closed: true, describe: 'The new PIN or password.' },
   'activate.adult': { risk: 'safe', closed: true, describe: 'Says that the person is 18 or older.' },

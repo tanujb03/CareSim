@@ -9,7 +9,7 @@ export function DoorShell({ children }: { children: ReactNode }) {
   const query = useQuery(ALIVE);
   return (
     <main className="wall min-h-dvh">
-      <Gate query={query}>{() => <div className="px-4 pt-6 pb-6">{children}</div>}</Gate>
+      <Gate query={query}>{() => children}</Gate>
     </main>
   );
 }

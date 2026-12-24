@@ -8,7 +8,7 @@ w(f'''# CareSim: Screens
 | | |
 |---|---|
 | Document | 05, Screens |
-| Version | **1.0, locked.** Approved by Tanuj on Day 0 |
+| Version | **1.1, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | Day 0, by Claude |
 | Built from | `../01-product-spec.md`, `../02-system-design.md`, `../03-api-contract.md`, `../04-design-system.md` |
 | Authority | For what is on each screen and its words. For behaviour, `02-system-design.md` wins; for looks, `04-design-system.md` |
@@ -69,6 +69,14 @@ w(f'''---
 **Not checked yet:** real phones, real screen readers, 200% zoom, Hindi and Marathi versions of the interface itself, and any person but Claude and Tanuj.
 
 **Pictures still to be made:** Mrs. Rao, Mrs. Fernandes and Meera with their rooms; a door for each home; the thirteen other poses of Mr. Joshi.
+''')
+w('''
+# Change log
+
+| Version | Day | Change | Reason | Approved by |
+|---|---|---|---|---|
+| 1.0 | Day 0 | First version | – | Tanuj |
+| 1.1 | Day 1 | Privacy: a part “Who helps” says that words go, as text, to AI services of other companies | It was true and not said | Tanuj |
 ''')
 open('../README.md','w').write('\n'.join(o))
 json.dump([dict(name=n,title=S[n]['title'],group=S[n]['page'][2:],width=S[n]['w'],height=S[n]['h'],url=S[n]['spec']['url'],who=S[n]['spec']['who'],data=S[n]['spec']['data'],controls=[dict(label=l,risk=k,route=r or None) for l,k,r in S[n]['spec']['controls']],states=S[n]['spec']['states'],notes=S[n]['spec']['notes'],links=sorted(set(re.findall(r'href="(\w+)\.dc\.html"',S[n]['html'])))) for n in ORDER],open('../screens.json','w'),indent=1,ensure_ascii=False)

@@ -630,6 +630,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.7
+      axe-core:
+        specifier: 'catalog:'
+        version: 4.14.1
       typescript:
         specifier: 'catalog:'
         version: 7.1.2

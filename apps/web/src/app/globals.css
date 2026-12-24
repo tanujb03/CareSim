@@ -19,3 +19,46 @@
     padding: var(--space-6) var(--space-4);
   }
 }
+
+/* Rows with a hairline between them, from docs/05-screens/html/screens.css. */
+.list {
+  border-top: var(--rule-1) solid var(--hairline);
+}
+.list > li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--target);
+  padding: var(--space-3) 0;
+  border-bottom: var(--rule-1) solid var(--hairline);
+}
+.list > li > svg {
+  color: var(--ink-soft);
+}
+
+/* The lower half of the door, where the form is. */
+.threshold {
+  position: relative;
+  flex: 1;
+  background: var(--wall-soft);
+  border-top: var(--rule-4) solid var(--wall-line);
+}
+
+/* A few words apart from the rest: "note" in docs/05-screens/html/screens.css. */
+.card {
+  display: grid;
+  gap: var(--nudge);
+  padding: var(--space-4);
+  background: var(--slate);
+  border: var(--rule-2) solid var(--edge);
+  border-radius: var(--radius-field);
+}
+
+.language {
+  align-items: center;
+  padding: var(--space-3) 0;
+  border-bottom: var(--rule-1) solid var(--hairline);
+}
+.language > .small {
+  margin-left: auto;
+}

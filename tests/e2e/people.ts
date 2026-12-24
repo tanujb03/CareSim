@@ -1,16 +1,25 @@
-import type { Page } from '@playwright/test';
+import type { Cookie, Page } from '@playwright/test';
 
-/** The people of content/demo, with the secrets of tests/start-api.mjs. */
-export const PEOPLE = {
-  trainee: { login: 'SHAKTI-0417', secret: '482915' },
-  trainer: { login: 'kavita@example.org', secret: 'only-on-this-computer' },
-  manager: { login: 'sameer@example.org', secret: 'only-on-this-computer' },
-};
+/** The secrets of tests/start-api.mjs. The people are those of content/demo. */
+export const PIN = '482915';
+export const PASSWORD = 'only-on-this-computer';
+const STAFF = { trainer: 'kavita@example.org', manager: 'sameer@example.org', reviewer: 'neha@example.org' };
+
+/** One ID may be tried ten times a minute, so each test takes another trainee: SHAKTI-0359 to SHAKTI-0416. */
+let next = Math.floor(Math.random() * 58);
+export const someTrainee = (): string => `SHAKTI-0${359 + (next++ % 58)}`;
+
+const kept = new Map<string, Cookie[]>();
 
 /** Signs in without the page, for tests about something else. */
-export async function signIn(page: Page, who: keyof typeof PEOPLE, sharedPhone = false): Promise<void> {
+export async function signIn(page: Page, who: 'trainee' | keyof typeof STAFF, sharedPhone = false): Promise<void> {
+  const known = kept.get(who);
+  if (known) return page.context().addCookies(known);
   const origin = 'http://localhost:3100';
-  const data = { ...PEOPLE[who], sharedPhone };
+  const trainee = who === 'trainee';
+  const data = { login: trainee ? someTrainee() : STAFF[who], secret: trainee ? PIN : PASSWORD, sharedPhone };
   const res = await page.request.post(`${origin}/api/v1/auth/sign-in`, { data, headers: { origin } });
   if (!res.ok()) throw new Error(`Not signed in: ${res.status()} ${await res.text()}`);
+  // There are only a few staff, so their sign-in is used again.
+  if (!trainee) kept.set(who, await page.context().cookies());
 }

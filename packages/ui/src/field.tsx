@@ -135,14 +135,28 @@ export function SelectField(props: SelectFieldProps) {
 }
 
 export interface PinFieldProps extends Omit<FieldProps, 'check' | 'disabledWhy'> {
+  /** What a screen reader hears before "6 digits". Without it, the label. */
+  spoken?: string;
   /** A new PIN is being chosen, so the phone may offer to remember it. */
   isNew?: boolean;
+  /** Other people use this phone, so it may not offer to remember it. */
+  forget?: boolean;
 }
 
 const DIGITS = [0, 1, 2, 3, 4, 5];
 
 /** Six boxes to look at, one field to type in. So pasting works, and a screen reader hears "PIN, 6 digits". */
-export function PinField({ control, label, help, wrong, value, onChange, isNew = false }: PinFieldProps) {
+export function PinField({
+  control,
+  label,
+  spoken = label,
+  help,
+  wrong,
+  value,
+  onChange,
+  isNew = false,
+  forget = false,
+}: PinFieldProps) {
   const id = useId();
   const say = useWords();
   // The value is a secret, so the control list never gets it.
@@ -156,8 +170,8 @@ export function PinField({ control, label, help, wrong, value, onChange, isNew =
             id={id}
             type="password"
             inputMode="numeric"
-            autoComplete={isNew ? 'new-password' : 'current-password'}
-            aria-label={say('pin.name', { label })}
+            autoComplete={forget ? 'off' : isNew ? 'new-password' : 'current-password'}
+            aria-label={say('pin.name', { label: spoken })}
             aria-describedby={describedBy}
             aria-invalid={wrong ? true : undefined}
             value={value}

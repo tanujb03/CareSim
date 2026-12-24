@@ -202,6 +202,20 @@
     animation: appear var(--time-mood) var(--ease-door);
   }
 
+  /* Shut as drawn. Opening, it runs once through all eight pictures of the strip. */
+  .entry-door {
+    width: calc(var(--space-12) * 5.2);
+    aspect-ratio: 272 / 385;
+    margin: var(--space-6) auto 0;
+    background-image: url("../../assets/clay/door-shut.webp");
+    filter: var(--lift-object);
+  }
+  .entry-door.is-opening {
+    aspect-ratio: 360 / 510;
+    background: url("../../assets/clay/strip-door.webp") 100% 0 / 800% 100% no-repeat;
+    animation: strip var(--time-place) steps(8, jump-none);
+  }
+
   .empty {
     display: grid;
     align-content: start;

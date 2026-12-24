@@ -33,6 +33,16 @@ export function Door(props: DoorProps) {
   );
 }
 
+/** The door of the house, above the form for signing in. Once it was right, it opens and the light fills the page. */
+export function EntryDoor({ opening }: { opening: boolean }) {
+  return (
+    <>
+      <span className={opening ? 'clay entry-door is-opening' : 'clay entry-door'} />
+      {opening && <span className="door-light" aria-hidden="true" />}
+    </>
+  );
+}
+
 function OpenDoor({ control, title, note, goIn, href, onIn }: DoorProps & { goIn: string; href: string }) {
   const still = useReducedMotion();
   const [opening, setOpening] = useState(false);
