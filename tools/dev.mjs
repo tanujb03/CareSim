@@ -168,6 +168,7 @@ try {
     });
     start('web', 'apps/web', ['node_modules/next/dist/bin/next', 'dev', '--port', String(WEB)], {
       API_ORIGIN: address(API),
+      EDGE_SECRET: localSettings.EDGE_SECRET,
     });
     await Promise.all([waitFor('API', `${address(API)}/health`), waitFor('web app', address(WEB))]);
   }

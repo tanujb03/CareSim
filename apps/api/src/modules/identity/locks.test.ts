@@ -4,7 +4,7 @@ import { migrate } from '../../data/migrations.ts';
 import { system } from '../../data/repository.ts';
 import { createLimiter, memoryCounts } from '../../http/limits.ts';
 import { newPhone, type Phone, PIN, signInServer } from '../../test/people.ts';
-import { EDGE, testDatabase } from '../../test/server.ts';
+import { testDatabase } from '../../test/server.ts';
 
 const database = await testDatabase();
 await migrate(database.db);
@@ -20,7 +20,7 @@ const MINUTE = 60_000;
 const at = (minutes: number) => setNow(new Date(START + minutes * MINUTE));
 const WRONG = '000001';
 /** Through our web app, from one address. */
-const from = (visitor: string) => newPhone(server, { 'x-caresim-edge': EDGE, 'x-caresim-visitor': visitor });
+const from = (visitor: string) => newPhone(server, { 'x-caresim-visitor': visitor });
 const says = async (phone: Phone, login: string, secret = WRONG) => {
   const { status, answer } = await phone.signIn(login, secret);
   return status === 200 ? 'in' : `${answer.code} ${answer.details?.triesLeft ?? ''}`.trim();

@@ -50,6 +50,9 @@ export type TestServer = {
 /** For tests that are not about the audit log. */
 export const noAudit: Audit = { record: async () => undefined };
 
+/** For tests that are not about confirming. Those are in modules/identity/confirmations.test.ts. */
+const confirmed = { use: async () => undefined };
+
 type Options = Partial<RouterParts> & { handlers: Handlers };
 type Sent = {
   method?: string;
@@ -70,6 +73,7 @@ export async function testServer(options: Options): Promise<TestServer> {
       return session && { session, signIn: { id: session.userId, antiForgery: ANTI_FORGERY } };
     },
     ownDevice: async () => undefined,
+    confirmations: confirmed,
     audit: noAudit,
     edgeSecret: EDGE,
     webOrigin: ORIGIN,
@@ -89,6 +93,7 @@ export async function testServer(options: Options): Promise<TestServer> {
       const res = await fetch(`http://127.0.0.1:${port}${path}`, {
         ...init,
         headers: {
+          'x-caresim-edge': EDGE,
           origin: ORIGIN,
           'x-anti-forgery': ANTI_FORGERY,
           ...headers,

@@ -15,6 +15,7 @@ import type { ClientSession } from 'mongodb';
 import type { Audit, AuditEntry } from '../data/audit.ts';
 import { same } from '../keyed.ts';
 import { type Browser, browserOf } from './browser.ts';
+import type { UseConfirmation } from './confirmation.ts';
 import { ApiError } from './errors.ts';
 import type { Limiter } from './limits.ts';
 import type { FindSession, OwnDevice, Session, SignIn } from './session.ts';
@@ -55,20 +56,16 @@ export type RouterParts = {
   readonly findSession: FindSession;
   readonly ownDevice: OwnDevice;
   readonly limiter: Limiter;
+  readonly confirmations: UseConfirmation;
   readonly audit: Audit;
-  readonly edgeSecret: string;
   /** The web app's own address. */
   readonly webOrigin: string;
   /** Says 501 for a route of the list that is not built yet. Otherwise it answers like an address that does not exist. */
   readonly showMissing: boolean;
 };
 
-/** The visitor's address as our web app reports it. Without its secret, the header is ignored (SDD 17.1). */
-function addressOf(req: Request, edgeSecret: string): string {
-  const visitor = req.get('x-caresim-visitor');
-  if (visitor && same(req.get('x-caresim-edge') ?? '', edgeSecret)) return visitor;
-  return req.socket.remoteAddress ?? 'unknown';
-}
+/** The visitor's address as our web app reports it. app.ts has already refused every call that skipped the web app. */
+const addressOf = (req: Request): string => req.get('x-caresim-visitor') ?? req.socket.remoteAddress ?? 'unknown';
 
 function check(schema: z.ZodType | undefined, value: unknown): unknown {
   const read = (schema ?? z.strictObject({})).safeParse(value);
@@ -110,6 +107,11 @@ export function mayCall({ roles, guestVisit }: Session, id: RouteId): boolean {
   return route.roles.includes('signed in') || roles.some((role) => allowed(role, id));
 }
 
+/** What is marked as coming from the Copilot stops here, whatever else it brings (INV-10). */
+function refuseCopilot(req: Request, id: RouteId): void {
+  if (ROUTES[id].copilot !== 'allowed' && req.get('x-acting') !== undefined) throw new ApiError('COPILOT_FORBIDDEN');
+}
+
 function refuseIfNotAllowed(id: RouteId, session: Session | undefined): void {
   if (allowed('public', id)) return;
   if (!session) throw new ApiError('UNAUTHENTICATED');
@@ -133,7 +135,7 @@ function auditOf(audit: Audit, action: RouteId, req: Request, caller: Session | 
   const ofCall: AuditOfCall = {
     async record(what, { session, by = caller } = {}) {
       if (!by) throw new Error(`${action}: the audit log needs to know who did it`);
-      const byCopilot = req.get('x-acting') === 'copilot';
+      const byCopilot = req.get('x-acting') !== undefined;
       await audit.record(by, { ...what, action, byCopilot }, session ? { session } : {});
       answered = true;
     },
@@ -146,7 +148,7 @@ function auditOf(audit: Audit, action: RouteId, req: Request, caller: Session | 
 
 /** Every route of the list, and no other. */
 export function createRouter(parts: RouterParts): Router {
-  const { handlers, findSession, ownDevice, limiter, audit, edgeSecret, webOrigin, showMissing } = parts;
+  const { handlers, findSession, ownDevice, limiter, confirmations, audit, webOrigin, showMissing } = parts;
   const router = Router();
   for (const id of ROUTE_IDS) {
     const route: RouteEntry = ROUTES[id];
@@ -165,19 +167,32 @@ export function createRouter(parts: RouterParts): Router {
       Object.assign(res.locals, { session, signIn });
       isFromOurPages(req, id, webOrigin, signIn);
       await limiter.count(route.limit, ['caller', 'address'], {
-        address: addressOf(req, edgeSecret),
+        address: addressOf(req),
         userId: session?.userId,
       });
       refuseIfNotAllowed(id, session);
+      refuseCopilot(req, id);
+      if (route.critical && !req.get('x-confirm')) throw new ApiError('CONFIRMATION_REQUIRED');
       next();
     };
     const work = async (req: Request, res: Answer) => {
       const { session, signIn, requestId } = res.locals;
       const params = route.params ? check(route.params, req.params) : undefined;
       const query = check(route.query, req.query);
-      const body = checkBody(route, Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0));
+      const bytes = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      const body = checkBody(route, bytes);
+      if (route.critical) {
+        // Every critical route needs someone signed in; the list is tested for it.
+        if (!session || !signIn) throw new ApiError('UNAUTHENTICATED');
+        await confirmations.use(
+          session,
+          signIn,
+          { route: id, path: req.originalUrl, bytes },
+          req.get('x-confirm') ?? '',
+        );
+      }
       const login = body && typeof body === 'object' && 'login' in body ? String(body.login) : undefined;
-      const address = addressOf(req, edgeSecret);
+      const address = addressOf(req);
       const who = {
         address,
         userId: session?.userId,

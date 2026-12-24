@@ -14,4 +14,5 @@ export const identityRoutes = (identity: Identity) =>
     'me.sessions': ({ session, signIn }) => identity.sessions(session, signIn),
     'me.endSession': ({ session, signIn, params, browser, audit }) =>
       identity.endSession(session, signIn, params.id, browser, audit),
+    'me.confirm': ({ session, signIn, body }) => identity.confirmations.ask(session, signIn, body),
   }) satisfies Handlers;

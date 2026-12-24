@@ -82,6 +82,18 @@ export type SessionDoc = Doc & {
   lastSeenAt: Date;
   expiresAt: Date;
 };
+/** One click of one person, for one exact action (API 2.4). `_id` is the keyed hash of the code. */
+export type ConfirmationDoc = Doc & {
+  userId: string;
+  /** The sign-in it was asked with, and the centre and roles that were active then. */
+  sessionId: string;
+  centreId?: string;
+  action: string;
+  /** The full address, which holds the target's ID. */
+  target: string;
+  fingerprint: string;
+  expiresAt: Date;
+};
 export type MembershipDoc = CentreDoc & { userId: string; roles: Role[]; status: 'invited' | 'active' | 'removed' };
 
 /** What is reached with a scope. */
@@ -112,7 +124,7 @@ export type ScopedName = keyof ScopedDocs;
 export type SystemDocs = {
   users: UserDoc;
   sessions: SessionDoc;
-  confirmations: Doc & { userId: string; expiresAt: Date };
+  confirmations: ConfirmationDoc;
   jobs: JobDoc;
   usage: Doc & { provider: string; day: string; count: number };
   limits: LimitDoc;

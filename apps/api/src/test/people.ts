@@ -20,9 +20,9 @@ type Given = { login?: string; name?: string; roles?: Role[]; code?: string; unt
 export async function signInServer({ db, client }: { db: Db; client: MongoClient }, more: Partial<RouterParts> = {}) {
   const counts = { short: memoryCounts(), long: savedCounts(system(db, 'limits')) };
   const identity = createIdentity({ client, db, keys: TEST_KEYS, counts });
-  const { findSession, ownDevice } = identity;
-  const handlers = createHandlers({ db, identity });
-  const server = await testServer({ handlers, findSession, ownDevice, audit: createAudit(db), ...more });
+  const { findSession, ownDevice, confirmations } = identity;
+  const parts = { findSession, ownDevice, confirmations, audit: createAudit(db) };
+  const server = await testServer({ handlers: createHandlers({ db, identity }), ...parts, ...more });
 
   /** Someone who works in one new centre. With a code they are invited, and otherwise they have the PIN above. */
   async function person({ login, name = 'आशा पवार', roles = ['trainee'], code, until, operator }: Given = {}) {

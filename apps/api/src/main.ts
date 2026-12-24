@@ -45,6 +45,7 @@ const app = createApp({
   audit: createAudit(db),
   findSession: identity.findSession,
   ownDevice: identity.ownDevice,
+  confirmations: identity.confirmations,
   edgeSecret: settings.EDGE_SECRET,
   webOrigin: settings.WEB_ORIGIN,
   showMissing: isDevelopment,

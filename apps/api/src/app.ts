@@ -1,15 +1,26 @@
+import { ROUTES } from '@caresim/contracts';
 import express, { type ErrorRequestHandler, type Express, type NextFunction, type Request, type Router } from 'express';
 import { ApiError, errorAnswer, statusOf, toApiError } from './http/errors.ts';
 import type { Log } from './http/log.ts';
 import { type Answer, createRouter, type Locals, type RouterParts } from './http/router.ts';
 import { newId } from './ids.ts';
+import { same } from './keyed.ts';
 
-type AppParts = RouterParts & { readonly log: Log /** Pages for developers only. */; readonly docs?: Router };
+type AppParts = RouterParts & {
+  readonly log: Log;
+  /** Shared with our web app only (SDD 17.1). */
+  readonly edgeSecret: string;
+  /** Pages for developers only. */
+  readonly docs?: Router;
+};
+
+// Render asks these itself, without passing through the web app.
+const OPEN_PATHS: readonly string[] = [ROUTES['health.live'].path, ROUTES['health.ready'].path];
 
 // Only the two kinds of ID a program makes. Anything else could be words, and would end up in the log.
 const REQUEST_ID = /^([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-7][0-9A-HJKMNP-TV-Z]{25})$/i;
 
-export function createApp({ log, docs, ...parts }: AppParts): Express {
+export function createApp({ log, docs, edgeSecret, ...parts }: AppParts): Express {
   const app = express();
   app.disable('x-powered-by');
   app.disable('etag');
@@ -35,6 +46,11 @@ export function createApp({ log, docs, ...parts }: AppParts): Express {
   });
 
   if (docs) app.use(docs);
+  // Before everything else, so that someone who skips the web app learns nothing, not even which addresses exist.
+  app.use((req: Request, _res: Answer, next: NextFunction) => {
+    if (OPEN_PATHS.includes(req.path) || same(req.get('x-caresim-edge') ?? '', edgeSecret)) return next();
+    throw new ApiError('EDGE_REQUIRED');
+  });
   app.use(createRouter(parts));
   app.use(() => {
     throw new ApiError('NOT_FOUND');

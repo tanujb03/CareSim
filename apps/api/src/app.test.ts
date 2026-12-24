@@ -6,7 +6,7 @@ import type { Handlers } from './http/router.ts';
 import type { Session } from './http/session.ts';
 import { newId } from './ids.ts';
 import { platformRoutes } from './modules/platform/routes.ts';
-import { testDatabase, testServer } from './test/server.ts';
+import { EDGE, testDatabase, testServer } from './test/server.ts';
 
 const SECRET_WORDS = 'dadaji-ne-dawai-nahi-li';
 const trainer: Session = { userId: newId(), roles: ['trainer'], centreId: newId() };
@@ -102,6 +102,21 @@ describe('answers', () => {
     expect((await guests.call(path, { ...change, as: { ...trainer, guestVisit: newId() } })).status).toBe(403);
     expect((await guests.call(path, { ...change, as: { userId: newId(), roles: [] } })).status).toBe(204);
     await guests.close();
+  });
+});
+
+describe('calls that skip the web app', () => {
+  test('without its secret nothing is told, except that the server is alive', async () => {
+    const own = await testServer({ handlers: { ...handlers, 'health.live': async () => ({ ok: true }) } });
+    for (const edge of ['', 'wrong', EDGE.toUpperCase(), `${EDGE}x`]) {
+      const headers = { 'x-caresim-edge': edge, 'x-caresim-visitor': '1.2.3.4' };
+      for (const path of [GOALS, '/api/v1/me', '/api/v1/auth/sign-in', '/api/v1/nowhere', '/', '/health/x']) {
+        const res = await own.call(path, { as: trainer, headers });
+        expect([path, res.status, res.json().code]).toEqual([path, 403, 'EDGE_REQUIRED']);
+      }
+      expect((await own.call('/health', { headers })).status).toBe(200);
+    }
+    await own.close();
   });
 });
 

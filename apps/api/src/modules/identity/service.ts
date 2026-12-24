@@ -24,6 +24,8 @@ import type { FindSession, OwnDevice, Session, SignIn } from '../../http/session
 import { newId } from '../../ids.ts';
 import { keyed, newToken } from '../../keyed.ts';
 import type { CountStore } from '../../http/limits.ts';
+import { oneLogin, signInCodeHash } from './codes.ts';
+import { createConfirmations } from './confirmations.ts';
 import { createLocks } from './locks.ts';
 import { identityRepo } from './repo.ts';
 import { hashSecret, isSecret } from './secrets.ts';
@@ -45,9 +47,6 @@ export type IdentityParts = {
 };
 export type Identity = ReturnType<typeof createIdentity>;
 
-/** An email is the same in capital and small letters. Everything that saves or looks up a login uses this. */
-export const oneLogin = (login: string): string => (login.includes('@') ? login.toLowerCase() : login);
-
 function newSecretProblem(field: 'newSecret' | 'next', login: string, secret: string): void {
   const problem = (text: string) =>
     new ApiError('VALIDATION_FAILED', { details: { fields: [{ field, problem: text }] } });
@@ -58,6 +57,7 @@ function newSecretProblem(field: 'newSecret' | 'next', login: string, secret: st
 
 export function createIdentity({ client, db, keys, counts }: IdentityParts) {
   const repo = identityRepo(db);
+  const confirmations = createConfirmations(db, keys.fingerprint);
   const locks = createLocks({ ...counts, key: keys.session });
   const memberships = ownMemberships(db);
   const notifications = scoped(db, 'notifications');
@@ -172,9 +172,10 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
   return {
     findSession,
     ownDevice,
+    confirmations,
     meNow,
     /** For S1-06, which makes the codes: what of a code is saved. */
-    codeHash: (login: string, code: string) => keyed(keys.fingerprint, 'sign-in code', oneLogin(login), code),
+    codeHash: (login: string, code: string) => signInCodeHash(keys.fingerprint, login, code),
 
     async signIn(input: z.infer<typeof SignInInput>, browser: Browser, audit: AuditOfCall): Promise<Me> {
       const { secret, sharedPhone } = input;
@@ -198,7 +199,7 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       newSecretProblem('newSecret', login, newSecret);
       // Before the code is looked at, so that a wrong ID and a wrong code take the same time.
       const secretHash = await hashSecret(newSecret);
-      const codeHash = keyed(keys.fingerprint, 'sign-in code', login, code);
+      const codeHash = signInCodeHash(keys.fingerprint, login, code);
       const me = await letIn({ browser, sharedPhone }, audit, async (device, session) => {
         const user = await repo.useCode(login, codeHash, secretHash, device, { session });
         if (!user) throw new ApiError('CODE_INVALID');
