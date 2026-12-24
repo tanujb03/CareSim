@@ -69,6 +69,7 @@ export async function testServer(options: Options): Promise<TestServer> {
       const session = sessions.get(req.get('x-test-session') ?? '');
       return session && { session, signIn: { id: session.userId, antiForgery: ANTI_FORGERY } };
     },
+    ownDevice: async () => undefined,
     audit: noAudit,
     edgeSecret: EDGE,
     webOrigin: ORIGIN,

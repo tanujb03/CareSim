@@ -17,12 +17,14 @@ import type { SessionDoc, UserDoc } from '../../data/collections.ts';
 import { type OwnMembership, ownMemberships } from '../../data/own-memberships.ts';
 import { scoped, together } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
-import { type Browser, sessionTokenOf } from '../../http/browser.ts';
+import { type Browser, deviceOf, sessionTokenOf } from '../../http/browser.ts';
 import { ApiError } from '../../http/errors.ts';
 import { type AuditOfCall, mayCall } from '../../http/router.ts';
-import type { FindSession, Session, SignIn } from '../../http/session.ts';
+import type { FindSession, OwnDevice, Session, SignIn } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { keyed, newToken } from '../../keyed.ts';
+import type { CountStore } from '../../http/limits.ts';
+import { createLocks } from './locks.ts';
 import { identityRepo } from './repo.ts';
 import { hashSecret, isSecret } from './secrets.ts';
 import { FIRST_SETTINGS } from './settings.ts';
@@ -34,7 +36,13 @@ const LONG = 30 * 24 * HOUR; // API 2.1: a trainee's own phone.
 const SEEN_EVERY = 5 * 60_000;
 
 export type Keys = { readonly session: string; readonly csrf: string; readonly fingerprint: string };
-export type IdentityParts = { readonly client: MongoClient; readonly db: Db; readonly keys: Keys };
+export type IdentityParts = {
+  readonly client: MongoClient;
+  readonly db: Db;
+  readonly keys: Keys;
+  /** Where wrong tries are counted: minutes in `short`, a day in `long`. */
+  readonly counts: { readonly short: CountStore; readonly long: CountStore };
+};
 export type Identity = ReturnType<typeof createIdentity>;
 
 /** An email is the same in capital and small letters. Everything that saves or looks up a login uses this. */
@@ -48,8 +56,9 @@ function newSecretProblem(field: 'newSecret' | 'next', login: string, secret: st
   if (!login.includes('@') && isEasyPin(secret)) throw problem('too_easy'); // Decisions B-30.
 }
 
-export function createIdentity({ client, db, keys }: IdentityParts) {
+export function createIdentity({ client, db, keys, counts }: IdentityParts) {
   const repo = identityRepo(db);
+  const locks = createLocks({ ...counts, key: keys.session });
   const memberships = ownMemberships(db);
   const notifications = scoped(db, 'notifications');
   const scopes = createScopes(db);
@@ -153,19 +162,33 @@ export function createIdentity({ client, db, keys }: IdentityParts) {
     };
   };
 
+  /** Only a device that has signed in to this login before. */
+  const ownDevice: OwnDevice = async (req, given) => {
+    const device = deviceOf(req);
+    const hash = device && deviceHash(device);
+    return hash && (await repo.isKnown(oneLogin(given), hash)) ? hash : undefined;
+  };
+
   return {
     findSession,
+    ownDevice,
     meNow,
     /** For S1-06, which makes the codes: what of a code is saved. */
     codeHash: (login: string, code: string) => keyed(keys.fingerprint, 'sign-in code', oneLogin(login), code),
 
-    async signIn({ login, secret, sharedPhone }: z.infer<typeof SignInInput>, browser: Browser, audit: AuditOfCall) {
-      const user = await repo.userByLogin(oneLogin(login));
-      const isRight = await isSecret(user?.secretHash, secret);
-      if (!user || !isRight) throw new ApiError('BAD_CREDENTIALS');
-      return letIn({ browser, sharedPhone }, audit, async (device, session) => {
-        if (!(await repo.remember(user, device, { session }))) throw new ApiError('BAD_CREDENTIALS');
-        return user;
+    async signIn(input: z.infer<typeof SignInInput>, browser: Browser, audit: AuditOfCall): Promise<Me> {
+      const { secret, sharedPhone } = input;
+      const login = oneLogin(input.login);
+      const device = deviceHash(browser.recognise());
+      const isKnown = await repo.isKnown(login, device);
+      return locks.guard({ login, device, isKnown }, async () => {
+        const user = await repo.userByLogin(login);
+        const isRight = await isSecret(user?.secretHash, secret);
+        if (!user || !isRight) throw new ApiError('BAD_CREDENTIALS');
+        return letIn({ browser, sharedPhone }, audit, async (_, session) => {
+          if (!(await repo.remember(user, device, { session }))) throw new ApiError('BAD_CREDENTIALS');
+          return user;
+        });
       });
     },
 
@@ -176,13 +199,15 @@ export function createIdentity({ client, db, keys }: IdentityParts) {
       // Before the code is looked at, so that a wrong ID and a wrong code take the same time.
       const secretHash = await hashSecret(newSecret);
       const codeHash = keyed(keys.fingerprint, 'sign-in code', login, code);
-      return letIn({ browser, sharedPhone }, audit, async (device, session) => {
+      const me = await letIn({ browser, sharedPhone }, audit, async (device, session) => {
         const user = await repo.useCode(login, codeHash, secretHash, device, { session });
         if (!user) throw new ApiError('CODE_INVALID');
         await repo.endAll(user._id, { session });
         await memberships.accept(user._id, session);
         return user;
       });
+      await locks.open(login);
+      return me;
     },
 
     async signOut({ userId }: Session, { id }: SignIn, browser: Browser): Promise<undefined> {
@@ -221,10 +246,21 @@ export function createIdentity({ client, db, keys }: IdentityParts) {
       const user = await repo.user(userId);
       if (!user) throw new ApiError('UNAUTHENTICATED');
       newSecretProblem('next', user.login, next);
-      const { secretHash } = user;
-      if (!(await isSecret(secretHash, current)) || secretHash === undefined) throw new ApiError('BAD_CREDENTIALS');
-      const nextHash = await hashSecret(next);
+      const { login, secretHash } = user;
       const device = deviceHash(browser.recognise());
+      // Someone who found the phone unlocked is held by the same count as at the door.
+      await locks
+        .guard({ login, device, isKnown: true }, async () => {
+          if (!(await isSecret(secretHash, current))) throw new ApiError('BAD_CREDENTIALS');
+        })
+        .catch((error: unknown) => {
+          if (!(error instanceof ApiError) || error.code !== 'SIGN_IN_LOCKED') throw error;
+          // The contract does not name the lock for this route, so it is said in a common word.
+          const { retryAfter } = error;
+          throw new ApiError('RATE_LIMITED', retryAfter === undefined ? {} : { retryAfter });
+        });
+      if (secretHash === undefined) throw new ApiError('BAD_CREDENTIALS');
+      const nextHash = await hashSecret(next);
       await together(client, async (session) => {
         if (!(await repo.changeSecret(userId, secretHash, nextHash, device, { session })))
           throw new ApiError('BAD_CREDENTIALS');

@@ -18,5 +18,8 @@ export type SignIn = {
   readonly antiForgery: string;
 };
 
+/** The name under which a device's own tries are counted, if it has signed in to this login before (SDD 17.1). */
+export type OwnDevice = (req: Request, login: string) => Promise<string | undefined>;
+
 /** Finds who is calling, or nothing. */
 export type FindSession = (req: Request) => Promise<{ session: Session; signIn: SignIn } | undefined>;

@@ -3,6 +3,7 @@ import type { Db, MongoClient } from 'mongodb';
 import { createAudit } from '../data/audit.ts';
 import { system } from '../data/repository.ts';
 import { createHandlers } from '../handlers.ts';
+import { memoryCounts, savedCounts } from '../http/limits.ts';
 import type { RouterParts } from '../http/router.ts';
 import { newId } from '../ids.ts';
 import { hashSecret } from '../modules/identity/secrets.ts';
@@ -17,10 +18,11 @@ type Given = { login?: string; name?: string; roles?: Role[]; code?: string; unt
 
 /** A real server with real signing in. */
 export async function signInServer({ db, client }: { db: Db; client: MongoClient }, more: Partial<RouterParts> = {}) {
-  const identity = createIdentity({ client, db, keys: TEST_KEYS });
-  const { findSession } = identity;
+  const counts = { short: memoryCounts(), long: savedCounts(system(db, 'limits')) };
+  const identity = createIdentity({ client, db, keys: TEST_KEYS, counts });
+  const { findSession, ownDevice } = identity;
   const handlers = createHandlers({ db, identity });
-  const server = await testServer({ handlers, findSession, audit: createAudit(db), ...more });
+  const server = await testServer({ handlers, findSession, ownDevice, audit: createAudit(db), ...more });
 
   /** Someone who works in one new centre. With a code they are invited, and otherwise they have the PIN above. */
   async function person({ login, name = 'आशा पवार', roles = ['trainee'], code, until, operator }: Given = {}) {

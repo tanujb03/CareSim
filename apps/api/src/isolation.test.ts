@@ -5,13 +5,17 @@ import { scoped } from './data/repository.ts';
 import { createScopes } from './data/scope.ts';
 import { createHandlers } from './handlers.ts';
 import { ApiError } from './http/errors.ts';
+import { memoryCounts } from './http/limits.ts';
 import type { Handlers } from './http/router.ts';
 import { createIdentity } from './modules/identity/service.ts';
 import { type Inside, leaksInside, leaksOf, ROUTES_WITH_ID, ROUTES_WITH_ID_INSIDE } from './test/isolation.ts';
 import { TEST_KEYS, type TestServer, testDatabase, testServer } from './test/server.ts';
 
 const { db, client, close } = await testDatabase();
-const built = createHandlers({ db, identity: createIdentity({ client, db, keys: TEST_KEYS }) });
+const built = createHandlers({
+  db,
+  identity: createIdentity({ client, db, keys: TEST_KEYS, counts: { short: memoryCounts(), long: memoryCounts() } }),
+});
 const ready = ROUTES_WITH_ID.filter((id) => id in built);
 const waiting = ROUTES_WITH_ID.filter((id) => !(id in built));
 

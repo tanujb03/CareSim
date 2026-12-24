@@ -31,7 +31,8 @@ const client = new MongoClient(settings.MONGODB_URI, { serverSelectionTimeoutMS:
 const db = client.db(settings.MONGODB_DB);
 
 const { SESSION_SECRET: session, CSRF_SECRET: csrf, FINGERPRINT_SECRET: fingerprint } = settings;
-const identity = createIdentity({ client, db, keys: { session, csrf, fingerprint } });
+const counts = { short: memoryCounts(), long: savedCounts(system(db, 'limits')) };
+const identity = createIdentity({ client, db, keys: { session, csrf, fingerprint }, counts });
 const handlers = createHandlers({ db, identity });
 
 // Each chapter that has background work adds its kind here.
@@ -40,9 +41,10 @@ const jobs = createJobs({ client, db, kinds: {}, log });
 const app = createApp({
   handlers,
   log,
-  limiter: createLimiter(memoryCounts(), savedCounts(system(db, 'limits')), session),
+  limiter: createLimiter(counts.short, counts.long, session),
   audit: createAudit(db),
   findSession: identity.findSession,
+  ownDevice: identity.ownDevice,
   edgeSecret: settings.EDGE_SECRET,
   webOrigin: settings.WEB_ORIGIN,
   showMissing: isDevelopment,

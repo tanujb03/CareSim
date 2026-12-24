@@ -17,7 +17,7 @@ import { same } from '../keyed.ts';
 import { type Browser, browserOf } from './browser.ts';
 import { ApiError } from './errors.ts';
 import type { Limiter } from './limits.ts';
-import type { FindSession, Session, SignIn } from './session.ts';
+import type { FindSession, OwnDevice, Session, SignIn } from './session.ts';
 
 type Routes = typeof ROUTES;
 /** Streams come with the first route that has one (S3-02). */
@@ -53,6 +53,7 @@ export type Answer = Response<unknown, Locals>;
 export type RouterParts = {
   readonly handlers: Handlers;
   readonly findSession: FindSession;
+  readonly ownDevice: OwnDevice;
   readonly limiter: Limiter;
   readonly audit: Audit;
   readonly edgeSecret: string;
@@ -145,7 +146,7 @@ function auditOf(audit: Audit, action: RouteId, req: Request, caller: Session | 
 
 /** Every route of the list, and no other. */
 export function createRouter(parts: RouterParts): Router {
-  const { handlers, findSession, limiter, audit, edgeSecret, webOrigin, showMissing } = parts;
+  const { handlers, findSession, ownDevice, limiter, audit, edgeSecret, webOrigin, showMissing } = parts;
   const router = Router();
   for (const id of ROUTE_IDS) {
     const route: RouteEntry = ROUTES[id];
@@ -175,8 +176,14 @@ export function createRouter(parts: RouterParts): Router {
       const params = route.params ? check(route.params, req.params) : undefined;
       const query = check(route.query, req.query);
       const body = checkBody(route, Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0));
-      const login = body && typeof body === 'object' && 'login' in body ? String(body.login).toLowerCase() : undefined;
-      const who = { address: addressOf(req, edgeSecret), userId: session?.userId, login };
+      const login = body && typeof body === 'object' && 'login' in body ? String(body.login) : undefined;
+      const address = addressOf(req, edgeSecret);
+      const who = {
+        address,
+        userId: session?.userId,
+        login: login?.toLowerCase(),
+        ownDevice: login && (await ownDevice(req, login)),
+      };
       await limiter.count(route.limit, ['login'], who);
       await limiter.tryOut(route.limit, who, async () => {
         const { ofCall, wasAnswered } = auditOf(audit, id, req, session);
