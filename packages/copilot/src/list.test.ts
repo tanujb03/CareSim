@@ -1,0 +1,43 @@
+import { ROUTES } from '@caresim/contracts';
+import { expect, test } from 'vitest';
+import { CONTROLS, type ControlName, control, type NamedControl, namedControl } from './list.ts';
+
+const all = Object.entries(CONTROLS) as [ControlName, NamedControl][];
+
+test('INV-10 a control is critical exactly when its route is, and closed where the Copilot may not use the route', () => {
+  for (const [name, { route, risk, closed }] of all) {
+    expect(risk === 'critical', name).toBe(route !== undefined && ROUTES[route].critical);
+    if (route && ROUTES[route].copilot === 'never') expect(closed, name).toBe(true);
+  }
+});
+
+test('INV-10 a risk that is not the one of the route does not compile', () => {
+  const describe = 'Invites people.';
+  const right: NamedControl = { route: 'people.invite', risk: 'critical', describe };
+  // @ts-expect-error a critical route needs a critical control
+  const tooLow: NamedControl = { route: 'people.invite', risk: 'change', describe };
+  // @ts-expect-error a route that is not critical cannot have one
+  const tooHigh: NamedControl = { route: 'me.update', risk: 'critical', describe };
+  // @ts-expect-error without a route there is nothing to confirm
+  const without: NamedControl = { risk: 'critical', describe };
+  // @ts-expect-error the Copilot may never use this route, so the control must be closed to it
+  const open: NamedControl = { route: 'auth.signIn', risk: 'safe', describe };
+  expect([right, tooLow, tooHigh, without, open]).toHaveLength(5);
+});
+
+test('nothing on the signing-in pages is open to the Copilot', () => {
+  const pages = all.filter(([name]) => /^(signIn|activate|security)\./.test(name));
+  expect(pages.length).toBeGreaterThan(5);
+  for (const [name, { closed }] of pages) expect(closed, name).toBe(true);
+});
+
+test('an item of a list has the entry of its list, and nothing else is found', () => {
+  expect(control('messages.open', '0193f2a0-1111')).toEqual({
+    id: 'messages.open.0193f2a0-1111',
+    risk: 'safe',
+    describe: CONTROLS['messages.open'].describe,
+  });
+  expect(namedControl('messages.open.0193f2a0-1111')).toBe(CONTROLS['messages.open']);
+  for (const id of ['', 'messages', 'messages.other', 'toString', 'constructor.x'])
+    expect(namedControl(id), id).toBeUndefined();
+});

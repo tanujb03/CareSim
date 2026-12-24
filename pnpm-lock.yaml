@@ -357,6 +357,9 @@ importers:
       '@caresim/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@caresim/copilot':
+        specifier: workspace:*
+        version: link:../../packages/copilot
       '@caresim/lang':
         specifier: workspace:*
         version: link:../../packages/lang
@@ -454,7 +457,29 @@ importers:
         version: 5.1.2(@types/node@22.20.7)(happy-dom@21.0.4)(vite@8.4.5(@types/node@22.20.7)(jiti@2.7.0))
 
   packages/copilot:
+    dependencies:
+      '@caresim/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@caresim/ui':
+        specifier: workspace:*
+        version: link:../ui
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
     devDependencies:
+      '@testing-library/react':
+        specifier: 'catalog:'
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.3
+      happy-dom:
+        specifier: 'catalog:'
+        version: 21.0.4
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -587,6 +612,12 @@ importers:
 
   tests:
     devDependencies:
+      '@caresim/contracts':
+        specifier: workspace:*
+        version: link:../packages/contracts
+      '@caresim/copilot':
+        specifier: workspace:*
+        version: link:../packages/copilot
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.66.1

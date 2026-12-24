@@ -1,7 +1,7 @@
 'use client';
 import { createContext, type ReactNode, useContext, useEffect } from 'react';
 
-// Design section 14.2. S1-09 builds the real list in packages/copilot and hands it in through ControlListProvider.
+// Design section 14.2. The real list is in packages/copilot. The app hands it in through ControlListProvider.
 export type ControlKind = 'button' | 'link' | 'text' | 'choice' | 'date' | 'switch' | 'list item';
 export type ControlRisk = 'safe' | 'change' | 'critical';
 
@@ -32,15 +32,18 @@ export function ControlListProvider({ list, children }: { list: ControlList; chi
   return <List value={list}>{children}</List>;
 }
 
-/** Registers a control, and gives the attribute by which the Copilot finds it on the page. */
+/** What a registered control carries on the page. Without a list there is nothing, so whoever sees it can trust it. */
+export type ControlMarks = { 'data-control'?: string; 'data-risk'?: ControlRisk };
+
+/** Registers a control, and gives the marks by which the Copilot finds it on the page. */
 export function useControl(
   { id, risk, describe }: Control,
   { label, kind, value, disabledWhy }: Omit<ControlEntry, keyof Control>,
-): { 'data-control': string } {
+): ControlMarks {
   const list = useContext(List);
   useEffect(
     () => list?.register({ id, risk, describe, label, kind, value, disabledWhy }),
     [list, id, risk, describe, label, kind, value, disabledWhy],
   );
-  return { 'data-control': id };
+  return list ? { 'data-control': id, 'data-risk': risk } : {};
 }

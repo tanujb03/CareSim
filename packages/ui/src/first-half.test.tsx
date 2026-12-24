@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 import {
@@ -454,5 +454,24 @@ describe('Telling', () => {
       </Tag>,
     );
     expect(screen.getByText('Safety concern').className).toBe('tag tag--safety');
+  });
+});
+
+describe('the control list', () => {
+  test('a control carries its marks only when a list has registered it', () => {
+    const { controls } = show(<Button control={control('go', 'critical')} label="Go" />);
+    expect(controls.has('go')).toBe(true);
+    expect(screen.getByRole('button').dataset).toMatchObject({ control: 'go', risk: 'critical' });
+    cleanup();
+    render(<Button control={control('go', 'critical')} label="Go" />);
+    expect({ ...screen.getByRole('button').dataset }).toEqual({});
+  });
+
+  test('a password never gets into it', () => {
+    const { controls } = show(
+      <TextField control={control('p')} label="Password" type="password" value="a long secret" onChange={() => {}} />,
+    );
+    expect(controls.get('p')?.label).toBe('Password');
+    expect(JSON.stringify(controls.get('p'))).not.toContain('secret');
   });
 });

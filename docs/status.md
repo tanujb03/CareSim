@@ -28,6 +28,7 @@ Nothing is being built. S1-07 is done.
 
 | Item | Since | Plan |
 |---|---|---|
+| Two API tests can pass their 5 seconds when the computer is busy with something else, and then `pnpm check` is red: one in `limits.test.ts`, one in `two-centres.test.ts`. Alone, and in the next full run, they pass | S1-09 | The lead decides |
 | The consent sentences are in English only | S1-07 | S5-03 |
 | Taking back a consent must also end what it allowed: a supervisor's access to strengths, and a start photo that is still kept | S1-07 | S6-03, S5-04 |
 | A database that was filled before S1-07 needs `pnpm seed` once more, or reading the course fails | S1-07 | Only local databases have this |

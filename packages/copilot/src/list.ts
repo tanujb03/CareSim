@@ -1,0 +1,74 @@
+import type { ROUTES, RouteId } from '@caresim/contracts';
+import type { Control } from '@caresim/ui';
+
+// Every control of the app, by name (SDD 14.2). "describe" is for the Copilot, in one sentence; people see the label.
+// Only the types of the route list are used here, so that a page does not load all of it.
+
+type Of<K extends RouteId> = (typeof ROUTES)[K];
+/** The risk comes from the route: a critical route makes a critical control, and nothing else does (INV-10). */
+type RiskOf<K extends RouteId> = Of<K>['critical'] extends true ? 'critical' : 'safe' | 'change';
+/** Where the Copilot may never use the route, it may not see the control either. */
+type ClosedOf<K extends RouteId> = Of<K>['copilot'] extends 'never' ? { closed: true } : { closed?: true };
+
+type WithRoute = {
+  [K in RouteId]: { readonly route: K; readonly risk: RiskOf<K>; readonly describe: string } & Readonly<ClosedOf<K>>;
+}[RouteId];
+type WithoutRoute = {
+  readonly route?: undefined;
+  readonly risk: 'safe' | 'change';
+  readonly describe: string;
+  /** On pages marked "never" for the Copilot, such as signing in. */
+  readonly closed?: true;
+};
+export type NamedControl = WithRoute | WithoutRoute;
+
+export const CONTROLS = {
+  'signIn.id': { risk: 'safe', closed: true, describe: 'The ID or email of the person who signs in.' },
+  'signIn.secret': { risk: 'safe', closed: true, describe: 'The PIN or password of the person who signs in.' },
+  'signIn.open': { route: 'auth.signIn', risk: 'safe', closed: true, describe: 'Signs in.' },
+  'signIn.firstTime': { risk: 'safe', closed: true, describe: 'Opens the page for a first sign-in with a code.' },
+  'signIn.forgot': { risk: 'safe', closed: true, describe: 'Says what to do about a forgotten PIN.' },
+
+  'activate.code': { risk: 'safe', closed: true, describe: 'The sign-in code from the centre.' },
+  'activate.secret': { risk: 'safe', closed: true, describe: 'The new PIN or password.' },
+  'activate.adult': { risk: 'safe', closed: true, describe: 'Says that the person is 18 or older.' },
+  'activate.save': { route: 'auth.activate', risk: 'safe', closed: true, describe: 'Saves the secret and signs in.' },
+
+  'welcome.language': { route: 'me.update', risk: 'change', describe: 'Changes the language of the whole app.' },
+  'welcome.continue': { risk: 'safe', describe: 'Goes on to what CareSim keeps.' },
+  'privacy.understood': { risk: 'safe', describe: 'Goes on to the visits.' },
+
+  'visits.practise': { risk: 'safe', describe: 'Opens free practice.' },
+
+  'messages.readAll': { route: 'notifications.read', risk: 'change', describe: 'Marks every message as read.' },
+  'messages.open': { route: 'notifications.read', risk: 'safe', describe: 'Opens what a message is about.' },
+
+  'me.language': { route: 'me.update', risk: 'change', describe: 'Changes the language of the whole app.' },
+  'me.theme': { route: 'me.update', risk: 'change', describe: 'Chooses day, evening, or by the clock.' },
+  'me.sound': { route: 'me.update', risk: 'change', describe: 'Turns sounds on or off.' },
+  'me.motion': { route: 'me.update', risk: 'change', describe: 'Turns movement down.' },
+  'me.autoSend': { route: 'me.update', risk: 'change', describe: 'Sends spoken words without asking first.' },
+  'me.signOut': { route: 'auth.signOut', risk: 'safe', closed: true, describe: 'Signs out on this device.' },
+
+  'security.change': { route: 'me.changeSecret', risk: 'safe', closed: true, describe: 'Changes the PIN or password.' },
+  'security.endDevice': { route: 'me.endSession', risk: 'safe', closed: true, describe: 'Signs out another device.' },
+
+  'trouble.tryAgain': { risk: 'safe', describe: 'Tries again to load this page.' },
+  'trouble.readSaved': { risk: 'safe', describe: 'Opens what is kept on this device.' },
+} as const satisfies Record<string, NamedControl>;
+
+export type ControlName = keyof typeof CONTROLS;
+
+/** What a component needs to register it. An item of a list adds what makes it its own: control('messages.open', id). */
+export function control(name: ControlName, item?: string): Control {
+  const { risk, describe } = CONTROLS[name];
+  return { id: item === undefined ? name : `${name}.${item}`, risk, describe };
+}
+
+/** Finds the entry of a control on the page. An item, such as "messages.open.7", has the entry of its list. */
+export function namedControl(id: string): NamedControl | undefined {
+  const known: Readonly<Record<string, NamedControl>> = CONTROLS;
+  for (let name = id; name; name = name.slice(0, Math.max(0, name.lastIndexOf('.'))))
+    if (Object.hasOwn(known, name)) return known[name];
+  return undefined;
+}

@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -14,7 +15,16 @@
     "types": "tsc -p tsconfig.json",
     "test": "vitest run --dir src"
   },
+  "dependencies": {
+    "@caresim/contracts": "workspace:*",
+    "@caresim/ui": "workspace:*",
+    "react": "catalog:"
+  },
   "devDependencies": {
+    "@testing-library/react": "catalog:",
+    "@types/react": "catalog:",
+    "happy-dom": "catalog:",
+    "react-dom": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

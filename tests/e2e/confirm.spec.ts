@@ -1,0 +1,78 @@
+import { readFile } from 'node:fs/promises';
+import { expect, type Page, test } from '@playwright/test';
+
+/** The built code of packages/copilot, in a page of its own with one critical button. Only a real browser marks clicks. */
+async function open(page: Page) {
+  await page.route('**/try-confirm/**', async (route) => {
+    const name = new URL(route.request().url()).pathname.split('/').at(-1);
+    if (!name) {
+      const body = `<!doctype html><title>Try</title><main>
+        <label id="label">Send <button id="inLabel" data-control="people.send" data-risk="critical">Send</button></label>
+        <form onsubmit="return false"><input id="field">
+          <button id="send" data-control="people.send" data-risk="critical">Send</button></form></main>
+        <script type="module">
+          import { createConfirm } from './confirm.js';
+          const named = (id) => (id === 'people.send' ? { route: 'people.invite', risk: 'critical' } : undefined);
+          window.codes = [];
+          window.refused = [];
+          const confirm = createConfirm(async (about) => (window.codes.push(about), 'code'), named);
+          const call = { route: 'people.invite', path: '/api/v1/people', body: '{}' };
+          const go = (event) => confirm(event, call).catch((error) => window.refused.push(error.name));
+          for (const button of document.querySelectorAll('button')) button.addEventListener('click', go);
+          document.forms[0].addEventListener('submit', go);
+          document.body.dataset.ready = 'yes';
+        </script>`;
+      return route.fulfill({ contentType: 'text/html', body });
+    }
+    const code = await readFile(new URL(`../../packages/copilot/dist/${name}`, import.meta.url), 'utf8');
+    return route.fulfill({ contentType: 'text/javascript', body: code });
+  });
+  await page.goto('/try-confirm/');
+  await page.locator('body[data-ready=yes]').waitFor();
+}
+const result = (page: Page) =>
+  page.evaluate(async () => {
+    await new Promise((done) => setTimeout(done, 50));
+    const { codes, refused } = window as unknown as { codes: { bodyHash: string }[]; refused: string[] };
+    return { codes: codes.length, hash: codes[0]?.bodyHash, refused: [...new Set(refused)] };
+  });
+
+/** SHA-256 of "{}". */
+const HASH = '44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a';
+
+test("INV-10 a person's press gets a code: by mouse, by touch, by Enter and by Space", async ({ browser }) => {
+  const context = await browser.newContext({ hasTouch: true, baseURL: 'http://localhost:3100' });
+  const presses: ((page: Page) => Promise<void>)[] = [
+    (page) => page.locator('#send').click(),
+    (page) => page.locator('#send').tap(),
+    (page) => page.locator('#send').press('Enter'),
+    (page) => page.locator('#send').press('Space'),
+  ];
+  for (const press of presses) {
+    const page = await context.newPage();
+    await open(page);
+    await press(page);
+    expect(await result(page)).toMatchObject({ codes: 1, hash: HASH });
+    await page.close();
+  }
+  await context.close();
+});
+
+test('INV-10 a press made by a script gets none, in any way we know', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const get = (id: string) => document.getElementById(id) as HTMLButtonElement;
+    const [send, label, field] = [get('send'), get('label'), get('field')];
+    send.click();
+    send.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    send.dispatchEvent(new PointerEvent('click', { bubbles: true, isPrimary: true }));
+    // Passed on to the button inside.
+    label.click();
+    // It would mark this "submit" as real.
+    document.forms[0]?.requestSubmit(send);
+    for (const type of ['keydown', 'keypress', 'keyup'])
+      for (const element of [send, field])
+        element.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
+  });
+  expect(await result(page)).toEqual({ codes: 0, hash: undefined, refused: ['NotAPersonsClick'] });
+});

@@ -50,10 +50,12 @@ interface FieldProps extends FieldFrame {
   disabledWhy?: string | undefined;
 }
 
-function useField({ control, label, value, onChange, check, wrong, disabledWhy }: FieldProps, kind: ControlKind) {
+function useField(props: FieldProps, kind: ControlKind, secret = false) {
+  const { control, label, value, onChange, check, wrong, disabledWhy } = props;
   const id = useId();
   const [found, setFound] = useState<string>();
-  const registered = useControl(control, { label, kind, value, disabledWhy });
+  // The control list, and with it the Copilot, never gets a secret.
+  const registered = useControl(control, { label, kind, value: secret ? undefined : value, disabledWhy });
   const problem = wrong ?? found;
   return {
     id,
@@ -86,7 +88,7 @@ export interface TextFieldProps extends FieldProps {
 
 export function TextField(props: TextFieldProps) {
   const { label, help, type = 'text', placeholder, autoComplete, lang, rows } = props;
-  const { id, problem, input } = useField(props, 'text');
+  const { id, problem, input } = useField(props, 'text', type === 'password');
   const extra = { ...input, placeholder, autoComplete, lang };
   return (
     <FieldShell id={id} label={label} help={help} wrong={problem}>
