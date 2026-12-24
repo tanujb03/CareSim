@@ -13,7 +13,7 @@ import {
 } from './icons.ts';
 import { WAIT } from './measures/tokens.ts';
 import { useReducedMotion } from './motion.ts';
-import { type Listening, TalkButton } from './talk.tsx';
+import { type Listening, TalkButton, Wave } from './talk.tsx';
 import { TIME } from './tokens.ts';
 import { useWords } from './words.tsx';
 
@@ -43,13 +43,16 @@ function HeadButton(props: { control: Control; label: string; icon: ComponentTyp
 }
 
 export interface CopilotPanelProps {
-  controls: { shrink: Control; close: Control; message: Control; send: Control; talk: Control };
+  controls: { shrink: Control; close: Control; message: Control; talk: Control };
   /** What the person asked for. */
   asked?: string;
   steps: CopilotStep[];
   /** An answer, or a question with its buttons. */
   children?: ReactNode;
+  /** Why it is away: an independent visit is open. It then says only this. */
+  awayWhy?: string | undefined;
   listening: Listening;
+  loudness: () => number;
   onListening: (next: Listening) => void;
   onSend: (message: string) => void;
   onShrink: () => void;
@@ -57,7 +60,8 @@ export interface CopilotPanelProps {
 }
 
 export function CopilotPanel(props: CopilotPanelProps) {
-  const { controls, asked, steps, children, listening, onListening, onSend, onShrink, onClose } = props;
+  const { controls, asked, steps, children, awayWhy, listening, loudness } = props;
+  const { onListening, onSend, onShrink, onClose } = props;
   const say = useWords();
   const [message, setMessage] = useState('');
   const name = say('copilot.message');
@@ -79,37 +83,45 @@ export function CopilotPanel(props: CopilotPanelProps) {
       </header>
       <div className="talkback">
         {asked && <p className="asked">{asked}</p>}
-        {steps.length > 0 && (
-          <ol className="steps" aria-live="polite">
-            {steps.map(({ state, text }, i) => {
-              const Icon = STEP_ICONS[state];
-              return (
-                <li key={i} className={state} aria-current={state === 'now' ? 'step' : undefined}>
-                  <Icon />
-                  <span>{text}</span>
-                </li>
-              );
-            })}
-          </ol>
+        {awayWhy && <p>{awayWhy}</p>}
+        {/* Here from the start, so that a screen reader hears each step arrive. */}
+        <ol className="steps" aria-live="polite">
+          {steps.map(({ state, text }, i) => {
+            const Icon = STEP_ICONS[state];
+            return (
+              <li key={i} className={state} aria-current={state === 'now' ? 'step' : undefined}>
+                <Icon />
+                <span>{text}</span>
+              </li>
+            );
+          })}
+        </ol>
+        {listening !== 'off' && (
+          <div className="copilot-hears">
+            <Wave loudness={loudness} />
+            <span>{say(listening === 'held' ? 'talk.letGo' : 'talk.pressAgain')}</span>
+          </div>
         )}
         {children}
       </div>
-      <form onSubmit={send}>
-        <input
-          {...registered}
-          aria-label={name}
-          placeholder={say('copilot.sayOrType')}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-        />
-        <TalkButton
-          control={controls.talk}
-          label={say('copilot.hold')}
-          listening={listening}
-          onListening={onListening}
-          small
-        />
-      </form>
+      {!awayWhy && (
+        <form onSubmit={send}>
+          <input
+            {...registered}
+            aria-label={name}
+            placeholder={say('copilot.sayOrType')}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+          />
+          <TalkButton
+            control={controls.talk}
+            label={say('copilot.hold')}
+            listening={listening}
+            onListening={onListening}
+            small
+          />
+        </form>
+      )}
     </section>
   );
 }
@@ -143,7 +155,7 @@ export interface CopilotPerchProps {
   control: Control;
   /** At the foot of the side band on laptops, on the wall line of the lower bar on phones. */
   at: 'side' | 'bar';
-  /** Why it is away: during an independent visit it sleeps. */
+  /** Why it sleeps: an independent visit is open. Pressed, the panel says so too. */
   asleepWhy?: string | undefined;
   onOpen: () => void;
 }
@@ -152,14 +164,13 @@ export interface CopilotPerchProps {
 export function CopilotPerch({ control, at, asleepWhy, onOpen }: CopilotPerchProps) {
   const say = useWords();
   const label = say('copilot.openPanel');
-  const registered = useControl(control, { label, kind: 'button', disabledWhy: asleepWhy });
+  const registered = useControl(control, { label, kind: 'button', value: asleepWhy });
   return (
     <button
       {...registered}
       type="button"
       className={at === 'side' ? 'cop' : 'ledge'}
       aria-label={asleepWhy ? `${say('copilot.name')}. ${asleepWhy}` : label}
-      disabled={Boolean(asleepWhy)}
       onClick={onOpen}
     >
       <span className={asleepWhy ? 'clay sparrow-sleep' : 'clay sparrow-rest'} />

@@ -64,6 +64,7 @@ import {
   YourWords,
 } from '@caresim/ui';
 import { type ComponentType, type ReactNode, useState } from 'react';
+import { useLocale } from 'use-intl';
 import type { Sample } from './examples.tsx';
 
 const c = (id: string, risk: Control['risk'] = 'safe'): Control => ({ id, risk, describe: 'An example' });
@@ -105,6 +106,7 @@ export const PRESSING: Sample[] = [
         <Button control={c('b')} label="Listen again" kind="paper" />
         <Button control={c('c')} label="See the whole conversation" kind="text" />
         <Button control={c('d')} label="Send" disabledWhy="Nothing is written yet" />
+        <span className="small soft">Nothing is written yet</span>
       </Row>
       <Row>
         <Button control={c('e', 'critical')} label="Delete this attempt" kind="final" />
@@ -126,6 +128,7 @@ export const PRESSING: Sample[] = [
         <Button control={c('b')} label="Type" kind="paper" />
         <Button control={c('c')} label="Speak instead" kind="text" />
         <Button control={c('d')} label="Send" kind="chalk" disabledWhy="Nothing is written yet" />
+        <span className="small soft">Nothing is written yet</span>
       </Row>
     </div>,
   ],
@@ -214,7 +217,7 @@ const yours = (corrected: boolean, sending: boolean) => (
   <YourWords
     words={heard}
     lang="hi-Latn"
-    controls={{ word: c('word'), fix: c('fix') }}
+    controls={{ word: c('word'), fix: c('fix'), hold: c('hold') }}
     corrected={corrected}
     onSwap={nothing}
     onFix={nothing}
@@ -239,7 +242,7 @@ export const SPEAKING: Sample[] = [
     </div>,
   ],
   ['YourWords', yours(false, true)],
-  ['YourWords, corrected once', yours(true, false)],
+  ['YourWords, corrected once', yours(true, true)],
   [
     'Letters, Marathi',
     <div key="a" lang="mr" className="grid gap-3">
@@ -437,7 +440,12 @@ export const WORKING: Sample[] = [
       <MapFrame
         label="Map of the scenario"
         lines={[
-          { id: 'a', d: 'M236 80 H368', label: { words: 'asks permission', left: at(76), top: at(20) } },
+          {
+            id: 'a',
+            d: 'M236 80 H368',
+            selected: true,
+            label: { words: 'asks permission', left: at(76), top: at(20) },
+          },
           { id: 'b', d: 'M130 118 C130 170 220 250 368 250' },
         ]}
       >
@@ -495,7 +503,7 @@ export const COPILOT: Sample[] = [
     'Copilot, panel',
     <div key="a" className="pt-4">
       <CopilotPanel
-        controls={{ shrink: c('shrink'), close: c('close'), message: c('message'), send: c('send'), talk: c('talk2') }}
+        controls={{ shrink: c('shrink'), close: c('close'), message: c('message'), talk: c('talk2') }}
         asked="Give Batch 3 the bath visit in Marathi, due Friday"
         steps={[
           { state: 'done', text: 'Opened Assignments' },
@@ -504,12 +512,42 @@ export const COPILOT: Sample[] = [
           { state: 'later', text: 'Show you before opening it to trainees' },
         ]}
         listening="off"
+        loudness={() => 1}
         onListening={nothing}
         onSend={nothing}
         onShrink={nothing}
         onClose={nothing}
       />
     </div>,
+  ],
+  [
+    'Copilot, listening',
+    <CopilotPanel
+      key="a"
+      controls={{ shrink: c('shrink2'), close: c('close2'), message: c('message2'), talk: c('talk3') }}
+      steps={[]}
+      listening="held"
+      loudness={() => 1}
+      onListening={nothing}
+      onSend={nothing}
+      onShrink={nothing}
+      onClose={nothing}
+    />,
+  ],
+  [
+    'Copilot, away',
+    <CopilotPanel
+      key="a"
+      controls={{ shrink: c('shrink3'), close: c('close3'), message: c('message3'), talk: c('talk4') }}
+      steps={[]}
+      awayWhy="I’m away while your independent visit is open"
+      listening="off"
+      loudness={() => 0}
+      onListening={nothing}
+      onSend={nothing}
+      onShrink={nothing}
+      onClose={nothing}
+    />,
   ],
   [
     'Copilot, shrunk',
@@ -625,32 +663,33 @@ export const TELLING: Sample[] = [
         Check your connection, then try again.
       </Empty>
       <div className="work">
-        <Empty title="No assignments yet" action={{ control: c('set'), label: 'Set a visit' }}>
-          Visits you set for a batch are listed here.
-        </Empty>
+        <Empty action={{ control: c('set'), label: 'Set a visit' }}>Visits you set for a batch are listed here.</Empty>
       </div>
     </div>,
   ],
 ];
 
-const day = (Part: typeof Calendar | typeof DatePicker) => (
-  <Keep start="2026-12-25">
-    {(value, set) => (
-      <Part
-        label="Due"
-        control={c('due', 'change')}
-        value={value}
-        onChange={set}
-        earliest="2026-12-23"
-        locale={typeof document === 'undefined' ? 'en' : document.documentElement.lang}
-      />
-    )}
-  </Keep>
-);
+function Due({ part: Part }: { part: typeof Calendar | typeof DatePicker }) {
+  const locale = useLocale();
+  return (
+    <Keep start="2026-12-25">
+      {(value, set) => (
+        <Part
+          label="Due"
+          control={c('due', 'change')}
+          value={value}
+          onChange={set}
+          earliest="2026-12-23"
+          locale={locale}
+        />
+      )}
+    </Keep>
+  );
+}
 
 export const PAGES: Sample[] = [
-  ['Date picker', day(DatePicker)],
-  ['Calendar', day(Calendar)],
+  ['Date picker', <Due key="a" part={DatePicker} />],
+  ['Calendar', <Due key="a" part={Calendar} />],
   [
     'Search',
     <Keep key="a" start="">

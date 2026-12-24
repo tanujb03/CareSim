@@ -39,9 +39,10 @@ test('the garland reads "Turn 5. Trust fell.", and the PIN "PIN, 6 digits"', asy
       />
       <PinField label="PIN" control={control} value="" onChange={() => {}} />
       <CopilotPanel
-        controls={{ shrink: control, close: control, message: control, send: control, talk: control }}
+        controls={{ shrink: control, close: control, message: control, talk: control }}
         steps={[]}
         listening="off"
+        loudness={() => 0}
         onListening={() => {}}
         onSend={() => {}}
         onShrink={() => {}}

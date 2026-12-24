@@ -68,6 +68,12 @@
     font: var(--text-work);
   }
 
+  @media (pointer: coarse) {
+    .work .field :is(input:not([type="checkbox"], [type="radio"]), select, textarea, .field-button) {
+      min-height: var(--finger);
+    }
+  }
+
   .choice {
     display: flex;
     gap: var(--space-3);

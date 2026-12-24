@@ -3,6 +3,7 @@ import { Dialog as RadixDialog, Toast as RadixToast } from 'radix-ui';
 import {
   type ComponentType,
   createContext,
+  type PointerEvent,
   type ReactNode,
   useCallback,
   useContext,
@@ -119,7 +120,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <RadixToast.Provider duration={WAIT.toast} label={say('toast.region')} swipeDirection="left">
         {children}
         {shown && (
-          <RadixToast.Root key={shown.id} className="toast" onOpenChange={(open) => !open && setShown(null)}>
+          <RadixToast.Root
+            key={shown.id}
+            className="toast"
+            onOpenChange={(open) => !open && setShown(null)}
+            onPointerDown={keepWhileTouched}
+          >
             <RadixToast.Description>{shown.text}</RadixToast.Description>
             {shown.action && (
               <RadixToast.Action asChild altText={shown.action.label}>
@@ -132,6 +138,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       </RadixToast.Provider>
     </Toasts>
   );
+}
+
+/** Radix waits while a pointer moves over a toast. A resting finger does not move, so its touch is passed on as that. */
+function keepWhileTouched(e: PointerEvent<HTMLElement>) {
+  e.currentTarget.parentElement?.dispatchEvent(new window.PointerEvent('pointermove', { bubbles: true }));
 }
 
 export function useToast(): (message: ToastMessage) => void {

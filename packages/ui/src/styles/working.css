@@ -252,7 +252,7 @@
   .map {
     position: relative;
     height: var(--map);
-    overflow: hidden;
+    overflow: auto;
     background: var(--wall-soft);
     border: var(--rule-2) solid var(--edge);
     border-radius: var(--radius-field);
@@ -266,6 +266,10 @@
     fill: none;
     stroke: var(--edge);
     stroke-width: 2;
+    overflow: visible;
+  }
+  .map .edges .is-on {
+    stroke: var(--bucket);
   }
   .map-label {
     position: absolute;
@@ -309,6 +313,12 @@
   .finding summary {
     width: fit-content;
     cursor: pointer;
+  }
+  @media (pointer: coarse) {
+    .finding summary {
+      min-height: var(--finger);
+      align-content: center;
+    }
   }
   .path {
     display: flex;

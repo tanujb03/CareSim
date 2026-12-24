@@ -1,4 +1,5 @@
 'use client';
+import { useEffect, useState } from 'react';
 import { Button } from './button.tsx';
 import { classes } from './classes.ts';
 import { type Control, useControl } from './controls.tsx';
@@ -32,9 +33,12 @@ export function SpokenLine({ who, words, lang, turn, arriving = false }: SpokenL
 
 /** What his body does, in words. Always shown, with or without the 3D room (INV-19). */
 export function BodyCue({ children }: { children: string }) {
+  // The words come a moment after their place, or screen readers would not notice them arrive.
+  const [cue, setCue] = useState('');
+  useEffect(() => setCue(children), [children]);
   return (
     <p className="cue" role="status">
-      {children}
+      {cue}
     </p>
   );
 }
@@ -48,7 +52,7 @@ export interface HeardWord {
 export interface YourWordsProps {
   words: HeardWord[];
   lang: string;
-  controls: { word: Control; fix: Control };
+  controls: { word: Control; fix: Control; hold: Control };
   /** One correction is allowed. After it, nothing here can be changed. */
   corrected: boolean;
   /** A word was swapped for another hearing. */
@@ -85,10 +89,20 @@ export function YourWords({ words, lang, controls, corrected, onSwap, onFix, sen
       <div className="heard-next">
         {!corrected && <Button control={controls.fix} kind="paper" label={say('yourWords.fix')} onClick={onFix} />}
         {sendingIn !== undefined && (
-          <span className="small soft">{say('yourWords.sending', { seconds: sendingIn })}</span>
+          <Hold control={controls.hold} label={say('yourWords.sending', { seconds: sendingIn })} onHold={onHold} />
         )}
       </div>
     </fieldset>
+  );
+}
+
+/** A touch anywhere here holds the sentence. This is the same for a keyboard. */
+function Hold({ control, label, onHold }: { control: Control; label: string; onHold: (() => void) | undefined }) {
+  const registered = useControl(control, { label, kind: 'button' });
+  return (
+    <button {...registered} type="button" className="hold" onClick={onHold}>
+      {label}
+    </button>
   );
 }
 

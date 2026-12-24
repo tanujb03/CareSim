@@ -94,6 +94,7 @@ export function Calendar({ control, value, onChange, earliest, locale }: Calenda
                     control={{ ...control, id: `${control.id}.${day}` }}
                     day={day}
                     name={longDay(day, locale)}
+                    number={format(day, locale, { day: 'numeric' })}
                     chosen={day === value}
                     reachable={day === at}
                     passed={day < earliest}
@@ -118,13 +119,15 @@ interface DayProps {
   control: Control;
   day: string;
   name: string;
+  /** In the digits of the language. */
+  number: string;
   chosen: boolean;
   reachable: boolean;
   passed: boolean;
   onChoose: () => void;
 }
 
-function Day({ control, day, name, chosen, reachable, passed, onChoose }: DayProps) {
+function Day({ control, day, name, number, chosen, reachable, passed, onChoose }: DayProps) {
   const why = useWords()('calendar.passed');
   const registered = useControl(control, { label: name, kind: 'date', disabledWhy: passed ? why : undefined });
   return (
@@ -139,7 +142,7 @@ function Day({ control, day, name, chosen, reachable, passed, onChoose }: DayPro
         aria-disabled={passed}
         onClick={() => !passed && onChoose()}
       >
-        {Number(day.slice(8))}
+        {number}
       </button>
     </td>
   );

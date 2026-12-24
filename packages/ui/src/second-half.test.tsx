@@ -166,8 +166,8 @@ describe('Studio', () => {
       <MapFrame
         label="Map of the scenario"
         lines={[
-          { id: 'a', d: 'M0 0 L1 1' },
-          { id: 'b', d: 'M1 1 L2 2', label: { words: 'asks permission', left: '50%', top: '50%' } },
+          { id: 'a', d: 'M0 0 L1 1', label: { words: 'not selected', left: '0%', top: '0%' } },
+          { id: 'b', d: 'M1 1 L2 2', selected: true, label: { words: 'asks permission', left: '50%', top: '50%' } },
         ]}
       >
         <StageNode control={control('s1')} title="Listening" note="Unlocks: fear" selected onSelect={onSelect} />
@@ -177,6 +177,7 @@ describe('Studio', () => {
     const map = screen.getByRole('region', { name: 'Map of the scenario' });
     expect(map.querySelectorAll('path')).toHaveLength(2);
     expect(within(map).getByText('asks permission')).toBeTruthy();
+    expect(within(map).queryByText('not selected')).toBeNull();
     expect(screen.getByRole('button', { pressed: true }).className).toBe('stage is-on');
     const angry = screen.getByRole('button', { name: /Angry/ });
     expect(angry.className).toBe('stage is-wrong stage--end');
@@ -331,12 +332,11 @@ test('an empty page has one object, or none on a working screen', () => {
       <Empty object="stool" title="Nobody to visit yet">
         A door will appear.
       </Empty>
-      <Empty title="Nobody is waiting" action={{ control: control('go'), label: 'Set a visit' }}>
-        Set one.
-      </Empty>
+      <Empty action={{ control: control('go'), label: 'Set a visit' }}>Set one.</Empty>
     </>,
   );
   expect(container.querySelectorAll('.clay')).toHaveLength(1);
+  expect(screen.getAllByRole('heading')).toHaveLength(1);
   expect(screen.getByRole('button', { name: 'Set a visit' })).toBeTruthy();
 });
 
@@ -345,7 +345,6 @@ describe('Copilot', () => {
     shrink: control('shrink'),
     close: control('close'),
     message: control('message'),
-    send: control('send'),
     talk: control('talk'),
   };
 
@@ -363,6 +362,7 @@ describe('Copilot', () => {
           { state: 'stop', text: 'Press this yourself' },
         ]}
         listening="off"
+        loudness={() => 0}
         onListening={() => {}}
         onSend={onSend}
         onShrink={() => {}}
@@ -402,12 +402,35 @@ describe('Copilot', () => {
     expect(screen.getByRole('button', { name: 'copilot.open' })).toBeTruthy();
   });
 
-  test('asleep, it cannot be opened and says why', () => {
+  test('asleep, it says why, in its name and in the panel', () => {
     const { container } = show(
       <CopilotPerch control={control('c')} at="side" asleepWhy="I’m away" onOpen={() => {}} />,
     );
-    expect(screen.getByRole('button', { name: 'copilot.name. I’m away' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'copilot.name. I’m away' })).toBeTruthy();
     expect(container.querySelector('.sparrow-sleep')).toBeTruthy();
+    show(panel('off', 'I’m away'));
+    expect(screen.getByText('I’m away')).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  const panel = (listening: 'off' | 'held' | 'on', awayWhy?: string) => (
+    <CopilotPanel
+      controls={controls}
+      steps={[]}
+      awayWhy={awayWhy}
+      listening={listening}
+      loudness={() => 1}
+      onListening={() => {}}
+      onSend={() => {}}
+      onShrink={() => {}}
+      onClose={() => {}}
+    />
+  );
+
+  test('listening shows a wave and words, not only a colour', () => {
+    const { container } = show(panel('held'));
+    expect(screen.getByText('talk.letGo')).toBeTruthy();
+    expect(container.querySelector('.talk-wave')).toBeTruthy();
   });
 
   const pose = (box: HTMLElement) => box.querySelector('.sparrow')?.className;
@@ -491,6 +514,12 @@ describe('Date picker', () => {
     await userEvent.keyboard('{Enter}');
     expect(onChange).toHaveBeenCalledWith('2026-12-26');
     expect(screen.getByRole('gridcell', { selected: true }).textContent).toBe('26');
+  });
+
+  test('in Marathi the days, the month and the field use the same digits', () => {
+    show(<Calendar control={control('d')} value="2026-12-25" earliest="2026-12-23" locale="mr" onChange={() => {}} />);
+    expect(screen.getByRole('gridcell', { selected: true }).textContent).toBe('२५');
+    expect(screen.getByRole('grid').getAttribute('aria-label')).toBe('डिसेंबर २०२६');
   });
 
   test('a day that has passed says so and cannot be chosen', async () => {

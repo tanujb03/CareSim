@@ -40,6 +40,7 @@ export interface MapLine {
   id: string;
   /** The path of the line, in the map's own units. */
   d: string;
+  selected?: boolean;
   /** Shown only while the line is selected. */
   label?: { words: string; left: string; top: string };
 }
@@ -50,12 +51,13 @@ export function MapFrame({ label, lines, children }: { label: string; lines: Map
     <section className="map" aria-label={label}>
       <svg className="edges" aria-hidden="true">
         {lines.map((line) => (
-          <path key={line.id} d={line.d} />
+          <path key={line.id} d={line.d} className={line.selected ? 'is-on' : undefined} />
         ))}
       </svg>
       {children}
       {lines.map(
-        ({ id, label: at }) =>
+        ({ id, selected, label: at }) =>
+          selected &&
           at && (
             <span key={id} className="map-label" style={{ left: at.left, top: at.top }}>
               {at.words}

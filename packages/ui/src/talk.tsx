@@ -1,5 +1,5 @@
 'use client';
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef, useState } from 'react';
 import { Button } from './button.tsx';
 import { classes } from './classes.ts';
 import { type Control, useControl } from './controls.tsx';
@@ -46,10 +46,13 @@ export interface TalkButtonProps {
   onListening: (next: Listening) => void;
   small?: boolean;
   disabledWhy?: string | undefined;
+  /** The element that says why it is off. */
+  describedBy?: string | undefined;
 }
 
 /** Hold to talk, or press once to keep listening. Space and Enter do the same. */
-export function TalkButton({ control, label, listening, onListening, small = false, disabledWhy }: TalkButtonProps) {
+export function TalkButton(props: TalkButtonProps) {
+  const { control, label, listening, onListening, small = false, disabledWhy, describedBy } = props;
   const say = useWords();
   const registered = useControl(control, { label, kind: 'button', value: listening, disabledWhy });
   const pressedAt = useRef<number | null>(null);
@@ -77,6 +80,7 @@ export function TalkButton({ control, label, listening, onListening, small = fal
       type="button"
       className={classes('btn talk', small && 'talk--small', listening !== 'off' && 'is-listening')}
       aria-label={name}
+      aria-describedby={describedBy}
       disabled={Boolean(disabledWhy)}
       onPointerDown={(e: PointerEvent<HTMLButtonElement>) => {
         if (e.button !== 0) return;
@@ -121,6 +125,7 @@ export interface TalkProps {
 export function Talk({ controls, listening, onListening, loudness, onType, onBreak, talkOffWhy }: TalkProps) {
   const say = useWords();
   const on = listening !== 'off';
+  const why = useId();
   return (
     <div className="dado talk-bar">
       {on ? (
@@ -134,11 +139,17 @@ export function Talk({ controls, listening, onListening, loudness, onType, onBre
         listening={listening}
         onListening={onListening}
         disabledWhy={talkOffWhy}
+        describedBy={talkOffWhy && why}
       />
       {on ? (
         <span className="label talk-words">{say(listening === 'held' ? 'talk.letGo' : 'talk.pressAgain')}</span>
       ) : (
         <Button control={controls.pause} kind="paper" label={say('talk.break')} onClick={onBreak} />
+      )}
+      {talkOffWhy && (
+        <p id={why} className="small soft talk-off">
+          {talkOffWhy}
+        </p>
       )}
     </div>
   );

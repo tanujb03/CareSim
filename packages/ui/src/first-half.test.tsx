@@ -133,6 +133,9 @@ describe('Talk', () => {
     const onBreak = vi.fn();
     show(bar({ onType, onBreak, off: 'No microphone' }));
     expect(rest()).toHaveProperty('disabled', true);
+    // The reason stands there for everybody.
+    expect(screen.getByRole('button', { description: 'No microphone' })).toBe(rest());
+    expect(screen.getByText('No microphone')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'talk.type' }));
     await userEvent.click(screen.getByRole('button', { name: 'talk.break' }));
     expect([onType.mock.calls.length, onBreak.mock.calls.length]).toEqual([1, 1]);
@@ -262,7 +265,7 @@ describe('Speaking', () => {
     <YourWords
       words={words}
       lang="hi-Latn"
-      controls={{ word: control('word'), fix: control('fix') }}
+      controls={{ word: control('word'), fix: control('fix'), hold: control('hold') }}
       corrected={corrected}
       onSwap={onSwap}
       onFix={() => {}}
@@ -287,9 +290,12 @@ describe('Speaking', () => {
     expect(controls.has('word.2')).toBe(true);
   });
 
-  test('after one correction nothing can be changed', () => {
-    show(yours(true));
-    expect(screen.queryByRole('button')).toBeNull();
+  test('after one correction nothing can be changed, but a keyboard can still hold it', async () => {
+    const onHold = vi.fn();
+    show(yours(true, vi.fn(), onHold));
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['yourWords.sending 1.5']);
+    await userEvent.tab();
+    expect(onHold).toHaveBeenCalled();
     expect(screen.getByRole('group').textContent).toContain('main paas baith');
   });
 });
@@ -379,6 +385,28 @@ describe('Telling', () => {
     act(() => open()?.focus());
     wait(20_000);
     expect(open()).toBeTruthy();
+  });
+
+  test('a toast stays while a finger rests on it', () => {
+    vi.useFakeTimers();
+    function Page() {
+      const toast = useToast();
+      return (
+        <button type="button" onClick={() => toast({ text: 'Published.' })}>
+          go
+        </button>
+      );
+    }
+    const { container } = show(
+      <ToastProvider>
+        <Page />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByText('go'));
+    const toast = () => container.ownerDocument.querySelector('.toast');
+    fireEvent.pointerDown(toast() as Element);
+    act(() => vi.advanceTimersByTime(20_000));
+    expect(toast()).toBeTruthy();
   });
 
   test('waiting: nothing for a second, then the lamp and why, then how long', () => {

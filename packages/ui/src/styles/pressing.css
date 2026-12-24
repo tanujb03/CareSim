@@ -25,6 +25,11 @@
     transform: translateY(var(--rule-3));
     padding: var(--btn-pad-pressed);
   }
+  @media (prefers-reduced-motion: reduce) {
+    .btn:active {
+      transform: none;
+    }
+  }
   .btn--chalk {
     color: var(--on-paper);
     background-color: var(--chalk);
@@ -172,6 +177,13 @@
     .talk-bar {
       min-height: var(--talk-bar-wide);
     }
+  }
+  .talk-bar:has(.talk-off) {
+    padding-top: var(--space-3);
+  }
+  .talk-off {
+    grid-column: 1 / -1;
+    margin: 0 0 var(--space-3);
   }
   .talk-words {
     max-width: var(--talk-words);

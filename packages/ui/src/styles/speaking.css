@@ -68,11 +68,25 @@
     font: var(--text-mine);
     margin: 0;
   }
-  .unsure {
+  .hold {
     appearance: none;
     border: 0;
     background: none;
     padding: 0;
+    min-height: var(--target);
+    font: var(--text-small);
+    color: var(--ink-soft);
+    text-align: left;
+    cursor: pointer;
+  }
+  .unsure {
+    --reach: calc((var(--target) - 1lh) / 2);
+    appearance: none;
+    border: 0;
+    background: none;
+    /* Room for a thumb, without moving the lines apart. */
+    padding: var(--reach) 0;
+    margin: calc(-1 * var(--reach)) 0;
     font: inherit;
     color: inherit;
     cursor: pointer;
