@@ -106,7 +106,7 @@ export type ConfirmationDoc = Doc & {
   expiresAt: Date;
 };
 /** A one-time code from a centre: only its keyed hash. `resets`: it sets a new secret, and does not only accept. */
-export type SignInCode = { hash: string; until: Date; resets: boolean };
+export type SignInCode = { hash: string; until: Date; resets: boolean; byTrainer?: boolean };
 /** One person in one centre. Its ID is the person's ID for that centre, so two centres never see the same one. */
 export type MembershipDoc = CentreDoc &
   Editable & {
@@ -123,6 +123,11 @@ export type MembershipDoc = CentreDoc &
     invitedTo?: string;
     /** Opens this membership, and no other. */
     code?: SignInCode | null;
+    /**
+     * Their PIN or password was set with a code that a trainer made, so that trainer may know it. It ends when they
+     * become staff.
+     */
+    openedByTrainer?: boolean;
     /** A day in India, such as 2026-12-24. Only while working in this centre. */
     lastSeenOn?: string;
   };

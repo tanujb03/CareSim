@@ -4,11 +4,11 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-Nothing is being built. S1-05 is done.
+**S1-06**, centres, people and batches: built, waiting for the lead. By calling the API, a manager invites up to 60 people at once, changes roles, hands work over, and looks after batches and settings. `pnpm seed` adds two demo centres.
 
 ## Next
 
-**S1-06**, centres, people and batches. Type `/chapter`.
+**S1-07**, course, goals, consent and messages, once S1-06 is approved.
 
 ## Done
 
@@ -25,16 +25,20 @@ Nothing is being built. S1-05 is done.
 
 | Item | Since | Plan |
 |---|---|---|
+| Two questions for the lead: someone reset, then removed, then invited again cannot get in; and a trainer can still reset trainees of an archived batch | S1-06 | The lead decides |
+| Signing in is recorded with the ID of the login, which is the same in every centre. `audit.list` must show the ID of the person in that centre | S1-06 | S1-07 |
+| The demo course has a code and a version only. `pnpm seed` never changes what is there, so S1-07 must add the units and criteria to that same document | S1-06 | S1-07 |
+| Archiving a batch looks at open assignments. Opening one at that same moment is not guarded yet, nor are visits still in progress | S1-06 | S3-01, S3-02 |
+| Assessors and care supervisors get a sign-in code like everybody else. Design 17.1 gives them a link | S1-06 | S6-03 |
+| Someone who forgot their password and works in no centre, or whose email was taken by a wrong invitation, needs `pnpm operator` | S1-06 | S1-11 |
+| A centre can give out 9,999 IDs. After that, inviting trainees fails | S1-06 | Not planned |
 | `pnpm dev` usually starts in 7 to 15 s, but sometimes Next.js waits 10 s or more first. Cause not found | S1-01 | Watch it in S1-09 |
 | Signing in needs a control for "this is a shared phone" on SignIn and Activate. No screen draws it; the words are written | S1-05 | S1-09 |
 | An ID closed to unknown devices gives `SIGN_IN_LOCKED` without a time. The page must not send again by itself | S1-05 | S1-09 |
-| Accepting an invitation accepts all open ones of that person, so a reset by one centre would accept another's | S1-05 | S1-06 |
 | Nobody can reset the platform operator, once strangers have closed that login to new devices | S1-05 | S1-11, with a script that Tanuj runs himself |
 | The visitor's address is only right behind Vercel, which overwrites `x-forwarded-for`. The rewrite also shows the API's address in a response header | S1-05 | Look at both live in S1-11 |
 | Two timing tests compare medians and allow 20 ms. A very busy computer could fail them | S1-05 | Watch them |
 | An attempt that became abandoned by time keeps its `openKey` in the database, so a new one is refused until something tidies it | S1-04 | S3-02 |
-| A person's own name in "someone else saved first": only their ID is given | S1-04 | S1-06 |
-| The isolation test expects `NOT_FOUND` for every foreign ID in a body or query. Lists that answer with an empty page, and IDs of the shared course, may need their own rule | S1-04 | S1-06 |
 | The build step of `pnpm check` sometimes takes about 100 s instead of 4 to 9. Next.js alone takes 6 s, Turborepo alone 14 s. Cause not found | S1-08 | Watch it in S1-09 |
 | Marathi headlines on two lines nearly touch on phones, at a line height of 42 px | S1-08 | S5-03 |
 | No Hindi, Hinglish or Marathi words yet. A gap shows as "[EN] …" | S1-08 | S5-03 |

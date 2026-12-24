@@ -205,6 +205,7 @@ describe('finding people', () => {
     expect(await names('Joglekar')).toEqual(['नेहा जोगळेकर']);
     expect(await names(kavita.login.slice(0, 9).toUpperCase())).toEqual(['Kavita (K.) Deshmukh']);
     // What is typed is only text.
+    expect(result(await phone.get('/people?q=%00'))).toEqual([200, undefined]);
     for (const q of ['.*', '(K.', '^', '\\', '$gt', '{"$gt":""}'])
       expect(await names(q), q).toEqual(q === '(K.' ? ['Kavita (K.) Deshmukh'] : []);
   });
@@ -233,9 +234,11 @@ describe('finding people', () => {
   });
 
   test('a trainer sees the trainees of their own batches, and only those batches', async () => {
-    const trainer = await staff(['trainer']);
+    const trainer = await staff(['trainer', 'trainee']);
     const { centreId } = trainer;
     const [own, other] = [await person({ centreId }), await person({ centreId })];
+    // They learn in this one, and do not train it.
+    await batch(centreId, [], [trainer, own], { name: 'Where they learn' });
     const mine = await batch(centreId, [trainer], [own]);
     const theirs = await batch(centreId, [], [own, other]);
     expect((await page(trainer.phone)).map(({ id, batches }) => [id, batches])).toEqual([
@@ -321,6 +324,14 @@ describe('roles', () => {
     expect(await db.collection('memberships').countDocuments(left)).toBe(1);
   });
 
+  test('of three managers, two who remove each other at once: one of them stays', async () => {
+    const one = await staff(['manager']);
+    const two = await staff(['manager'], { centreId: one.centreId });
+    await person({ login: email(), centreId: one.centreId, roles: ['manager'] });
+    const answers = await Promise.all([remove(one.phone, two.membershipId), remove(two.phone, one.membershipId)]);
+    expect(answers.map(({ status }) => status).sort()).toEqual([200, 403]);
+  });
+
   test('staff need an email, and a batch is not left without its trainer', async () => {
     const { phone, centreId } = await staff(['manager']);
     const [byId, trainer, helper] = [
@@ -337,10 +348,17 @@ describe('roles', () => {
       field('only_trainer_of_a_batch'),
     );
     expect(await membership(trainer)).toMatchObject({ roles: ['trainer'], rev: 0 });
+    // Someone who has not accepted yet does not look after it.
+    const invited = await invitedBy(phone, trainee({ email: email(), roles: ['trainer'], batchId }));
+    expect(wrongIn(await setRoles(phone, trainer.membershipId, ['reviewer']))).toEqual(
+      field('only_trainer_of_a_batch'),
+    );
+    expect(result(await remove(phone, trainer.membershipId))).toEqual([409, 'HAS_OPEN_WORK']);
+    expect((await remove(phone, invited.membershipId)).status).toBe(200);
     const ids = { $set: { trainerIds: [trainer.userId, helper.userId] } };
     await raw('batches').updateOne({ _id: batchId }, ids);
     expect((await setRoles(phone, trainer.membershipId, ['reviewer'])).answer.batches).toEqual([]);
-    expect(await saved('batches', batchId)).toMatchObject({ trainerIds: [helper.userId], rev: 1 });
+    expect(await saved('batches', batchId)).toMatchObject({ trainerIds: [helper.userId] });
   });
 });
 

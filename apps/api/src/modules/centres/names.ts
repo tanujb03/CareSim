@@ -89,7 +89,8 @@ export const nameKey = (name: string): string =>
 const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** What a person typed in the search box: the beginning of each word of a name, or a part of an ID or email. */
-export function searchFor(typed: string) {
+export function searchFor(given: string) {
+  const typed = given.replaceAll('\0', '\uFFFD'); // The database takes no null character in a search.
   const words = nameKey(typed).split(' ').filter(Boolean);
   const part = { $regex: literal(typed.trim()), $options: 'i' };
   return {

@@ -35,8 +35,14 @@ export function ownMemberships(db: Db) {
      * Uses the code up, and opens the one membership it was made for. The person's other invitations stay as they
      * are: a code from one centre says nothing about another. Of two calls at once, one gets nothing.
      */
-    async useCode(userId: string, hash: string, session: ClientSession): Promise<string | undefined> {
-      const opened = { $set: { status: 'active', code: null } } as const;
+    async useCode(
+      userId: string,
+      hash: string,
+      session: ClientSession,
+      openedByTrainer?: boolean,
+    ): Promise<string | undefined> {
+      const by = openedByTrainer === undefined ? {} : { openedByTrainer };
+      const opened = { $set: { status: 'active' as const, code: null, ...by } };
       return (await memberships.findOneAndUpdate(opens(userId, hash), opened, { session }))?._id;
     },
 

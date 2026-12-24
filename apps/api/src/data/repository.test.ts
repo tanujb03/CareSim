@@ -286,7 +286,7 @@ describe('creating and editing', () => {
     const scope = scopes.centre(me);
     const colleague = { _id: newId(), centreId: me.centreId, userId: me.userId, name: 'Kavita Deshmukh' };
     // The same person has another name in another centre. That one is not told here.
-    const elsewhere = { ...colleague, _id: newId(), centreId: newId(), name: 'K. D.' };
+    const elsewhere = { ...colleague, _id: '0', centreId: '0', name: 'K. D.' }; // First in every order.
     await database.db.collection<{ _id: string }>('memberships').insertMany([elsewhere, colleague]);
     const mine = goal('Edited');
     await goals.create(scope, mine);

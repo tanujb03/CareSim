@@ -47,7 +47,7 @@ type Doc = { _id: string; [field: string]: unknown };
 /** What is saved of the secrets. Whether anybody knows them is for the caller to decide. */
 export type DemoHashes = { readonly pin: string; readonly password: string };
 
-function docsOf({ centre, course, staff, batches, trainees }: Demo, at: number, hashes: DemoHashes) {
+function docsOf({ centre, staff, batches, trainees }: Demo, at: number, courseId: string, hashes: DemoHashes) {
   const centreId = idOf(at, 'centre');
   const manager = idOf(at, 'user', 1);
   const stamp = { rev: 0, changedBy: manager, changedAt: new Date('2026-12-03T06:00:00.000Z') };
@@ -66,7 +66,6 @@ function docsOf({ centre, course, staff, batches, trainees }: Demo, at: number, 
   const lost = trainees.find(({ batch }) => batch && !batches.some(({ name }) => name === batch));
   if (lost) throw new Error(`The demo data names a batch that is not in it: ${lost.batch}`);
   return {
-    frameworks: [{ _id: DEMO_COURSE, ...course }],
     centres: [{ _id: centreId, ...centre, ...stamp, lastNumber: Math.max(...trainees.map(({ number }) => number)) }],
     users: everyone.map(({ n, login, name, invited, hash }) => ({
       ...{ _id: idOf(at, 'user', n), login, name },
@@ -78,7 +77,7 @@ function docsOf({ centre, course, staff, batches, trainees }: Demo, at: number, 
       ...(ago === undefined ? {} : { lastSeenOn: dayInIndia(new Date(now().getTime() - ago * DAY)) }),
     })),
     batches: batches.map(({ name, trainers }, i) => ({
-      ...{ _id: idOf(at, 'batch', i + 1), centreId, name, status: 'active', frameworkId: DEMO_COURSE, ...stamp },
+      ...{ _id: idOf(at, 'batch', i + 1), centreId, name, status: 'active', frameworkId: courseId, ...stamp },
       trainerIds: trainers.map(userOf),
       memberIds: trainees.filter(({ batch }) => batch === name).map(({ number }) => idOf(at, 'user', 1000 + number)),
     })),
@@ -92,10 +91,20 @@ function docsOf({ centre, course, staff, batches, trainees }: Demo, at: number, 
 export async function addDemo(db: Db, hashes: DemoHashes): Promise<number> {
   let added = 0;
   for (const [i, name] of ['shakti', 'second-centre'].entries()) {
-    for (const [collection, docs] of Object.entries(docsOf(read(name), i + 1, hashes))) {
-      const writes = (docs as Doc[]).map(({ _id, ...doc }) => ({
-        updateOne: { filter: { _id }, update: { $setOnInsert: doc }, upsert: true },
-      }));
+    const demo = read(name);
+    // The course may be there already, under another ID.
+    const courses = db.collection<Doc>('frameworks');
+    const made = await courses.updateOne(demo.course, { $setOnInsert: { _id: DEMO_COURSE } }, { upsert: true });
+    added += made.upsertedCount;
+    const courseId = (await courses.findOne(demo.course))?._id ?? DEMO_COURSE;
+    for (const [collection, docs] of Object.entries(docsOf(demo, i + 1, courseId, hashes))) {
+      const writes = (docs as Doc[]).map(({ _id, ...doc }) => {
+        // Someone who was removed and came back has another ID in the centre.
+        const { userId, centreId, ...rest } = doc;
+        const one = collection === 'memberships' ? { userId, centreId } : { _id };
+        const more = collection === 'memberships' ? { _id, ...rest } : doc;
+        return { updateOne: { filter: one as { _id: string }, update: { $setOnInsert: more }, upsert: true } };
+      });
       added += (await db.collection<Doc>(collection).bulkWrite(writes)).upsertedCount;
     }
   }

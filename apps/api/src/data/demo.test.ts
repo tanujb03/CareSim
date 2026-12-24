@@ -1,6 +1,6 @@
 import type { Batch, Person } from '@caresim/contracts';
 import { afterAll, expect, test } from 'vitest';
-import { isOnThisComputer } from '../local.ts';
+import { areOnThisComputer, isOnThisComputer } from '../local.ts';
 import { hashSecret } from '../modules/identity/secrets.ts';
 import { newPhone, PASSWORD, type Phone, PIN, signInServer } from '../test/people.ts';
 import { testDatabase } from '../test/server.ts';
@@ -39,6 +39,18 @@ test('twice gives the same as once, also with other secrets, and does not undo w
   await addDemo(db, hashes);
   expect(await db.collection('batches').countDocuments({ name: 'Renamed' })).toBe(1);
   await db.collection('batches').updateOne({ name: 'Renamed' }, { $set: batch });
+});
+
+test('it can still be topped up after someone was removed and came back', async () => {
+  const memberships = db.collection<{ _id: string }>('memberships');
+  const kavita = await memberships.findOne({ login: 'kavita@example.org' });
+  if (!kavita) throw new Error('no Kavita');
+  await memberships.deleteOne({ _id: kavita._id });
+  await memberships.insertOne({ ...kavita, _id: 'came-back' });
+  await db.collection('centres').deleteOne({ code: 'NIRMAL' });
+  expect(await addDemo(db, hashes)).toBe(1);
+  await memberships.deleteOne({ _id: 'came-back' });
+  await memberships.insertOne(kavita);
 });
 
 test('the numbers and people of the screens', async () => {
@@ -86,6 +98,9 @@ test('INV-09: neither demo centre sees anything of the other', async () => {
 });
 
 test('a known PIN is used only for a database on this computer', () => {
+  expect(areOnThisComputer(['127.0.0.1:27027'])).toBe(true);
+  for (const hosts of [[], ['shard-0.example.net:27017'], ['localhost:1', 'db:1']])
+    expect(areOnThisComputer(hosts)).toBe(false);
   const uris = {
     'mongodb://localhost:27027/?replicaSet=rs0': true,
     'mongodb://127.0.0.1:1,localhost:2/x': true,

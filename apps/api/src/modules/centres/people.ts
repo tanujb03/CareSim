@@ -48,8 +48,9 @@ export function createPeople({ client, db, identity }: CentresParts) {
   /** As the caller may see them: only the caller's own batches are named. */
   async function shown(caller: Session, docs: readonly MembershipDoc[], session?: ClientSession): Promise<Person[]> {
     const ids = docs.map(({ userId }) => userId);
+    const mine = caller.roles.includes('manager') ? {} : { trainerIds: caller.userId };
     const inThem = { $or: [{ trainerIds: { $in: ids } }, { memberIds: { $in: ids } }] };
-    const ask = { $and: [{ status: 'active' as const }, inThem] };
+    const ask = { $and: [{ status: 'active' as const }, mine, inThem] };
     const found = await batches.list(await scopes.batch(caller), ask, session ? { session } : {});
     return docs.map(({ _id, rev, name, login, roles, status, userId, lastSeenOn }) => ({
       ...{ id: _id, rev, name, roles, status },
@@ -98,9 +99,14 @@ export function createPeople({ client, db, identity }: CentresParts) {
     const joined = as.trainee ? await batches.list(scope, { status: 'active', memberIds: userId }, { session }) : [];
     for (const batch of joined)
       await batches.edit(scope, batch._id, batch.rev, { memberIds: without(batch.memberIds, userId) }, { session });
+    // Someone who has not accepted yet cannot look after a batch.
+    const others = { userId: { $in: trained.flatMap(({ trainerIds }) => without(trainerIds, userId)) } };
+    const here = await memberships.list(scopes.centre(caller), { ...others, status: 'active' }, { session });
+    const isLookedAfter = ({ trainerIds }: BatchDoc) =>
+      here.some((one) => one.userId !== userId && trainerIds.includes(one.userId));
     return {
       changed: [...trained, ...joined].map(({ _id }) => _id),
-      orphans: as.heir === undefined ? trained.filter(({ trainerIds }) => trainerIds.length === 1) : [],
+      orphans: as.heir === undefined ? trained.filter((batch) => !isLookedAfter(batch)) : [],
     };
   }
 
@@ -205,12 +211,12 @@ export function createPeople({ client, db, identity }: CentresParts) {
             isNew && invitedTo !== undefined ? [{ line, userId, roles, batchId: invitedTo }] : [],
           );
           await joinBatches(caller, joining, session);
-          const entries = fresh.map(({ doc: { _id, roles } }): AuditEntry => {
+          const entries = fresh.map(({ doc: { _id, roles, invitedTo } }): AuditEntry => {
             const before = cameBack.get(_id);
             return {
               target: { kind: 'person', id: _id },
               ...(before === undefined ? {} : { before: { person: before, status: 'removed' } }),
-              after: { status: 'invited', roles },
+              after: { status: 'invited', roles, ...(invitedTo === undefined ? {} : { batch: invitedTo }) },
             };
           });
           await audit.record(entries, { session });
@@ -236,15 +242,22 @@ export function createPeople({ client, db, identity }: CentresParts) {
         const before = await memberships.get(scope, id, { session });
         if (before.status === 'removed') throw new ApiError('NOT_FOUND');
         // A trainer can make a code for a trainee. It must not open what this person is about to become.
-        const endsCode = isOnlyTrainee(before.roles) && !isOnlyTrainee(roles);
+        const becomesStaff = isOnlyTrainee(before.roles) && !isOnlyTrainee(roles);
         // First, so that an old page hears "someone else saved first" and not something about what it could not see.
         const saved = await memberships.edit(
           scope,
           id,
           rev,
-          { roles, ...(endsCode ? { code: null } : {}) },
+          { roles, ...(becomesStaff ? { code: null, openedByTrainer: false } : {}) },
           { session },
         );
+        // Nor may a password that a trainer may know. The manager then gives a new code.
+        if (becomesStaff && before.openedByTrainer && before.status === 'active')
+          await identity.endSecret(before.userId, caller.centreId, session).catch((error: unknown) => {
+            if (error instanceof ApiError && error.code === 'INVALID_STATE')
+              throw wrongField('roles', 'in_two_centres');
+            throw error;
+          });
         // Staff sign in with an email and a password (SDD 17.1).
         if (!isOnlyTrainee(roles) && !isEmail(before.login)) throw wrongField('roles', 'staff_need_an_email');
         if (!roles.includes('manager')) await mustKeepAManager(caller, before, session);
@@ -313,7 +326,10 @@ export function createPeople({ client, db, identity }: CentresParts) {
         if (status === 'removed') throw new ApiError('INVALID_STATE', { details: { status } });
         const resets = status === 'active';
         if (resets) await identity.endSecret(userId, caller.centreId, session);
-        const { code, saved } = identity.newCode(login, { resets });
+        const { code, saved } = identity.newCode(login, {
+          resets,
+          byTrainer: !caller.roles.includes('manager'),
+        });
         await memberships.note(scopes.centre(caller), id, { code: saved }, { session });
         await audit.record({ target: { kind: 'person', id }, after: { signedOut: resets } }, { session });
         return { code };

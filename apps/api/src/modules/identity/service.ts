@@ -191,10 +191,13 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
     confirmations,
     meNow,
     /** A new one-time code for one login: the code itself, to be shown once, and what is saved of it. */
-    newCode(login: string, { resets }: { resets: boolean }): { code: string; saved: SignInCode } {
+    newCode(
+      login: string,
+      { resets, byTrainer = false }: { resets: boolean; byTrainer?: boolean },
+    ): { code: string; saved: SignInCode } {
       const code = newSignInCode();
       const until = new Date(now().getTime() + CODE_LASTS);
-      return { code, saved: { hash: signInCodeHash(keys.fingerprint, login, code), until, resets } };
+      return { code, saved: { hash: signInCodeHash(keys.fingerprint, login, code), until, resets, byTrainer } };
     },
 
     /**
@@ -249,8 +252,8 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       const user = await repo.userByLogin(login);
       const found = user && (await memberships.codeOf(user._id, codeHash));
       if (!user || !found) throw new ApiError('CODE_INVALID');
-      const use = async (session: ClientSession) => {
-        const opened = await memberships.useCode(user._id, codeHash, session);
+      const use = async (session: ClientSession, byTrainer?: boolean) => {
+        const opened = await memberships.useCode(user._id, codeHash, session, byTrainer);
         if (opened === undefined) throw new ApiError('CODE_INVALID');
         return opened;
       };
@@ -275,7 +278,7 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       }
 
       return letIn({ browser, sharedPhone }, audit, async (device, session) => {
-        const startIn = await use(session);
+        const startIn = await use(session, found.byTrainer ?? false);
         const after = found.resets ? 'reset' : 'invitation';
         const ready = await repo.setSecret(user._id, after, newHash, device, { session });
         // Asked again: between the reset and now, they may have joined another centre.

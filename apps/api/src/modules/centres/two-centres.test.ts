@@ -219,4 +219,25 @@ describe('INV-09: one login, two centres', () => {
       expect(code).toBe('CODE_INVALID');
     }
   });
+
+  test('INV-09, 5: nor does the password that a trainer set with it before', async () => {
+    const trainer = await staff(['trainer']);
+    const manager = await staff(['manager'], { centreId: trainer.centreId });
+    const [taken, own] = [
+      await person({ login: email(), secret: PASSWORD, centreId: trainer.centreId }),
+      await staff(['trainee'], { centreId: trainer.centreId }),
+    ];
+    await batch(trainer.centreId, [trainer], [taken]);
+    const { answer } = await reset(trainer.phone, taken.membershipId);
+    const thief = newVisitor();
+    expect((await thief.activate(taken.login, answer.code, 'my own password')).status).toBe(200);
+    for (const who of [taken, own])
+      expect((await setRoles(manager.phone, who.membershipId, ['manager'])).status).toBe(200);
+    expect((await thief.get('/me')).status).toBe(401);
+    expect((await thief.signIn(taken.login, 'my own password')).answer.code).toBe('BAD_CREDENTIALS');
+    // The manager's own code works, and whoever was never reset by a trainer notices nothing.
+    const renewed = await reset(manager.phone, taken.membershipId);
+    expect((await newVisitor().activate(taken.login, renewed.answer.code, 'the real password')).status).toBe(200);
+    expect((await own.phone.get('/me')).answer.active.roles).toEqual(['manager']);
+  });
 });
