@@ -204,6 +204,7 @@
 
   .empty {
     display: grid;
+    align-content: start;
     justify-items: start;
     gap: var(--space-3);
     max-width: var(--empty-width);

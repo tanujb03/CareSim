@@ -33,6 +33,8 @@ export function themeCss(tokens) {
       (n) => `  --${n}-*: initial;`,
     ),
     '  --spacing: initial;',
+    // Not a size: without it Tailwind has no min-w-0 or inset-0.
+    '  --spacing-0: 0rem;',
     ...map('color', '', tokens.color.tokens),
     ...map('spacing', 'space-', tokens.spacing.tokens),
     ...map('radius', 'radius-', tokens.radius.tokens),

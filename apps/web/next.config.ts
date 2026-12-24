@@ -7,6 +7,7 @@ export default function config(phase: string): NextConfig {
   return {
     poweredByHeader: false,
     reactStrictMode: true,
+    devIndicators: false,
     // Pages called page.dev.tsx, such as /dev/components, exist only in development. The built app does not hold them.
     pageExtensions: phase === PHASE_DEVELOPMENT_SERVER ? ['dev.tsx', ...extensions] : extensions,
     // Next.js would otherwise write its own AGENTS.md here. The rules for this project are in CLAUDE.md.

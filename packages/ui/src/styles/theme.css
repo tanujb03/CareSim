@@ -17,6 +17,7 @@
   --blur-*: initial;
   --container-*: initial;
   --spacing: initial;
+  --spacing-0: 0rem;
   --color-wall: var(--wall);
   --color-wall-soft: var(--wall-soft);
   --color-slate: var(--slate);

@@ -406,7 +406,7 @@ describe('Copilot', () => {
     const { container } = show(
       <CopilotPerch control={control('c')} at="side" asleepWhy="I’m away" onOpen={() => {}} />,
     );
-    expect(screen.getByRole('button', { name: 'I’m away' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'copilot.name. I’m away' })).toHaveProperty('disabled', true);
     expect(container.querySelector('.sparrow-sleep')).toBeTruthy();
   });
 

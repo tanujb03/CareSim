@@ -139,7 +139,7 @@
     font: var(--text-small);
   }
   .nav:has(.cop) {
-    padding-bottom: calc(var(--cop) + var(--space-12));
+    padding-bottom: calc(var(--cop) + var(--ledge));
   }
   @media (max-width: 760px) {
     .nav {
@@ -163,7 +163,7 @@
     position: relative;
     height: var(--tab-bar);
     display: grid;
-    grid-template-columns: repeat(4, var(--tab-bar-place)) 1fr;
+    grid-template-columns: repeat(4, minmax(0, var(--tab-bar-place))) minmax(var(--ledge), 1fr);
     padding-left: var(--nudge);
     align-items: center;
     font: var(--text-tab-bar);

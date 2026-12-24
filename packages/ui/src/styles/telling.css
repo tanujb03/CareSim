@@ -71,6 +71,7 @@
     animation: appear var(--time-quick) var(--ease-rest);
   }
   .toast .btn--text {
+    white-space: nowrap;
     color: var(--focus-on-dado);
   }
   .toast :focus-visible,

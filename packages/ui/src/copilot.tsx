@@ -158,7 +158,7 @@ export function CopilotPerch({ control, at, asleepWhy, onOpen }: CopilotPerchPro
       {...registered}
       type="button"
       className={at === 'side' ? 'cop' : 'ledge'}
-      aria-label={asleepWhy ?? label}
+      aria-label={asleepWhy ? `${say('copilot.name')}. ${asleepWhy}` : label}
       disabled={Boolean(asleepWhy)}
       onClick={onOpen}
     >

@@ -1,0 +1,11 @@
+/* For the pictures only. Two others, "materials", keep the light and the grain. */
+.wall {
+  background: var(--wall);
+}
+.dado {
+  background: var(--dado);
+}
+.paper,
+.btn {
+  background-image: none;
+}
