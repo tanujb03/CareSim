@@ -19,5 +19,7 @@ export default defineConfig({
     command: 'node node_modules/next/dist/bin/next dev --port 3100',
     url: `${web}/dev/components?group=Tag`,
     reuseExistingServer: true,
+    // Next.js sometimes needs more than a minute for its first start.
+    timeout: 120_000,
   },
 });

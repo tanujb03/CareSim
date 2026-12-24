@@ -1,8 +1,8 @@
 import type { AddressInfo } from 'node:net';
 import express from 'express';
 import { expect, test } from 'vitest';
-import { createApp } from './app.ts';
 import { docs } from './docs.ts';
+import { testServer } from './test/server.ts';
 
 async function get(app: express.Express, path: string) {
   const server = app.listen(0);
@@ -23,5 +23,8 @@ test('the API page shows 128 routes in 13 groups', async () => {
   expect(body.match(/<h2>[^<]+ \(\d+\)<\/h2>/g)).toHaveLength(13);
 });
 
-test('the app itself has no API page: main.ts adds it in development only', async () =>
-  expect((await get(createApp(), '/api/docs')).status).toBe(404));
+test('the app itself has no API page: main.ts adds it in development only', async () => {
+  const server = await testServer({ handlers: {} });
+  expect((await server.call('/api/docs')).status).toBe(404);
+  await server.close();
+});

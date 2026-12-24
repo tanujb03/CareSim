@@ -1,3 +1,5 @@
+export * from './errors.ts';
+
 import { type Draft, en, type Messages } from './messages/en.ts';
 
 export type { Messages } from './messages/en.ts';

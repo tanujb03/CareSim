@@ -14,6 +14,9 @@
     "types": "tsc -p tsconfig.json",
     "test": "vitest run --dir src"
   },
+  "dependencies": {
+    "@caresim/contracts": "workspace:*"
+  },
   "devDependencies": {
     "@types/node": "catalog:",
     "oxc-parser": "catalog:",

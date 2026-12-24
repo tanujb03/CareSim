@@ -17,18 +17,18 @@
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "use-intl": "4.16.2",
+    "use-intl": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
-    "@tailwindcss/postcss": "4.3.5",
-    "@testing-library/react": "16.3.3",
+    "@tailwindcss/postcss": "catalog:",
+    "@testing-library/react": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "axe-core": "4.14.1",
-    "happy-dom": "21.0.4",
+    "axe-core": "catalog:",
+    "happy-dom": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
