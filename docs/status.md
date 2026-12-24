@@ -27,9 +27,7 @@ Nothing is being built. S1-06 is done.
 
 | Item | Since | Plan |
 |---|---|---|
-| Someone whose secret a trainer may know, and who works in two centres, cannot become staff in either until one centre removes them | S1-06 | The lead decides |
 | If such a person is invited as staff, their code says `CODE_INVALID`, and a new one does too. The way in: invite them as a trainee, let them accept, then change what they do and give a new code. The manager's screen has no words for it | S1-06 | S1-10 |
-| A secret that a manager of one centre may know still opens a staff role in another centre, if the person accepts with it | S1-06 | The lead decides |
 | `pnpm operator` must end the old secret when it makes somebody the operator: a trainer may know it | S1-06 | S1-11 |
 | Signing in is recorded with the ID of the login, which is the same in every centre. `audit.list` must show the ID of the person in that centre | S1-06 | S1-07 |
 | The demo course has a code and a version only. `pnpm seed` never changes what is there, so S1-07 must add the units and criteria to that same document | S1-06 | S1-07 |

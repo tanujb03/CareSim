@@ -454,6 +454,36 @@ describe('a new sign-in code', () => {
     expect((await entries.toArray()).map(({ after }) => after)).toEqual([{ signedOut: true }, { signedOut: true }]);
   });
 
+  test('made by a trainer, ends when that trainer is removed or is a trainer no more', async () => {
+    const { phone, centreId } = await staff(['manager']);
+    const remains = await staff(['trainer'], { centreId });
+    const leaves = {
+      removed: (id: string) => remove(phone, id),
+      role: (id: string) => setRoles(phone, id, ['reviewer']),
+    };
+    for (const [how, leave] of Object.entries(leaves)) {
+      const trainer = await staff(['trainer'], { centreId });
+      const [one, two, three, four] = await Promise.all([1, 2, 3, 4].map(() => person({ centreId })));
+      if (!one || !two || !three || !four) throw new Error('four trainees');
+      await batch(centreId, [trainer, remains], [one, two, three, four]);
+      const codeFrom = async (by: Phone, { membershipId }: { membershipId: string }) =>
+        (await reset(by, membershipId)).answer.code as string;
+      const ended = [await codeFrom(trainer.phone, one), await codeFrom(trainer.phone, two)];
+      const [byManager, byOther] = [await codeFrom(phone, three), await codeFrom(remains.phone, four)];
+      expect((await leave(trainer.membershipId)).status, how).toBe(200);
+      for (const [i, who] of [one, two].entries())
+        expect((await newVisitor().activate(who.login, ended[i] ?? '', '730164')).answer.code, how).toBe(
+          'CODE_INVALID',
+        );
+      expect((await newVisitor().activate(three.login, byManager, '730164')).status, how).toBe(200);
+      expect((await newVisitor().activate(four.login, byOther, '730164')).status, how).toBe(200);
+      const entry = await db.collection('audit').findOne({ centreId, 'target.id': trainer.membershipId });
+      expect(entry?.after, how).toMatchObject({ endedSignInCodes: 2 });
+      // The manager gives a new one.
+      expect((await newVisitor().activate(one.login, await codeFrom(phone, one), '730164')).status).toBe(200);
+    }
+  });
+
   test('is never made for the Copilot', async () => {
     const { phone, centreId } = await staff(['manager']);
     const { membershipId } = await person({ centreId });

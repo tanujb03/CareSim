@@ -1,6 +1,7 @@
 import { type CentreRole, type InvitePeople, LIMITS, type ListPeople, type Person } from '@caresim/contracts';
 import type { ClientSession, Db, Filter, MongoClient } from 'mongodb';
 import type { z } from 'zod';
+import { now } from '../../clock.ts';
 import type { AuditEntry } from '../../data/audit.ts';
 import type { BatchDoc, MembershipDoc } from '../../data/collections.ts';
 import { scoped, together } from '../../data/repository.ts';
@@ -108,6 +109,17 @@ export function createPeople({ client, db, identity }: CentresParts) {
       changed: [...trained, ...joined].map(({ _id }) => _id),
       orphans: as.heir === undefined ? trained.filter((batch) => !isLookedAfter(batch)) : [],
     };
+  }
+
+  /**
+   * The unused codes that a trainer made end with their work as a trainer. They know them, and could still take over
+   * a trainee's account. Gives how many ended; the manager makes new ones.
+   */
+  async function endCodesOf(caller: Session, { userId }: MembershipDoc, session: ClientSession): Promise<number> {
+    const scope = scopes.centre(caller);
+    const open = await memberships.list(scope, { 'code.trainerId': userId }, { session });
+    for (const { _id } of open) await memberships.note(scope, _id, { code: null }, { session });
+    return open.filter(({ code }) => code && code.until > now()).length;
   }
 
   async function joinBatches(caller: Session, people: readonly Joining[], session: ClientSession): Promise<void> {
@@ -269,11 +281,9 @@ export function createPeople({ client, db, identity }: CentresParts) {
           session,
         );
         if (left.orphans.length > 0) throw wrongField('roles', 'only_trainer_of_a_batch');
-        const target = { kind: 'person', id };
-        await audit.record(
-          { target, before: { roles: before.roles }, after: { roles, leftBatches: left.changed } },
-          { session },
-        );
+        const endedSignInCodes = gone('trainer') ? await endCodesOf(caller, before, session) : 0;
+        const after = { roles, leftBatches: left.changed, endedSignInCodes };
+        await audit.record({ target: { kind: 'person', id }, before: { roles: before.roles }, after }, { session });
         return one(caller, saved, session);
       }),
 
@@ -304,11 +314,15 @@ export function createPeople({ client, db, identity }: CentresParts) {
           });
         }
         const saved = await memberships.edit(scope, id, before.rev, { status: 'removed', code: null }, { session });
+        const endedSignInCodes = await endCodesOf(caller, before, session);
         await audit.record(
           {
             target: { kind: 'person', id },
             before: { status: before.status, roles: before.roles },
-            after: { status: 'removed', leftBatches: left.changed, handedOverTo: heir?._id ?? null },
+            after: {
+              ...{ status: 'removed', leftBatches: left.changed, handedOverTo: heir?._id ?? null },
+              endedSignInCodes,
+            },
           },
           { session },
         );
@@ -333,7 +347,7 @@ export function createPeople({ client, db, identity }: CentresParts) {
         if (resets) await identity.endSecret(userId, caller.centreId, session);
         const { code, saved } = identity.newCode(login, {
           resets,
-          byTrainer: !caller.roles.includes('manager'),
+          ...(caller.roles.includes('manager') ? {} : { trainerId: caller.userId }),
         });
         await memberships.note(scopes.centre(caller), id, { code: saved }, { session });
         await audit.record({ target: { kind: 'person', id }, after: { signedOut: resets } }, { session });

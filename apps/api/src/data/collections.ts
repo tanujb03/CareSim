@@ -112,8 +112,11 @@ export type ConfirmationDoc = Doc & {
   fingerprint: string;
   expiresAt: Date;
 };
-/** A one-time code from a centre: only its keyed hash. `resets`: it sets a new secret, and does not only accept. */
-export type SignInCode = { hash: string; until: Date; resets: boolean; byTrainer?: boolean };
+/**
+ * A one-time code from a centre: only its keyed hash. `resets`: it sets a new secret, and does not only accept.
+ * `trainerId`: the login of the trainer who made it. Missing when a manager did.
+ */
+export type SignInCode = { hash: string; until: Date; resets: boolean; trainerId?: string };
 /** One person in one centre. Its ID is the person's ID for that centre, so two centres never see the same one. */
 export type MembershipDoc = CentreDoc &
   Editable & {

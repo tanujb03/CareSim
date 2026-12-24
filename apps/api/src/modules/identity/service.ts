@@ -193,11 +193,12 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
     /** A new one-time code for one login: the code itself, to be shown once, and what is saved of it. */
     newCode(
       login: string,
-      { resets, byTrainer = false }: { resets: boolean; byTrainer?: boolean },
+      { resets, trainerId }: Pick<SignInCode, 'resets' | 'trainerId'>,
     ): { code: string; saved: SignInCode } {
       const code = newSignInCode();
       const until = new Date(now().getTime() + CODE_LASTS);
-      return { code, saved: { hash: signInCodeHash(keys.fingerprint, login, code), until, resets, byTrainer } };
+      const hash = signInCodeHash(keys.fingerprint, login, code);
+      return { code, saved: { hash, until, resets, ...(trainerId === undefined ? {} : { trainerId }) } };
     },
 
     /**
@@ -293,7 +294,7 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
         const ready = await repo.setSecret(
           user._id,
           after,
-          { secretHash: newHash, trainerMayKnowSecret: found.byTrainer ?? false },
+          { secretHash: newHash, trainerMayKnowSecret: found.trainerId !== undefined },
           device,
           { session },
         );
