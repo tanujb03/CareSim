@@ -3,6 +3,7 @@ import type { Handlers } from '../http/router.ts';
 import type { Session } from '../http/session.ts';
 import { newId } from '../ids.ts';
 import { testDatabase, testServer } from '../test/server.ts';
+import { createTyped } from '../test/typed.ts';
 import { createAudit } from './audit.ts';
 import { migrate } from './migrations.ts';
 import { scoped, together } from './repository.ts';
@@ -84,4 +85,36 @@ test('secrets and spoken words are refused', async () => {
   const target = { kind: 'user', id: 'x' };
   const entries = [{ target }, { target, after: { pin: '123456' } }];
   await expect(audit.record(manager(), call, entries)).rejects.toThrow('"pin" may not');
+});
+
+test('the scan of the whole test run finds what a trainee typed, and only that', async () => {
+  const own = await testDatabase();
+  const log = createAudit(own.db);
+  const call = { action: 'goals.create', byCopilot: false } as const;
+  const as = (...roles: Session['roles'][number][]): Session => ({ userId: newId(), centreId: newId(), roles });
+  const typed = createTyped();
+  const send = (body: object, who?: Session) =>
+    typed.heard({ cookie: '', as: who, body: JSON.stringify(body) }, { cookies: [], text: '{}' });
+  send({ turns: [{ text: 'मला अंघोळ नको' }], purpose: 'voice', id: newId() }, as('trainee'));
+  send({ name: 'Batch 3' }, as('trainer'));
+  send({ secret: '730164' });
+  // Signed in with a cookie: the first answer says who it is.
+  const me = (role: string) => JSON.stringify({ memberships: [], active: { roles: [role] } });
+  typed.heard(
+    { cookie: '', as: undefined, body: '{"login":"A"}' },
+    { cookies: ['cs_session=x; Path=/'], text: me('trainee') },
+  );
+  typed.heard({ cookie: 'cs_device=1; cs_session=x', as: undefined, body: '{"text":"हो"}' }, { cookies: [], text: '' });
+  typed.heard({ cookie: '', as: undefined, body: '{"login":"B"}' }, { cookies: ['cs_session=y'], text: me('manager') });
+  expect(typed.count()).toBe(4);
+  const record = (after: Record<string, string | string[]>) =>
+    log.record(as('trainer'), call, [{ target: { kind: 'goal', id: newId() }, after }]);
+  await record({ name: 'Batch 3', purpose: 'voice', other: 'होळी' });
+  expect(await typed.inAuditOf(own.db)).toEqual([]);
+  await record({ reason: 'She said: मला अंघोळ नको.' });
+  await record({ list: ['हो'] });
+  await record({ 730164: 'x' });
+  const found = (await typed.inAuditOf(own.db)).map((line) => line.split(': ')[1]);
+  expect(found.sort()).toEqual(['"730164"', '"मला अंघोळ नको"', '"हो"'].sort());
+  await own.close();
 });

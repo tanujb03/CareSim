@@ -84,4 +84,31 @@ export const hiLatn: Draft = {
       on: null,
     },
   },
+  message: {
+    visit_reviewed: null,
+    visit_ready: null,
+  },
+  consent: {
+    draft: null,
+    voice: {
+      text: null,
+      stops: null,
+    },
+    movement_camera: {
+      text: null,
+      stops: null,
+    },
+    presence_check: {
+      text: null,
+      stops: null,
+    },
+    start_photo: {
+      text: null,
+      stops: null,
+    },
+    share_strengths: {
+      text: null,
+      stops: null,
+    },
+  },
 };

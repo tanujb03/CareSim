@@ -240,6 +240,16 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
       return asOfNow(name, saved as unknown as D);
     },
 
+    /** Every one that the question finds, such as all messages of a person. For what nobody edits, like `note`. */
+    async noteAll(scope: S, ask: Filter<D>, changes: Changes<D>, { session }: InTransaction = {}): Promise<number> {
+      const { within: limit } = limitOf(name, scope);
+      const stamped = STAMPED.find((field) => field in changes);
+      if (stamped) throw new Error(`"${stamped}" is set by the repository only`);
+      if (limit !== 'all' && limit.field in changes) mustBeWithin(limit, changes);
+      const to = { $set: changes as Document };
+      return (await collection.updateMany(within(scope, 'change', ask), to, session ? { session } : {})).modifiedCount;
+    },
+
     /** Only where a new document takes the place of this one, in the same transaction. */
     async replaced(scope: S, id: string, { session }: { readonly session: ClientSession }): Promise<void> {
       const { deletedCount } = await collection.deleteOne(within(scope, 'change', { _id: id }), { session });

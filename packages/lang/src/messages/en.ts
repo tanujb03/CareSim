@@ -76,6 +76,39 @@ export const en = {
     },
     camera: { on: 'Camera on' },
   },
+  // Messages, one for each kind (screen Notifications). A chapter that sends a new kind adds its words here.
+  message: {
+    visit_reviewed: '{trainer} reviewed your visit',
+    visit_ready: 'A new visit is ready',
+  },
+  /**
+   * NOT LEGAL ADVICE, DRAFT, until Tanuj approves it. What a person agrees to, one purpose at a time, and what stops
+   * when they take it back. The facts are those of design sections 13, 15, 16.3 and 18, and of the screen CameraConsent.
+   * When a sentence changes, its version in consents.ts goes up, and everybody is asked again.
+   */
+  consent: {
+    draft: 'Draft, not legal advice.',
+    voice: {
+      text: 'When you hold to talk, what you say is sent to a speech service, which turns it into text. CareSim keeps the text. It never keeps a recording of your voice.',
+      stops: 'Talking on a visit and to the Copilot. You can still type.',
+    },
+    movement_camera: {
+      text: 'The camera notices when you come down to the level of the person you visit, or lean in, and the view follows your head. This is worked out on your phone. No picture leaves it, only what you did, such as “came down to his level”.',
+      stops: 'The camera following how you move. The buttons still do the same.',
+    },
+    presence_check: {
+      text: 'On some visits that you do alone, your trainer asks for the camera. It counts how many people are in front of the phone. The counting happens on your phone. Your trainer gets counts and times, like “nobody visible, 40 seconds”. No video, no sound, no face recognition.',
+      stops: 'Visits that ask for the camera. You do those in class with a code.',
+    },
+    start_photo: {
+      text: 'On some visits that you do alone, your trainer asks for one photo at the start, and one more each time you move to another phone. Only your trainer sees it. It is deleted once your trainer has reviewed the visit, and after 30 days at the latest.',
+      stops: 'Visits that ask for a start photo. You do those in class with a code.',
+    },
+    share_strengths: {
+      text: 'A care supervisor whom you choose sees the strengths your trainer has approved and how many visits you finished, until the day you choose. They never see what you said, any score, or anything your trainer has not approved.',
+      stops: 'Care supervisors seeing your strengths.',
+    },
+  },
 };
 
 type Pack<Text, T> = { [K in keyof T]: T[K] extends string ? Text : Pack<Text, T[K]> };

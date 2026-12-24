@@ -46,6 +46,7 @@ const app = createApp({
   findSession: identity.findSession,
   ownDevice: identity.ownDevice,
   confirmations: identity.confirmations,
+  mustConsent: identity.consents.mustHave,
   edgeSecret: settings.EDGE_SECRET,
   webOrigin: settings.WEB_ORIGIN,
   showMissing: isDevelopment,

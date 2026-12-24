@@ -16,6 +16,7 @@ import type { Audit, AuditEntry } from '../data/audit.ts';
 import { same } from '../keyed.ts';
 import { type Browser, browserOf } from './browser.ts';
 import type { UseConfirmation } from './confirmation.ts';
+import { type MustConsent, NEEDS_CONSENT } from './consent.ts';
 import { ApiError } from './errors.ts';
 import type { Limiter } from './limits.ts';
 import type { FindSession, OwnDevice, Session, SignIn } from './session.ts';
@@ -60,6 +61,7 @@ export type RouterParts = {
   readonly ownDevice: OwnDevice;
   readonly limiter: Limiter;
   readonly confirmations: UseConfirmation;
+  readonly mustConsent: MustConsent;
   readonly audit: Audit;
   /** The web app's own address. */
   readonly webOrigin: string;
@@ -157,7 +159,8 @@ function auditOf(audit: Audit, action: RouteId, req: Request, caller: Session | 
 
 /** Every route of the list, and no other. */
 export function createRouter(parts: RouterParts): Router {
-  const { handlers, findSession, ownDevice, limiter, confirmations, audit, webOrigin, showMissing } = parts;
+  const { handlers, findSession, ownDevice, limiter, confirmations, mustConsent, audit, webOrigin, showMissing } =
+    parts;
   const router = Router();
   for (const id of ROUTE_IDS) {
     const route: RouteEntry = ROUTES[id];
@@ -182,6 +185,8 @@ export function createRouter(parts: RouterParts): Router {
       refuseIfNotAllowed(id, session);
       refuseCopilot(req, id);
       if (route.critical && !req.get('x-confirm')) throw new ApiError('CONFIRMATION_REQUIRED');
+      const purpose = NEEDS_CONSENT[id];
+      if (purpose && session) await mustConsent(session, purpose);
       next();
     };
     const work = async (req: Request, res: Answer) => {

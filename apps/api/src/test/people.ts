@@ -41,8 +41,9 @@ type At = { userId: string; centreId: string; membershipId: string; roles: Centr
 export async function signInServer({ db, client }: { db: Db; client: MongoClient }, more: Partial<RouterParts> = {}) {
   const counts = { short: memoryCounts(), long: savedCounts(system(db, 'limits')) };
   const identity = createIdentity({ client, db, keys: TEST_KEYS, counts });
-  const { findSession, ownDevice, confirmations } = identity;
-  const parts = { findSession, ownDevice, confirmations, audit: createAudit(db) };
+  const { findSession, ownDevice, confirmations, consents } = identity;
+  const mustConsent = consents.mustHave;
+  const parts = { findSession, ownDevice, confirmations, mustConsent, audit: createAudit(db) };
   const server = await testServer({ handlers: createHandlers({ client, db, identity }), ...parts, ...more });
 
   /** Someone who works in one centre. With a code they are invited, and otherwise they have the PIN above. */
@@ -135,7 +136,7 @@ export function newPhone(server: TestServer, own: Record<string, string> = {}) {
       call('POST', '/auth/activate', { login, code, newSecret, adultConfirmed: true }),
     /** As the page does it: a person presses the button, and the code goes with these exact contents. */
     async confirmed(route: RouteId, id: string, body?: unknown) {
-      const path = ROUTES[route].path.replace('/api/v1', '').replace(':id', id);
+      const path = ROUTES[route].path.replace('/api/v1', '').replace(/:\w+/, id);
       const contents = body === undefined ? undefined : JSON.stringify(body);
       const bodyHash = createHash('sha256')
         .update(contents ?? '')

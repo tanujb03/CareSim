@@ -9,7 +9,7 @@ import {
   type SwitchMembership,
   secretFor,
 } from '@caresim/contracts';
-import { LANGUAGES } from '@caresim/lang';
+import { LANGUAGES, type Language } from '@caresim/lang';
 import type { ClientSession, Db, MongoClient } from 'mongodb';
 import type { z } from 'zod';
 import { now } from '../../clock.ts';
@@ -26,6 +26,7 @@ import { newId } from '../../ids.ts';
 import { keyed, newToken } from '../../keyed.ts';
 import { isEmail, newSignInCode, oneLogin, signInCodeHash } from './codes.ts';
 import { createConfirmations } from './confirmations.ts';
+import { createConsents } from './consents.ts';
 import { createLocks } from './locks.ts';
 import { identityRepo } from './repo.ts';
 import { hashSecret, isSecret } from './secrets.ts';
@@ -68,6 +69,12 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
   const memberships = ownMemberships(db);
   const notifications = scoped(db, 'notifications');
   const scopes = createScopes(db);
+  /** The language a person reads. What they never chose is English. */
+  const languageOf = async ({ userId }: Session): Promise<Language> => {
+    const { language } = { ...FIRST_SETTINGS, ...(await repo.user(userId))?.settings };
+    return LANGUAGES.find((ready) => ready === language) ?? 'en';
+  };
+  const consents = createConsents({ client, db, languageOf });
   const tokenHash = (token: string) => keyed(keys.session, 'session', token);
   const deviceHash = (device: string) => keyed(keys.session, 'device', device);
   const antiForgeryOf = (token: string) => keyed(keys.csrf, 'anti-forgery', token);
@@ -86,8 +93,9 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
 
   async function meOf(user: UserDoc, own: readonly OwnMembership[], signedIn: SessionDoc, antiForgery: string) {
     const session = sessionFrom(user, own, signedIn.membershipId);
-    const [names, unread] = await Promise.all([
+    const [names, needsConsent, unread] = await Promise.all([
       memberships.namesOfCentres(own),
+      consents.missing(session),
       notifications.count(scopes.self(session), { read: false }),
     ]);
     const shown = own.map(({ _id, centreId, roles }) => ({ id: _id, centre: names.get(centreId) ?? '', roles }));
@@ -100,7 +108,7 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       ...(active ? { active } : {}),
       settings: { ...FIRST_SETTINGS, ...user.settings },
       allowed: ROUTE_IDS.filter((id) => mayCall(session, id)),
-      needsConsent: [], // Consents are S1-07.
+      needsConsent,
       antiForgery,
       unread,
       sharedPhone: signedIn.sharedPhone,
@@ -189,6 +197,8 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
     findSession,
     ownDevice,
     confirmations,
+    consents,
+    languageOf,
     meNow,
     /** A new one-time code for one login: the code itself, to be shown once, and what is saved of it. */
     newCode(

@@ -49,6 +49,7 @@ export const Settings = z.strictObject({
 export type Settings = z.infer<typeof Settings>;
 
 export const Purpose = z.enum(['voice', 'movement_camera', 'presence_check', 'start_photo', 'share_strengths']);
+export type Purpose = z.infer<typeof Purpose>;
 
 const Membership = z.strictObject({ id: Id, centre: line, roles: z.array(Role).min(1) });
 

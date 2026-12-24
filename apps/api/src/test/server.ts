@@ -8,12 +8,16 @@ import { createLog } from '../http/log.ts';
 import type { Handlers, RouterParts } from '../http/router.ts';
 import type { Session } from '../http/session.ts';
 import { newId } from '../ids.ts';
+import { createTyped } from './typed.ts';
 
 declare module 'vitest' {
   interface ProvidedContext {
     mongoUri: string;
   }
 }
+
+/** What trainees typed in this test file. */
+export const typed = createTyped();
 
 /** An empty database of its own. Call `close` at the end. */
 export async function testDatabase(): Promise<{ db: Db; client: MongoClient; close: () => Promise<void> }> {
@@ -23,8 +27,11 @@ export async function testDatabase(): Promise<{ db: Db; client: MongoClient; clo
     db,
     client,
     close: async () => {
+      const leaks = await typed.inAuditOf(db);
       await db.dropDatabase();
       await client.close();
+      // So every audit entry that any test makes is read, in every test file (S1-07.3).
+      if (leaks.length > 0) throw new Error(`The audit log holds what a trainee typed:\n${leaks.join('\n')}`);
     },
   };
 }
@@ -74,6 +81,7 @@ export async function testServer(options: Options): Promise<TestServer> {
     },
     ownDevice: async () => undefined,
     confirmations: confirmed,
+    mustConsent: async () => undefined, // Consents are tested in modules/identity/consents.test.ts.
     audit: noAudit,
     edgeSecret: EDGE,
     webOrigin: ORIGIN,
@@ -101,10 +109,12 @@ export async function testServer(options: Options): Promise<TestServer> {
         },
       });
       const text = await res.text();
+      const cookies = res.headers.getSetCookie();
+      typed.heard({ cookie: headers?.cookie ?? '', as, body: init.body }, { cookies, text });
       return {
         status: res.status,
         headers: new Map(res.headers),
-        cookies: res.headers.getSetCookie(),
+        cookies,
         text,
         json: () => JSON.parse(text),
       };

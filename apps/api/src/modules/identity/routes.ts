@@ -15,4 +15,7 @@ export const identityRoutes = (identity: Identity) =>
     'me.endSession': ({ session, signIn, params, browser, audit }) =>
       identity.endSession(session, signIn, params.id, browser, audit),
     'me.confirm': ({ session, signIn, body }) => identity.confirmations.ask(session, signIn, body),
+    'me.consents': ({ session }) => identity.consents.list(session),
+    'me.giveConsent': ({ session, body, audit }) => identity.consents.give(session, body, audit),
+    'me.withdrawConsent': ({ session, params, audit }) => identity.consents.withdraw(session, params.purpose, audit),
   }) satisfies Handlers;

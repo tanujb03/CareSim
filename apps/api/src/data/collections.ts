@@ -1,4 +1,5 @@
-import type { CentreRole, Framework, Goal, Settings } from '@caresim/contracts';
+import type { CentreRole, Framework, Goal, Purpose, Settings } from '@caresim/contracts';
+import type { MessageKind } from '@caresim/lang';
 import type { LimitDoc } from '../http/limits.ts';
 import type { Session } from '../http/session.ts';
 import type { ScopeKind } from './scope.ts';
@@ -136,6 +137,27 @@ export type MembershipDoc = CentreDoc &
     /** A day in India, such as 2026-12-24. Only while working in this centre. */
     lastSeenOn?: string;
   };
+/** A message to one person. Its words are made when it is read, in the language they read then. */
+export type NotificationDoc = Doc & {
+  userId: string;
+  kind: MessageKind;
+  /** What goes into the words, such as the trainer's name. Never what was said on a visit. */
+  values: Record<string, string>;
+  /** The page it opens. */
+  link: string;
+  read: boolean;
+  createdAt: Date;
+};
+/** One time that a person agreed. Agreeing again after taking it back makes another, so the history stays. */
+export type ConsentDoc = Doc & {
+  userId: string;
+  purpose: Purpose;
+  wordingVersion: number;
+  /** The language the words were read in. */
+  language: string;
+  given: Date;
+  withdrawn?: Date;
+};
 export type CentreSettings = {
   name: string;
   /** Such as SHAKTI. People's IDs start with it. */
@@ -162,8 +184,8 @@ export type ScopedDocs = {
   photos: OfAttempt & { deleteBy: Date };
   grants: GrantDoc;
   audit: AuditDoc;
-  consents: Doc & { userId: string; purpose: string };
-  notifications: Doc & { userId: string; read: boolean; createdAt: Date };
+  consents: ConsentDoc;
+  notifications: NotificationDoc;
   copilotRuns: Doc & { userId: string; createdAt: Date };
   centres: Doc &
     Editable &
