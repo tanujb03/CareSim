@@ -1,0 +1,317 @@
+"""A light Mr. Joshi, made from the detailed one: at most 25,000 triangles, one 1024 px picture set, a skeleton, 6 poses.
+
+light.py build                         shape, unwrapping, skeleton and poses  -> out/light.blend
+light.py bake <colour|hollows|normal>  one picture from the detailed figure   -> out/bake-<name>.npy   (may run side by side)
+light.py export                        everything together                    -> out/joshi.glb
+light.py render <W> <H> <samples> <face|full> <pose>...                       -> out/light-<pose>-<view>.png
+Needs out/detailed-warm.blend and out/detailed-cold.blend: joshi.py sculpt warm, joshi.py sculpt cold.
+
+The detailed trusting figure is the rest position. The wary one gives the worried face, the held towel and the place of
+the hands. Lengths are in metres. R is his right side, at x < 0.
+"""
+import os, sys, bmesh
+from joshi import *
+from mathutils.bvhtree import BVHTree
+OUT=os.environ['OUT']; SIZE=1024; SS=2; LIMIT=25000                       # SS: pictures are baked twice as large, then halved
+V=Vector; S=.128                                                          # S: size of the head, as in joshi.py
+REST=Matrix.Translation((0,.135,1.315))@Matrix.Rotation(-.06,4,'Z')@Matrix.Rotation(-.05,4,'X')@Matrix.Rotation(.10,4,'Y')
+WARY=Matrix.Translation((-.012,.075,1.285))@Matrix.Rotation(-.55,4,'Z')@Matrix.Rotation(.24,4,'X')
+SH={'R':V((-.182,.215,1.022)),'L':V((.182,.215,1.022))}; EL={'R':V((-.290,.11,.80)),'L':V((.290,.11,.80))}
+SIDE={'R':-1,'L':1}
+
+# ---------------------------------------------------------------- the detailed figure, sorted into pieces
+def load(mood):
+    with bpy.data.libraries.load(f'{OUT}/detailed-{mood}.blend') as (a,b): b.objects=a.objects
+    out=[]
+    for o in b.objects: link(o); out.append(o)
+    bpy.context.view_layer.update(); return out
+def mid(o): v=[o.matrix_world@V(c) for c in o.bound_box]; return sum(v,V())/8
+def sort(objs):
+    P={}
+    def add(k,o): P.setdefault(k,[]).append(o)
+    for o in objs:
+        m=o.data.materials[0].name.split('.')[0]; c=mid(o); n=len(o.data.vertices)
+        if m=='skin':
+            if c.z<.2: add('foot',o)
+            elif c.z<1: add('hand',o)
+            elif len(o.modifiers): add('lid',o)
+            else: add('face',o)
+        elif m=='kurta': add('kurta' if n>5000 else 'cuff' if c.z<.95 else 'collar',o)
+        elif m=='hair': add('hair' if n>3000 else 'tuft',o)
+        elif m=='sweater2': add('stripe' if c.y<-.05 else 'hem',o)
+        else: add(m,o)
+    for k in P: P[k].sort(key=lambda o:(round(mid(o).x,4),round(mid(o).z,4),o.name))
+    return P
+def solid(o,mods=True):
+    """a plain mesh in world space"""
+    if mods: me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    else: me=o.data.copy()
+    me.transform(o.matrix_world); 
+    if o.matrix_world.determinant()<0: me.flip_normals()
+    return smooth(link(bpy.data.objects.new(o.name,me)))
+def tree(o): return BVHTree.FromPolygons([v.co for v in o.data.vertices],[tuple(p.vertices) for p in o.data.polygons])
+def tris(o): return sum(len(p.vertices)-2 for p in o.data.polygons)
+
+# ---------------------------------------------------------------- making it light
+def fewer(o,n,keep=None,strength=.25):
+    """at most n triangles; keep(point) from 0 to 1 says where detail matters"""
+    for _ in range(12):
+        if tris(o)<=n: break
+        d=o.modifiers.new('d','DECIMATE'); d.use_collapse_triangulate=True; d.ratio=min(.97,n/tris(o))
+        if keep:
+            g=o.vertex_groups.new(name='k')
+            for v in o.data.vertices: g.add([v.index],max(.001,min(.85,keep(v.co))),'REPLACE')
+            d.vertex_group='k'; d.invert_vertex_group=True; d.vertex_group_factor=strength
+        bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='d'); o.vertex_groups.clear()
+    assert tris(o)<=n*1.03,(o.name,tris(o),n); return o
+def drop(o,hidden):
+    b=bmesh.new(); b.from_mesh(o.data); bmesh.ops.delete(b,geom=[f for f in b.faces if hidden(f)],context='FACES'); b.to_mesh(o.data); b.free(); return o
+def under(T,far):
+    """is this face hidden just below that surface?"""
+    return lambda f: all(T.ray_cast(p+f.normal*.0005,f.normal,far)[0] is not None for p in [f.calc_center_median()]+[v.co for v in f.verts])
+def thin(o,along,around,around0,cyc=False):
+    """a lighter tube from the same points. Works because sculpt.tube makes ring after ring, and two end caps last"""
+    me=o.data; n=len(me.vertices); assert n%around0==0; steps=n//around0-(0 if cyc else 2); at=[round(i*(steps if cyc else steps-1)/along) for i in range(along if cyc else along+1)]; ring=[round(k*around0/around) for k in range(around)]
+    P=[me.vertices[a*around0+r].co.copy() for a in at for r in ring]; F=[]; m=len(at)
+    for i in range(m if cyc else m-1):
+        for k in range(around): F.append((i*around+k,i*around+(k+1)%around,((i+1)%m)*around+(k+1)%around,((i+1)%m)*around+k))
+    if not cyc: F+=[tuple(range(around))[::-1],tuple((m-1)*around+k for k in range(around))]
+    q=bpy.data.meshes.new('thin'); q.from_pydata(P,[],F); q.transform(o.matrix_world); x=link(bpy.data.objects.new(o.name,q)); b=bmesh.new(); b.from_mesh(q); bmesh.ops.recalc_face_normals(b,faces=b.faces); b.to_mesh(q); b.free(); return smooth(x)
+
+# ---------------------------------------------------------------- unwrapping
+def unwrap(o,label,weight):
+    """cut where the label changes, flatten each part, and size it by weight(label)"""
+    me=o.data; b=bmesh.new(); b.from_mesh(me); b.faces.ensure_lookup_table(); lab=[label(f) for f in b.faces]
+    for _ in range(4):                                                    # straighten ragged cuts
+        new=list(lab)
+        for f in b.faces:
+            near=[lab[g.index] for e in f.edges for g in e.link_faces if g is not f]
+            for x in set(near):
+                if near.count(x)>=2 and near.count(x)>near.count(lab[f.index]): new[f.index]=x
+        lab=new
+    for e in b.edges: e.seam=len(e.link_faces)==2 and lab[e.link_faces[0].index]!=lab[e.link_faces[1].index]
+    seen={}; k=0
+    for f in b.faces:
+        if f.index in seen: continue
+        todo=[f]; seen[f.index]=k
+        while todo:
+            for e in todo.pop().edges:
+                if e.seam: continue
+                for g in e.link_faces:
+                    if g.index not in seen: seen[g.index]=k; todo.append(g)
+        k+=1
+    b.to_mesh(me); b.free()
+    if not me.uv_layers: me.uv_layers.new(name='UVMap')
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.unwrap(method='ANGLE_BASED',margin=.01); bpy.ops.object.mode_set(mode='OBJECT')
+    uv=np.empty(len(me.loops)*2); me.uv_layers[0].data.foreach_get('uv',uv); uv=uv.reshape(-1,2)
+    A3=np.zeros(k); A2=np.zeros(k); loops=[[] for _ in range(k)]; w=[0]*k
+    for p in me.polygons:
+        q=uv[list(p.loop_indices)]; i=seen[p.index]; A3[i]+=p.area; A2[i]+=abs(sum(q[a][0]*q[a-1][1]-q[a-1][0]*q[a][1] for a in range(len(q))))/2; loops[i]+=list(p.loop_indices); w[i]=weight(lab[p.index])
+    usual=np.median(A2/A3)
+    for i in range(k): uv[loops[i]]*=math.sqrt(A3[i]/A2[i])*w[i] if A2[i]/A3[i]>usual*.01 else 0      # a sliver gets one spot
+    me.uv_layers[0].data.foreach_set('uv',uv.ravel()); return k
+STRIP=.032                                                                # a strip at the foot of the picture holds the plain colours
+PLAIN={'hair':'F1EEE8','kurta':'EFE9DC','skin':'9C5F3B','sweater2':'6A2A20','eye':'F3EEE3','iris':'24130D','glint':'FFFFFF','frame':'2B1A12'}
+def plain(o,name):
+    """a piece with one colour needs one spot of the picture"""
+    if not o.data.uv_layers: o.data.uv_layers.new(name='UVMap')
+    x=(list(PLAIN).index(name)+.5)/len(PLAIN)
+    for l in o.data.uv_layers[0].data: l.uv=(x,STRIP/2)
+def covered(objs):
+    a=0
+    for o in objs:
+        uv=o.data.uv_layers[0].data
+        for p in o.data.polygons: q=[uv[l].uv for l in p.loop_indices]; a+=abs(sum(q[i][0]*q[i-1][1]-q[i-1][0]*q[i][1] for i in range(len(q))))/2
+    return a
+def pack(objs):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs: o.select_set(True)
+    bpy.context.view_layer.objects.active=objs[0]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
+    bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM',rotate=True,scale=True,margin_method='FRACTION',margin=.0035,shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
+    for o in objs:
+        for l in o.data.uv_layers[0].data: l.uv=(l.uv[0],STRIP+.004+l.uv[1]*(1-STRIP-.006))
+        # the picture is square and the strip takes a little of its height: 3% squeeze, not visible
+
+# ---------------------------------------------------------------- skeleton
+def ramp(a,b,x): t=min(1,max(0,(x-a)/(b-a))); return t*t*(3-2*t)
+def frame(d,n): z=d.normalized(); x=(n-z*n.dot(z)).normalized(); y=z.cross(x); return Matrix((x,y,z)).transposed().to_4x4()
+def bones(hands):
+    """name -> (parent, rest matrix). The joint is the origin; z points along the bone"""
+    T=Matrix.Translation; B={'root':(None,T((0,.2,.5))),'spine':('root',T((0,.22,.62))),'chest':('spine',T((0,.22,.82))),'neck':('chest',T((0,.185,1.10))),'head':('neck',T((0,.150,1.215)))}
+    for k,s in SIDE.items():
+        W=hands[k].translation; n=(EL[k]-SH[k]).cross(W-EL[k])
+        B[f'clav{k}']=('chest',T((s*.05,.225,1.05))); B[f'upper{k}']=(f'clav{k}',T(SH[k])@frame(EL[k]-SH[k],n)); B[f'fore{k}']=(f'upper{k}',T(EL[k])@frame(W-EL[k],n)); B[f'hand{k}']=(f'fore{k}',hands[k].copy())
+        f=.115; B[f'finger{k}']=(f'hand{k}',hands[k]@T((0,0,.27*f))); B[f'tip{k}']=(f'finger{k}',hands[k]@T((0,-.08*f,.55*f)))
+        c=REST@(V((s*.315,-.665,0))*S); B[f'eye{k}']=('head',T(c)@REST.to_3x3().to_4x4()); B[f'lid{k}']=('head',T(c)@REST.to_3x3().to_4x4())
+        B[f'thigh{k}']=('root',T((s*.10,.20,.585))); B[f'shin{k}']=(f'thigh{k}',T((s*.155,-.245,.565))); B[f'foot{k}']=(f'shin{k}',T((s*.15,-.215,.12)))
+    B['held']=('root',T((0,-.17,.80))); B['folded']=('root',T((0,-.085,.694))); return B
+def seg(p,a,b): t=max(0,min(1,(p-a).dot(b-a)/(b-a).length_squared)); return (p-a-(b-a)*t).length
+def torso(p):
+    a=ramp(.60,.74,p.z); c=ramp(.74,.94,p.z); return {'root':1-a,'spine':a*(1-c),'chest':a*c}
+def blend(*parts):
+    w={}
+    for k,d in parts:
+        for b,x in d.items(): w[b]=w.get(b,0)+x*k
+    return w
+def weigher(hands):
+    def sleeve(p):
+        k='R' if p.x<0 else 'L'; a,e,w=SH[k],EL[k],hands[k].translation
+        if min(seg(p,a,e),seg(p,e,w))>.095 or abs(p.x)<.10: return torso(p)
+        n=((a-e).normalized()-(w-e).normalized()); n=((e-a).normalized()+(w-e).normalized()).normalized(); lower=ramp(-.055,.055,(p-e).dot(n)); up=(p-a).dot((e-a).normalized()); arm=ramp(-.03,.09,up)
+        if seg(p,e,w)<.095 and up>.12: arm=1
+        return blend((1-arm,blend((.45,torso(p)),(.55,{f'clav{k}':1}))),(arm*(1-lower),{f'upper{k}':1}),(arm*lower,{f'fore{k}':1}))
+    def cuff(p): return {'foreR' if p.x<0 else 'foreL':1}
+    def knit(p):                                                          # the shoulder edge of the sweater goes a little with the shoulder
+        k='R' if p.x<0 else 'L'; c=ramp(.09,.19,abs(p.x))*ramp(.92,1.04,p.z)*.55; return blend((1-c,torso(p)),(c,{f'clav{k}':1}))
+    def face(p):
+        q=REST.inverted()@p/S; h=ramp(-1.32,-.86,q.z+.12*q.y); n=ramp(-1.62,-1.30,q.z); return blend((h,{'head':1}),((1-h)*n,{'neck':1}),((1-h)*(1-n),{'chest':1}))
+    def hand(p):
+        k='R' if p.x<0 else 'L'; q=hands[k].inverted()@p/.115; f=ramp(.20,.36,q.z) if q.x>-.36 and not (q.x<-.22 and q.z<.34 and q.y<-.05) else 0; t=ramp(.48,.62,q.z-.2*q.y); a=ramp(-.62,-.25,q.z)
+        return blend((1-a,{f'fore{k}':1}),(a*(1-f),{f'hand{k}':1}),(a*f*(1-t),{f'finger{k}':1}),(a*f*t,{f'tip{k}':1}))
+    def leg(p):
+        k='R' if p.x<0 else 'L'; s=ramp(-.17,-.27,p.y)*ramp(.62,.50,p.z); return {f'thigh{k}':1-s,f'shin{k}':s}
+    side=lambda n:(lambda p:{n+('R' if p.x<0 else 'L'):1}); one=lambda n:(lambda p:{n:1})
+    return dict(kurta=sleeve,cuff=cuff,sweater=knit,hem=knit,collar=torso,face=face,hand=hand,pyjama=leg,foot=side('foot'),lid=side('lid'),eye=side('eye'),iris=side('eye'),glint=side('eye'),hair=one('head'),tuft=one('head'),frame=one('head'),held=one('held'),folded=one('folded'))
+
+# ---------------------------------------------------------------- the worried face
+MOVES=[((s*.41,-.72,-.27),(0,.02,-.05),.17) for s in(-1,1)]+[((s*.24,-.80,-.61),(0,0,-.09),.10) for s in(-1,1)]+[((s*.31,-.84,-.13),(0,0,-.05),.09) for s in(-1,1)]+[((s*.45,-.70,-.60),(-s*.05,0,-.03),.12) for s in(-1,1)]
+def worried(o,cold):
+    """moves each point of the light face as the detailed one moves, then lays it on the detailed worried face"""
+    T=tree(cold); inv=REST.inverted(); out=[]
+    for v in o.data.vertices:
+        q=inv@v.co/S; d=V()
+        for c,m,r in MOVES: d+=V(m)*math.exp(-((q-V(c)).length/r)**2)
+        p=REST@((q+d)*S); hit,n,_,far=T.find_nearest(p); out.append(hit if hit and far<.02 and q.z>-.95 else v.co.copy())
+    return out
+
+# ---------------------------------------------------------------- poses
+def arm(rest,k,shoulder,hand,pole):
+    """two bones that reach the hand; the elbow points towards the pole"""
+    a,e,w=(rest[f'{b}{k}'].translation for b in('upper','fore','hand')); l1,l2=(e-a).length,(w-e).length; A,W=shoulder,hand.translation; d=min((W-A).length,(l1+l2)*.999); u=(W-A).normalized()
+    x=(l1*l1-l2*l2+d*d)/(2*d); y=math.sqrt(max(0,l1*l1-x*x)); q=pole-A; q=(q-u*q.dot(u)).normalized(); E=A+u*x+q*y; n=(E-A).cross(W-E)
+    return Matrix.Translation(A)@frame(E-A,n),Matrix.Translation(E)@frame(W-E,n)
+def about(point,rot): return Matrix.Translation(point)@rot@Matrix.Translation(-point)
+def turn(x=0,y=0,z=0): return Matrix.Rotation(z,4,'Z')@Matrix.Rotation(x,4,'X')@Matrix.Rotation(y,4,'Y')
+def facing(loc,fwd,palm):
+    z=V(fwd).normalized(); y=-(V(palm)-z*V(palm).dot(z)).normalized(); return Matrix.Translation(loc)@Matrix((y.cross(z),y,z)).transposed().to_4x4()
+def pose(B,hunch=0,head=REST,look=(0,0),lids=0,hands=None,curl=0,pole=None,towel='folded',shift=(0,0,0)):
+    """where every bone goes, in world space. hunch 1 is the wary figure's back"""
+    R={k:m for k,(_,m) in B.items()}; P=dict(R)
+    s=about(R['spine'].translation,turn(x=.052*hunch)); P['spine']=s@R['spine']; c=s@about(R['chest'].translation,turn(x=.070*hunch)); P['chest']=c@R['chest']
+    H=head@REST.inverted(); P['head']=H@R['head']; n0,n1=c@R['neck'].translation,P['head'].translation; r=(R['head'].translation-R['neck'].translation).rotation_difference(n1-n0).to_matrix().to_4x4(); yaw=Matrix.Rotation((H.to_euler('YXZ').z)*.4,4,'Z'); P['neck']=Matrix.Translation(n0)@r@yaw@R['neck'].to_3x3().to_4x4()
+    for k,sd in SIDE.items():
+        a=c@about(R[f'clav{k}'].translation,turn(y=sd*.035*hunch)); P[f'clav{k}']=a@R[f'clav{k}']; W=(hands or {}).get(k,R[f'hand{k}'])
+        P[f'upper{k}'],P[f'fore{k}']=arm(R,k,a@SH[k],W,V((pole or {}).get(k,EL[k]))); P[f'hand{k}']=W
+        f=W@R[f'hand{k}'].inverted(); g=f@R[f'finger{k}']@Matrix.Rotation(curl*.45,4,'X'); P[f'finger{k}']=g; P[f'tip{k}']=g@R[f'finger{k}'].inverted()@R[f'tip{k}']@Matrix.Rotation(curl*.8,4,'X')
+        P[f'eye{k}']=H@R[f'eye{k}']@Matrix.Rotation(look[0],4,'Z')@Matrix.Rotation(look[1],4,'X'); P[f'lid{k}']=H@R[f'lid{k}']@Matrix.Rotation(sd*.10*min(1,lids),4,'Y')@Matrix.Rotation(.12*lids,4,'X')
+    for t in('held','folded'): P[t]=Matrix.Translation(shift)@R[t]@Matrix.Scale(1 if t==towel else .0001,4)
+    return P
+def poses(B,cold):
+    """name -> (bones, worry). Names follow the body cues in the design: section 12.1 and the example in the API contract"""
+    wary=dict(hunch=1,hands=cold,curl=.25,pole={'R':(-.34,.09,.79),'L':(.34,.08,.77)},towel='held')
+    loose={k:Matrix.Translation((SIDE[k]*.012,-.010,-.045))@m for k,m in cold.items()}
+    opened={'R':facing(V((-.175,-.135,.790)),(-.50,-.84,.10),(.25,-.25,.95)),'L':facing(V((.175,-.135,.790)),(.50,-.84,.10),(-.25,-.25,.95))}
+    T=Matrix.Translation
+    return {
+      'wary':           (pose(B,**wary,head=WARY,look=(-.37,.30),lids=1),1),
+      'looks_to_window':(pose(B,**wary,head=T((-.020,.085,1.292))@turn(z=-.95,x=.02),look=(-.22,.02),lids=.5),1),
+      'looks_down':     (pose(B,**wary,head=T((-.004,.068,1.278))@turn(z=-.12,x=.40),look=(-.05,.32),lids=1.3),1),
+      'looks_up':       (pose(B,hunch=.55,hands=loose,curl=.05,pole=wary['pole'],towel='held',shift=(0,-.004,-.022),head=T((-.006,.100,1.300))@turn(z=-.10,x=-.03,y=.05),look=(.02,-.05),lids=.1),.55),
+      'settled':        (pose(B),0),
+      'open_hands':     (pose(B,hands=opened,curl=-.45,pole={'R':(-.36,.10,.78),'L':(.36,.10,.78)},head=T((0,.130,1.317))@turn(z=.03,x=-.03,y=-.06)),0)}
+
+# ---------------------------------------------------------------- jobs
+def build():
+    bpy.ops.wm.read_factory_settings(use_empty=True); warm,cold=load('warm'),load('cold'); W,C=sort(warm),sort(cold)
+    print({k:len(v) for k,v in W.items()},{k:len(v) for k,v in C.items()})
+    hands={k:W['hand'][i].matrix_world.copy() for i,k in enumerate('RL')}; chands={k:C['hand'][i].matrix_world.copy() for i,k in enumerate('RL')}
+    for m in(hands,chands):
+        for k in m: m[k]=Matrix.Translation(m[k].translation)@m[k].to_3x3().normalized().to_4x4()
+    B=bones(hands); toRest=REST@WARY.inverted(); inv=REST.inverted()
+    coldface=solid(C['face'][0]); coldface.data.transform(toRest)
+    high={}; low=[]                                                       # (object, kind, detailed piece or None)
+    def piece(kind,o,src=None,label=None,weight=None,colour=None):
+        o['kind']=kind; o.name=f'low-{kind}-{len(low)}'
+        if src: src.name=f'high-{len(low)}'; o['high']=src.name; unwrap(o,label,weight)
+        else: plain(o,colour)
+        low.append(o); return o
+    sweater=solid(W['sweater'][0]); kurta=solid(W['kurta'][0]); hair=solid(W['hair'][0]); Tsw,Tk,Th=tree(sweater),tree(kurta),tree(hair)
+    # face: the front keeps most of the detail; under the hair nothing is kept
+    src=solid(W['face'][0]); o=solid(W['face'][0]); hu=lambda p:inv@p/S
+    drop(o,under(Th,.05)); fewer(o,5000,lambda p:1 if hu(p).y<-.35 and -.9<hu(p).z<.5 else .3 if hu(p).z>-.9 else .05)
+    def lf(f): q=hu(f.calc_center_median()); return ('neckF' if q.y<.25 else 'neckB') if q.z<-.93+.25*max(0,-q.y-.2) else ('front' if q.y<.12 else 'back')
+    piece('face',o,src,lf,lambda l:{'front':2.6,'back':.9,'neckF':1.2,'neckB':.4}[l]); face=o; morph={o.name:worried(o,coldface)}
+    o=fewer(solid(W['hair'][0]),2200); piece('hair',o,hair,lambda f:('R' if f.calc_center_median().x<0 else 'L')+('out' if f.normal.dot(f.calc_center_median()-REST.translation)>0 else 'in'),lambda l:1.1 if 'out' in l else .25)
+    # clothes
+    o=drop(solid(W['kurta'][0]),under(Tsw,.05)); fewer(o,3000)
+    def lk(f):
+        p=f.calc_center_median(); k='R' if p.x<0 else 'L'; a,e,w=SH[k],EL[k],hands[k].translation
+        if abs(p.x)>.12 and min(seg(p,a,e),seg(p,e,w))<.09: c=a if seg(p,a,e)<seg(p,e,w) else w; t=(p-e).dot((c-e).normalized()); return k+('F' if (p-e-(c-e).normalized()*t).dot(V((0,-1,.55)))>-.012 else 'B')
+        return ('lapF' if f.normal.z>-.35 else 'lapB') if p.z<.85 else ('neckF' if p.y<.24 else 'neckB')
+    piece('kurta',o,kurta,lk,lambda l:{'F':1.0,'B':.5}.get(l[1:],1.0 if l in('lapF','neckF') else .35))
+    o=fewer(solid(W['sweater'][0],False),2000); piece('sweater',o,sweater,lambda f:'F' if f.calc_center_median().y<.20 else 'B',lambda l:1.75 if l=='F' else .55)
+    src=solid(W['pyjama'][0]); o=drop(solid(W['pyjama'][0]),under(Tk,.05)); fewer(o,1600)
+    def lp(f): p=f.calc_center_median(); s='R' if p.x<0 else 'L'; return s+('F' if (p.y<-.225 if p.z<.50 else f.normal.z>-.2 or p.y<-.25) else 'B')
+    piece('pyjama',o,src,lp,lambda l:1.0 if l[1]=='F' else .4)
+    for i,k in enumerate('RL'):
+        src=solid(W['hand'][i]); o=fewer(solid(W['hand'][i]),1050); m=hands[k].to_3x3().inverted(); piece('hand',o,src,lambda f:'top' if (m@f.normal).y>-.1 else 'palm',lambda l:1.5 if l=='top' else 1.0)
+        src=solid(W['foot'][i]); o=fewer(solid(W['foot'][i]),350); piece('foot',o,src,lambda f:'up' if f.normal.z>-.35 else 'sole',lambda l:.9 if l=='up' else .25)
+        piece('cuff',fewer(solid(W['cuff'][i]),160),colour='kurta'); piece('collar',fewer(solid(W['collar'][i]),160),colour='kurta')
+        piece('lid',fewer(solid(W['lid'][i]),180),colour='skin'); piece('eye',fewer(solid(W['eye'][i]),160),colour='eye'); piece('iris',fewer(solid(W['iris'][i]),80),colour='iris'); piece('glint',fewer(solid(W['glint'][i]),40),colour='glint')
+    for h in W['hem']: piece('hem',fewer(solid(h),320),colour='sweater2')
+    # brows, moustache, loose hair: the same points in both faces, so the worried one is exact
+    for a in W['tuft']:
+        piece('tuft',thin(a,3,4,12),colour='hair')
+    for g in W['frame']:
+        ring=len(g.data.vertices)==1440; piece('frame',thin(g,24 if ring else 8,4,12,ring),colour='frame')
+    # towels
+    slab=lambda f:'top' if f.normal.z>.4 else 'under' if f.normal.z<-.4 else 'edge'
+    for t in W['towel']: src=solid(t); piece('folded',fewer(solid(t),260),src,slab,lambda l:{'top':.8,'edge':.8,'under':.2}[l])
+    for t in W['stripe']: piece('folded',fewer(solid(t),44),colour='sweater2')
+    src=solid(C['towel'][0]); piece('held',fewer(solid(C['towel'][0]),1200),src,lambda f:'F' if f.normal.y<.15 else 'B',lambda l:1.15 if l=='F' else .3)
+    for t in C['stripe']: piece('held',thin(t,22,4,10),colour='sweater2')
+    # tufts again for the worried face, matched by the order they were made in
+    num=lambda o:int(o.name.split('.')[1]) if '.' in o.name else 0
+    lows=[o for o in low if o['kind']=='tuft']; wo=sorted(range(len(W['tuft'])),key=lambda i:num(W['tuft'][i])); co=sorted(C['tuft'],key=num)
+    for i,c in zip(wo,co): x=thin(c,3,4,12); x.data.transform(toRest); morph[lows[i].name]=[v.co.copy() for v in x.data.vertices]; bpy.data.objects.remove(x)
+    print('tris',{k:sum(tris(o) for o in low if o['kind']==k) for k in dict.fromkeys(o['kind'] for o in low)},'all',sum(map(tris,low)))
+    pack([o for o in low if 'high' in o])
+    c=covered([o for o in low if 'high' in o]); print('picture used',round(c,3)); assert c>.45 and sum(map(tris,low))<=LIMIT
+    # keep what is needed
+    keep={o.name for o in low}|{o['high'] for o in low if 'high' in o}
+    for o in list(bpy.data.objects):
+        if o.name not in keep: bpy.data.objects.remove(o)
+    rig(low,B,weigher(hands),morph,poses(B,chands)); bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/light.blend')
+
+GLOSSY=('eye','iris','glint','frame')
+def rig(low,B,weigh,morph,P):
+    A=bpy.data.armatures.new('joshi'); a=link(bpy.data.objects.new('joshi',A)); bpy.context.view_layer.objects.active=a; bpy.ops.object.mode_set(mode='EDIT')
+    for n,(p,m) in B.items(): e=A.edit_bones.new(n); e.head=(0,0,0); e.tail=(0,.05,0); e.matrix=m; e.parent=A.edit_bones[p] if p else None
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for o in low:
+        f=weigh[o['kind']]; groups={}
+        for v in o.data.vertices:
+            w={b:x for b,x in f(v.co).items() if x>.01}; top=sorted(w.items(),key=lambda q:-q[1])[:4]; s=sum(x for _,x in top)
+            for b,x in top: groups.setdefault(b,[]).append((v.index,x/s))
+        for b in sorted(groups):
+            g=o.vertex_groups.new(name=b)
+            for i,x in groups[b]: g.add([i],x,'REPLACE')
+        o.shape_key_add(name='Basis',from_mix=False)
+        if o.name in morph:
+            k=o.shape_key_add(name='worried',from_mix=False)
+            for i,c in enumerate(morph[o.name]): k.data[i].co=c
+        o.parent=a; m=o.modifiers.new('a','ARMATURE'); m.object=a
+    a.animation_data_create(); R={n:m for n,(_,m) in B.items()}
+    bpy.context.scene['worry']=repr({n:w for n,(_,w) in P.items()})
+    for name,(pos,_) in P.items():
+        act=bpy.data.actions.new(name); act.use_fake_user=True; a.animation_data.action=act
+        for n,(p,_) in B.items():
+            pb=a.pose.bones[n]; pb.rotation_mode='QUATERNION'; L=(R[p].inverted()@R[n]) if p else R[n]; M_=(pos[p].inverted()@pos[n]) if p else pos[n]
+            loc,q,sc=(L.inverted()@M_).decompose(); pb.location,pb.rotation_quaternion,pb.scale=loc,q,sc
+            for ch in('location','rotation_quaternion','scale'): pb.keyframe_insert(ch,frame=0)
+if __name__=='__main__':
+    job=sys.argv[1]
+    if job=='build': build()
+    else:
+        import light_out; light_out.JOBS[job](*sys.argv[2:])

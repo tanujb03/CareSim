@@ -1,0 +1,89 @@
+"""The second half of light.py: pictures, the finished file, and renders to compare."""
+import os, sys
+from light import *
+from card import use_card
+import json, struct
+def opened(): bpy.ops.wm.open_mainfile(filepath=f'{OUT}/light.blend'); return [o for o in bpy.data.objects if o.name.startswith('low-')]
+def rest(low):
+    for o in low: o.modifiers['a'].show_viewport=o.modifiers['a'].show_render=False
+def picture_of(low,name):
+    im=bpy.data.images.new('bake',SIZE*SS,SIZE*SS,alpha=True,float_buffer=True); im.colorspace_settings.name='Non-Color'; im.generated_color=(0,0,0,0)
+    m=bpy.data.materials.new('target'); m.use_nodes=True; n=m.node_tree.nodes.new('ShaderNodeTexImage'); n.image=im; m.node_tree.nodes.active=n
+    for o in low: o.data.materials.clear(); o.data.materials.append(m)
+    return im
+def bake(name):
+    low=opened(); rest(low); s=bpy.context.scene; use_card(); s.cycles.seed=1; s.cycles.use_denoising=False; s.cycles.samples={'colour':4,'hollows':64,'normal':8}[name]
+    im=picture_of(low,name); b=s.render.bake; b.use_selected_to_active=True; b.use_clear=False; b.margin=0; b.cage_extrusion=.012; b.max_ray_distance=.04; b.normal_space='TANGENT'
+    if name=='hollows': w=bpy.data.worlds.new('w'); s.world=w; w.light_settings.distance=.035
+    for o in bpy.data.objects:
+        if o.type=='MESH': o.hide_render=o.hide_viewport=True
+    for o in low:
+        if 'high' not in o: continue
+        h=bpy.data.objects[o['high']]; h.hide_render=o.hide_render=h.hide_viewport=o.hide_viewport=False; bpy.ops.object.select_all(action='DESELECT'); h.select_set(True); o.select_set(True); bpy.context.view_layer.objects.active=o
+        bpy.ops.object.bake(type={'colour':'DIFFUSE','hollows':'AO','normal':'NORMAL'}[name],**({'pass_filter':{'COLOR'}} if name=='colour' else {}),use_selected_to_active=True,use_clear=False,margin=0,cage_extrusion=.012,max_ray_distance=.04); h.hide_render=o.hide_render=h.hide_viewport=o.hide_viewport=True
+    px=np.empty(4*(SIZE*SS)**2,np.float32); im.pixels.foreach_get(px); px=px.reshape(SIZE*SS,SIZE*SS,4)
+    np.save(f'{OUT}/bake-{name}.npy',px.astype(np.float16)); print(name,'covered',round(float((px[...,3]>.5).mean()),3),'mean',px[px[...,3]>.5].mean(0).round(3))
+def spread(a,have,rounds):
+    """fills the empty ground next to each part, so no seam shows when the picture is seen from far"""
+    a=a.copy(); have=have.copy()
+    for _ in range(rounds):
+        s=np.zeros_like(a); n=np.zeros(have.shape,np.float32)
+        for dy,dx in((0,1),(0,-1),(1,0),(-1,0)): h=np.roll(have,(dy,dx),(0,1)); s+=np.roll(a,(dy,dx),(0,1))*h[...,None]; n+=h
+        new=~have&(n>0); a[new]=s[new]/n[new][:,None]; have|=new
+    return a
+def halve(a): h=a.shape[0]//SS; return a.reshape(h,SS,h,SS,-1).mean((1,3))
+def save(name,a,colour):
+    im=bpy.data.images.new(name,SIZE,SIZE,alpha=False); im.colorspace_settings.name='sRGB' if colour else 'Non-Color'
+    if colour: a=np.where(a<=.0031308,a*12.92,1.055*np.clip(a,1e-9,None)**(1/2.4)-.055)
+    out=np.ones((SIZE,SIZE,4),np.float32); out[...,:3]=np.clip(a[...,:3],0,1); im.pixels.foreach_set(out.ravel()); im.filepath_raw=f'{OUT}/joshi-{name}.png'; im.file_format='PNG'; im.save(); return im
+def pictures():
+    c,h,n=(np.load(f'{OUT}/bake-{k}.npy').astype(np.float32) for k in('colour','hollows','normal')); have=c[...,3]>.5
+    col=c[...,:3]*(.42+.58*np.clip(h[...,:1],0,1)**1.3); col=halve(spread(col,have,24))
+    q=n[...,:3]*2-1; q=halve(spread(q,have,24)); empty=np.linalg.norm(q,axis=2)<.2; q[empty]=(0,0,1); q/=np.linalg.norm(q,axis=2,keepdims=True)
+    y=int(STRIP*SIZE); names=list(PLAIN)
+    for i,k in enumerate(names): x0,x1=round(i*SIZE/len(names)),round((i+1)*SIZE/len(names)); col[:y,x0:x1]=lin(PLAIN[k]); q[:y,x0:x1]=(0,0,1)
+    return save('colour',col,True),save('normal',q*.5+.5,False)
+def material(name,colour,normal,rough):
+    m=bpy.data.materials.new(name); m.use_nodes=True; m.use_backface_culling=name!='cloth'; N,K=m.node_tree.nodes,m.node_tree.links; p=N['Principled BSDF']; p.inputs['Roughness'].default_value=rough
+    t=N.new('ShaderNodeTexImage'); t.image=colour; K.new(t.outputs[0],p.inputs['Base Color'])
+    if normal: t=N.new('ShaderNodeTexImage'); t.image=normal; g=N.new('ShaderNodeNormalMap'); K.new(t.outputs[0],g.inputs[1]); K.new(g.outputs[0],p.inputs['Normal'])
+    return m
+def export():
+    low=opened(); colour,normal=pictures(); clay_=material('clay',colour,normal,.78); shiny=material('shiny',colour,None,.28)
+    for o in bpy.data.objects[:]:
+        if o not in low and o.type=='MESH': bpy.data.objects.remove(o)
+    head=('face','tuft','hair','lid'); groups={'head':[],'gaze':[],'body':[],'held':[],'folded':[]}
+    for o in low: k=o['kind']; groups['gaze' if k in GLOSSY else 'head' if k in head else k if k in('held','folded') else 'body'].append(o)
+    a=bpy.data.objects['joshi']; total=0
+    for name,objs in groups.items():
+        m=shiny if name=='gaze' else clay_
+        for o in objs:
+            o.data.materials.clear(); o.data.materials.append(m); smooth(o)
+            for k in('kind','high'): o.pop(k,None)
+        # the face first, so that the worried shape is kept for all
+        objs.sort(key=lambda o:'worried' not in (o.data.shape_keys.key_blocks if o.data.shape_keys else {}))
+        if 'worried' not in objs[0].data.shape_keys.key_blocks:
+            for o in objs: o.shape_key_clear()
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in objs: o.select_set(True)
+        bpy.context.view_layer.objects.active=objs[0]
+        if len(objs)>1: bpy.ops.object.join()
+        o=bpy.context.object; o.data.validate(); o.name=o.data.name=name; total+=tris(o); print(name,tris(o),'triangles',len(o.data.vertices),'points')
+    print('all',total,'of',LIMIT); assert total<=LIMIT
+    acts=[x for x in bpy.data.actions]; tr=a.animation_data
+    for x in acts: t=tr.nla_tracks.new(); t.name=x.name; st=t.strips.new(x.name,0,x); st.name=x.name
+    tr.action=None; a['worry']=json.dumps(eval(bpy.context.scene['worry']))
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.export_scene.gltf(filepath=f'{OUT}/joshi.glb',export_format='GLB',export_yup=True,export_animation_mode='NLA_TRACKS',export_optimize_animation_size=False,export_morph=True,export_morph_normal=True,export_extras=True,export_skins=True,export_image_format='AUTO',export_cameras=False,export_lights=False)
+    print(os.path.getsize(f'{OUT}/joshi.glb')//1024,'KB before packing'); bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/light-done.blend')
+def render(W,H,samples,view,*names):
+    """opens the finished file itself, not the sculpture it came from"""
+    for name in names:
+        bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=f'{OUT}/joshi.glb'); a=next(o for o in bpy.data.objects if o.type=='ARMATURE'); worry=json.loads(a['worry'])
+        for t in a.animation_data.nla_tracks: t.mute=True
+        act=next(x for x in bpy.data.actions if x.name.split('_joshi')[0].split('.')[0]==name); a.animation_data.action=act
+        if act.slots: a.animation_data.action_slot=act.slots[0]
+        for o in bpy.data.objects:
+            if o.type=='MESH' and o.data.shape_keys and 'worried' in o.data.shape_keys.key_blocks: o.data.shape_keys.key_blocks['worried'].value=worry[name]
+        bpy.context.scene.frame_set(0); studio(int(W),int(H),int(samples),view); bpy.context.scene.render.filepath=f'{OUT}/light-{name}-{view}.png'; bpy.ops.render.render(write_still=True)
+JOBS=dict(bake=bake,export=export,render=render)
