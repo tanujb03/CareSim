@@ -2,7 +2,14 @@ import { createHash } from 'node:crypto';
 import type { ClientSession, Collection, Db, Document, Filter, MongoClient } from 'mongodb';
 import { now } from '../clock.ts';
 import { ApiError } from '../http/errors.ts';
-import { RULES, type ScopedDocs, type ScopedName, type ScopeOf, type SystemDocs } from './collections.ts';
+import {
+  type MembershipDoc,
+  RULES,
+  type ScopedDocs,
+  type ScopedName,
+  type ScopeOf,
+  type SystemDocs,
+} from './collections.ts';
 import { isIssued, type Scope, visibleTo } from './scope.ts';
 import { asOfNow, knowsTheTime } from './time.ts';
 
@@ -13,6 +20,7 @@ type Given<D> = Omit<D, Exclude<Stamped, '_id'>>;
 type Changes<D> = Partial<Omit<D, Stamped>>;
 type EditableName = { [N in ScopedName]: ScopedDocs[N] extends { rev: number } ? N : never }[ScopedName];
 type InTransaction = { readonly session?: ClientSession };
+type New<D> = Partial<Given<D>> & { _id: string };
 
 /** The same contents always give the same text, whatever the order of their fields. */
 function inOrder(value: unknown): unknown {
@@ -86,9 +94,43 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
     return found;
   }
 
+  /** A new document, with everything that is stamped here and nowhere else. */
+  function stamp(scope: S, given: New<D>, extra: Partial<Given<D>>): Document & { _id: string; madeFrom: string } {
+    const { ofCentre, within: limit } = limitOf(name, scope);
+    if (!scope.mayChange) throw new ApiError('FORBIDDEN');
+    const { userId, centreId, guestVisit } = scope;
+    const doc = {
+      ...given,
+      ...extra,
+      _id: given._id,
+      ...(guestVisit === undefined ? {} : { guestVisit }),
+      ...(ofCentre ? { centreId } : {}),
+      rev: 0,
+      changedBy: userId,
+      changedAt: now(),
+      madeFrom: fingerprint({ given, userId }),
+    };
+    mustBeWithin(limit, doc);
+    return doc;
+  }
+
+  /** Who saved last, by the name this centre knows. Nothing if they were never in it. */
+  async function nameOf(userId: unknown, { centreId }: Scope, options: InTransaction) {
+    if (centreId === undefined) return undefined;
+    const ask = { centreId, userId: String(userId) };
+    const found = await db.collection<MembershipDoc>('memberships').findOne(ask, options);
+    return found ? { id: found._id, name: found.name } : undefined;
+  }
+
   return {
     find,
     get,
+
+    /** All that fit, the oldest first. Only for questions with a small answer: a list for a person uses `page`. */
+    async list(scope: S, ask: Filter<D>, { session }: InTransaction = {}): Promise<D[]> {
+      const query = collection.find(within(scope, 'read', ask), session ? { session } : {}).sort({ _id: 1 });
+      return ((await query.toArray()) as unknown as D[]).map((d) => asOfNow(name, d));
+    },
 
     /** How many there are. */
     count: (scope: S, ask: Filter<D> = {}): Promise<number> => collection.countDocuments(within(scope, 'read', ask)),
@@ -109,26 +151,11 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
      */
     async create(
       scope: S,
-      given: Partial<Given<D>> & { _id: string },
+      given: New<D>,
       extra: Partial<Given<D>> = {},
       { session }: InTransaction = {},
     ): Promise<{ doc: D; isNew: boolean }> {
-      const { ofCentre, within: limit } = limitOf(name, scope);
-      if (!scope.mayChange) throw new ApiError('FORBIDDEN');
-      const { userId, centreId, guestVisit } = scope;
-      const madeFrom = fingerprint({ given, userId });
-      const doc: Document & { _id: string } = {
-        ...given,
-        ...extra,
-        _id: given._id,
-        ...(guestVisit === undefined ? {} : { guestVisit }),
-        ...(ofCentre ? { centreId } : {}),
-        rev: 0,
-        changedBy: userId,
-        changedAt: now(),
-        madeFrom,
-      };
-      mustBeWithin(limit, doc);
+      const doc = stamp(scope, given, extra);
       // An upsert, because a refused insert would end the transaction it is part of.
       const before = await collection.findOneAndUpdate(
         { _id: doc._id },
@@ -136,8 +163,38 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
         { upsert: true, returnDocument: 'before', ...(session ? { session } : {}) },
       );
       if (!before) return { doc: doc as unknown as D, isNew: true };
-      if (before.madeFrom !== madeFrom || before.centreId !== doc.centreId) throw new ApiError('ID_IN_USE');
+      if (before.madeFrom !== doc.madeFrom || before.centreId !== doc.centreId) throw new ApiError('ID_IN_USE');
       return { doc: await get(scope, doc._id, session ? { session } : {}), isNew: false };
+    },
+
+    /**
+     * Many at once, all or none, with few questions to the database: a whole class is invited in one step.
+     * `finish` hears only of those that are new, and gives what the server adds to each, in the same order.
+     */
+    async createMany(
+      scope: S,
+      given: readonly New<D>[],
+      finish: (fresh: readonly New<D>[]) => Promise<readonly Partial<Given<D>>[]>,
+      { session }: { readonly session: ClientSession },
+    ): Promise<{ doc: D; isNew: boolean }[]> {
+      const ids = given.map(({ _id }) => _id);
+      if (new Set(ids).size < ids.length) throw new ApiError('ID_IN_USE');
+      const before = await collection.find({ _id: { $in: ids } }, { session }).toArray();
+      const known = new Map(before.map((doc) => [doc._id, doc]));
+      for (const one of given) {
+        const found = known.get(one._id);
+        const { madeFrom, centreId } = stamp(scope, one, {});
+        if (found && (found.madeFrom !== madeFrom || found.centreId !== centreId)) throw new ApiError('ID_IN_USE');
+      }
+      const fresh = given.filter(({ _id }) => !known.has(_id));
+      const extras = fresh.length > 0 ? await finish(fresh) : [];
+      const docs = fresh.map((one, i) => stamp(scope, one, extras[i] ?? {}));
+      if (docs.length > 0) await collection.insertMany(docs, { session });
+      const made = new Map(docs.map((doc) => [doc._id, doc]));
+      return ids.flatMap((id) => {
+        const doc = made.get(id) ?? known.get(id);
+        return doc ? [{ doc: asOfNow(name, doc as unknown as D), isNew: made.has(id) }] : [];
+      });
     },
 
     /** Saves only if nobody saved since `rev` was read. */
@@ -162,10 +219,31 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
       const current = (await get(scope, id, session ? { session } : {})) as unknown as Document;
       // Readable and up to date, yet not theirs to change: a guest and the prepared demo.
       if (current.rev === rev) throw new ApiError('FORBIDDEN');
-      const { changedBy, changedAt } = current;
+      const by = await nameOf(current.changedBy, scope, session ? { session } : {});
       throw new ApiError('EDIT_CONFLICT', {
-        details: { by: changedBy, at: changedAt.toISOString(), rev: current.rev },
+        details: { ...(by ? { by } : {}), at: current.changedAt.toISOString(), rev: current.rev },
       });
+    },
+
+    /** What the server keeps for itself, such as a counter. Nobody edits it, so `rev` and "who saved last" stay. */
+    async note(scope: S, id: string, changes: Changes<D>, { session }: InTransaction = {}): Promise<D> {
+      const { within: limit } = limitOf(name, scope);
+      const stamped = STAMPED.find((field) => field in changes);
+      if (stamped) throw new Error(`"${stamped}" is set by the repository only`);
+      if (limit !== 'all' && limit.field in changes) mustBeWithin(limit, changes);
+      const saved = await collection.findOneAndUpdate(
+        within(scope, 'change', { _id: id }),
+        { $set: changes as Document },
+        { returnDocument: 'after', ignoreUndefined: true, ...(session ? { session } : {}) },
+      );
+      if (!saved) throw new ApiError('NOT_FOUND');
+      return asOfNow(name, saved as unknown as D);
+    },
+
+    /** Only where a new document takes the place of this one, in the same transaction. */
+    async replaced(scope: S, id: string, { session }: { readonly session: ClientSession }): Promise<void> {
+      const { deletedCount } = await collection.deleteOne(within(scope, 'change', { _id: id }), { session });
+      if (deletedCount !== 1) throw new ApiError('NOT_FOUND');
     },
   };
 }

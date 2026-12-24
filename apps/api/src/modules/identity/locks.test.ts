@@ -8,7 +8,7 @@ import { testDatabase } from '../../test/server.ts';
 
 const database = await testDatabase();
 await migrate(database.db);
-const { server, person, identity } = await signInServer(database);
+const { server, person, giveCode } = await signInServer(database);
 afterEach(() => setNow());
 afterAll(async () => {
   await server.close();
@@ -83,7 +83,8 @@ test('a stranger on the same Wi-Fi cannot lock a trainee out of their own phone'
 }, 30_000);
 
 test('a guess spread over 30 devices and 30 addresses is stopped, until a reset', async () => {
-  const [real, invented] = [(await person()).login, 'NOBODY-7777'];
+  const who = await person();
+  const [real, invented] = [who.login, 'NOBODY-7777'];
   for (const login of [real, invented]) {
     const heard: string[] = [];
     for (let i = 0; i < 30; i++) {
@@ -100,9 +101,8 @@ test('a guess spread over 30 devices and 30 addresses is stopped, until a reset'
     const { answer, headers } = await from('10.1.1.1').signIn(login);
     expect([answer.code, answer.details, headers.get('retry-after')]).toEqual(['SIGN_IN_LOCKED', undefined, undefined]);
   }
-  // The trainer's reset gives a new code (S1-06). Using it opens the door for new phones again.
-  const code = { hash: identity.codeHash(real, 'ABC234'), until: new Date(START + 60 * 24 * 41 * MINUTE) };
-  await system(database.db, 'users').updateOne({ login: real }, { $set: { code } });
+  // Using the code of a reset opens the door for new phones again.
+  await giveCode(who, 'ABC234', { resets: true, until: new Date(START + 60 * 24 * 41 * MINUTE) });
   const activated = await from('10.1.1.2').post('/auth/activate', {
     ...{ login: real, code: 'ABC234', newSecret: PIN, adultConfirmed: true },
   });

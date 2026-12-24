@@ -30,21 +30,40 @@ export function identityRepo(db: Db) {
       return Boolean(await users.findOne({ login, devices: device }, { projection: { _id: 1 } }));
     },
 
-    /** False if the PIN was changed while this one was being checked. */
+    /** False if the PIN was changed or reset while this one was being checked. */
     async remember({ _id, secretHash }: UserDoc, device: string, { session }: In): Promise<boolean> {
-      const same = { _id, ...(secretHash === undefined ? {} : { secretHash }) };
+      const same = { _id, secretEndedAt: { $exists: false }, ...(secretHash === undefined ? {} : { secretHash }) };
       await users.updateOne(same, { $pull: { devices: device } }, { session });
       const newest = { $each: [device], $slice: -DEVICES };
       return (await users.updateOne(same, { $push: { devices: newest } }, { session })).matchedCount === 1;
     },
 
-    /** Uses the code up: of two at once, one gets the person and the other nothing. */
-    useCode: (login: string, codeHash: string, secretHash: string, device: string, { session }: In) =>
-      users.findOneAndUpdate(
-        { login, 'code.hash': codeHash, 'code.until': { $gt: now() } },
-        { $set: { secretHash, adultConfirmedAt: now(), devices: [device] }, $unset: { code: 1 } },
+    /**
+     * A secret without knowing the old one. Only for someone who never had one, or whose centre ended it with a reset.
+     * Nothing if neither is so, and never for the operator.
+     */
+    setSecret(id: string, after: 'invitation' | 'reset', secretHash: string, device: string, { session }: In) {
+      const ready = after === 'reset' ? { secretEndedAt: { $exists: true } } : { secretHash: { $exists: false } };
+      return users.findOneAndUpdate(
+        { _id: id, operator: { $ne: true }, ...ready },
+        { $set: { secretHash, adultConfirmedAt: now(), devices: [device] }, $unset: { secretEndedAt: 1 } },
         { session, returnDocument: 'after' },
-      ),
+      );
+    },
+
+    /** From now on the secret does not work. False for the operator, whom no centre may reset. */
+    async endSecret(id: string, { session }: In): Promise<boolean> {
+      const change = { $set: { secretEndedAt: now() } };
+      return (await users.updateOne({ _id: id, operator: { $ne: true } }, change, { session })).matchedCount === 1;
+    },
+
+    async idsOf(logins: readonly string[], { session }: In): Promise<Map<string, string>> {
+      const found = await users.find({ login: { $in: [...logins] } }, { session, projection: { login: 1 } }).toArray();
+      return new Map(found.map(({ _id, login }) => [login, _id]));
+    },
+    async addUsers(docs: readonly UserDoc[], { session }: In): Promise<void> {
+      if (docs.length > 0) await users.insertMany([...docs], { session });
+    },
 
     /** False if someone else changed it a moment ago. */
     async changeSecret(id: string, from: string, to: string, device: string, { session }: In): Promise<boolean> {

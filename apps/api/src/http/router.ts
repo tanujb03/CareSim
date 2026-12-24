@@ -35,7 +35,10 @@ export type Call<K extends RouteId> = CheckedRequestOf<K> & {
 };
 export type AuditOfCall = {
   /** In the same transaction as the change. `by` is for signing in, where the call itself has no session yet. */
-  record(what: AuditEntry, options?: { readonly session?: ClientSession; readonly by?: Session }): Promise<void>;
+  record(
+    what: AuditEntry | readonly AuditEntry[],
+    options?: { readonly session?: ClientSession; readonly by?: Session },
+  ): Promise<void>;
   /** For the same request sent again: the first one was recorded. */
   nothingChanged(): void;
 };
@@ -136,7 +139,8 @@ function auditOf(audit: Audit, action: RouteId, req: Request, caller: Session | 
     async record(what, { session, by = caller } = {}) {
       if (!by) throw new Error(`${action}: the audit log needs to know who did it`);
       const byCopilot = req.get('x-acting') !== undefined;
-      await audit.record(by, { ...what, action, byCopilot }, session ? { session } : {});
+      const entries = 'target' in what ? [what] : what;
+      await audit.record(by, { action, byCopilot }, entries, session ? { session } : {});
       answered = true;
     },
     nothingChanged: () => {

@@ -11,7 +11,7 @@ import { identityRepo } from './repo.ts';
 const database = await testDatabase();
 const { db } = database;
 await migrate(db);
-const { server, person, joins, identity } = await signInServer(database);
+const { server, person, joins, giveCode } = await signInServer(database);
 const phone = (headers?: Record<string, string>) => newPhone(server, headers);
 
 beforeAll(() => setNow());
@@ -246,12 +246,12 @@ describe('the first time', () => {
   });
 
   test('after a reset, everyone who was signed in is out', async () => {
-    const { login, userId } = await person();
+    const who = await person();
+    const { login, userId } = who;
     const old = phone();
     await old.signIn(login);
     const before = await devicesOf(userId);
-    const code = { hash: identity.codeHash(login, 'ABC234'), until: new Date(Date.now() + HOUR) };
-    await system(db, 'users').updateOne({ _id: userId }, { $set: { code } });
+    await giveCode(who, 'ABC234', { resets: true });
     expect((await activate(login)).status).toBe(200);
     expect((await old.get('/me')).status).toBe(401);
     expect(await devicesOf(userId)).toHaveLength(1);

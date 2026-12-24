@@ -6,6 +6,7 @@ export const Role = z.enum(['trainee', 'trainer', 'reviewer', 'manager', 'assess
 export type Role = z.infer<typeof Role>;
 /** Roles a centre can give. The operator belongs to the platform. */
 export const CentreRole = Role.exclude(['operator']);
+export type CentreRole = z.infer<typeof CentreRole>;
 
 export const Email = z.email().max(LIMITS.email);
 /** The centre's code, a dash and 4 digits, such as SHAKTI-0417. */

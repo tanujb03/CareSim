@@ -1,4 +1,6 @@
-import type { Role } from '@caresim/contracts';
+import { createHash } from 'node:crypto';
+import type { CentreRole, RouteId } from '@caresim/contracts';
+import { ROUTES } from '@caresim/contracts';
 import type { Db, MongoClient } from 'mongodb';
 import { createAudit } from '../data/audit.ts';
 import { system } from '../data/repository.ts';
@@ -6,15 +8,34 @@ import { createHandlers } from '../handlers.ts';
 import { memoryCounts, savedCounts } from '../http/limits.ts';
 import type { RouterParts } from '../http/router.ts';
 import { newId } from '../ids.ts';
+import { nameKey } from '../modules/centres/names.ts';
+import { signInCodeHash } from '../modules/identity/codes.ts';
 import { hashSecret } from '../modules/identity/secrets.ts';
 import { createIdentity } from '../modules/identity/service.ts';
 import { TEST_KEYS, type TestServer, testServer } from './server.ts';
 
 export const PIN = '482915';
-const pinHash = hashSecret(PIN);
+/** Long enough for someone with an email. */
+export const PASSWORD = 'a very long password';
+/** As two real centres, no two in the tests have the same code. */
+const centreCode = (centreId: string) =>
+  [...centreId.slice(-10)].map((digit) => String.fromCharCode(65 + Number.parseInt(digit, 16))).join('');
+const hashes = new Map([PIN, PASSWORD].map((secret) => [secret, hashSecret(secret)]));
 let number = 0;
 
-type Given = { login?: string; name?: string; roles?: Role[]; code?: string; until?: Date; operator?: boolean };
+type Given = {
+  login?: string;
+  name?: string;
+  roles?: CentreRole[];
+  /** They are invited with it, and have no PIN yet. */
+  code?: string;
+  until?: Date;
+  operator?: boolean;
+  secret?: typeof PIN | typeof PASSWORD;
+  /** A centre that is there already. Otherwise they get a new one. */
+  centreId?: string;
+};
+type At = { userId: string; centreId: string; membershipId: string; roles: CentreRole[]; status?: string };
 
 /** A real server with real signing in. */
 export async function signInServer({ db, client }: { db: Db; client: MongoClient }, more: Partial<RouterParts> = {}) {
@@ -22,33 +43,55 @@ export async function signInServer({ db, client }: { db: Db; client: MongoClient
   const identity = createIdentity({ client, db, keys: TEST_KEYS, counts });
   const { findSession, ownDevice, confirmations } = identity;
   const parts = { findSession, ownDevice, confirmations, audit: createAudit(db) };
-  const server = await testServer({ handlers: createHandlers({ db, identity }), ...parts, ...more });
+  const server = await testServer({ handlers: createHandlers({ client, db, identity }), ...parts, ...more });
 
-  /** Someone who works in one new centre. With a code they are invited, and otherwise they have the PIN above. */
-  async function person({ login, name = 'आशा पवार', roles = ['trainee'], code, until, operator }: Given = {}) {
-    const [userId, centreId, membershipId] = [newId(), newId(), newId()];
-    const id = login ?? `SHAKTI-${String(++number).padStart(4, '0')}`;
+  /** Someone who works in one centre. With a code they are invited, and otherwise they have the PIN above. */
+  async function person({
+    login,
+    name = 'आशा पवार',
+    roles = ['trainee'],
+    code,
+    until,
+    operator,
+    secret = PIN,
+    ...more
+  }: Given = {}) {
+    const [userId, centreId, membershipId] = [newId(), more.centreId ?? newId(), newId()];
+    const who = { userId, centreId, membershipId, login: login ?? `SHAKTI-${String(++number).padStart(4, '0')}` };
     await system(db, 'users').insertOne({
-      _id: userId,
-      login: id,
-      name,
+      ...{ _id: userId, login: who.login, name },
       ...(operator ? { operator } : {}),
-      ...(code
-        ? { code: { hash: identity.codeHash(id, code), until: until ?? new Date(Date.now() + 3_600_000) } }
-        : { secretHash: await pinHash }),
+      ...(code ? {} : { secretHash: (await hashes.get(secret)) ?? '' }),
     });
-    if (!operator) await joins({ userId, centreId, membershipId, roles, status: code ? 'invited' : 'active' });
-    return { userId, centreId, membershipId, login: id };
+    if (!operator) await joins({ ...who, roles, status: code ? 'invited' : 'active' }, name);
+    if (code) await giveCode(who, code, { until });
+    return who;
   }
 
-  async function joins(at: { userId: string; centreId: string; membershipId: string; roles: Role[]; status?: string }) {
-    const { userId, centreId, membershipId, roles, status = 'active' } = at;
-    const centre = { _id: centreId, name: `Centre ${centreId.slice(-4)}`, rev: 0 };
-    await db.collection<{ _id: string }>('centres').insertOne(centre);
-    const membership = { _id: membershipId, centreId, userId, roles, status };
-    await db.collection<{ _id: string }>('memberships').insertOne(membership);
+  async function joins({ userId, centreId, membershipId, roles, status = 'active' }: At, name = 'आशा पवार') {
+    const centre = { name: `Centre ${centreId.slice(-4)}`, code: centreCode(centreId), rev: 0, lastNumber: 5000 };
+    const settings = { languages: ['en', 'mr'], keepMonths: 12, trainersPublishDirectly: false, independentLimit: 3 };
+    const [centres, memberships] = [
+      db.collection<{ _id: string }>('centres'),
+      db.collection<{ _id: string }>('memberships'),
+    ];
+    await centres.updateOne({ _id: centreId }, { $setOnInsert: { ...centre, ...settings } }, { upsert: true });
+    const user = await system(db, 'users').findOne({ _id: userId });
+    const membership = { _id: membershipId, centreId, userId, roles, status, rev: 0, name, nameKey: nameKey(name) };
+    await memberships.insertOne({ ...membership, ...{ login: user?.login, changedBy: userId, changedAt: new Date() } });
   }
-  return { server, identity, person, joins };
+
+  /** A code of our own choice, in place of the random one that a centre gives. */
+  async function giveCode(
+    { userId, membershipId, login }: { userId: string; membershipId: string; login: string },
+    code: string,
+    { until = new Date(Date.now() + 3_600_000), resets = false }: { until?: Date | undefined; resets?: boolean } = {},
+  ) {
+    const saved = { hash: signInCodeHash(TEST_KEYS.fingerprint, login, code), until, resets };
+    await db.collection<{ _id: string }>('memberships').updateOne({ _id: membershipId }, { $set: { code: saved } });
+    if (resets) await system(db, 'users').updateOne({ _id: userId }, { $set: { secretEndedAt: new Date() } });
+  }
+  return { server, identity, person, joins, giveCode };
 }
 
 export type Phone = ReturnType<typeof newPhone>;
@@ -83,5 +126,17 @@ export function newPhone(server: TestServer, own: Record<string, string> = {}) {
     get: (path: string) => call('GET', path),
     post: (path: string, body?: unknown, extra?: Record<string, string>) => call('POST', path, body, extra),
     signIn: (login: string, secret = PIN, more = {}) => call('POST', '/auth/sign-in', { login, secret, ...more }),
+    activate: (login: string, code: string, newSecret = PIN) =>
+      call('POST', '/auth/activate', { login, code, newSecret, adultConfirmed: true }),
+    /** As the page does it: a person presses the button, and the code goes with these exact contents. */
+    async confirmed(route: RouteId, id: string, body?: unknown) {
+      const path = ROUTES[route].path.replace('/api/v1', '').replace(':id', id);
+      const contents = body === undefined ? undefined : JSON.stringify(body);
+      const bodyHash = createHash('sha256')
+        .update(contents ?? '')
+        .digest('hex');
+      const { answer } = await call('POST', '/confirmations', { route, path: `/api/v1${path}`, bodyHash });
+      return call(ROUTES[route].method, path, contents, { 'x-confirm': answer.code });
+    },
   };
 }

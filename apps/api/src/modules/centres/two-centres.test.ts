@@ -1,0 +1,222 @@
+import { afterAll, afterEach, describe, expect, test } from 'vitest';
+import { setNow } from '../../clock.ts';
+import { migrate } from '../../data/migrations.ts';
+import { system } from '../../data/repository.ts';
+import { newId } from '../../ids.ts';
+import { centreTools, email, result, trainee } from '../../test/centre.ts';
+import { PASSWORD, signInServer } from '../../test/people.ts';
+import { testDatabase } from '../../test/server.ts';
+
+const database = await testDatabase();
+const { db } = database;
+await migrate(db);
+const { server, person, joins } = await signInServer(database);
+const { newVisitor, saved, membership, staff, batch, invite, setRoles, remove, reset, page, invitedBy } = centreTools({
+  db,
+  server,
+  person,
+});
+afterEach(() => setNow());
+afterAll(async () => {
+  await server.close();
+  await database.close();
+});
+
+describe('INV-09: one login, two centres', () => {
+  /** Works in centre A. The manager of centre B, who is up to no good, invites their email and holds the code. */
+  async function attack() {
+    const victim = await staff(['manager']);
+    const attacker = await staff(['manager']);
+    const asked = trainee({ name: 'Anybody', roles: ['trainer'], email: victim.login });
+    const { code } = await invitedBy(attacker.phone, asked);
+    return { victim, attacker, code, membershipId: asked.id };
+  }
+  /** Everything of the victim is as it was, and their own password still opens it. */
+  async function isUntouched(victim: Awaited<ReturnType<typeof staff>>) {
+    const { answer } = await victim.phone.get('/me');
+    expect(answer.memberships.map((m: { id: string }) => m.id)).toEqual([victim.membershipId]);
+    expect((await newVisitor().signIn(victim.login, PASSWORD)).status).toBe(200);
+  }
+
+  test('INV-09, 1: a code opens the centre that made it, and no other', async () => {
+    const [a, b] = [await staff(['manager']), await staff(['manager'])];
+    const login = email();
+    const first = await invitedBy(a.phone, trainee({ roles: ['manager'], email: login }));
+    // A second invitation does not break the first: each centre has its own code.
+    const second = await invitedBy(b.phone, trainee({ roles: ['trainer'], email: login }));
+    const phone = newVisitor();
+    const { status, answer } = await phone.activate(login, second.code, 'the first password');
+    expect([status, answer.memberships.length, answer.active.id]).toEqual([200, 1, second.membershipId]);
+    expect(await membership(first)).toMatchObject({ status: 'invited' });
+    const switched = await phone.post('/me/membership', { membershipId: first.membershipId });
+    expect(switched.answer.code).toBe('NOT_FOUND');
+    // Used up here, and never worth anything there.
+    expect(result(await newVisitor().activate(login, second.code, 'the first password'))).toEqual([
+      401,
+      'CODE_INVALID',
+    ]);
+    const both = await phone.activate(login, first.code, 'the first password');
+    expect(both.answer.memberships).toHaveLength(2);
+    expect(both.answer.active.id).toBe(first.membershipId);
+  });
+
+  test('INV-09, 2: whoever has a password must know it. The code alone gives nothing', async () => {
+    const { victim, code, membershipId } = await attack();
+    const mine = newVisitor();
+    const heard = [];
+    for (let i = 0; i < 6; i++)
+      heard.push((await mine.activate(victim.login, code, `a password of my own ${i}`)).answer.code);
+    // Counted as wrong tries at the password, so the code cannot be used to guess it either.
+    expect(heard).toEqual([...Array(5).fill('CODE_INVALID'), 'RATE_LIMITED']);
+    expect(mine.jar.has('cs_session')).toBe(false);
+    expect((await mine.activate(victim.login, code, PASSWORD)).answer.code).toBe('RATE_LIMITED');
+    expect(await saved('memberships', membershipId)).toMatchObject({ status: 'invited' });
+    await isUntouched(victim);
+  });
+
+  test('INV-09, 2: twenty wrong passwords close it to unknown devices, as at the door', async () => {
+    const { victim, code } = await attack();
+    const start = Date.now();
+    const heard = [];
+    for (let i = 0; i < 22; i++) {
+      setNow(new Date(start + i * 7 * 60_000));
+      heard.push((await newVisitor().activate(victim.login, code, 'not the password')).answer.code);
+    }
+    expect(heard).toEqual([...Array(20).fill('CODE_INVALID'), 'RATE_LIMITED', 'RATE_LIMITED']);
+    expect((await newVisitor().signIn(victim.login, PASSWORD)).answer.code).toBe('SIGN_IN_LOCKED');
+    // Not on the victim's own device.
+    expect((await victim.phone.signIn(victim.login, PASSWORD)).status).toBe(200);
+  });
+
+  test('INV-09, 2: with the password they have, they accept. No device is signed out', async () => {
+    const { victim, attacker, code, membershipId } = await attack();
+    const before = (await system(db, 'users').findOne({ _id: victim.userId }))?.secretHash;
+    const laptop = newVisitor();
+    const { status, answer } = await laptop.activate(victim.login, code, PASSWORD);
+    expect([status, answer.active.id, answer.memberships.length]).toEqual([200, membershipId, 2]);
+    expect((await victim.phone.get('/me')).status).toBe(200);
+    expect((await system(db, 'users').findOne({ _id: victim.userId }))?.secretHash).toBe(before);
+    expect((await page(attacker.phone, { q: victim.login })).map((p) => p.status)).toEqual(['active']);
+  });
+
+  test('INV-09, 3: the answer does not tell that an email is used elsewhere', async () => {
+    const victim = await staff(['manager'], { name: 'Kavita Deshmukh' });
+    const attacker = await staff(['manager']);
+    const seen: string[] = [];
+    for (const login of [victim.login, email()]) {
+      const asked = trainee({ name: 'Anybody', roles: ['trainer'], email: login });
+      const invited = await invite(attacker.phone, [asked]);
+      const again = await invite(attacker.phone, [asked]);
+      const read = await attacker.phone.get(`/people/${asked.id}`);
+      const renewed = await reset(attacker.phone, asked.id);
+      const all = JSON.stringify([invited, again, read, renewed].map((r) => [r.status, r.answer]));
+      seen.push(
+        all
+          .replaceAll(login, 'EMAIL')
+          .replaceAll(asked.id, 'ID')
+          .replace(/"code":"\w{6}"/g, '"code":"CODE"'),
+      );
+    }
+    expect(seen[0]).toContain('"status":"invited"');
+    expect(seen[0]).not.toContain('Kavita');
+    expect(seen[1]).toBe(seen[0]);
+    await isUntouched(victim);
+  });
+
+  test('INV-09, 4: nobody is reset by one of two centres, and never the operator', async () => {
+    const attacker = await staff(['manager']);
+    const both = await staff(['manager']);
+    const second = { userId: both.userId, centreId: attacker.centreId, membershipId: newId() };
+    await joins({ ...second, roles: ['trainer'] });
+    const operator = await person({ login: email(), secret: PASSWORD, operator: true });
+    const theirs = { userId: operator.userId, centreId: attacker.centreId, membershipId: newId() };
+    await joins({ ...theirs, roles: ['trainer'] });
+    for (const { membershipId } of [second, theirs]) {
+      const { status, answer } = await reset(attacker.phone, membershipId);
+      expect([status, answer.code, answer.details]).toEqual([409, 'INVALID_STATE', { status: 'active' }]);
+      expect((await saved('memberships', membershipId))?.code).toBeUndefined();
+    }
+    expect((await both.phone.get('/me')).status).toBe(200);
+    expect((await newVisitor().signIn(operator.login, PASSWORD)).status).toBe(200);
+  });
+
+  test('INV-09, 4: for someone who has not accepted, a new code is only a new invitation', async () => {
+    const { victim, attacker, code, membershipId } = await attack();
+    const { status, answer } = await reset(attacker.phone, membershipId);
+    expect(status).toBe(201);
+    expect((await victim.phone.get('/me')).status).toBe(200);
+    for (const each of [code, answer.code])
+      expect((await newVisitor().activate(victim.login, each, 'my own password')).answer.code).toBe('CODE_INVALID');
+    await isUntouched(victim);
+    expect((await newVisitor().activate(victim.login, answer.code, PASSWORD)).status).toBe(200);
+  });
+
+  test('INV-09, 4: an invitation from elsewhere cannot use the moment of a reset', async () => {
+    const { victim, code, membershipId } = await attack();
+    const manager = await staff(['manager'], { centreId: victim.centreId });
+    const renewed = await reset(manager.phone, victim.membershipId);
+    expect(renewed.status).toBe(201);
+    // The old password has ended, and only the code of the reset sets a new one.
+    for (const secret of ['my own password', PASSWORD])
+      expect((await newVisitor().activate(victim.login, code, secret)).answer.code).toBe('CODE_INVALID');
+    expect((await newVisitor().signIn(victim.login, PASSWORD)).answer.code).toBe('BAD_CREDENTIALS');
+    const { answer } = await newVisitor().activate(victim.login, renewed.answer.code, 'the new password');
+    expect(answer.memberships.map((m: { id: string }) => m.id)).toEqual([victim.membershipId]);
+    expect(await saved('memberships', membershipId)).toMatchObject({ status: 'invited' });
+  });
+
+  test('INV-09, 4: after a reset and a removal, an invitation from elsewhere still does not open the account', async () => {
+    const { victim, code } = await attack();
+    const manager = await staff(['manager'], { centreId: victim.centreId });
+    await reset(manager.phone, victim.membershipId);
+    expect((await remove(manager.phone, victim.membershipId)).status).toBe(200);
+    // They work nowhere now, but what they did before is still theirs.
+    expect((await newVisitor().activate(victim.login, code, 'my own password')).answer.code).toBe('CODE_INVALID');
+  });
+
+  test('INV-09, 4: the code of a reset is worth nothing once the person works in a second centre', async () => {
+    const attacker = await staff(['manager']);
+    const who = await staff(['trainer'], { centreId: attacker.centreId });
+    const { answer } = await reset(attacker.phone, who.membershipId);
+    await joins({ userId: who.userId, centreId: newId(), membershipId: newId(), roles: ['manager'] });
+    expect((await newVisitor().activate(who.login, answer.code, 'my own password')).answer.code).toBe('CODE_INVALID');
+    expect((await system(db, 'users').findOne({ _id: who.userId }))?.secretEndedAt).toBeInstanceOf(Date);
+  });
+
+  test('INV-09, 5: a trainer resets the trainees of their own batches, never staff', async () => {
+    const trainer = await staff(['trainer']);
+    const { centreId } = trainer;
+    const [own, other, promoted] = [
+      await person({ centreId }),
+      await person({ centreId }),
+      await person({ centreId, roles: ['trainee', 'manager'] }),
+    ];
+    const [manager, colleague] = [await staff(['manager'], { centreId }), await staff(['trainer'], { centreId })];
+    await batch(centreId, [trainer, colleague], [own, promoted]);
+    await batch(centreId, [colleague], [other]);
+    expect((await reset(trainer.phone, own.membershipId)).status).toBe(201);
+    expect(result(await reset(trainer.phone, promoted.membershipId))).toEqual([403, 'FORBIDDEN']);
+    for (const { membershipId } of [other, manager, colleague, trainer])
+      expect(result(await reset(trainer.phone, membershipId))).toEqual([404, 'NOT_FOUND']);
+    for (const who of [other, promoted, manager, colleague]) {
+      expect((await membership(who))?.code).toBeUndefined();
+      expect((await system(db, 'users').findOne({ _id: who.userId }))?.secretEndedAt).toBeUndefined();
+    }
+  });
+
+  test('INV-09, 5: a code that a trainer made for a trainee does not open a manager', async () => {
+    const trainer = await staff(['trainer']);
+    const manager = await staff(['manager'], { centreId: trainer.centreId });
+    const login = email();
+    const invited = await invitedBy(manager.phone, trainee({ email: login }));
+    const active = await person({ login: email(), secret: PASSWORD, centreId: trainer.centreId });
+    const userId = String((await membership(invited))?.userId);
+    await batch(trainer.centreId, [trainer], [{ userId }, active]);
+    for (const who of [invited, active]) {
+      const { answer } = await reset(trainer.phone, who.membershipId);
+      expect((await setRoles(manager.phone, who.membershipId, ['manager'])).status).toBe(200);
+      const { code } = (await newVisitor().activate(who.login, answer.code, 'my own password')).answer;
+      expect(code).toBe('CODE_INVALID');
+    }
+  });
+});

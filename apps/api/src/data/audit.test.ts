@@ -70,9 +70,9 @@ test('a route that should be recorded and is not, fails', async () => {
 
 test('if the change is not saved, neither is its record', async () => {
   const me = manager();
-  const what = { action: 'goals.create', byCopilot: false, target: { kind: 'goal', id: 'x' } } as const;
+  const call = { action: 'goals.create', byCopilot: false } as const;
   const both = together(client, async (session) => {
-    await audit.record(me, what, { session });
+    await audit.record(me, call, [{ target: { kind: 'goal', id: 'x' } }], { session });
     throw new Error('stop');
   });
   await expect(both).rejects.toThrow('stop');
@@ -80,6 +80,8 @@ test('if the change is not saved, neither is its record', async () => {
 });
 
 test('secrets and spoken words are refused', async () => {
-  const what = { action: 'me.changeSecret', byCopilot: false, target: { kind: 'user', id: 'x' } } as const;
-  await expect(audit.record(manager(), { ...what, after: { pin: '123456' } })).rejects.toThrow('"pin" may not');
+  const call = { action: 'me.changeSecret', byCopilot: false } as const;
+  const target = { kind: 'user', id: 'x' };
+  const entries = [{ target }, { target, after: { pin: '123456' } }];
+  await expect(audit.record(manager(), call, entries)).rejects.toThrow('"pin" may not');
 });

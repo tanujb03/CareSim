@@ -1,4 +1,4 @@
-import type { Role, Settings } from '@caresim/contracts';
+import type { CentreRole, Settings } from '@caresim/contracts';
 import type { LimitDoc } from '../http/limits.ts';
 import type { Session } from '../http/session.ts';
 import type { ScopeKind } from './scope.ts';
@@ -60,8 +60,11 @@ export type UserDoc = Doc & {
   name: string;
   /** Argon2id. Missing until the first sign-in code is used. */
   secretHash?: string;
-  /** The one-time code from the centre: only its keyed hash. */
-  code?: { hash: string; until: Date };
+  /**
+   * Since a reset. The old secret no longer works, and only the code of that reset sets a new one. The hash stays, so
+   * that an invitation from another centre is not mistaken for this person's first one (INV-09).
+   */
+  secretEndedAt?: Date;
   adultConfirmedAt?: Date;
   /** Only what the person has changed. The rest is in settings.ts of `identity`. */
   settings?: Partial<Settings>;
@@ -96,7 +99,36 @@ export type ConfirmationDoc = Doc & {
   fingerprint: string;
   expiresAt: Date;
 };
-export type MembershipDoc = CentreDoc & { userId: string; roles: Role[]; status: 'invited' | 'active' | 'removed' };
+/** A one-time code from a centre: only its keyed hash. `resets`: it sets a new secret, and does not only accept. */
+export type SignInCode = { hash: string; until: Date; resets: boolean };
+/** One person in one centre. Its ID is the person's ID for that centre, so two centres never see the same one. */
+export type MembershipDoc = CentreDoc &
+  Editable & {
+    userId: string;
+    /** As this centre wrote it. What the person is called elsewhere, nobody here learns (INV-09). */
+    name: string;
+    /** The name in one spelling for every script, for searching. */
+    nameKey: string;
+    /** As in `users`. It never changes. */
+    login: string;
+    roles: CentreRole[];
+    status: 'invited' | 'active' | 'removed';
+    /** The batch named in the invitation. */
+    invitedTo?: string;
+    /** Opens this membership, and no other. */
+    code?: SignInCode | null;
+    /** A day such as 2026-12-24. Only while working in this centre. */
+    lastSeenOn?: string;
+  };
+export type CentreSettings = {
+  name: string;
+  /** Such as SHAKTI. People's IDs start with it. */
+  code: string;
+  languages: string[];
+  keepMonths: number;
+  trainersPublishDirectly: boolean;
+  independentLimit: number;
+};
 
 /** What is reached with a scope. */
 export type ScopedDocs = {
@@ -117,7 +149,14 @@ export type ScopedDocs = {
   consents: Doc & { userId: string; purpose: string };
   notifications: Doc & { userId: string; read: boolean; createdAt: Date };
   copilotRuns: Doc & { userId: string; createdAt: Date };
-  centres: Doc & Editable & { name: string };
+  centres: Doc &
+    Editable &
+    CentreSettings & {
+      /** The number in the last ID that was given out. */
+      lastNumber?: number;
+      /** Another value with each change of who is who, so that two such changes never pass each other. */
+      peopleChange?: string;
+    };
   frameworks: Doc & { code: string; version: string };
 };
 export type ScopedName = keyof ScopedDocs;

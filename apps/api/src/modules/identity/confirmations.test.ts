@@ -20,7 +20,7 @@ let reached: string[] = [];
 const { server, person, joins } = await signInServer(database, {
   limiter: { ...createLimiter(memoryCounts(), memoryCounts(), 'k'), count: async () => undefined },
   handlers: {
-    ...createHandlers({ db: database.db, identity: first.identity }),
+    ...createHandlers({ ...database, identity: first.identity }),
     'me.giveConsent': async ({ body, audit }) => {
       reached.push(body.purpose);
       audit.nothingChanged();

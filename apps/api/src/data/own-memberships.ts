@@ -1,5 +1,6 @@
 import type { ClientSession, Db } from 'mongodb';
-import type { MembershipDoc, ScopedDocs } from './collections.ts';
+import { now } from '../clock.ts';
+import type { MembershipDoc, ScopedDocs, SignInCode } from './collections.ts';
 
 export type OwnMembership = Pick<MembershipDoc, '_id' | 'centreId' | 'roles'>;
 export type OwnMemberships = ReturnType<typeof ownMemberships>;
@@ -11,6 +12,11 @@ export type OwnMemberships = ReturnType<typeof ownMemberships>;
 export function ownMemberships(db: Db) {
   const memberships = db.collection<MembershipDoc>('memberships');
   const centres = db.collection<ScopedDocs['centres']>('centres');
+  // The hash fits one login only, and here it is asked together with that login's person.
+  const opens = (userId: string, hash: string) => ({
+    ...{ userId, 'code.hash': hash, 'code.until': { $gt: now() } },
+    status: { $in: ['invited', 'active'] satisfies MembershipDoc['status'][] },
+  });
   return {
     /** Only where they work now. The oldest first, so the order never changes. */
     of: (userId: string, session?: ClientSession): Promise<OwnMembership[]> =>
@@ -19,9 +25,25 @@ export function ownMemberships(db: Db) {
         .sort({ _id: 1 })
         .toArray(),
 
-    /** They accepted: every invitation to this person is now a membership. */
-    async accept(userId: string, session: ClientSession): Promise<void> {
-      await memberships.updateMany({ userId, status: 'invited' }, { $set: { status: 'active' } }, { session });
+    /** The code that this person's hash fits, if one of their centres made it. It is not used up. */
+    async codeOf(userId: string, hash: string): Promise<SignInCode | undefined> {
+      return (await memberships.findOne(opens(userId, hash), { projection: { code: 1 } }))?.code ?? undefined;
+    },
+
+    /**
+     * Uses the code up, and opens the one membership it was made for. The person's other invitations stay as they
+     * are: a code from one centre says nothing about another. Of two calls at once, one gets nothing.
+     */
+    async useCode(userId: string, hash: string, session: ClientSession): Promise<string | undefined> {
+      const opened = { $set: { status: 'active', code: null } } as const;
+      return (await memberships.findOneAndUpdate(opens(userId, hash), opened, { session }))?._id;
+    },
+
+    /** Only the day, and only for the centre where they are working. Saved once a day. */
+    async seen(id: string, session?: ClientSession): Promise<void> {
+      const lastSeenOn = now().toISOString().slice(0, 10);
+      const change = { $set: { lastSeenOn } };
+      await memberships.updateOne({ _id: id, lastSeenOn: { $ne: lastSeenOn } }, change, session ? { session } : {});
     },
 
     async namesOfCentres(own: readonly OwnMembership[]): Promise<ReadonlyMap<string, string>> {

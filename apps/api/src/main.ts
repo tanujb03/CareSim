@@ -33,7 +33,7 @@ const db = client.db(settings.MONGODB_DB);
 const { SESSION_SECRET: session, CSRF_SECRET: csrf, FINGERPRINT_SECRET: fingerprint } = settings;
 const counts = { short: memoryCounts(), long: savedCounts(system(db, 'limits')) };
 const identity = createIdentity({ client, db, keys: { session, csrf, fingerprint }, counts });
-const handlers = createHandlers({ db, identity });
+const handlers = createHandlers({ client, db, identity });
 
 // Each chapter that has background work adds its kind here.
 const jobs = createJobs({ client, db, kinds: {}, log });

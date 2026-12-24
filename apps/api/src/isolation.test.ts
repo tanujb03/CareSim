@@ -7,12 +7,14 @@ import { createHandlers } from './handlers.ts';
 import { ApiError } from './http/errors.ts';
 import { memoryCounts } from './http/limits.ts';
 import type { Handlers } from './http/router.ts';
+import type { Session } from './http/session.ts';
 import { createIdentity } from './modules/identity/service.ts';
 import { type Inside, leaksInside, leaksOf, ROUTES_WITH_ID, ROUTES_WITH_ID_INSIDE } from './test/isolation.ts';
 import { TEST_KEYS, type TestServer, testDatabase, testServer } from './test/server.ts';
 
 const { db, client, close } = await testDatabase();
 const built = createHandlers({
+  client,
   db,
   identity: createIdentity({ client, db, keys: TEST_KEYS, counts: { short: memoryCounts(), long: memoryCounts() } }),
 });
@@ -42,7 +44,7 @@ test('INV-09: every route that takes an ID is tested or waiting', () => {
   expect(ready.length + waiting.length).toBe(69);
 });
 
-test('INV-09: every route that takes an ID in its body or query is tested or waiting', () => {
+test('INV-09: every route that takes a centre’s ID in its body or query is tested or waiting', () => {
   const later = ROUTES_WITH_ID_INSIDE.filter((id) => !(id in built));
   console.log(
     `Isolation, IDs inside: ${ROUTES_WITH_ID_INSIDE.length - later.length} tested, ${later.length} waiting.\n${later.join(' ')}`,
@@ -53,8 +55,13 @@ test('INV-09: every route that takes an ID in its body or query is tested or wai
     'assignments.create',
     'attempts.start',
     'export.records',
+    'people.remove', // The person who takes over
+    'debrief.disagree', // Deep inside
   ] as const)
     expect(ROUTES_WITH_ID_INSIDE).toContain(id);
+  // The official course belongs to no centre.
+  for (const id of ['coverage.get', 'goals.create', 'library.list'] as const)
+    expect(ROUTES_WITH_ID_INSIDE).not.toContain(id);
 });
 
 for (const id of ROUTES_WITH_ID_INSIDE.filter((id) => id in built)) {
@@ -148,18 +155,37 @@ describe('INV-09: the isolation test itself', () => {
         await db.collection<{ _id: string }>('batches').replaceOne({ _id: batchId }, { centreId }, { upsert: true });
         return { query: { batchId } };
       },
+      'people.remove': async (_, { batchId }) => ({ body: { handOverTo: batchId } }),
     };
     const attack: Attack = (id, server) => leaksInside(id, server, db, inside);
-    const sound: Handlers = {
-      'people.list': async ({ session, query }) => {
-        await batches.get(scopes.centre(session), query.batchId ?? '');
-        return { items: [] };
+    const roles = ['trainee' as const];
+    const someone = (id: string) => ({ id, rev: 0, name: 'आशा', login: 'SHAKTI-0417', roles, batches: [] });
+    const list = (find: (session: Session, id: string) => Promise<unknown>): Handlers => ({
+      'people.list': async ({ session, query: { batchId = '' } }) =>
+        (await find(session, batchId)) ? { items: [{ ...someone(batchId), status: 'active' }] } : { items: [] },
+    });
+    // An empty page tells nothing, if an ID that does not exist gives one too.
+    const sound = list((session, _id) => batches.find(scopes.centre(session), { _id }));
+    expect(await leaksWith(sound, 'people.list', attack)).toEqual([]);
+    const open = list((_, _id) => db.collection<{ _id: string }>('batches').findOne({ _id }));
+    expect(await leaksWith(open, 'people.list', attack)).toContain(
+      'people.list as manager, batchId: 200, differs from an ID that does not exist',
+    );
+    const blind = list(async () => undefined);
+    expect(await leaksWith(blind, 'people.list', attack)).toContain(
+      'people.list, batchId: does not work for its own centre either',
+    );
+    expect(await leaksWith(open, 'grants.create', byBody)).toEqual(['grants.create: add what to send to INSIDE']);
+    // Whatever saves something may not answer as if it had.
+    const quiet: Handlers = {
+      'people.remove': async ({ params, audit }) => {
+        audit.nothingChanged();
+        return { ...someone(params.id), status: 'removed' };
       },
     };
-    expect(await leaksWith(sound, 'people.list', attack)).toEqual([]);
-    const open: Handlers = { 'people.list': async () => ({ items: [] }) };
-    expect(await leaksWith(open, 'people.list', attack)).toContain('people.list as manager: 200 , not NOT_FOUND');
-    expect(await leaksWith(open, 'people.list', byBody)).toEqual(['people.list: add what to send to INSIDE']);
+    expect(await leaksWith(quiet, 'people.remove', attack)).toContain(
+      'people.remove as manager, handOverTo: 200 , not NOT_FOUND',
+    );
   });
 
   test('"forbidden" in place of "not found" is caught, and so is a route that finds nothing', async () => {
@@ -175,7 +201,7 @@ describe('INV-09: the isolation test itself', () => {
   });
 
   test('a new kind of route cannot pass without an item to try', async () => {
-    const [problem] = await leaksWith({ 'people.get': async () => ({}) as never }, 'people.get');
-    expect(problem).toBe('people.get: add an item for "people" to ITEMS');
+    const [problem] = await leaksWith({ 'grants.end': async () => ({}) as never }, 'grants.end');
+    expect(problem).toBe('grants.end: add an item for "grants" to ITEMS');
   });
 });
