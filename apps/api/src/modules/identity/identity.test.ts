@@ -168,12 +168,23 @@ describe('two things at once', () => {
     expect(await repo.user(userId)).toMatchObject({ secretHash: 'new', devices: ['phone'] });
   });
 
+  const x = { secretHash: 'x', trainerMayKnowSecret: false };
+
   test('a PIN that was reset while it was being checked does not get in', async () => {
     const { userId } = await person();
     const before = await repo.user(userId);
     if (!before) throw new Error('no user');
     expect(await inOne((o) => repo.endSecret(userId, 'centre', o))).toBe(true);
     expect(await inOne((o) => repo.remember(before, 'thief', o))).toBe(false);
+  });
+
+  test('INV-09: a secret that one centre ended is not set by a code of another', async () => {
+    const { userId } = await person();
+    await inOne((o) => repo.endSecret(userId, 'centre', o));
+    expect(await inOne((o) => repo.setSecret(userId, { endedBy: 'other' }, x, 'thief', o))).toBeNull();
+    expect(await inOne((o) => repo.setSecret(userId, 'first', x, 'thief', o))).toBeNull();
+    expect(await inOne((o) => repo.setSecret(userId, { endedBy: 'centre' }, x, 'own', o))).toMatchObject(x);
+    expect((await repo.user(userId))?.secretEndedBy).toBeUndefined();
   });
 
   test('no code of a centre gives the operator a secret, or ends it', async () => {
@@ -184,7 +195,7 @@ describe('two things at once', () => {
     ]) {
       await system(db, 'users').updateOne({ _id: userId }, change);
       for (const after of ['first', { endedBy: 'centre' }] as const)
-        expect(await inOne((o) => repo.setSecret(userId, after, 'x', 'thief', o))).toBeNull();
+        expect(await inOne((o) => repo.setSecret(userId, after, x, 'thief', o))).toBeNull();
     }
     expect(await inOne((o) => repo.endSecret(userId, 'centre', o))).toBe(false);
   });

@@ -225,6 +225,34 @@ describe('the settings of a centre', () => {
   });
 });
 
+test('settings are not saved by someone who stopped being a manager a moment before', async () => {
+  const pairs = Array.from({ length: 6 }, async () => {
+    const one = await staff(['manager']);
+    return { one, two: await staff(['manager'], { centreId: one.centreId }) };
+  });
+  await Promise.all(
+    (await Promise.all(pairs)).map(async ({ one, two }) => {
+      const roles = { rev: 0, roles: ['trainer'] };
+      const [demoted, saved] = await Promise.all([
+        two.phone.confirmed('people.setRoles', one.membershipId, roles),
+        one.phone.call('PATCH', '/centre', { rev: 0, keepMonths: 6 }),
+      ]);
+      expect(demoted.status).toBe(200);
+      if (saved.status !== 200) return expect(saved.answer.code).toBe('FORBIDDEN');
+      // Then the settings came first.
+      const entries = await raw('audit').find({ centreId: one.centreId }).sort({ createdAt: 1, _id: 1 }).toArray();
+      const at = (action: string) => Number(entries.find((entry) => entry.action === action)?.createdAt);
+      expect(at('centre.update')).toBeLessThanOrEqual(at('people.setRoles'));
+    }),
+  );
+});
+
+test('a manager who also runs the platform can still invite', async () => {
+  const both = await staff(['manager']);
+  await db.collection<{ _id: string }>('users').updateOne({ _id: both.userId }, { $set: { operator: true } });
+  expect((await invitedBy(both.phone, trainee())).code).toHaveLength(6);
+});
+
 test('who may do what (SDD 17.2)', async () => {
   const calls = {
     readCentre: (phone: Phone, _: string) => phone.get('/centre'),

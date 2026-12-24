@@ -248,11 +248,11 @@ export function createPeople({ client, db, identity }: CentresParts) {
           scope,
           id,
           rev,
-          { roles, ...(becomesStaff ? { code: null, openedByTrainer: false } : {}) },
+          { roles, ...(becomesStaff ? { code: null } : {}) },
           { session },
         );
         // Nor may a password that a trainer may know. The manager then gives a new code.
-        if (becomesStaff && before.openedByTrainer && before.status === 'active')
+        if (becomesStaff && before.status === 'active' && (await identity.mayTrainerKnowSecret(before.userId, session)))
           await identity.endSecret(before.userId, caller.centreId, session).catch((error: unknown) => {
             if (error instanceof ApiError && error.code === 'INVALID_STATE')
               throw wrongField('roles', 'in_two_centres');

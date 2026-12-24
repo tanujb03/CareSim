@@ -73,6 +73,11 @@ export type UserDoc = Doc & {
   secretEndedAt?: Date;
   /** The centre that ended it. Its next invitation may set a new secret, and no other centre's (INV-09). */
   secretEndedBy?: string;
+  /**
+   * The secret was set with a code that a trainer made, so that trainer may know it. It opens no staff role, in any
+   * centre. Changing the secret does not end this: whoever knows it could do that too. Only another code does.
+   */
+  trainerMayKnowSecret?: boolean;
   adultConfirmedAt?: Date;
   /** Only what the person has changed. The rest is in settings.ts of `identity`. */
   settings?: Partial<Settings>;
@@ -125,11 +130,6 @@ export type MembershipDoc = CentreDoc &
     invitedTo?: string;
     /** Opens this membership, and no other. */
     code?: SignInCode | null;
-    /**
-     * Their PIN or password was set with a code that a trainer made, so that trainer may know it. It ends when they
-     * become staff.
-     */
-    openedByTrainer?: boolean;
     /** A day in India, such as 2026-12-24. Only while working in this centre. */
     lastSeenOn?: string;
   };

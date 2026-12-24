@@ -215,6 +215,10 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       return new Map([...known, ...made.map(({ _id, login }) => [login, _id] as const)]);
     },
 
+    /** If so, it may open no staff role: that trainer would have it too. */
+    mayTrainerKnowSecret: (userId: string, session: ClientSession): Promise<boolean> =>
+      repo.mayTrainerKnowSecret(userId, { session }),
+
     /**
      * Ends the secret and signs out every device. Refused when the person also works in another centre, or runs the
      * platform: whoever holds the next code would be let in there too (INV-09).
@@ -252,8 +256,8 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       const user = await repo.userByLogin(login);
       const found = user && (await memberships.codeOf(user._id, codeHash));
       if (!user || !found) throw new ApiError('CODE_INVALID');
-      const use = async (session: ClientSession, byTrainer?: boolean) => {
-        const opened = await memberships.useCode(user._id, codeHash, session, byTrainer);
+      const use = async (session: ClientSession) => {
+        const opened = await memberships.useCode(user._id, codeHash, session);
         if (opened === undefined) throw new ApiError('CODE_INVALID');
         return opened;
       };
@@ -272,6 +276,9 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
             if (error instanceof ApiError && error.code === 'BAD_CREDENTIALS') throw new ApiError('CODE_INVALID');
             return inCommonWords(error);
           });
+        // A trainer who may know this secret would be staff with it. They come in as a trainee, or after a new code.
+        if (user.trainerMayKnowSecret && found.roles.some((role) => role !== 'trainee'))
+          throw new ApiError('CODE_INVALID');
         return letIn({ browser, sharedPhone }, audit, async (_, session) => {
           const startIn = await use(session);
           if (!(await repo.remember(user, device, { session }))) throw new ApiError('CODE_INVALID');
@@ -280,9 +287,15 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       }
 
       return letIn({ browser, sharedPhone }, audit, async (device, session) => {
-        const startIn = await use(session, found.byTrainer ?? false);
+        const startIn = await use(session);
         const after = endedHere ? { endedBy: found.centreId } : 'first';
-        const ready = await repo.setSecret(user._id, after, newHash, device, { session });
+        const ready = await repo.setSecret(
+          user._id,
+          after,
+          { secretHash: newHash, trainerMayKnowSecret: found.byTrainer ?? false },
+          device,
+          { session },
+        );
         // Asked again: between the reset and now, they may have joined another centre.
         const elsewhere = (await memberships.of(user._id, session)).some(({ _id }) => _id !== startIn);
         if (!ready || elsewhere) throw new ApiError('CODE_INVALID');

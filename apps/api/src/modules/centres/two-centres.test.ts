@@ -207,6 +207,77 @@ describe('INV-09: one login, two centres', () => {
     expect((await newVisitor().activate(kept.login, kept.code, PASSWORD)).status).toBe(200);
   });
 
+  /** A trainee with an email, whose password a trainer has set and still knows. */
+  async function knownToTrainer() {
+    const trainer = await staff(['trainer']);
+    const { centreId } = trainer;
+    const manager = await staff(['manager'], { centreId });
+    const who = await person({ login: email(), secret: PASSWORD, centreId });
+    await batch(centreId, [trainer], [who]);
+    const { answer } = await reset(trainer.phone, who.membershipId);
+    const known = 'the trainer knows this';
+    const thief = newVisitor();
+    expect((await thief.activate(who.login, answer.code, known)).status).toBe(200);
+    /** What the trainer may do with it, in any centre. */
+    const roles = async () => {
+      const phone = newVisitor();
+      const { status, answer: me } = await phone.signIn(who.login, known);
+      return status === 200 ? me.memberships.flatMap((m: { roles: string[] }) => m.roles) : [];
+    };
+    return { centreId, manager, who, known, thief, roles };
+  }
+
+  test('INV-09, 5: nor after they were removed and invited again as staff', async () => {
+    const { manager, who, known, roles } = await knownToTrainer();
+    await remove(manager.phone, who.membershipId);
+    const back = await invitedBy(manager.phone, trainee({ roles: ['manager'], email: who.login }));
+    expect((await newVisitor().activate(who.login, back.code, known)).answer.code).toBe('CODE_INVALID');
+    expect(await roles()).toEqual([]);
+    // They come in as a trainee. Then becoming staff ends the password, and the manager gives a code.
+    await remove(manager.phone, back.membershipId);
+    const learns = await invitedBy(manager.phone, trainee({ email: who.login }));
+    expect((await newVisitor().activate(who.login, learns.code, known)).status).toBe(200);
+    expect((await setRoles(manager.phone, learns.membershipId, ['manager'])).status).toBe(200);
+    expect(await roles()).toEqual([]);
+    const { answer } = await reset(manager.phone, learns.membershipId);
+    expect((await newVisitor().activate(who.login, answer.code, 'nobody else knows')).status).toBe(200);
+  });
+
+  test('INV-09, 5: nor in another centre, invited as staff or made staff there', async () => {
+    const { who, known, roles } = await knownToTrainer();
+    const other = await staff(['manager']);
+    const asStaff = await invitedBy(other.phone, trainee({ roles: ['manager'], email: who.login }));
+    expect((await newVisitor().activate(who.login, asStaff.code, known)).answer.code).toBe('CODE_INVALID');
+    const third = await staff(['manager']);
+    const learns = await invitedBy(third.phone, trainee({ email: who.login }));
+    expect((await newVisitor().activate(who.login, learns.code, known)).status).toBe(200);
+    const refused = await setRoles(third.phone, learns.membershipId, ['manager']);
+    expect(refused.answer.details.fields).toEqual([{ field: 'roles', problem: 'in_two_centres' }]);
+    expect(await roles()).toEqual(['trainee', 'trainee']);
+  });
+
+  test('INV-09, 5: nor when the trainer changes that password. A code from the manager ends it', async () => {
+    const { manager, who, known, thief } = await knownToTrainer();
+    expect((await thief.post('/me/secret', { current: known, next: 'changed by the trainer' })).status).toBe(204);
+    expect((await setRoles(manager.phone, who.membershipId, ['manager'])).status).toBe(200);
+    expect((await thief.get('/me')).status).toBe(401);
+    // Someone whom the manager reset keeps their own password when they become staff.
+    const second = await knownToTrainer();
+    const { answer } = await reset(second.manager.phone, second.who.membershipId);
+    const own = newVisitor();
+    await own.activate(second.who.login, answer.code, 'nobody else knows');
+    expect((await setRoles(second.manager.phone, second.who.membershipId, ['manager'])).status).toBe(200);
+    expect((await own.get('/me')).answer.active.roles).toEqual(['manager']);
+  });
+
+  test('INV-09, 5: learning together in an active batch gives a trainer nothing', async () => {
+    const trainer = await staff(['trainer', 'trainee']);
+    const who = await person({ centreId: trainer.centreId });
+    await batch(trainer.centreId, [trainer], [who], { status: 'archived' });
+    await batch(trainer.centreId, [], [trainer, who]);
+    expect(result(await reset(trainer.phone, who.membershipId))).toEqual([403, 'FORBIDDEN']);
+  });
+
   test('INV-09, 5: an archived batch can be read, but only the manager resets its trainees', async () => {
     const trainer = await staff(['trainer']);
     const manager = await staff(['manager'], { centreId: trainer.centreId });

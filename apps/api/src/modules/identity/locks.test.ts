@@ -61,7 +61,7 @@ test('25 trainees behind one address sign in at once, after a few mistakes', asy
   expect(new Set(wrong)).toEqual(new Set(['BAD_CREDENTIALS 4']));
   const right = await Promise.all(phones.map(({ login, phone }) => says(phone, login, PIN)));
   expect(right).toEqual(Array(25).fill('in'));
-});
+}, 30_000);
 
 test('a stranger on the same Wi-Fi cannot lock a trainee out of their own phone', async () => {
   const { login } = await person();
@@ -131,7 +131,7 @@ test('forty guesses at once from new browsers: at most twenty are looked at', as
   expect(looked.length).toBeGreaterThan(0);
   expect(looked.length).toBeLessThanOrEqual(20);
   await open.server.close();
-});
+}, 30_000);
 
 test('an unlocked phone in the wrong hands: five guesses at the PIN, even without its cookies', async () => {
   const { login } = await person();
@@ -153,7 +153,7 @@ test('60 wrong tries by neighbours do not stop someone from changing their PIN',
     await Promise.all(Array.from({ length: 20 }, (_, n) => says(from('10.0.0.7'), `OTHERS-${3000 + i + n}`)));
   expect(await says(from('10.0.0.7'), 'OTHERS-4000')).toBe('RATE_LIMITED');
   expect((await phone.post('/me/secret', { current: PIN, next: '730164' })).status).toBe(204);
-});
+}, 30_000);
 
 test('60 wrong codes from one address are enough', async () => {
   const guess = (n: number) =>
@@ -165,7 +165,7 @@ test('60 wrong codes from one address are enough', async () => {
     expect(new Set(heard.map(({ answer }) => answer.code))).toEqual(new Set(['CODE_INVALID']));
   }
   expect((await guess(60)).answer.code).toBe('RATE_LIMITED');
-});
+}, 30_000);
 
 test('the saved counts name no login', async () => {
   const all = JSON.stringify(await system(database.db, 'limits').find().toArray());

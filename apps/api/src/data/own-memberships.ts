@@ -27,23 +27,20 @@ export function ownMemberships(db: Db) {
         .toArray(),
 
     /** The code that this person's hash fits, if one of their centres made it. It is not used up. */
-    async codeOf(userId: string, hash: string): Promise<(SignInCode & { centreId: string }) | undefined> {
-      const found = await memberships.findOne(opens(userId, hash), { projection: { code: 1, centreId: 1 } });
-      return found?.code ? { ...found.code, centreId: found.centreId } : undefined;
+    async codeOf(
+      userId: string,
+      hash: string,
+    ): Promise<(SignInCode & Pick<MembershipDoc, 'centreId' | 'roles'>) | undefined> {
+      const found = await memberships.findOne(opens(userId, hash), { projection: { code: 1, centreId: 1, roles: 1 } });
+      return found?.code ? { ...found.code, centreId: found.centreId, roles: found.roles } : undefined;
     },
 
     /**
      * Uses the code up, and opens the one membership it was made for. The person's other invitations stay as they
      * are: a code from one centre says nothing about another. Of two calls at once, one gets nothing.
      */
-    async useCode(
-      userId: string,
-      hash: string,
-      session: ClientSession,
-      openedByTrainer?: boolean,
-    ): Promise<string | undefined> {
-      const by = openedByTrainer === undefined ? {} : { openedByTrainer };
-      const opened = { $set: { status: 'active' as const, code: null, ...by } };
+    async useCode(userId: string, hash: string, session: ClientSession): Promise<string | undefined> {
+      const opened = { $set: { status: 'active', code: null } } as const;
       return (await memberships.findOneAndUpdate(opens(userId, hash), opened, { session }))?._id;
     },
 

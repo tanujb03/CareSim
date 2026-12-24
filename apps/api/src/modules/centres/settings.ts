@@ -5,6 +5,7 @@ import { scoped, together } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
 import type { AuditOfCall } from '../../http/router.ts';
 import type { Session } from '../../http/session.ts';
+import { createTurns } from './changes.ts';
 import type { CentresParts } from './people.ts';
 
 const shown = (doc: ScopedDocs['centres']): Centre => {
@@ -15,6 +16,7 @@ const shown = (doc: ScopedDocs['centres']): Centre => {
 /** The centre where the caller is working now. */
 export function createSettings({ client, db }: Pick<CentresParts, 'client' | 'db'>) {
   const [centres, scopes] = [scoped(db, 'centres'), createScopes(db)];
+  const oneAtATime = createTurns(db);
   const own = async (caller: Session, session = {}) => {
     const scope = scopes.centre(caller);
     return centres.get(scope, scope.centreId ?? '', session);
@@ -24,6 +26,7 @@ export function createSettings({ client, db }: Pick<CentresParts, 'client' | 'db
 
     update: (caller: Session, { rev, ...given }: z.infer<typeof UpdateCentre>, audit: AuditOfCall): Promise<Centre> =>
       together(client, async (session) => {
+        await oneAtATime(caller, session); // Also refuses whoever stopped being a manager a moment ago.
         const before = shown(await own(caller, { session }));
         const changes = Object.fromEntries(
           Object.entries(given).flatMap(([name, value]) => {

@@ -42,7 +42,13 @@ export function identityRepo(db: Db) {
      * A secret without knowing the old one. Only for someone who never had one, or whose secret was ended by this same
      * centre. Nothing if neither is so, and never for the operator.
      */
-    setSecret(id: string, after: 'first' | { endedBy: string }, secretHash: string, device: string, { session }: In) {
+    setSecret(
+      id: string,
+      after: 'first' | { endedBy: string },
+      { secretHash, trainerMayKnowSecret }: { secretHash: string; trainerMayKnowSecret: boolean },
+      device: string,
+      { session }: In,
+    ) {
       const ready =
         after === 'first'
           ? { secretHash: { $exists: false } }
@@ -50,7 +56,7 @@ export function identityRepo(db: Db) {
       return users.findOneAndUpdate(
         { _id: id, operator: { $ne: true }, ...ready },
         {
-          $set: { secretHash, adultConfirmedAt: now(), devices: [device] },
+          $set: { secretHash, trainerMayKnowSecret, adultConfirmedAt: now(), devices: [device] },
           $unset: { secretEndedAt: 1, secretEndedBy: 1 },
         },
         { session, returnDocument: 'after' },
@@ -61,6 +67,10 @@ export function identityRepo(db: Db) {
     async endSecret(id: string, centreId: string, { session }: In): Promise<boolean> {
       const change = { $set: { secretEndedAt: now(), secretEndedBy: centreId } };
       return (await users.updateOne({ _id: id, operator: { $ne: true } }, change, { session })).matchedCount === 1;
+    },
+
+    async mayTrainerKnowSecret(id: string, { session }: In): Promise<boolean> {
+      return Boolean(await users.findOne({ _id: id, trainerMayKnowSecret: true }, { session, projection: { _id: 1 } }));
     },
 
     async idsOf(logins: readonly string[], { session }: In): Promise<Map<string, string>> {

@@ -1,6 +1,6 @@
 import type { Batch, Person } from '@caresim/contracts';
 import { afterAll, expect, test } from 'vitest';
-import { areOnThisComputer, isOnThisComputer } from '../local.ts';
+import { isOnThisComputer } from '../local.ts';
 import { hashSecret } from '../modules/identity/secrets.ts';
 import { newPhone, PASSWORD, type Phone, PIN, signInServer } from '../test/people.ts';
 import { testDatabase } from '../test/server.ts';
@@ -98,9 +98,10 @@ test('INV-09: neither demo centre sees anything of the other', async () => {
 });
 
 test('a known PIN is used only for a database on this computer', () => {
-  expect(areOnThisComputer(['127.0.0.1:27027'])).toBe(true);
-  for (const hosts of [[], ['shard-0.example.net:27017'], ['localhost:1', 'db:1']])
-    expect(areOnThisComputer(hosts)).toBe(false);
+  const here = ['127.0.0.1:27027'];
+  // A tunnel: the address is this computer, and the database says that it is not.
+  for (const names of [[], ['shard-0.example.net:27017'], ['localhost:1', 'db:1']])
+    expect(isOnThisComputer('mongodb://localhost:27027/', names)).toBe(false);
   const uris = {
     'mongodb://localhost:27027/?replicaSet=rs0': true,
     'mongodb://127.0.0.1:1,localhost:2/x': true,
@@ -111,5 +112,5 @@ test('a known PIN is used only for a database on this computer', () => {
     'mongodb://localhost.example.net/': false,
     '': false,
   };
-  for (const [uri, local] of Object.entries(uris)) expect(isOnThisComputer(uri), uri).toBe(local);
+  for (const [uri, local] of Object.entries(uris)) expect(isOnThisComputer(uri, here), uri).toBe(local);
 });

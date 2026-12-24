@@ -4,7 +4,7 @@ import { MongoClient, MongoServerSelectionError } from 'mongodb';
 import { addDemo } from './data/demo.ts';
 import { migrate } from './data/migrations.ts';
 import { newToken } from './keyed.ts';
-import { areOnThisComputer, isOnThisComputer } from './local.ts';
+import { isOnThisComputer } from './local.ts';
 import { hashSecret } from './modules/identity/secrets.ts';
 
 const uri = process.env.MONGODB_URI ?? 'mongodb://localhost:27027/?replicaSet=rs0';
@@ -15,9 +15,8 @@ const KNOWN = { pin: '482915', password: 'only-on-this-computer' };
 const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
 try {
   const db = client.db(name);
-  // The address alone could be a tunnel, so the database is asked for its own name too.
   const { hosts = [] } = await db.command({ hello: 1 });
-  const local = isOnThisComputer(uri) && areOnThisComputer(hosts);
+  const local = isOnThisComputer(uri, hosts);
   const secrets = local ? KNOWN : { pin: newToken(), password: newToken() }; // Elsewhere, nobody ever learns them.
   await migrate(db);
   const added = await addDemo(db, { pin: await hashSecret(secrets.pin), password: await hashSecret(secrets.password) });

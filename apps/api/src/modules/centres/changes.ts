@@ -18,7 +18,8 @@ export function createTurns(db: Db) {
     const centre = await centres.note(scope, scope.centreId ?? '', { peopleChange: newId() }, { session });
     const now = await memberships.find(scope, { userId: caller.userId, status: 'active' }, { session });
     const still: readonly string[] = now?.roles ?? [];
-    if (!caller.roles.every((role) => still.includes(role))) throw new ApiError('FORBIDDEN');
+    // The operator's role belongs to the platform, and to no membership.
+    if (!caller.roles.every((role) => role === 'operator' || still.includes(role))) throw new ApiError('FORBIDDEN');
     return centre;
   };
 }
