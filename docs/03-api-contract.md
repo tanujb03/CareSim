@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.1, locked** |
+| Version | **1.4, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
-| As data | `03-api-routes.json` lists the same 128 routes. `packages/contracts/routes.ts` starts from it, and a test fails if the two ever differ |
+| As data | `03-api-routes.json` lists the same 128 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
 
 **For AI agents.** Never invent a route, field or error code. If something is missing, stop and ask.
 
@@ -17,6 +17,9 @@
 | 1.0-rc1 | Day 0 | First full version | – |
 | 1.0 | Day 0 | 20 corrections, listed in `02a-design-review.md` section 6. Locked after testing | Claude, delegated by Tanuj |
 | 1.1 | Day 1 | Section 3: `theme` in Settings, `missedSomething` in Debrief, `factsNeverFound` in Evidence, and the original AI result beside a trainer's. Section 6 promised the last three, but no field carried them | Tanuj, with the lead |
+| 1.2 | Day 1 | Sections 3 and 4.1: `sharedPhone`, optional when signing in and activating, and in Me. Section 2.1 shortens the session of someone who "chose shared phone", but nothing sent that choice | Tanuj |
+| 1.3 | Day 1 | Section 8: a known device has its own count of sign-in tries, so a stranger cannot use up a trainee's. Section 7.2: `SIGN_IN_LOCKED` says how long each lock lasts, as in design 17.1. Section 4.2: `people.resetSecret` can answer `INVALID_STATE` | Tanuj, with the lead |
+| 1.4 | Day 1 | Section 1: a day without a time is the day in India. In UTC, somebody who practises before 5:30 in the morning would be shown as last here the day before. The path of the route list, which is in `src` | Tanuj, with the lead |
 
 ---
 
@@ -28,7 +31,7 @@
 | Format | JSON in UTF-8, except audio, photos and file downloads |
 | Names | `camelCase`. Unknown fields in a request are refused, so typing mistakes are caught |
 | IDs | UUID version 7. **The browser chooses the ID of what it creates.** The same request sent twice returns the first result |
-| Times | UTC, for example `2026-12-23T13:34:00.000Z`. Always the server's clock |
+| Times | A moment is UTC, for example `2026-12-23T13:34:00.000Z`. A day without a time, such as `lastSeen` or `due`, is the day in India (Asia/Kolkata), for example `2026-12-23`. Always the server's clock |
 | Empty values | A missing field is left out. `null` means "remove this value", and only in `PATCH` |
 | Lists | `limit` (25 unless given, at most 100) and `cursor`. Newest first unless stated |
 | Languages | Wording for the reader comes in the person's language. Editors receive every language as Text |
@@ -102,7 +105,7 @@ Only the fields that matter to a caller. Exact limits live in the Zod schemas.
 | **Page of X** | `items`, `next` (empty at the end) |
 | **Text** | Wording by language, for example `{ "en": "…", "hi": "…" }`. English is always present |
 | **Session** | Me, and the cookie is set |
-| **Me** | `id`, `name`, `kind`: person or guest, `memberships` (`id`, centre name, `roles`), `active` membership, `settings`, `allowed` (route IDs this role may call), `needsConsent`, `antiForgery`, `unread`, `deletesOn` if leaving. For a guest also `demoScenarioId` |
+| **Me** | `id`, `name`, `kind`: person or guest, `memberships` (`id`, centre name, `roles`), `active` membership, `settings`, `allowed` (route IDs this role may call), `needsConsent`, `antiForgery`, `unread`, `sharedPhone`: yes or no, `deletesOn` if leaving. For a guest also `demoScenarioId` |
 | **Settings** | `language`, `sceneLevel`: auto, high, medium or low; `theme`: auto, day or evening; `motion`: full or reduced; `sound`, `autoSend`, `voiceTips`, `copilotSpeed` |
 | **Consent** | `purpose`: voice, movement_camera, presence_check, start_photo or share_strengths; `wordingVersion`, `text`, `given`, `withdrawn` |
 | **Centre** | `id`, `rev`, `name`, `code`, `languages`, `keepMonths`: 3 to 24, `trainersPublishDirectly`, `independentLimit` |
@@ -154,8 +157,8 @@ No route reveals whether an ID or email exists.
 
 | Route | Who | Send | Get back | Errors | Marks |
 |---|---|---|---|---|---|
-| **auth.signIn**<br>`POST /auth/sign-in` | public | `login`, `secret` | Session | `BAD_CREDENTIALS`, `SIGN_IN_LOCKED` | **N** **A** |
-| **auth.activate**<br>`POST /auth/activate` | public | `login`, `code`, `newSecret`, `adultConfirmed` | Session | `CODE_INVALID` | **N** **A** |
+| **auth.signIn**<br>`POST /auth/sign-in` | public | `login`, `secret`, `sharedPhone` if it is one | Session | `BAD_CREDENTIALS`, `SIGN_IN_LOCKED` | **N** **A** |
+| **auth.activate**<br>`POST /auth/activate` | public | `login`, `code`, `newSecret`, `adultConfirmed`, `sharedPhone` if it is one | Session | `CODE_INVALID` | **N** **A** |
 | **auth.guest**<br>`POST /auth/guest` | public | – | Session | `DEMO_LIMIT` | **N** |
 | **auth.signOut**<br>`POST /auth/sign-out` | signed in | – | Nothing | – | **N** |
 | **me.get**<br>`GET /me` | signed in | – | Me | – | – |
@@ -189,7 +192,7 @@ No route reveals whether an ID or email exists.
 | **people.invite**<br>`POST /people` | manager | `people`: 1 to 60 of `id`, `name`, `roles`, `email` (staff), `batchId` | For each: Person, one-time code or link, shown once | `ID_IN_USE`, `EMAIL_IN_USE` | **C** **A** **G** |
 | **people.setRoles**<br>`PUT /people/:id/roles` | manager | `rev`, `roles` | Person | `EDIT_CONFLICT`, `LAST_MANAGER` | **C** **A** **G** |
 | **people.remove**<br>`POST /people/:id/remove` | manager | `handOverTo` for a trainer | Person | `HAS_OPEN_WORK`, `LAST_MANAGER` | **C** **A** **G** |
-| **people.resetSecret**<br>`POST /people/:id/reset` | trainer, manager | – | One-time code, shown once. Signs out all devices | – | **N** **A** **G** |
+| **people.resetSecret**<br>`POST /people/:id/reset` | trainer, manager | – | One-time code, shown once. Signs out all devices | `INVALID_STATE` | **N** **A** **G** |
 | **batches.list**<br>`GET /batches` | trainer, manager | `status` | Page of Batch | – | – |
 | **batches.create**<br>`POST /batches` | manager | `id`, `name`, `frameworkId`, `trainerIds`, `memberIds` | Batch | `ID_IN_USE` | **A** |
 | **batches.get**<br>`GET /batches/:id` | trainer, manager | – | Batch with its people | – | – |
@@ -466,7 +469,7 @@ Every error has the same shape: `code`, `message` in the person's language, `ret
 | `UNAUTHENTICATED` | 401 | no | Not signed in, or the session has ended |
 | `BAD_CREDENTIALS` | 401 | no | ID, email, PIN or password is wrong. Never says which |
 | `CODE_INVALID` | 401 | no | One-time code is wrong, used or old |
-| `SIGN_IN_LOCKED` | 429 | later | Locked on this device, or for the day. `details.until` |
+| `SIGN_IN_LOCKED` | 429 | later | Locked on this device for 15 minutes, or closed to unknown devices until a reset. `details.until` only in the first case |
 | `CSRF_FAILED` | 403 | once | Anti-forgery value missing or old. Fetch `/me`, then retry |
 | `EDGE_REQUIRED` | 403 | no | Did not come through the web app |
 | `FORBIDDEN` | 403 | no | Your role in this centre cannot do this |
@@ -514,7 +517,7 @@ Counted for each person, or for each address before signing in.
 |---|---|---|
 | `read` | 300 a minute | GET routes, unless another group is named |
 | `write` | 60 a minute | Other routes, unless another group is named |
-| `signin` | 10 a minute for each ID, and 60 **wrong** tries in 10 minutes for each address, plus the locks in design section 17.1 | Signing in and entering a secret |
+| `signin` | 10 a minute for each ID, from all unknown devices together; a known device has its own count. And 60 **wrong** tries in 10 minutes for each address, plus the locks in design section 17.1 | Signing in and entering a secret |
 | `start` | 20 an hour | Starting attempts |
 | `turn` | 20 a minute | Turns |
 | `heartbeat` | 10 a minute | Heartbeat |

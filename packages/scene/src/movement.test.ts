@@ -1,18 +1,19 @@
 import { TIME } from '@caresim/ui';
 import { expect, test } from 'vitest';
-import { blink, glance, heldMoment, poseFor, poseStep } from './movement.ts';
+import { blink, glance, glancing, poseFor, poseStep } from './movement.ts';
 
-test('he holds each pose for one step, 12 a second', () => {
+const tenMinutes = Array.from({ length: 7200 }, (_, i) => i * TIME.frame);
+
+test('the clay changes 12 times a second', () => {
   const steps = new Set(Array.from({ length: 1000 }, (_, ms) => poseStep(ms)));
   expect(steps.size).toBe(Math.ceil(1000 / TIME.frame));
 });
 
-test('his large movements change at the chosen rate, never between the clay and a second clock', () => {
-  const pictures = Array.from({ length: 9960 }, (_, i) => i / 10);
-  const changes = (steps: 12 | 24) => new Set(pictures.map((ms) => `${poseStep(ms)} ${heldMoment(ms, steps)}`)).size;
-  expect(changes(12)).toBe(12);
-  expect(changes(24)).toBe(24);
-  expect(heldMoment(41.7, 'every')).toBe(41.7);
+test('his large movements change at every picture, even between two steps of the clay', () => {
+  const turning = Array.from({ length: 60 }, (_, i) => poseFor(0.8 + i / 1000).part);
+  expect(new Set(turning).size).toBe(60);
+  const start = tenMinutes.find((ms) => glancing(ms, 0)) ?? 0;
+  expect(glance(start + 5, 0).part).not.toBe(glance(start + 10, 0).part);
 });
 
 test('trust moves him from wary to open hands, without a jump', () => {
@@ -24,8 +25,6 @@ test('trust moves him from wary to open hands, without a jump', () => {
   expect(poseFor(-3)).toEqual(poseFor(0));
   expect(poseFor(9)).toEqual(poseFor(1));
 });
-
-const tenMinutes = Array.from({ length: 7200 }, (_, i) => i * TIME.frame);
 
 test('he glances away only while he is wary, and always comes back', () => {
   const wary = tenMinutes.map((ms) => glance(ms, 0));

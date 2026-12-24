@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.5, locked** |
+| Version | **1.7, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -17,7 +17,7 @@
 
 **Words with fixed meaning.** *Must* is a requirement with a test. *Should* may be skipped with a reason in `docs/decisions.md`. *Later* is not to be built yet.
 
-**For AI agents.** Read sections 1 to 4 always, then the sections for your task. Never invent a value this document does not give. If something needed is missing, stop and ask.
+**For AI agents.** Read sections 1 to 4 always, then the sections for your task. Never invent a value this document does not give. If something needed is missing, "Never invent" in `CLAUDE.md` says when to stop and ask, and when to choose and record it.
 
 ### 0.1 Change log
 
@@ -31,6 +31,8 @@
 | 1.3 | Day 0 | 4.4, 12.3, 12.9, 14.1, 14.3 to 14.5 | The Copilot is a clay sparrow, not a hand. Through their eyes may confuse, but never frighten. One continuous house, as a *later* extra. All GitHub activity under Tanuj's account only | Tanuj: the hand looked cut off, and the figure looked like a horror film | Tanuj |
 | 1.4 | Day 1 | 11.2, 17.2 | `aiResult` keeps the AI's result beside a trainer's. Everybody may delete their own account and export their own data, which now has its own row | The table was narrower than the API contract, and a trainee had no way to see the original AI result | Tanuj, with the lead |
 | 1.5 | Day 1 | 16.2, 19 | New collection `limits`: counts for the hour and day limits. A failed debrief is tried 5 times in all, not retried 5 times | Section 3.3 keeps limits in MongoDB, but the table had no place for them. Counts held only in memory are forgotten each time the free server sleeps. "Retried" could mean 5 or 6 tries | Tanuj, with the lead |
+| 1.6 | Day 1 | 0, 4.3 | When something is missing, `CLAUDE.md` says when to stop and ask. The route list's path is `packages/contracts/src/routes.ts` | Asking about every small gap did not match how the project is built. The old path does not exist | Tanuj, with the lead |
+| 1.7 | Day 1 | 12.1, 23, 24, 26 | Figures move at the full rate; only blinks, breath and the clay's surface keep 12 steps a second. New triangle budget. SP-1 is answered: phones show him moving | Tanuj compared 12, 24 and the full rate on his phone without knowing which was which, and chose the full rate. The phone had speed to spare | Tanuj, with the lead |
 
 ---
 
@@ -229,7 +231,7 @@ Each module in `apps/api/src/modules` has `routes`, `service`, `repo` and `tests
 
 ### 4.3 One route list
 
-`packages/contracts/routes.ts` lists every route once. The router, API docs, permission checks and isolation tests are all built from it, so a route cannot exist without them.
+`packages/contracts/src/routes.ts` lists every route once. The router, API docs, permission checks and isolation tests are all built from it, so a route cannot exist without them.
 
 | Field | Meaning |
 |---|---|
@@ -715,14 +717,14 @@ Other numbers can drive details, for example pain or confusion. **The mood is ne
 
 During an attempt the browser receives the mood only in five broad steps, so nobody can read the exact number. In a replay it follows the exact number.
 
-**Movement, "on twos".** Hand-animated clay changes pose 12 times a second, not 60. We do the same, on purpose:
+**Movement.** Hand-animated clay changes pose 12 times a second, not 60. We keep that step for the small things, and let the large movements flow:
 
 | Part | How it moves |
 |---|---|
-| Figures and hand-moved objects | 12 poses a second. Each pose holds, then changes |
+| Figures and hand-moved objects | Large movements follow the full frame rate. Blinks, breath and the clay's surface change 12 times a second |
 | Surface | Fingerprints and small dents shift very slightly with each pose, as if touched again by hand |
 | Camera, light and interface | Smooth, at the full frame rate. Only the clay is stepped |
-| When camera and light are still | The scene is drawn only 12 times a second, which saves battery |
+| When camera, light and figures are still | The scene is drawn only 12 times a second, which saves battery |
 | Reduced motion | Surface shift off, camera still, poses change with a short fade |
 
 **The room lives without you.** The fan turns, a curtain lifts, the radio murmurs, a neighbour's pressure cooker whistles. Nothing in it waits for a click.
@@ -739,9 +741,9 @@ During an attempt the browser receives the mood only in five broad steps, so nob
 | Figures | One shared skeleton. About 14 poses and 10 gestures per figure, 8 face shapes |
 | Speech | Mouth moves with the loudness and tone of the audio, so it works in any language |
 | Materials | Clay surface detail baked into small textures, since Blender's own surface effects do not export |
-| Light | Baked twice for each room, wary and trusting. The mood blends between the two. One moving light for the figure. To be proven in SP-1 |
+| Light | Baked twice for each room, wary and trusting. The mood blends between the two. One moving light for the figure. Its shadow on the room is in the baked light. Proven on one phone in SP-1 |
 | Quality standard | The renders in `design/art/renders/`, described in `04-design-system.md`, part 4 |
-| Budget per room | 1.5 MB download, 80,000 triangles, 60 draw calls on High |
+| Budget per room | 1.5 MB download. Mr. Joshi 40,000 triangles. 110,000 triangles drawn, counting his shadow, which draws him a second time. 60 draw calls on High |
 | Measured so far | The draft room is 655 KB and about 137,000 triangles, before textures. It needs simplifying |
 
 **Quality levels**
@@ -1261,7 +1263,7 @@ Missing or malformed settings stop the server at start, with the setting's name.
 | D-05 | Claim, work, save | Correct without long transactions | More steps |
 | D-06 | Server-sent events | Works through the proxy | No live two-way audio |
 | D-07 | Replies shown only after saving and checking | Nothing shown can be lost or wrong | No word-by-word reply; body cues cover the wait |
-| D-08 | Clay style, moving on twos. Approved by Tanuj | Distinctive, light, forgiving, with a real Indian craft behind it | Less realism |
+| D-08 | Clay style. Large movements at the full rate, small ones on twos. Approved by Tanuj | Distinctive, light, forgiving, with a real Indian craft behind it | Less realism |
 | D-09 | Every asset built by script | Reproducible by Claude Code | Slower than sculpting by hand |
 | D-10 | Our own control list for the Copilot | Exact names and risk levels | Every control must register |
 | D-11 | Camera on the device, two separate uses | Makes the camera useful, not only watchful | Cannot see the whole room |
@@ -1286,7 +1288,7 @@ Small experiments, each with a deadline and a fallback, so none can block the pr
 
 | ID | Question | Decide by | Fallback |
 |---|---|---|---|
-| SP-1 | Can a rigged clay figure with poses and mouth movement run at 30 frames a second on a mid-range phone? | End of S1 | Still pictures with cross-fades on phones |
+| SP-1 | Can a rigged clay figure with poses and mouth movement run at 30 frames a second on a mid-range phone? | **Answered on Day 1: yes, with poses.** Motorola G77 Power, 3 minutes: 89 frames a second on average, 88 in the slowest second. One phone, which Tanuj calls a strong one. Mouth movement is tried in S5-02 | Still pictures with cross-fades, on phones that cannot keep up |
 | SP-2 | Which speech services are best for Hindi, Hinglish and Marathi, on our own recordings? | Start of S5 | Device speech, and text |
 | SP-3 | Which free AI models pass the Listener and Leak tests in each language? | Middle of S3 | English and Hindi first |
 | SP-4 | Does lowering your head register reliably from a laptop and a phone? | Middle of S5 | Button and key only |
@@ -1330,7 +1332,7 @@ Small experiments, each with a deadline and a fallback, so none can block the pr
 | Counterpart | The better event that a poor event is compared with |
 | Cue-first | Body reacts before the words arrive |
 | Guard terms | Words that would give away a hidden fact |
-| On twos | Changing a clay pose 12 times a second, as in stop-motion film |
+| On twos | Changing 12 times a second, as in stop-motion film. In the room: blinks, breath and the clay's surface |
 | Tell | A hint a character may show about something hidden |
 | Trust | The number from 0 to 10 that drives cooperation and the room |
 | Warmth | Trust as a value from 0 to 1, used for light and pose |

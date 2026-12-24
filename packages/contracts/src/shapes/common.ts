@@ -31,7 +31,9 @@ export const maybeEmpty = (max: number) =>
 export const line = z.string();
 
 export const Id = z.uuidv7();
+/** A moment, in UTC. */
 export const At = z.iso.datetime();
+/** A day without a time: the day in India (API 1). Made from a moment by day.ts, and nowhere else. */
 export const Day = z.iso.date();
 export const count = z.int().min(0);
 export const rev = z.int().min(0);

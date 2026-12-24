@@ -10,6 +10,8 @@ export default function config(phase: string): NextConfig {
   const forPhone = process.env[PHONE] === 'on';
   return {
     poweredByHeader: false,
+    // Next.js would hold the lines of a stream back until there are enough to squeeze. Vercel squeezes pages itself.
+    compress: false,
     reactStrictMode: true,
     devIndicators: false,
     // Pages called page.dev.tsx, such as /dev/components, exist only in development. An ordinary build does not hold them.

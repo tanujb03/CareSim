@@ -26,6 +26,10 @@ export class ApiError extends Error {
   }
 }
 
+/** One wrong thing in a request that its schema cannot see, in the same form as the schemas' own. */
+export const wrongField = (field: string, problem: string): ApiError =>
+  new ApiError('VALIDATION_FAILED', { details: { fields: [{ field, problem }] } });
+
 const DATABASE_GONE = [
   MongoClientClosedError,
   MongoNetworkError,

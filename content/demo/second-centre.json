@@ -1,0 +1,55 @@
+{
+  "about": "A second made-up centre. Nobody in Shakti may ever see anything of it. Its names look alike on purpose.",
+  "centre": {
+    "name": "Nirmal Care Institute",
+    "code": "NIRMAL",
+    "languages": ["en", "mr"],
+    "keepMonths": 6,
+    "trainersPublishDirectly": false,
+    "independentLimit": 2
+  },
+  "course": {
+    "code": "HSS/Q6002",
+    "version": "2.0"
+  },
+  "staff": [
+    {
+      "name": "Smita Patil",
+      "email": "smita@example.org",
+      "roles": ["manager"]
+    },
+    {
+      "name": "Kishor Deshmukh",
+      "email": "kishor@example.org",
+      "roles": ["trainer"]
+    },
+    {
+      "name": "Nandini Joglekar",
+      "email": "nandini@example.org",
+      "roles": ["reviewer"]
+    }
+  ],
+  "batches": [
+    {
+      "name": "Batch 3",
+      "trainers": ["kishor@example.org"]
+    }
+  ],
+  "trainees": [
+    {
+      "number": 1,
+      "name": "Asha Pawar",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 2,
+      "name": "Vinod Joshi",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 3,
+      "name": "Rekha Shaikh",
+      "batch": "Batch 3"
+    }
+  ]
+}

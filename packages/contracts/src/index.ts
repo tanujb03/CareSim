@@ -1,4 +1,5 @@
 export * from './access.ts';
+export * from './day.ts';
 export * from './errors.ts';
 export * from './limits.ts';
 export * from './path.ts';

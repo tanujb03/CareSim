@@ -57,7 +57,7 @@ Working screens for trainers and managers keep the wall, the dado and the type, 
 
 | Rule | Detail |
 |---|---|
-| Clay moves "on twos" | 12 poses a second for figures, the sparrow and flowers. 8 a second for the lamp |
+| Clay moves "on twos" | 12 poses a second for the sparrow and flowers, 8 for the lamp. Figures: large movements at the full rate; blinks, breath and the clay's surface 12 times a second |
 | Everything else is smooth | Panels, paper and light use `ease-rest` |
 | Things come from where you pressed | A panel grows out of its button and goes back into it |
 | Light changes slowly | `time-mood`, 1.5 seconds, after every turn |

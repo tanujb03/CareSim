@@ -1,0 +1,255 @@
+import type { CentreRole } from '@caresim/contracts';
+import { afterAll, describe, expect, test } from 'vitest';
+import { migrate } from '../../data/migrations.ts';
+import { createHandlers } from '../../handlers.ts';
+import { newId } from '../../ids.ts';
+import { COURSE, centreTools, email, result, trainee, type Who } from '../../test/centre.ts';
+import { type Phone, signInServer } from '../../test/people.ts';
+import { testDatabase, testServer } from '../../test/server.ts';
+
+const database = await testDatabase();
+const { db } = database;
+await migrate(db);
+const { server, person, identity } = await signInServer(database);
+const { newVisitor, raw, saved, staff, batch, remove, invitedBy } = centreTools({ db, server, person });
+afterAll(async () => {
+  await server.close();
+  await database.close();
+});
+
+const ids = (people: Pick<Who, 'membershipId'>[]) => people.map(({ membershipId }) => membershipId);
+const make = (phone: Phone, more = {}) =>
+  phone.post('/batches', { id: newId(), name: 'Batch 3', frameworkId: COURSE, trainerIds: [], memberIds: [], ...more });
+const update = (phone: Phone, id: string, changes: object) => phone.call('PATCH', `/batches/${id}`, changes);
+const archive = (phone: Phone, id: string) => phone.post(`/batches/${id}/archive`);
+const fields = ({ answer }: { answer?: { code?: string; details?: { fields?: unknown } } }) => [
+  answer?.code,
+  answer?.details?.fields,
+];
+const wrong = (field: string, problem: string) => ['VALIDATION_FAILED', [{ field, problem }]];
+
+/** A centre with a manager, a trainer and two trainees, and the course. */
+async function centre() {
+  const manager = await staff(['manager'], { name: 'Sameer Patil' });
+  const { centreId } = manager;
+  const trainer = await staff(['trainer'], { centreId, name: 'Kavita Deshmukh' });
+  const trainees = [await person({ centreId, name: 'आशा पवार' }), await person({ centreId, name: 'Farhan Ali' })];
+  const old = await batch(centreId, [trainer], [], { name: 'Batch 1' });
+  return { ...manager, trainer, trainees, old };
+}
+
+describe('batches', () => {
+  test('are made, read and listed, with names and the course', async () => {
+    const { phone, trainer, trainees, old, centreId } = await centre();
+    const sent = { id: newId(), trainerIds: ids([trainer]), memberIds: ids(trainees) };
+    const { status, answer } = await make(phone, sent);
+    const expected = {
+      ...{ id: sent.id, rev: 0, name: 'Batch 3', memberCount: 2, status: 'active' },
+      framework: { id: COURSE, code: 'HSS/Q6002', version: '2.0' },
+      trainers: [{ id: trainer.membershipId, name: 'Kavita Deshmukh' }],
+    };
+    expect([status, answer]).toEqual([201, expected]);
+    const members = trainees.map(({ membershipId }, i) => ({ id: membershipId, name: ['आशा पवार', 'Farhan Ali'][i] }));
+    for (const who of [phone, trainer.phone])
+      expect((await who.get(`/batches/${sent.id}`)).answer).toEqual({ ...expected, members });
+    const listed = (await phone.get('/batches')).answer.items;
+    expect(listed.map((b: { id: string }) => b.id).sort()).toEqual([old, sent.id].sort());
+    expect(listed).toContainEqual(expected);
+    // The same again gives the first, also after a change. Other contents are refused.
+    await update(phone, sent.id, { rev: 0, name: 'Batch 4' });
+    const again = await make(phone, sent);
+    expect([again.status, again.answer.name, again.answer.rev]).toEqual([201, 'Batch 4', 1]);
+    expect(result(await make(phone, { ...sent, name: 'Other' }))).toEqual([409, 'ID_IN_USE']);
+    expect(await raw('audit').countDocuments({ centreId, action: 'batches.create' })).toBe(1);
+  });
+
+  test('two managers save one batch at once: the second hears who was first, and nothing is lost silently', async () => {
+    const { phone, centreId, trainees, old } = await centre();
+    const second = await staff(['manager'], { centreId, name: 'रेखा जाधव' });
+    const answers = await Promise.all([
+      update(phone, old, { rev: 0, name: 'One' }),
+      update(second.phone, old, { rev: 0, memberIds: ids(trainees) }),
+    ]);
+    expect(answers.map(({ status }) => status).sort()).toEqual([200, 409]);
+    const first = answers[0].status === 200;
+    const [lost] = answers.filter(({ status }) => status === 409);
+    const by = first
+      ? expect.objectContaining({ name: 'Sameer Patil' })
+      : { id: second.membershipId, name: 'रेखा जाधव' };
+    expect(lost?.answer).toMatchObject({ code: 'EDIT_CONFLICT', details: { by, rev: 1, at: expect.any(String) } });
+    expect(await saved('batches', old)).toMatchObject({ rev: 1, name: first ? 'One' : 'Batch 1' });
+  });
+
+  test('an old page that would drop someone who was just invited is refused', async () => {
+    const { phone, trainees, old } = await centre();
+    await invitedBy(phone, trainee({ batchId: old }));
+    expect(result(await update(phone, old, { rev: 0, memberIds: ids(trainees) }))).toEqual([409, 'EDIT_CONFLICT']);
+    expect((await saved('batches', old))?.memberIds).toHaveLength(1);
+  });
+
+  test('only people who fit: the right role, still here, and not trainer and trainee at once', async () => {
+    const { phone, centreId, trainer, trainees, old } = await centre();
+    const [gone, helper, both] = [
+      await person({ centreId }),
+      await person({ login: email(), centreId, roles: ['trainer'] }),
+      await person({ login: email(), centreId, roles: ['trainee', 'trainer'] }),
+    ];
+    await remove(phone, gone.membershipId);
+    const cases: [object, unknown[]][] = [
+      [{ trainerIds: ids(trainees) }, wrong('trainerIds.0', 'not_a_trainer')],
+      [{ memberIds: ids([...trainees, helper]) }, wrong('memberIds.2', 'not_a_trainee')],
+      [{ memberIds: ids([gone]) }, wrong('memberIds.0', 'removed')],
+      [{ trainerIds: ids([trainer, both]), memberIds: ids([both]) }, wrong('trainerIds.1', 'trainer_and_trainee')],
+      [{ memberIds: [newId()] }, ['NOT_FOUND', undefined]],
+      [{ frameworkId: newId() }, ['NOT_FOUND', undefined]],
+    ];
+    const before = await raw('batches').countDocuments({ centreId });
+    for (const [more, says] of cases) {
+      expect(fields(await make(phone, more))).toEqual(says);
+      expect(fields(await update(phone, old, { rev: 0, ...more }))).toEqual(says);
+    }
+    expect(fields(await update(phone, old, { rev: 0, trainerIds: [] }))).toEqual(
+      wrong('trainerIds', 'needs_a_trainer'),
+    );
+    expect(await raw('batches').countDocuments({ centreId })).toBe(before);
+    expect(await saved('batches', old)).toMatchObject({ rev: 0, trainerIds: [trainer.userId], memberIds: [] });
+  });
+
+  test('a trainer who is removed at that moment is not left in a batch', async () => {
+    const { phone, centreId, trainees } = await centre();
+    // Six at once, so that some of them really meet.
+    const six = Array.from({ length: 6 }, () => person({ login: email(), centreId, roles: ['trainer'] }));
+    await Promise.all(
+      (await Promise.all(six)).map(async (leaving) => {
+        const [made] = await Promise.all([
+          make(phone, { trainerIds: ids([leaving]), memberIds: ids(trainees) }),
+          remove(phone, leaving.membershipId),
+        ]);
+        const inBatches = await raw('batches').countDocuments({ centreId, trainerIds: leaving.userId });
+        const status = (await saved('memberships', leaving.membershipId))?.status;
+        // Whichever came first, the other was refused.
+        expect([inBatches, status]).toEqual(made.status === 201 ? [1, 'active'] : [0, 'removed']);
+      }),
+    );
+  });
+
+  test('archiving waits for open assignments, and everything can still be read', async () => {
+    const { phone, centreId, trainer, trainees } = await centre();
+    const id = await batch(centreId, [trainer], trainees);
+    const work = { centreId, batchId: id, rev: 0, due: '2026-12-25' };
+    const [open, draft] = [
+      { _id: newId(), ...work, status: 'open' },
+      { _id: newId(), ...work, status: 'draft' },
+    ];
+    await raw('assignments').insertMany([open, draft]);
+    const refused = await archive(phone, id);
+    expect([refused.status, refused.answer.code, refused.answer.details]).toEqual([
+      ...[409, 'HAS_OPEN_WORK'],
+      { assignments: [{ id: open._id, batchId: id }] },
+    ]);
+    await raw('assignments').updateOne({ _id: open._id }, { $set: { status: 'closed' } });
+    const done = await archive(phone, id);
+    expect([done.status, done.answer.status, done.answer.rev]).toEqual([200, 'archived', 1]);
+    expect((await archive(phone, id)).answer).toEqual(done.answer);
+    expect(await raw('audit').countDocuments({ action: 'batches.archive', 'target.id': id })).toBe(1);
+    expect((await trainer.phone.get(`/batches/${id}`)).answer).toMatchObject({ status: 'archived', memberCount: 2 });
+    expect((await trainer.phone.get(`/people/${trainees[0]?.membershipId}`)).status).toBe(200);
+    expect(await raw('assignments').countDocuments({ batchId: id })).toBe(2);
+    const listed = async (status: string) =>
+      (await phone.get(`/batches?status=${status}`)).answer.items.map((b: { id: string }) => b.id);
+    expect(await listed('archived')).toEqual([id]);
+    expect(await listed('active')).not.toContain(id);
+  });
+
+  test('a trainer sees only the batches they train, also when they learn in another', async () => {
+    const { centreId, old, trainer } = await centre();
+    const both = await staff(['trainer', 'trainee'], { centreId });
+    const own = await batch(centreId, [both]);
+    const learns = await batch(centreId, [trainer], [both]);
+    expect((await both.phone.get('/batches')).answer.items.map((b: { id: string }) => b.id)).toEqual([own]);
+    for (const id of [old, learns]) expect(result(await both.phone.get(`/batches/${id}`))).toEqual([404, 'NOT_FOUND']);
+  });
+
+  test('INV-22: a guest makes a batch of their own, and cannot change the prepared ones', async () => {
+    const { centreId, old, userId } = await centre();
+    const guests = await testServer({ handlers: createHandlers({ ...database, identity }) });
+    const visit = () => ({ userId, centreId, roles: ['manager' as const], guestVisit: newId() });
+    const [one, two] = [visit(), visit()];
+    const send = async (as: typeof one, method: string, path: string, body?: object) => {
+      const sent = body ? { body: JSON.stringify(body) } : {};
+      const { status, text } = await guests.call(`/api/v1${path}`, { method, as, ...sent });
+      return [status, JSON.parse(text)];
+    };
+    const mine = { id: newId(), name: 'Mine', frameworkId: COURSE, trainerIds: [], memberIds: [] };
+    expect((await send(one, 'POST', '/batches', mine))[0]).toBe(201);
+    expect((await send(one, 'PATCH', `/batches/${mine.id}`, { rev: 0, name: 'Still mine' }))[0]).toBe(200);
+    expect((await send(two, 'GET', `/batches/${mine.id}`))[0]).toBe(404);
+    expect((await send(one, 'PATCH', `/batches/${old}`, { rev: 0, name: 'Theirs' }))[1].code).toBe('FORBIDDEN');
+    expect((await send(one, 'POST', `/batches/${old}/archive`))[1].code).toBe('FORBIDDEN');
+    await guests.close();
+  });
+});
+
+describe('the settings of a centre', () => {
+  const settings = {
+    name: 'Shakti Training Centre',
+    languages: ['en', 'mr', 'mr'],
+    keepMonths: 6,
+    independentLimit: 2,
+  };
+
+  test('are read by staff, changed by a manager, and recorded', async () => {
+    const { phone, centreId, trainer } = await centre();
+    const { answer } = await phone.call('PATCH', '/centre', { rev: 0, ...settings });
+    expect(answer).toMatchObject({ ...settings, languages: ['en', 'mr'], id: centreId, rev: 1 });
+    expect(answer.trainersPublishDirectly).toBe(false);
+    expect((await trainer.phone.get('/centre')).answer).toEqual(answer);
+    const entry = await raw('audit').findOne({ centreId, action: 'centre.update' });
+    expect(entry).toMatchObject({ before: { keepMonths: 12 }, after: { keepMonths: 6 } });
+    expect(entry?.after).not.toHaveProperty('trainersPublishDirectly');
+    // The code stays, because people's IDs start with it.
+    expect((await phone.call('PATCH', '/centre', { rev: 1, code: 'OTHER' })).answer.code).toBe('VALIDATION_FAILED');
+  });
+
+  test('two saves at once: the second hears who was first. Inviting people is not a save', async () => {
+    const { phone, centreId } = await centre();
+    const second = await staff(['manager'], { centreId, name: 'रेखा जाधव' });
+    await invitedBy(phone, trainee());
+    const answers = await Promise.all(
+      [phone, second.phone].map((who, i) => who.call('PATCH', '/centre', { rev: 0, keepMonths: 6 + i })),
+    );
+    expect(answers.map(({ status }) => status).sort()).toEqual([200, 409]);
+    const [lost] = answers.filter(({ status }) => status === 409);
+    const name = answers[0]?.status === 200 ? 'Sameer Patil' : 'रेखा जाधव';
+    expect(lost?.answer).toMatchObject({ code: 'EDIT_CONFLICT', details: { by: { name }, rev: 1 } });
+  });
+});
+
+test('who may do what (SDD 17.2)', async () => {
+  const calls = {
+    readCentre: (phone: Phone, _: string) => phone.get('/centre'),
+    list: (phone: Phone) => phone.get('/batches'),
+    get: (phone: Phone, id: string) => phone.get(`/batches/${id}`),
+    changeCentre: (phone: Phone) => phone.call('PATCH', '/centre', { rev: 0, keepMonths: 6 }),
+    make: (phone: Phone) => make(phone),
+    update: (phone: Phone, id: string) => update(phone, id, { rev: 0, name: 'New' }),
+    archive: (phone: Phone, id: string) => archive(phone, id),
+  };
+  const all = Object.keys(calls);
+  const may: Record<CentreRole, string[]> = {
+    ...{ trainee: [], assessor: [], supervisor: [], reviewer: ['readCentre'] },
+    ...{ trainer: ['readCentre', 'list', 'get'], manager: all },
+  };
+  for (const [role, allowed] of Object.entries(may) as [CentreRole, string[]][]) {
+    const who = await staff([role]);
+    const id = await batch(who.centreId, [who]);
+    const could = [];
+    for (const [name, call] of Object.entries(calls)) {
+      const { status, answer } = await call(who.phone, id);
+      if (status < 400) could.push(name);
+      else expect([status, answer.code], `${role} ${name}`).toEqual([403, 'FORBIDDEN']);
+    }
+    expect(could, role).toEqual(allowed);
+  }
+  expect((await newVisitor().get('/centre')).answer.code).toBe('UNAUTHENTICATED');
+});

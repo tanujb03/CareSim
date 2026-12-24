@@ -4,16 +4,18 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-Nothing is being built. S1-04 and S1-08 are done.
+**S1-06**, centres, people and batches: built, waiting for the lead. By calling the API, a manager invites up to 60 people at once, changes roles, hands work over, and looks after batches and settings. `pnpm seed` adds two demo centres.
 
 ## Next
 
-**S1-05**, signing in. Type `/chapter`.
+**S1-07**, course, goals, consent and messages, once S1-06 is approved.
 
 ## Done
 
 | Chapter | What works |
 |---|---|
+| S1-12 | Mr. Joshi and his room in 3D at `/dev/room`, in development only, with a still version when 3D is missing or lost. On a Motorola G77 Power: 89 frames a second over 3 minutes. **S3-05 builds the moving room for phones**; stills are its Low level. `pnpm --filter @caresim/web run room` tests it in a browser, `… run phone` serves it to a phone. System design 1.7, design system 1.4 |
+| S1-05 | People sign in with an ID and PIN or an email and password, use a first code once, change their PIN, switch centre and sign out other devices. Guessing is locked without locking people out. The web app passes `/api` on; the API refuses whatever skips it. Critical actions need a one-time code. API contract 1.3. No screens yet |
 | S1-08 | The 23 components and the page pieces in React, in day and evening, with English words and the keys for Hindi, Hinglish and Marathi. `/dev/components` shows them all, in development only. Stored pictures, width checks and axe: `pnpm --filter @caresim/web run pictures` |
 | S1-04 | The API server is built from the route list, with settings, safe logs, one error format and rate limits. No query can be written without the caller's centre. Database scripts, jobs, the audit log, and an isolation test that attacks each route once it is built |
 | S1-03 | One checked list in `packages/contracts`: 128 routes, 31 shapes, errors, permissions and limits, API contract 1.1 and design 1.4. `pnpm dev` shows it at `/api/docs`. `pnpm check` also runs on GitHub. S1-02 was cut to that one file |
@@ -24,10 +26,20 @@ Nothing is being built. S1-04 and S1-08 are done.
 
 | Item | Since | Plan |
 |---|---|---|
+| Two questions for the lead: someone reset, then removed, then invited again cannot get in; and a trainer can still reset trainees of an archived batch | S1-06 | The lead decides |
+| Signing in is recorded with the ID of the login, which is the same in every centre. `audit.list` must show the ID of the person in that centre | S1-06 | S1-07 |
+| The demo course has a code and a version only. `pnpm seed` never changes what is there, so S1-07 must add the units and criteria to that same document | S1-06 | S1-07 |
+| Archiving a batch looks at open assignments. Opening one at that same moment is not guarded yet, nor are visits still in progress | S1-06 | S3-01, S3-02 |
+| Assessors and care supervisors get a sign-in code like everybody else. Design 17.1 gives them a link | S1-06 | S6-03 |
+| Someone who forgot their password and works in no centre, or whose email was taken by a wrong invitation, needs `pnpm operator` | S1-06 | S1-11 |
+| A centre can give out 9,999 IDs. After that, inviting trainees fails | S1-06 | Not planned |
 | `pnpm dev` usually starts in 7 to 15 s, but sometimes Next.js waits 10 s or more first. Cause not found | S1-01 | Watch it in S1-09 |
+| Signing in needs a control for "this is a shared phone" on SignIn and Activate. No screen draws it; the words are written | S1-05 | S1-09 |
+| An ID closed to unknown devices gives `SIGN_IN_LOCKED` without a time. The page must not send again by itself | S1-05 | S1-09 |
+| Nobody can reset the platform operator, once strangers have closed that login to new devices | S1-05 | S1-11, with a script that Tanuj runs himself |
+| The visitor's address is only right behind Vercel, which overwrites `x-forwarded-for`. The rewrite also shows the API's address in a response header | S1-05 | Look at both live in S1-11 |
+| Two timing tests compare medians and allow 20 ms. A very busy computer could fail them | S1-05 | Watch them |
 | An attempt that became abandoned by time keeps its `openKey` in the database, so a new one is refused until something tidies it | S1-04 | S3-02 |
-| A person's own name in "someone else saved first": only their ID is given | S1-04 | S1-06 |
-| The isolation test expects `NOT_FOUND` for every foreign ID in a body or query. Lists that answer with an empty page, and IDs of the shared course, may need their own rule | S1-04 | S1-06 |
 | The build step of `pnpm check` sometimes takes about 100 s instead of 4 to 9. Next.js alone takes 6 s, Turborepo alone 14 s. Cause not found | S1-08 | Watch it in S1-09 |
 | Marathi headlines on two lines nearly touch on phones, at a line height of 42 px | S1-08 | S5-03 |
 | No Hindi, Hinglish or Marathi words yet. A gap shows as "[EN] …" | S1-08 | S5-03 |
@@ -36,8 +48,10 @@ Nothing is being built. S1-04 and S1-08 are done.
 | No stand-in for AI in `pnpm dev` yet | S1-01 | S3-04 |
 | Hidden facts must not reach the Copilot when a trainer opens it in the studio. No schema can stop that | S1-03 | S4-02 |
 | `pnpm sizes` measures JavaScript only | S1-01 | 3D, sound and fonts with the chapters that add them |
-| Nothing has been tried on a real phone | S0 | S1-12 |
-| The room is too heavy for phones: about 1.5 million faces | S0 | S1-12, spike SP-1 |
+| The moving room was tried on one phone, a strong one. A weaker phone is still to be tried | S1-12 | S3-05 |
+| Wide screens: the still picture is cropped through his forehead, and at 640 x 360 the wall ends before the edge | S1-12 | S3-05, with the wide pictures |
+| The folds at his left elbow look crumpled close up | S1-12 | S3-05 |
+| The browser test of the room is not part of `pnpm check` | S1-12 | Run it after every change to `packages/scene` |
 | Screens not yet seen in Hindi or Marathi, at 200% zoom, or with a screen reader | S0 | With each screen's chapter |
 | One continuous house | S0 | Later. Conditions in design section 12.9 |
 
@@ -45,7 +59,5 @@ Nothing is being built. S1-04 and S1-08 are done.
 
 | Day | What |
 |---|---|
-| +0 | Run `pnpm dev`, press Ctrl+C, and see that it says "Everything is stopped." |
-| +8 | Open the clay figure on his own phone |
 | +8 | Free Vercel, Render and Atlas accounts |
 | +9 | Hugging Face terms, then the voice script |

@@ -1,15 +1,19 @@
 import { createHmac } from 'node:crypto';
 import { type ErrorCode, type LimitGroup, RATE_LIMITS } from '@caresim/contracts';
-import type { Collection } from 'mongodb';
+import type { ClientSession, Collection } from 'mongodb';
 import { now } from '../clock.ts';
 import { ApiError } from './errors.ts';
 
-type Count = { readonly count: number; readonly until: Date };
+export type Count = { readonly count: number; readonly until: Date };
+/** At this count, the end moves to `until`. So a lock lasts its full time, whenever the first wrong try was. */
+type Lock = { readonly at: number; readonly until: Date };
 
 /** Counts for a time that starts with the first request. */
 export type CountStore = {
-  add(group: string, who: string, seconds: number): Promise<Count>;
+  add(group: string, who: string, seconds: number, lock?: Lock): Promise<Count>;
   read(group: string, who: string): Promise<Count | undefined>;
+  /** With `session`, together with the other changes of a transaction. */
+  remove(group: string, who: string, session?: ClientSession): Promise<void>;
 };
 
 const SWEEP_AT = 10_000;
@@ -21,18 +25,19 @@ export function memoryCounts(): CountStore {
     return found && found.until > now() ? found : undefined;
   };
   return {
-    async add(group, who, seconds) {
+    async add(group, who, seconds, lock) {
       const key = `${group}:${who}`;
       // Old counts are dropped only when there are many, so memory stays small without a timer.
       if (counts.size >= SWEEP_AT) for (const [k, c] of counts) if (c.until <= now()) counts.delete(k);
       const before = running(key);
-      const after = before
-        ? { ...before, count: before.count + 1 }
-        : { count: 1, until: new Date(now().getTime() + seconds * 1000) };
+      const count = (before?.count ?? 0) + 1;
+      const until = before?.until ?? new Date(now().getTime() + seconds * 1000);
+      const after = { count, until: lock && count === lock.at ? lock.until : until };
       counts.set(key, after);
       return after;
     },
     read: async (group, who) => running(`${group}:${who}`),
+    remove: async (group, who) => void counts.delete(`${group}:${who}`),
   };
 }
 
@@ -41,7 +46,7 @@ export type LimitDoc = { _id: string; group: string; who: string; count: number;
 /** The same in the database, so that a day's count survives the free server's sleep (SDD 16.2). */
 export function savedCounts(limits: Collection<LimitDoc>): CountStore {
   return {
-    async add(group, who, seconds) {
+    async add(group, who, seconds, lock) {
       const time = now();
       const isRunning = { $gt: ['$until', time] };
       const until = new Date(time.getTime() + seconds * 1000);
@@ -57,6 +62,7 @@ export function savedCounts(limits: Collection<LimitDoc>): CountStore {
                 until: { $cond: [isRunning, '$until', until] },
               },
             },
+            ...(lock ? [{ $set: { until: { $cond: [{ $eq: ['$count', lock.at] }, lock.until, '$until'] } } }] : []),
           ],
           { upsert: true, returnDocument: 'after' },
         );
@@ -71,20 +77,90 @@ export function savedCounts(limits: Collection<LimitDoc>): CountStore {
     async read(group, who) {
       return (await limits.findOne({ _id: `${group}:${who}`, until: { $gt: now() } })) ?? undefined;
     },
+    async remove(group, who, session) {
+      await limits.deleteOne({ _id: `${group}:${who}` }, session ? { session } : {});
+    },
   };
 }
 
-type Who = { readonly address: string; readonly userId?: string | undefined; readonly login?: string | undefined };
+/** One count of wrong tries. */
+type Watched = {
+  readonly key: string;
+  readonly max: number;
+  read(): Promise<Count | undefined>;
+  /** One more was wrong. */
+  add(): Promise<unknown>;
+  /** What someone hears when the number is reached. */
+  refusal(until: Date): ApiError;
+};
+export const secondsUntil = (until: Date) => Math.max(1, Math.ceil((until.getTime() - now().getTime()) / 1000));
+
+/**
+ * Lets someone try, unless too many tries before were wrong. Tries still in progress count as possibly wrong:
+ * otherwise a hundred sent at once would all get through.
+ */
+export function createWatch(wrong: readonly ErrorCode[]) {
+  const trying = new Map<string, number>();
+  return async function watch<T>(watched: readonly Watched[], work: () => Promise<T>): Promise<T> {
+    for (const { key } of watched) trying.set(key, (trying.get(key) ?? 0) + 1);
+    try {
+      for (const { key, max, read, refusal } of watched) {
+        const before = await read();
+        if (before && before.count >= max) throw refusal(before.until);
+        // Room comes back as soon as the others are answered.
+        if ((before?.count ?? 0) + (trying.get(key) ?? 0) > max) throw new ApiError('RATE_LIMITED', { retryAfter: 1 });
+      }
+      return await work();
+    } catch (error) {
+      if (error instanceof ApiError && wrong.includes(error.code)) for (const { add } of watched) await add();
+      throw error;
+    } finally {
+      for (const { key } of watched) {
+        const left = (trying.get(key) ?? 1) - 1;
+        if (left > 0) trying.set(key, left);
+        else trying.delete(key);
+      }
+    }
+  };
+}
+
+type Who = {
+  readonly address: string;
+  readonly userId?: string | undefined;
+  readonly login?: string | undefined;
+  /**
+   * Only for a device that has signed in to this login before, or is signed in now. It is then counted by itself, so that nothing a
+   * stranger does, not even on the same Wi-Fi, can keep a trainee out of their own phone (SDD 17.1).
+   */
+  readonly ownDevice?: string | undefined;
+};
 type Per = 'caller' | 'address' | 'login';
 
 const HOUR = 3600;
 const WRONG: readonly ErrorCode[] = ['BAD_CREDENTIALS', 'CODE_INVALID'];
 
+/**
+ * One home or phone line usually has a whole range of IPv6 addresses to choose from: all with the same first half.
+ * So that half is what counts as one address.
+ */
+export function networkOf(address: string): string {
+  const inside = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1]; // An IPv4 address, written as IPv6.
+  if (inside || !address.includes(':')) return inside ?? address;
+  const [left = '', right] = address.toLowerCase().split('::');
+  const groups = (part: string | undefined) => (part ? part.split(':') : []);
+  const [first, last] = [groups(left), groups(right)];
+  const all = [...first, ...Array<string>(Math.max(0, 8 - first.length - last.length)).fill('0'), ...last];
+  return all
+    .slice(0, 4)
+    .map((group) => group.replace(/^0+(?=.)/, ''))
+    .join(':');
+}
+
 export type Limiter = ReturnType<typeof createLimiter>;
 
 /** The rate groups of API 8. Minutes are counted in `short`, hours and days in `long`. */
 export function createLimiter(short: CountStore, long: CountStore, secret: string) {
-  const trying = new Map<string, number>();
+  const watch = createWatch(WRONG);
   const windows = (group: LimitGroup) =>
     RATE_LIMITS[group].map((w) => ({
       ...w,
@@ -93,15 +169,14 @@ export function createLimiter(short: CountStore, long: CountStore, secret: strin
       name: `${group}/${w.per}`,
     }));
   /** Only a keyed hash is kept, so the counts name neither a person nor an address. */
-  const nameOf = (per: Per, { address, userId, login }: Who) => {
-    const from = per === 'address' ? `address ${address}` : per === 'login' && login ? `login ${login}` : undefined;
-    const plain = from ?? (userId ? `user ${userId}` : `address ${address}`);
+  const nameOf = (per: Per, { address, userId, login, ownDevice }: Who) => {
+    const ofLogin = login && (ownDevice ? `login ${login} on ${ownDevice}` : `login ${login}`);
+    const from = per === 'address' ? `address ${networkOf(address)}` : per === 'login' ? ofLogin : undefined;
+    const plain = from ?? (userId ? `user ${userId}` : `address ${networkOf(address)}`);
     return createHmac('sha256', secret).update(`limits ${plain}`).digest('hex');
   };
-  const refuse = (group: LimitGroup, until: Date) => {
-    const retryAfter = Math.max(1, Math.ceil((until.getTime() - now().getTime()) / 1000));
-    return new ApiError(group === 'demo' ? 'DEMO_LIMIT' : 'RATE_LIMITED', { retryAfter });
-  };
+  const refuse = (group: LimitGroup, until: Date) =>
+    new ApiError(group === 'demo' ? 'DEMO_LIMIT' : 'RATE_LIMITED', { retryAfter: secondsUntil(until) });
 
   return {
     /** Counts this request, and refuses it when it is over the number. */
@@ -112,34 +187,21 @@ export function createLimiter(short: CountStore, long: CountStore, secret: strin
         if (count > w.max) throw refuse(group, until);
       }
     },
-    /**
-     * Does the work. Some windows count only wrong tries, so a class behind one Wi-Fi is not blocked (SDD 17.1).
-     * Tries still in progress count as possibly wrong: otherwise a hundred sent at once would all get through.
-     */
+    /** Does the work. Some windows count only wrong tries, so a class behind one Wi-Fi is not blocked (SDD 17.1). */
     async tryOut<T>(group: LimitGroup, who: Who, work: () => Promise<T>): Promise<T> {
       const watched = windows(group)
-        .filter((w) => w.wrongOnly)
-        .map((w) => ({ ...w, who: nameOf(w.per, who), key: `${w.name}:${nameOf(w.per, who)}` }));
-      for (const { key } of watched) trying.set(key, (trying.get(key) ?? 0) + 1);
-      try {
-        for (const w of watched) {
-          const wrong = await w.store.read(w.name, w.who);
-          if (wrong && wrong.count >= w.max) throw refuse(group, wrong.until);
-          // Room comes back as soon as the others are answered.
-          if ((wrong?.count ?? 0) + (trying.get(w.key) ?? 0) > w.max) throw refuse(group, now());
-        }
-        return await work();
-      } catch (error) {
-        if (error instanceof ApiError && WRONG.includes(error.code))
-          for (const w of watched) await w.store.add(w.name, w.who, w.seconds);
-        throw error;
-      } finally {
-        for (const { key } of watched) {
-          const left = (trying.get(key) ?? 1) - 1;
-          if (left > 0) trying.set(key, left);
-          else trying.delete(key);
-        }
-      }
+        .filter((w) => w.wrongOnly && !who.ownDevice)
+        .map(({ name, per, max, seconds, store }) => {
+          const by = nameOf(per, who);
+          return {
+            key: `${name}:${by}`,
+            max,
+            read: () => store.read(name, by),
+            add: () => store.add(name, by, seconds),
+            refusal: (until: Date) => refuse(group, until),
+          };
+        });
+      return watch(watched, work);
     },
   };
 }

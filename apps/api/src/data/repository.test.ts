@@ -136,7 +136,7 @@ describe('the scope of a batch', () => {
     expect(await seenBy(manager)).toEqual([trained, joined].sort());
     expect(await seenBy({ ...trainer, roles: ['reviewer'] })).toEqual([]);
 
-    const work = (batchId: string) => ({ _id: newId(), batchId, status: 'draft', due: new Date() });
+    const work = (batchId: string) => ({ _id: newId(), batchId, status: 'draft', due: '2026-12-25' });
     const scope = await scopes.batch(trainer);
     expect((await assignments.create(scope, work(trained))).isNew).toBe(true);
     expect(await code(assignments.create(scope, work(joined)))).toBe('NOT_FOUND');
@@ -282,8 +282,12 @@ describe('creating and editing', () => {
     expect(await code(goals.create(scopes.centre({ ...me, centreId: newId() }), mine))).toBe('ID_IN_USE');
   });
 
-  test('two saves of one version: the second is told who, when and the current rev', async () => {
+  test('two saves of one version: the second is told who, by name, when and the current rev', async () => {
     const scope = scopes.centre(me);
+    const colleague = { _id: newId(), centreId: me.centreId, userId: me.userId, name: 'Kavita Deshmukh' };
+    // The same person has another name in another centre. That one is not told here.
+    const elsewhere = { ...colleague, _id: '0', centreId: '0', name: 'K. D.' }; // First in every order.
+    await database.db.collection<{ _id: string }>('memberships').insertMany([elsewhere, colleague]);
     const mine = goal('Edited');
     await goals.create(scope, mine);
     setNow(new Date('2026-12-24T10:00:00Z'));
@@ -293,7 +297,8 @@ describe('creating and editing', () => {
     ]);
     const [lost] = saves.flatMap((s) => (s.status === 'rejected' ? [s.reason as ApiError] : []));
     expect(lost?.code).toBe('EDIT_CONFLICT');
-    expect(lost?.details).toEqual({ by: me.userId, at: '2026-12-24T10:00:00.000Z', rev: 1 });
+    const by = { id: colleague._id, name: 'Kavita Deshmukh' };
+    expect(lost?.details).toEqual({ by, at: '2026-12-24T10:00:00.000Z', rev: 1 });
   });
 
   test('pages follow each other, newest first', async () => {
@@ -309,6 +314,47 @@ describe('creating and editing', () => {
     const second = await goals.page(scope, {}, { limit: 3, ...(first.next ? { cursor: first.next } : {}) });
     expect([...first.items, ...second.items].map((g) => g._id)).toEqual(ids);
     expect(second.next).toBeUndefined();
+  });
+
+  test('many at once: only the new ones are made, and one that is taken stops all of them', async () => {
+    const scope = scopes.centre(me);
+    const [one, two, three, four] = [goal('1'), goal('2'), goal('3'), goal('4')];
+    const heard: string[][] = [];
+    const make = (all: ReturnType<typeof goal>[], as = scope) =>
+      together(database.client, (session) => {
+        const finish = async (fresh: readonly { _id: string }[]) => {
+          heard.push(fresh.map(({ _id }) => _id));
+          return fresh.map(() => ({}));
+        };
+        return goals.createMany(as, all, finish, { session });
+      });
+    expect((await make([one, two])).map(({ isNew }) => isNew)).toEqual([true, true]);
+    const again = await make([two, three, one]);
+    expect(again.map(({ doc, isNew }) => [doc._id, isNew])).toEqual([
+      [two._id, false],
+      [three._id, true],
+      [one._id, false],
+    ]);
+    expect(heard).toEqual([[one._id, two._id], [three._id]]);
+    expect(await code(make([four, { ...one, active: false }]))).toBe('ID_IN_USE');
+    expect(await code(make([four, four]))).toBe('ID_IN_USE');
+    // Another centre's ID is taken too, and nothing more is said about it.
+    expect(await code(make([four, one], scopes.centre({ ...me, centreId: newId() })))).toBe('ID_IN_USE');
+    expect(await code(goals.get(scope, four._id))).toBe('NOT_FOUND');
+  });
+
+  test('a note changes neither the rev nor who saved last, and reaches no other centre', async () => {
+    const scope = scopes.centre(me);
+    const mine = goal('Noted');
+    await goals.create(scope, mine);
+    expect(await goals.note(scope, mine._id, { active: false })).toMatchObject({ rev: 0, active: false });
+    const other = scopes.centre({ ...me, centreId: newId() });
+    expect(await code(goals.note(other, mine._id, { active: true }))).toBe('NOT_FOUND');
+    await expect(goals.note(scope, mine._id, { centreId: 'x' } as object)).rejects.toThrow('by the repository only');
+    const replaced = (as: typeof scope) =>
+      together(database.client, (session) => goals.replaced(as, mine._id, { session }));
+    expect(await code(replaced(other))).toBe('NOT_FOUND');
+    expect(await code(replaced(scope))).toBe('ok');
   });
 
   test('in a transaction, all is saved or nothing', async () => {

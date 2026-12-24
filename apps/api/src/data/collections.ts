@@ -1,4 +1,4 @@
-import type { Role } from '@caresim/contracts';
+import type { CentreRole, Settings } from '@caresim/contracts';
 import type { LimitDoc } from '../http/limits.ts';
 import type { Session } from '../http/session.ts';
 import type { ScopeKind } from './scope.ts';
@@ -12,7 +12,13 @@ type OfAttempt = CentreDoc & { readonly attemptId: string };
 type Editable = { readonly rev: number; readonly changedBy: string; readonly changedAt: Date };
 
 export type BatchDoc = CentreDoc &
-  Editable & { name: string; trainerIds: string[]; memberIds: string[]; status: 'active' | 'archived' };
+  Editable & {
+    name: string;
+    frameworkId: string;
+    trainerIds: string[];
+    memberIds: string[];
+    status: 'active' | 'archived';
+  };
 export type AttemptDoc = CentreDoc & {
   traineeId: string;
   batchId?: string;
@@ -53,14 +59,96 @@ export type JobDoc = Doc & {
   lock?: { token: string; until: Date };
 };
 
+/** One person, in however many centres. Only `identity` reads or writes it. */
+export type UserDoc = Doc & {
+  /** An ID such as SHAKTI-0417, or an email in small letters. */
+  login: string;
+  name: string;
+  /** Argon2id. Missing until the first sign-in code is used. */
+  secretHash?: string;
+  /**
+   * Since a reset. The old secret no longer works, and only the code of that reset sets a new one. The hash stays, so
+   * that an invitation from another centre is not mistaken for this person's first one (INV-09).
+   */
+  secretEndedAt?: Date;
+  adultConfirmedAt?: Date;
+  /** Only what the person has changed. The rest is in settings.ts of `identity`. */
+  settings?: Partial<Settings>;
+  /** Keyed hashes of the browsers that signed in to this login (API 2.1). The newest is last. */
+  devices?: string[];
+  /** Belongs to the platform, not to a centre. */
+  operator?: boolean;
+};
+export type SessionDoc = Doc & {
+  tokenHash: string;
+  userId: string;
+  /** The active centre is that of this membership. */
+  membershipId?: string;
+  /** Such as "Chrome, Android". */
+  device: string;
+  /** The keyed hash of the browser, as in `devices` of the user. */
+  deviceHash: string;
+  sharedPhone: boolean;
+  createdAt: Date;
+  lastSeenAt: Date;
+  expiresAt: Date;
+};
+/** One click of one person, for one exact action (API 2.4). `_id` is the keyed hash of the code. */
+export type ConfirmationDoc = Doc & {
+  userId: string;
+  /** The sign-in it was asked with, and the centre and roles that were active then. */
+  sessionId: string;
+  centreId?: string;
+  action: string;
+  /** The full address, which holds the target's ID. */
+  target: string;
+  fingerprint: string;
+  expiresAt: Date;
+};
+/** A one-time code from a centre: only its keyed hash. `resets`: it sets a new secret, and does not only accept. */
+export type SignInCode = { hash: string; until: Date; resets: boolean; byTrainer?: boolean };
+/** One person in one centre. Its ID is the person's ID for that centre, so two centres never see the same one. */
+export type MembershipDoc = CentreDoc &
+  Editable & {
+    userId: string;
+    /** As this centre wrote it. What the person is called elsewhere, nobody here learns (INV-09). */
+    name: string;
+    /** The name in one spelling for every script, for searching. */
+    nameKey: string;
+    /** As in `users`. It never changes. */
+    login: string;
+    roles: CentreRole[];
+    status: 'invited' | 'active' | 'removed';
+    /** The batch named in the invitation. */
+    invitedTo?: string;
+    /** Opens this membership, and no other. */
+    code?: SignInCode | null;
+    /**
+     * Their PIN or password was set with a code that a trainer made, so that trainer may know it. It ends when they
+     * become staff.
+     */
+    openedByTrainer?: boolean;
+    /** A day in India, such as 2026-12-24. Only while working in this centre. */
+    lastSeenOn?: string;
+  };
+export type CentreSettings = {
+  name: string;
+  /** Such as SHAKTI. People's IDs start with it. */
+  code: string;
+  languages: string[];
+  keepMonths: number;
+  trainersPublishDirectly: boolean;
+  independentLimit: number;
+};
+
 /** What is reached with a scope. */
 export type ScopedDocs = {
-  memberships: CentreDoc & { userId: string; roles: Role[]; status: string };
+  memberships: MembershipDoc;
   batches: BatchDoc;
   goals: CentreDoc & Editable & { text: Record<string, string>; criterionIds: string[]; active: boolean };
   scenarios: CentreDoc & { title: string; authorId: string; status: string };
   scenarioVersions: CentreDoc & { scenarioId: string; n: number };
-  assignments: CentreDoc & Editable & { batchId: string; recipients?: string[]; status: string; due: Date };
+  assignments: CentreDoc & Editable & { batchId: string; recipients?: string[]; status: string; due: string };
   attempts: AttemptDoc;
   turns: OfAttempt & { n: number; turnId: string };
   debriefs: OfAttempt & { version: number };
@@ -72,16 +160,23 @@ export type ScopedDocs = {
   consents: Doc & { userId: string; purpose: string };
   notifications: Doc & { userId: string; read: boolean; createdAt: Date };
   copilotRuns: Doc & { userId: string; createdAt: Date };
-  centres: Doc & Editable & { name: string };
+  centres: Doc &
+    Editable &
+    CentreSettings & {
+      /** The number in the last ID that was given out. */
+      lastNumber?: number;
+      /** Another value with each change of who is who, so that two such changes never pass each other. */
+      peopleChange?: string;
+    };
   frameworks: Doc & { code: string; version: string };
 };
 export type ScopedName = keyof ScopedDocs;
 
 /** The server's own. No centre's work is in them, and only the module that owns one may use it. */
 export type SystemDocs = {
-  users: Doc & { login: string };
-  sessions: Doc & { tokenHash: string; userId: string; expiresAt: Date };
-  confirmations: Doc & { userId: string; expiresAt: Date };
+  users: UserDoc;
+  sessions: SessionDoc;
+  confirmations: ConfirmationDoc;
   jobs: JobDoc;
   usage: Doc & { provider: string; day: string; count: number };
   limits: LimitDoc;

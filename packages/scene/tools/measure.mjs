@@ -7,7 +7,7 @@ import { MeshoptDecoder } from 'meshoptimizer';
 /** What one room may cost: docs/02-system-design.md, section 12.1, and docs/04-design-system.md, part 4.
  * Mr. Joshi's share was raised from 25,000 by the lead after the phone test of S1-12: phones had speed to spare.
  * With his live shadow, which draws him twice, at most 110,000 triangles are drawn: apps/web/e2e-room checks that. */
-export const BUDGET = { bytes: 1_500_000, triangles: 80_000, drawCalls: 60, room: 45_000, joshi: 40_000 };
+export const BUDGET = { bytes: 1_500_000, drawCalls: 60, room: 45_000, joshi: 40_000 };
 export const FILES = ['room.glb', 'joshi.glb', 'light-wary.webp', 'light-trusting.webp'];
 export const ASSETS = `${import.meta.dirname}/../assets/`;
 

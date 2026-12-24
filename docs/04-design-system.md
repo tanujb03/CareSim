@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 04, Design System |
-| Version | **1.3, locked.** Approved by Tanuj. Changes are listed at the end |
+| Version | **1.4, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | 23 December 2026 (Day 0), by Claude |
 | Built from | `04a-inspirations.md`, approved by Tanuj, and the room itself |
 | Authority | For how things look, move, sound and read. For what they do, `02-system-design.md` wins |
@@ -76,7 +76,7 @@ Working screens for trainers and managers keep the wall, the dado and the type, 
 
 | Rule | Detail |
 |---|---|
-| Clay moves "on twos" | 12 poses a second for figures, the sparrow and flowers. 8 a second for the lamp |
+| Clay moves "on twos" | 12 poses a second for the sparrow and flowers, 8 for the lamp. Figures: large movements at the full rate; blinks, breath and the clay's surface 12 times a second |
 | Everything else is smooth | Panels, paper and light use `ease-rest` |
 | Things come from where you pressed | A panel grows out of its button and goes back into it |
 | Light changes slowly | `time-mood`, 1.5 seconds, after every turn |
@@ -318,18 +318,18 @@ Tanuj asked for better pictures than the first draft. The ones in `design/art/re
 | 5. Finish | Clay material with fine grain and fingerprints | `clay` |
 | 6. Compare | Same camera, next to the standard | `home.py` |
 
-## Bringing it to a phone: a plan, not yet proven
+## Bringing it to a phone: proven on one phone
 
-These are still pictures. The room behind them has about 1.5 million faces, far too many for a phone. The plan is to move detail from shape into pictures.
+These are still pictures. The room behind them has about 1.5 million faces, far too many for a phone. So detail moved from shape into pictures. Built in S1-12.
 
 | Part | Method | Limit |
 |---|---|---|
 | Room | Light baked twice, wary and trusting, into two pictures. The mood number blends between them | 45,000 triangles; two 1024px light pictures |
-| Mr. Joshi | Fine wrinkles, folds and knit baked into one surface picture; one moving light and a soft shadow | 25,000 triangles; one 1024px set |
-| Small objects | Shared picture sheet | 10,000 triangles together |
+| Mr. Joshi | Fine wrinkles, folds and knit baked into one surface picture; one moving light and a soft shadow | 40,000 triangles; one 1024px set |
+| Small objects | Shared picture sheet | Counted with the room |
 | Phones that cannot keep up | These same renders as still pictures, with cross-fades | Measured at 29 to 90 KB each for the four views |
 
-The totals are chosen to stay inside section 12.1 of the system design: 80,000 triangles and 1.5 MB a room. **The moving version will look somewhat simpler than these stills.** How much simpler is what spike SP-1 finds out, on a real phone, by Day +8.
+The totals stay inside section 12.1 of the system design: 110,000 triangles drawn, counting his shadow, and 1.5 MB a room. On a Motorola G77 Power it ran at 89 frames a second. No weaker phone was tried. **The moving version looks somewhat simpler than these stills:** less skin grain, plainer metal, no soft focus.
 
 ## Still to be made
 
@@ -365,7 +365,7 @@ The totals are chosen to stay inside section 12.1 of the system design: 80,000 t
 | Keyboard, screen reader names and reduced motion | Yes |
 | Sizes of fonts and pictures | Yes |
 
-**Not checked yet:** real phones, real screen readers, Marathi in every component, and anyone's opinion but Claude's.
+**Not checked yet:** more than one real phone, real screen readers, Marathi in every component, and anyone's opinion but Claude's.
 
 ---
 
@@ -374,6 +374,7 @@ The totals are chosen to stay inside section 12.1 of the system design: 80,000 t
 | Version | Day | Change | Reason | Approved by |
 |---|---|---|---|---|
 | 1.0 | Day 0 | First version | – | Tanuj |
+| 1.4 | Day 1 | Figures move at the full rate; only blinks, breath and the clay's surface stay on twos. Part 4 is proven on one phone, with 40,000 triangles for Mr. Joshi | Tanuj compared three rates on his phone and chose this one | Tanuj, with the lead |
 | 1.3 | Day 1 | Marathi names its own Tiro file first. Talk says "Let go to finish" and "Press again to finish"; Break stays while listening goes on after a quick press, and is short on phones | The Hindi letters were used for Marathi; the words differed from the screen PracticeListening; a break must always be within reach | Tanuj |
 | 1.2 | Day 0 | The Copilot's hand is replaced by a sparrow. The carer in Through their eyes is redrawn in daylight. Suman's photograph has a face. The lamp and the open door now move. A rule against body parts and frightening pictures | Tanuj's review | Tanuj |
 | 1.1 | Day 0 | Round choices no longer stretch inside a field on working screens; the first cell of a chosen table row is coloured too. Two pictures of the carer added for Through their eyes | Faults found while drawing the screens. No rule, colour or word changed | Claude, within the approved design |

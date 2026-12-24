@@ -30,8 +30,17 @@ export async function testDatabase(): Promise<{ db: Db; client: MongoClient; clo
 }
 
 export const EDGE = 'edge-secret-for-tests-only-32-letters';
+export const ORIGIN = 'https://caresim.test';
+export const TEST_KEYS = { session: 'session-key', csrf: 'csrf-key', fingerprint: 'fingerprint-key' };
+const ANTI_FORGERY = 'for-tests';
 
-type Reply = { status: number; headers: Map<string, string>; text: string; json: () => ReturnType<typeof JSON.parse> };
+type Reply = {
+  status: number;
+  headers: Map<string, string>;
+  cookies: string[];
+  text: string;
+  json: () => ReturnType<typeof JSON.parse>;
+};
 export type TestServer = {
   readonly lines: string[];
   readonly address: string;
@@ -41,8 +50,17 @@ export type TestServer = {
 /** For tests that are not about the audit log. */
 export const noAudit: Audit = { record: async () => undefined };
 
+/** For tests that are not about confirming. Those are in modules/identity/confirmations.test.ts. */
+const confirmed = { use: async () => undefined };
+
 type Options = Partial<RouterParts> & { handlers: Handlers };
-type Sent = { method?: string; body?: string; headers?: Record<string, string>; as?: Session | undefined };
+type Sent = {
+  method?: string;
+  body?: string;
+  /** Beside those of our own pages. An empty one takes one of those away. */
+  headers?: Record<string, string>;
+  as?: Session | undefined;
+};
 
 /** A real server on a free port, and everything it logged. `as` says who is calling, in place of signing in. */
 export async function testServer(options: Options): Promise<TestServer> {
@@ -50,9 +68,15 @@ export async function testServer(options: Options): Promise<TestServer> {
   const sessions = new Map<string, Session>();
   const app = createApp({
     limiter: createLimiter(memoryCounts(), memoryCounts(), 'test'),
-    findSession: async (req) => sessions.get(req.get('x-test-session') ?? ''),
+    findSession: async (req) => {
+      const session = sessions.get(req.get('x-test-session') ?? '');
+      return session && { session, signIn: { id: session.userId, antiForgery: ANTI_FORGERY } };
+    },
+    ownDevice: async () => undefined,
+    confirmations: confirmed,
     audit: noAudit,
     edgeSecret: EDGE,
+    webOrigin: ORIGIN,
     showMissing: false,
     log: createLog('debug', { write: (line) => void lines.push(line) }),
     ...options,
@@ -68,10 +92,22 @@ export async function testServer(options: Options): Promise<TestServer> {
       if (as) sessions.set(key, as);
       const res = await fetch(`http://127.0.0.1:${port}${path}`, {
         ...init,
-        headers: { ...headers, ...(as ? { 'x-test-session': key } : {}) },
+        headers: {
+          'x-caresim-edge': EDGE,
+          origin: ORIGIN,
+          'x-anti-forgery': ANTI_FORGERY,
+          ...headers,
+          ...(as ? { 'x-test-session': key } : {}),
+        },
       });
       const text = await res.text();
-      return { status: res.status, headers: new Map(res.headers), text, json: () => JSON.parse(text) };
+      return {
+        status: res.status,
+        headers: new Map(res.headers),
+        cookies: res.headers.getSetCookie(),
+        text,
+        json: () => JSON.parse(text),
+      };
     },
     close: () => new Promise((resolve) => server.close(resolve)),
   };

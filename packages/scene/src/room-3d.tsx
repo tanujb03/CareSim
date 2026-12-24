@@ -18,7 +18,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { type GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clayMaterial, fingerprints, type Mood, newMood, roomMaterial } from './clay.ts';
 import { dress, Figure } from './figure.ts';
-import { between, blink, breath, glance, glancing, heldMoment, poseStep, type Steps, smooth } from './movement.ts';
+import { between, blink, breath, glance, glancing, poseStep, smooth } from './movement.ts';
 
 /** What the counter shows. Taken once a second. */
 export interface Load {
@@ -38,8 +38,6 @@ export interface Room3DProps {
   warmth: number;
   /** For measuring: draws at every chance instead of 12 times a second. */
   always?: boolean;
-  /** How often his large movements change: this many times a second, or at every picture. Blinks, breath and prints stay at 12. */
-  steps?: Steps;
   onLoad?: (load: Load) => void;
   onReady?: () => void;
   /** The device took the 3D away, for example because its memory ran short. */
@@ -117,7 +115,7 @@ function fadeFromCopy(canvas: HTMLCanvasElement) {
   fade.onfinish = fade.oncancel = () => copy.remove();
 }
 
-function Stage({ warmth, always = false, steps = 12, onLoad, onReady, onLost }: Room3DProps) {
+function Stage({ warmth, always = false, onLoad, onReady, onLost }: Room3DProps) {
   const [room, joshi] = useLoader(GLTFLoader, [ROOM, JOSHI], withMeshopt);
   const [wary, trusting] = useLoader(TextureLoader, LIGHTS);
   const { gl, scene, size, camera } = useThree();
@@ -151,9 +149,6 @@ function Stage({ warmth, always = false, steps = 12, onLoad, onReady, onLost }: 
     let to = shown;
     let started = 0;
     let lastStep = -1;
-    let lastMove = -1;
-    /** His trust at that moment. Camera and light do not wait for it. */
-    let held = shown;
     let lastTick = 0;
     let second = 0;
     let drawn = 0;
@@ -165,20 +160,14 @@ function Stage({ warmth, always = false, steps = 12, onLoad, onReady, onLost }: 
 
     const draw = (now: number) => {
       const step = poseStep(now);
-      const moved = heldMoment(now, steps);
-      const newPose = step !== lastStep || moved !== lastMove;
+      lastStep = step;
       mood.warmth.value = shown;
-      if (newPose || redraw.current) {
-        lastStep = step;
-        if (moved !== lastMove || redraw.current) held = shown;
-        lastMove = moved;
-        const ms = step * TIME.frame;
-        const calm = { glance: { pose: 'wary' as const, part: 0 }, blink: 0, breath: 0 };
-        figure.place(held, still ? calm : { glance: glance(moved, held), blink: blink(ms), breath: breath(ms) });
-        mood.touch.value = 1;
-        if (!still) mood.shift.value.set(((step % 3) - 1) * 0.012, ((step % 2) - 0.5) * 0.014);
-        gl.shadowMap.needsUpdate = true;
-      }
+      // Large movements follow every picture. Blinks, breath and fingerprints hold for one step of the clay.
+      const ms = step * TIME.frame;
+      const calm = { glance: { pose: 'wary' as const, part: 0 }, blink: 0, breath: 0 };
+      figure.place(shown, still ? calm : { glance: glance(now, shown), blink: blink(ms), breath: breath(ms) });
+      if (!still) mood.shift.value.set(((step % 3) - 1) * 0.012, ((step % 2) - 0.5) * 0.014);
+      gl.shadowMap.needsUpdate = true;
       const near = still ? 0.5 : shown;
       at.lerpVectors(LOW.at, HIGH.at, near);
       look.lerpVectors(LOW.to, HIGH.to, near);
@@ -221,13 +210,9 @@ function Stage({ warmth, always = false, steps = 12, onLoad, onReady, onLost }: 
         const part = smooth(0, TIME.mood, now - started);
         shown = part >= 1 ? to : between(from, to, part);
       }
-      // Camera and light move smoothly. When only the clay moves, 12 pictures a second are enough and spare the battery.
-      if (
-        always ||
-        moving ||
-        redraw.current ||
-        (!still && (poseStep(now) !== lastStep || (glancing(now, shown) && heldMoment(now, steps) !== lastMove)))
-      )
+      // Camera and light move smoothly. While he only breathes and blinks, 12 pictures
+      // a second are enough and spare the battery.
+      if (always || moving || redraw.current || (!still && (poseStep(now) !== lastStep || glancing(now, shown))))
         draw(now);
       if (now - second >= 1000) {
         if (second && reports.current.onLoad) {
@@ -282,7 +267,7 @@ function Stage({ warmth, always = false, steps = 12, onLoad, onReady, onLost }: 
       canvas.removeEventListener('webglcontextlost', lost);
       document.removeEventListener('visibilitychange', back);
     };
-  }, [gl, scene, camera, mood, figure, still, always, steps, wary, trusting]);
+  }, [gl, scene, camera, mood, figure, still, always, wary, trusting]);
 
   return (
     <>

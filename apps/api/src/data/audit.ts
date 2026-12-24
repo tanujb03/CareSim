@@ -13,9 +13,11 @@ export type AuditEntry = {
   readonly after?: Readonly<Record<string, Value>>;
 };
 export type Audit = {
+  /** Several entries when one call changed several things, such as inviting a class. */
   record(
     by: Pick<Session, 'userId' | 'centreId' | 'guestVisit'>,
-    what: AuditEntry & { readonly action: RouteId; readonly byCopilot: boolean },
+    call: { readonly action: RouteId; readonly byCopilot: boolean },
+    entries: readonly AuditEntry[],
     options?: { readonly session?: ClientSession },
   ): Promise<void>;
 };
@@ -29,11 +31,12 @@ const NEVER = ['secret', 'pin', 'password', 'code', 'token', 'heard', 'reply', '
 export function createAudit(db: Db): Audit {
   const log = db.collection<Omit<AuditDoc, 'centreId'> & { centreId?: string }>('audit');
   return {
-    async record({ userId, centreId, guestVisit }, { action, byCopilot, target, before, after }, options = {}) {
-      const field = NEVER.find((name) => name in (before ?? {}) || name in (after ?? {}));
-      if (field) throw new Error(`"${field}" may not be in the audit log`);
-      await log.insertOne(
-        {
+    async record({ userId, centreId, guestVisit }, { action, byCopilot }, entries, options = {}) {
+      if (entries.length === 0) throw new Error('Nothing to record');
+      const docs = entries.map(({ target, before, after }) => {
+        const field = NEVER.find((name) => name in (before ?? {}) || name in (after ?? {}));
+        if (field) throw new Error(`"${field}" may not be in the audit log`);
+        return {
           _id: newId(),
           createdAt: now(),
           actorId: userId,
@@ -44,9 +47,9 @@ export function createAudit(db: Db): Audit {
           ...(guestVisit === undefined ? {} : { guestVisit }),
           ...(before ? { before } : {}),
           ...(after ? { after } : {}),
-        },
-        options,
-      );
+        };
+      });
+      await log.insertMany(docs, options);
     },
   };
 }

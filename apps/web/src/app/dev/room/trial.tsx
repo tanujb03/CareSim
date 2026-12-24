@@ -9,9 +9,6 @@ const DESCRIBE = {
   trusting: 'Mr. Joshi sits on his bed and looks at you. The towel lies folded on his lap.',
 };
 const TURN = 4;
-/** Three ways to move, to be compared without knowing which is which. */
-const WAYS = { A: 24, B: 'every', C: 12 } as const;
-type Way = keyof typeof WAYS;
 
 /** The name the browser gives its graphics chip, if it tells. */
 function chip() {
@@ -25,7 +22,6 @@ function chip() {
 export function RoomTrial(props: { still: boolean; warmth: number; seconds: number; bare: boolean }) {
   const { seconds, bare } = props;
   const [warmth, setWarmth] = useState(props.warmth);
-  const [way, setWay] = useState<Way>('A');
   const [still, setStill] = useState(props.still);
   const [load, setLoad] = useState<Load>();
   const [ready, setReady] = useState(false);
@@ -68,7 +64,6 @@ export function RoomTrial(props: { still: boolean; warmth: number; seconds: numb
           level={still ? 'still' : 'moving'}
           warmth={warmth}
           always={running}
-          steps={WAYS[way]}
           describe={DESCRIBE}
           onLoad={take}
           onReady={() => setReady(true)}
@@ -88,15 +83,6 @@ export function RoomTrial(props: { still: boolean; warmth: number; seconds: numb
               onChange={(e) => setWarmth(Number(e.target.value))}
             />
           </label>
-          <fieldset className="flex items-center gap-6" disabled={still}>
-            <legend className="small">How he moves</legend>
-            {(Object.keys(WAYS) as Way[]).map((name) => (
-              <label key={name} className="flex min-h-12 min-w-12 items-center gap-2">
-                <input type="radio" name="way" checked={way === name} onChange={() => setWay(name)} />
-                {name}
-              </label>
-            ))}
-          </fieldset>
           <div className="flex flex-wrap items-center gap-4">
             <button type="button" className="min-h-12 underline" disabled={still || !ready || running} onClick={start}>
               {running ? `Testing: ${left} s left` : `Test for ${seconds} s`}

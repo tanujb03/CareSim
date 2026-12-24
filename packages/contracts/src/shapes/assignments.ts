@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { LIMITS } from '../limits.ts';
-import { At, CameraLevel, count, Id, languages, line, listOf, paging, Ref, rev, versionNumber } from './common.ts';
+import { CameraLevel, count, Day, Id, languages, line, listOf, paging, Ref, rev, versionNumber } from './common.ts';
 
 const tries = z.int().min(1).max(LIMITS.tries);
 
@@ -11,14 +11,14 @@ export const AssignmentSettings = z.strictObject({
   mode: z.enum(['guided', 'independent']),
   languages,
   inputs: z.enum(['text', 'voice', 'both']),
-  due: At,
+  due: Day,
   /** Left out: any number of tries. */
   limit: tries.optional(),
   camera: CameraLevel,
   supervised: z.boolean(),
   hints: z.boolean(),
   exceptions: z
-    .array(z.strictObject({ traineeId: Id, due: At.optional(), limit: tries.optional() }))
+    .array(z.strictObject({ traineeId: Id, due: Day.optional(), limit: tries.optional() }))
     .max(LIMITS.recipients)
     .optional(),
 });
@@ -55,7 +55,7 @@ export const UpdateAssignment = AssignmentSettings.partial().extend({
   limit: tries.nullable().optional(),
   recipientIds: AssignmentSettings.shape.recipientIds.unwrap().nullable().optional(),
 });
-export const ReopenAssignment = z.strictObject({ due: At });
+export const ReopenAssignment = z.strictObject({ due: Day });
 export const AssignmentProgress = listOf(
   z.strictObject({ trainee: Ref, status: TraineeProgress, attemptIds: z.array(Id) }),
 );

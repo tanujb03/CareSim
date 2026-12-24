@@ -741,7 +741,7 @@ export const ROUTES = {
     params: z.strictObject({ id: Id }),
     output: NewCode,
     status: 201,
-    errors: [],
+    errors: ['INVALID_STATE'],
     roles: ['trainer', 'manager'],
     scope: 'centre',
     critical: false,

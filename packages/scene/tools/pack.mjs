@@ -36,5 +36,5 @@ for (const f of all)
     console.log(f.name, 'pictures:', f.pictures.join(', '), f.poses?.length ? `poses: ${f.poses.join(', ')}` : '');
 const sum = (key) => all.reduce((n, f) => n + f[key], 0);
 console.log(
-  `Whole room: ${Math.round(sum('bytes') / 1000)} KB of ${BUDGET.bytes / 1000}, ${sum('triangles')} triangles of ${BUDGET.triangles}, ${sum('drawCalls')} draw calls of ${BUDGET.drawCalls}`,
+  `Whole room: ${Math.round(sum('bytes') / 1000)} KB of ${BUDGET.bytes / 1000}, ${sum('triangles')} triangles, ${sum('drawCalls')} draw calls of ${BUDGET.drawCalls}`,
 );

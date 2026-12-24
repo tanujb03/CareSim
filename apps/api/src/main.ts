@@ -8,6 +8,7 @@ import { createHandlers } from './handlers.ts';
 import { createLimiter, memoryCounts, savedCounts } from './http/limits.ts';
 import { createLog } from './http/log.ts';
 import { missingRoutes } from './http/router.ts';
+import { createIdentity } from './modules/identity/service.ts';
 import { createJobs } from './modules/platform/jobs.ts';
 import { readSettings, type Settings, SettingsError } from './settings.ts';
 
@@ -29,7 +30,10 @@ const isDevelopment = settings.NODE_ENV === 'development';
 const client = new MongoClient(settings.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
 const db = client.db(settings.MONGODB_DB);
 
-const handlers = createHandlers(db);
+const { SESSION_SECRET: session, CSRF_SECRET: csrf, FINGERPRINT_SECRET: fingerprint } = settings;
+const counts = { short: memoryCounts(), long: savedCounts(system(db, 'limits')) };
+const identity = createIdentity({ client, db, keys: { session, csrf, fingerprint }, counts });
+const handlers = createHandlers({ client, db, identity });
 
 // Each chapter that has background work adds its kind here.
 const jobs = createJobs({ client, db, kinds: {}, log });
@@ -37,10 +41,13 @@ const jobs = createJobs({ client, db, kinds: {}, log });
 const app = createApp({
   handlers,
   log,
-  limiter: createLimiter(memoryCounts(), savedCounts(system(db, 'limits')), settings.SESSION_SECRET),
+  limiter: createLimiter(counts.short, counts.long, session),
   audit: createAudit(db),
-  findSession: async () => undefined, // Signing in is S1-05.
+  findSession: identity.findSession,
+  ownDevice: identity.ownDevice,
+  confirmations: identity.confirmations,
   edgeSecret: settings.EDGE_SECRET,
+  webOrigin: settings.WEB_ORIGIN,
   showMissing: isDevelopment,
   // Loaded only here, so the API pages cost the live server nothing.
   ...(isDevelopment ? { docs: (await import('./docs.ts')).docs() } : {}),

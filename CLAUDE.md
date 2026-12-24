@@ -41,7 +41,7 @@ These files are long. Open the section you need, not the whole file.
 
 ## Rules that must never be broken
 
-All 23 are in section 2 of the design, `INV-01` to `INV-23`. Each has at least one test with its ID in the name. The ones easiest to break by accident:
+All 23 are in section 2 of the design, `INV-01` to `INV-23`. The chapter that builds a rule adds at least one test with its ID in the name, so a rule without one is not protected yet. The ones easiest to break by accident:
 
 - **INV-01** Hidden facts never reach the Patient model, the Copilot or a trainee's browser.
 - **INV-02** Only the rules engine changes a scenario's state. AI output never does.
@@ -65,7 +65,7 @@ All 23 are in section 2 of the design, `INV-01` to `INV-23`. Each has at least o
 
 A lead, in another chat, checks every chapter independently and answers through Tanuj with corrections or "approved". Report what is true, not what sounds finished: the lead will run it.
 
-- **Never invent.** If the documents do not give a value, a word or a behaviour, stop and ask.
+- **Never invent.** If the documents do not give it, stop and ask about words people see, care content, permissions and security, money, the API contract, and anything in a locked document. For everything else choose the simplest, record it in `docs/decisions.md`, and name it in the report.
 - **Never fake.** No made-up results, no test changed to pass, no "should work". If you could not check something, say so.
 - **Stay inside the chapter.** Note other problems in `docs/status.md`; do not fix them now.
 - **Two failed attempts at the same problem:** stop, write down what you know, and try a different way or ask.
@@ -83,22 +83,21 @@ Versions are in section 3.1. Do not move to a new major version without an entry
 
 ## Commands
 
-These exist once chapter S1-01 is done.
-
 | Command | What it does |
 |---|---|
-| `pnpm dev` | Web, API, a local database and a stand-in for AI |
-| `pnpm check` | Everything the pipeline runs: format, lint, imports, types, tests, build, sizes, secrets |
+| `pnpm dev` | Web, API and a local database |
+| `pnpm seed` | Two demo centres for the database of `pnpm dev`, and who can sign in |
+| `pnpm check` | Everything the pipeline runs: format, lint, imports, types, tests, build, sizes, history, secrets |
 | `pnpm test <part>` | Tests for one part |
-| `pnpm test:e2e` | Browser tests, including two devices |
-| `pnpm eval <job>` | AI tests. Uses real keys and daily limits, so only when a chapter says so |
+| `pnpm test:e2e` | Browser tests |
+| `pnpm eval <job>` | AI tests; the jobs arrive with the AI chapters. Uses real keys and daily limits, so only when a chapter says so |
 | `node tools/guard.mjs history` | Confirms every commit follows the GitHub rule |
 
 ## Writing code
 
 - TypeScript, strict. No `any`, no `!`, no `@ts-ignore` without a reason beside it.
 - Validate everything that enters from outside with Zod, once, at the edge. Types come from the schemas.
-- Every route starts as an entry in `packages/contracts/routes.ts`. Never write a route by hand elsewhere.
+- Every route starts as an entry in `packages/contracts/src/routes.ts`. Never write a route by hand elsewhere.
 - Words people see live in `packages/lang`, never in a component. Copy them exactly from the screen's part in `docs/05-screens/README.md`.
 - Every control has a name in `packages/copilot`'s control list, with its risk.
 - Comments say why, not what. Logs never hold message text, PINs or tokens.

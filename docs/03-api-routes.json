@@ -553,7 +553,9 @@
    "manager"
   ],
   "scope": "centre",
-  "errors": [],
+  "errors": [
+   "INVALID_STATE"
+  ],
   "critical": false,
   "copilot": "never",
   "device": false,
