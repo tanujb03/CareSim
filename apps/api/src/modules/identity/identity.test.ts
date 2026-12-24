@@ -1,15 +1,17 @@
+import type { ClientSession } from 'mongodb';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { setNow } from '../../clock.ts';
 import { migrate } from '../../data/migrations.ts';
-import { system } from '../../data/repository.ts';
+import { system, together } from '../../data/repository.ts';
 import { newId } from '../../ids.ts';
 import { newPhone, PIN, signInServer } from '../../test/people.ts';
 import { ORIGIN, testDatabase } from '../../test/server.ts';
+import { identityRepo } from './repo.ts';
 
 const database = await testDatabase();
 const { db } = database;
 await migrate(db);
-const { server, person, joins } = await signInServer(database);
+const { server, person, joins, identity } = await signInServer(database);
 const phone = (headers?: Record<string, string>) => newPhone(server, headers);
 
 beforeAll(() => setNow());
@@ -140,6 +142,46 @@ describe('signing in', () => {
   });
 });
 
+describe('two things at once', () => {
+  const repo = identityRepo(db);
+  const inOne = <T>(work: (options: { session: ClientSession }) => Promise<T>) =>
+    together(database.client, (session) => work({ session }));
+
+  test('pressing the button twice leaves one session', async () => {
+    const { login, userId } = await person();
+    const mine = phone();
+    await mine.signIn(login);
+    await Promise.all([mine.signIn(login), mine.signIn(login), mine.signIn(login)]);
+    expect(await system(db, 'sessions').countDocuments({ userId })).toBe(1);
+  });
+
+  test('a PIN that changed while the old one was being checked: the old one does not get in', async () => {
+    const { userId } = await person();
+    const before = await repo.user(userId);
+    if (!before?.secretHash) throw new Error('no user');
+    const { secretHash } = before;
+    expect(await inOne((o) => repo.remember(before, 'phone', o))).toBe(true);
+    expect(await inOne((o) => repo.changeSecret(userId, secretHash, 'new', 'phone', o))).toBe(true);
+    expect(await inOne((o) => repo.remember(before, 'thief', o))).toBe(false);
+    expect(await inOne((o) => repo.changeSecret(userId, secretHash, 'other', 'thief', o))).toBe(false);
+    expect(await repo.user(userId)).toMatchObject({ secretHash: 'new', devices: ['phone'] });
+  });
+
+  test('a sign-in that cannot be recorded does not happen', async () => {
+    const record = async () => {
+      throw new Error('the audit log is gone');
+    };
+    const own = await signInServer(database, { audit: { record } });
+    const { login, userId } = await own.person({ login: 'AUDIT-0001' });
+    const mine = newPhone(own.server);
+    expect((await mine.signIn(login)).answer.code).toBe('INTERNAL');
+    expect(mine.jar.has('cs_session')).toBe(false);
+    expect(await system(db, 'sessions').countDocuments({ userId })).toBe(0);
+    expect((await repo.user(userId))?.devices).toBeUndefined();
+    await own.server.close();
+  });
+});
+
 describe('the first time', () => {
   const activate = (login: string, more = {}) =>
     phone().post('/auth/activate', { login, code: 'ABC234', newSecret: '730164', adultConfirmed: true, ...more });
@@ -175,6 +217,22 @@ describe('the first time', () => {
     }
   });
 
+  test('a wrong code takes as long for an ID that does not exist', async () => {
+    const { login } = await person({ code: 'ABC234' });
+    const times: Record<string, number[]> = { [login]: [], 'NOBODY-0002': [] };
+    for (let round = 0; round < 12; round++) {
+      for (const id of Object.keys(times)) {
+        const start = performance.now();
+        await activate(id, { code: 'ABC235' });
+        times[id]?.push(performance.now() - start);
+      }
+      setNow(new Date(Date.now() + round * HOUR));
+    }
+    const [real = 0, invented = 0] = Object.values(times).map((all) => all.sort((a, b) => a - b)[6]);
+    expect(Math.abs(real - invented)).toBeLessThan(20);
+    expect(invented).toBeGreaterThan(20); // Hashing a PIN takes about 50 ms here.
+  });
+
   test('an easy PIN is refused, and the code still works', async () => {
     const { login } = await person({ code: 'ABC234' });
     for (const newSecret of ['111111', '123456', '987654', '121212', '123123']) {
@@ -190,11 +248,11 @@ describe('the first time', () => {
     const { login, userId } = await person();
     const old = phone();
     await old.signIn(login);
-    const { identity } = await signInServer(database);
     const code = { hash: identity.codeHash(login, 'ABC234'), until: new Date(Date.now() + HOUR) };
     await system(db, 'users').updateOne({ _id: userId }, { $set: { code } });
     expect((await activate(login)).status).toBe(200);
     expect((await old.get('/me')).status).toBe(401);
+    expect((await system(db, 'users').findOne({ _id: userId }))?.devices).toHaveLength(1);
     expect((await phone().signIn(login)).answer.code).toBe('BAD_CREDENTIALS');
   });
 });

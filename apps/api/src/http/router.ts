@@ -193,11 +193,13 @@ export function createRouter(parts: RouterParts): Router {
       }
       const login = body && typeof body === 'object' && 'login' in body ? String(body.login) : undefined;
       const address = addressOf(req);
+      // Someone signed in is known already. They give no login, and their neighbours' mistakes are not theirs.
+      const own = async () => (login === undefined ? signIn?.id : ownDevice(req, login));
       const who = {
         address,
         userId: session?.userId,
         login: login?.toLowerCase(),
-        ownDevice: login && (await ownDevice(req, login)),
+        ownDevice: await own(),
       };
       await limiter.count(route.limit, ['login'], who);
       await limiter.tryOut(route.limit, who, async () => {

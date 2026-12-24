@@ -133,15 +133,38 @@ test('forty guesses at once from new browsers: at most twenty are looked at', as
   await open.server.close();
 });
 
-test('an unlocked phone in the wrong hands: five guesses at the PIN, together with those at the door', async () => {
+test('an unlocked phone in the wrong hands: five guesses at the PIN, even without its cookies', async () => {
   const { login } = await person();
   const phone = from('10.0.0.6');
   await phone.signIn(login);
-  const change = (current: string) => phone.post('/me/secret', { current, next: '730164' });
-  for (const left of [4, 3, 2]) expect((await change(WRONG)).answer.details.triesLeft).toBe(left);
-  for (const left of [1, 0]) expect(await says(phone, login)).toBe(`BAD_CREDENTIALS ${left}`);
+  const change = (current: string) => {
+    phone.jar.delete('cs_device');
+    return phone.post('/me/secret', { current, next: '730164' });
+  };
+  for (const left of [4, 3, 2, 1, 0]) expect((await change(WRONG)).answer.details.triesLeft).toBe(left);
   const { status, answer, headers } = await change(PIN);
   expect([status, answer.code, headers.get('retry-after')]).toEqual([429, 'RATE_LIMITED', '900']);
+});
+
+test('60 wrong tries by neighbours do not stop someone from changing their PIN', async () => {
+  const phone = from('10.0.0.7');
+  await phone.signIn((await person()).login);
+  for (let i = 0; i < 60; i += 20)
+    await Promise.all(Array.from({ length: 20 }, (_, n) => says(from('10.0.0.7'), `OTHERS-${3000 + i + n}`)));
+  expect(await says(from('10.0.0.7'), 'OTHERS-4000')).toBe('RATE_LIMITED');
+  expect((await phone.post('/me/secret', { current: PIN, next: '730164' })).status).toBe(204);
+});
+
+test('60 wrong codes from one address are enough', async () => {
+  const guess = (n: number) =>
+    from('10.0.0.8').post('/auth/activate', {
+      ...{ login: `OTHERS-${5000 + n}`, code: 'ABC234', newSecret: PIN, adultConfirmed: true },
+    });
+  for (let i = 0; i < 60; i += 20) {
+    const heard = await Promise.all(Array.from({ length: 20 }, (_, n) => guess(i + n)));
+    expect(new Set(heard.map(({ answer }) => answer.code))).toEqual(new Set(['CODE_INVALID']));
+  }
+  expect((await guess(60)).answer.code).toBe('RATE_LIMITED');
 });
 
 test('the saved counts name no login', async () => {

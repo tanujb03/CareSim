@@ -4,6 +4,12 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-36 | 1 | Next.js does not compress. Vercel compresses pages itself | The default of `next start` | Measured: it held a stream back until its end for a browser that accepts gzip |
+| B-35 | 1 | A confirmation code also belongs to the sign-in and the active centre it was asked with. Any `X-Acting` header counts as the Copilot, and is refused on every route marked C or N | Person, route, target and contents only | Stricter than API 2.4, and costs nothing |
+| B-34 | 1 | An ID closed to unknown devices is kept in `limits` with an end in the year 9999. Using a new sign-in code opens it. An ID that does not exist closes in the same way. A wrong PIN says `triesLeft` | A field on the user | Otherwise the lock itself would tell which IDs exist |
+| B-33 | 1 | A device that has signed in to an ID before has its own count for the 10 tries a minute, and is left out of the limit for its address | Counting by ID alone, as API 8 reads | A stranger could otherwise keep a trainee out of their own phone, against design 17.1 |
+| B-32 | 1 | One browser has one session. A long session is only for someone with an ID and no role but trainee. The last 20 browsers of a person are remembered; a new PIN or a used code forgets the others. "Last seen" is saved every 5 minutes at most | – | The documents give the lifetimes, not these cases |
+| B-31 | 1 | First settings: English, automatic room and theme, full movement, sound, sending by itself, voice tips, "Show me" | Waiting for S1-09 | No document lists them. Sending by itself is on in design 15.1, though the screen Me draws it off |
 | B-30 | 1 | An easy PIN is one digit six times, a run up or down, or a pair or three digits repeated. The server refuses a new one with `VALIDATION_FAILED`, problem `too_easy` | Accepting any 6 digits | The screen Activate names easy PINs, but no document says which. Approved by Tanuj |
 | B-29 | 1 | argon2 0.45.2 (MIT), without its install script: it brings built files for Windows and Linux | 0.45.3 | 0.45.3 was 12 days old |
 | B-28 | 1 | Pictures kept: English in day and evening at 360 and 1280, Marathi in day at 360, what opens, and the materials. Every other size is checked for width only | All 136 | They stay in a public repository for ever. Decided by the lead |

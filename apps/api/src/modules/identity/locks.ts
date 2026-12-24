@@ -1,3 +1,4 @@
+import type { ClientSession } from 'mongodb';
 import { now } from '../../clock.ts';
 import { ApiError } from '../../http/errors.ts';
 import { type CountStore, createWatch, secondsUntil } from '../../http/limits.ts';
@@ -14,6 +15,7 @@ const UNTIL_RESET = new Date('9999-01-01T00:00:00Z');
 export type Locks = ReturnType<typeof createLocks>;
 type Place = {
   readonly login: string;
+  /** Something the caller cannot change to get a new count. For someone signed in, that is the sign-in itself. */
   readonly device: string;
   /** This device has signed in to this login before. */
   readonly isKnown: boolean;
@@ -65,6 +67,6 @@ export function createLocks({ short, long, key }: { short: CountStore; long: Cou
     },
 
     /** After a reset, unknown devices may try again. */
-    open: (login: string) => long.remove(BY_STRANGERS.name, byStrangers(login)),
+    open: (login: string, session: ClientSession) => long.remove(BY_STRANGERS.name, byStrangers(login), session),
   };
 }

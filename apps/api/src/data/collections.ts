@@ -77,6 +77,8 @@ export type SessionDoc = Doc & {
   membershipId?: string;
   /** Such as "Chrome, Android". */
   device: string;
+  /** The keyed hash of the browser, as in `devices` of the user. */
+  deviceHash: string;
   sharedPhone: boolean;
   createdAt: Date;
   lastSeenAt: Date;

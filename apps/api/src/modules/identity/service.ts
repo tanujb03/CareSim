@@ -129,13 +129,14 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
         userId: user._id,
         ...(own[0] ? { membershipId: own[0]._id } : {}),
         device: browser.name,
+        deviceHash: device,
         sharedPhone,
         createdAt: now(),
         lastSeenAt: now(),
         expiresAt: new Date(now().getTime() + lasts),
       };
       // One browser, one session: whoever was signed in here is signed out.
-      if (browser.sessionToken) await repo.endByToken(tokenHash(browser.sessionToken), { session });
+      await repo.endIn(device, { session });
       await repo.addSession(signedIn, { session });
       const target = { kind: 'user', id: user._id };
       await audit.record({ target }, { session, by: sessionFrom(user, own, signedIn.membershipId) });
@@ -200,15 +201,14 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       // Before the code is looked at, so that a wrong ID and a wrong code take the same time.
       const secretHash = await hashSecret(newSecret);
       const codeHash = signInCodeHash(keys.fingerprint, login, code);
-      const me = await letIn({ browser, sharedPhone }, audit, async (device, session) => {
+      return letIn({ browser, sharedPhone }, audit, async (device, session) => {
         const user = await repo.useCode(login, codeHash, secretHash, device, { session });
         if (!user) throw new ApiError('CODE_INVALID');
         await repo.endAll(user._id, { session });
         await memberships.accept(user._id, session);
+        await locks.open(login, session);
         return user;
       });
-      await locks.open(login);
-      return me;
     },
 
     async signOut({ userId }: Session, { id }: SignIn, browser: Browser): Promise<undefined> {
@@ -249,9 +249,9 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       newSecretProblem('next', user.login, next);
       const { login, secretHash } = user;
       const device = deviceHash(browser.recognise());
-      // Someone who found the phone unlocked is held by the same count as at the door.
+      // Counted for this sign-in, and not for the device: whoever holds an unlocked phone can delete its cookies.
       await locks
-        .guard({ login, device, isKnown: true }, async () => {
+        .guard({ login, device: signIn.id, isKnown: true }, async () => {
           if (!(await isSecret(secretHash, current))) throw new ApiError('BAD_CREDENTIALS');
         })
         .catch((error: unknown) => {

@@ -68,8 +68,9 @@ export function identityRepo(db: Db) {
     async activate(id: string, membershipId: string): Promise<void> {
       await sessions.updateOne({ _id: id }, { $set: { membershipId } });
     },
-    async endByToken(tokenHash: string, { session }: In): Promise<void> {
-      await sessions.deleteOne({ tokenHash }, { session });
+    /** Whoever was signed in in this browser. */
+    async endIn(deviceHash: string, { session }: In): Promise<void> {
+      await sessions.deleteMany({ deviceHash }, { session });
     },
     async end(userId: string, id: string, options: Partial<In> = {}): Promise<boolean> {
       return (await sessions.deleteOne({ _id: id, userId, ...running() }, options)).deletedCount === 1;

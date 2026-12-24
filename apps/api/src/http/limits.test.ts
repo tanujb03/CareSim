@@ -4,7 +4,7 @@ import { setNow } from '../clock.ts';
 import { newId } from '../ids.ts';
 import { testDatabase, testServer } from '../test/server.ts';
 import { ApiError } from './errors.ts';
-import { createLimiter, type LimitDoc, memoryCounts, savedCounts } from './limits.ts';
+import { createLimiter, type LimitDoc, memoryCounts, networkOf, savedCounts } from './limits.ts';
 import type { Handlers } from './router.ts';
 import type { Session } from './session.ts';
 
@@ -101,6 +101,25 @@ test('the counts hold no address, person or login', async () => {
   const all = JSON.stringify(await limits.find().toArray());
   expect(all).toContain('demo/address');
   expect(all).not.toMatch(/203\.0\.113\.9|user-77/);
+});
+
+test.each([
+  ['203.0.113.9', '203.0.113.9'],
+  ['::ffff:203.0.113.9', '203.0.113.9'],
+  ['2001:db8:1:2:3:4:5:6', '2001:db8:1:2'],
+  ['2001:0DB8:1:2::9', '2001:db8:1:2'],
+  ['2001:db8::9', '2001:db8:0:0'],
+  ['::1', '0:0:0:0'],
+  ['unknown', 'unknown'],
+])('%s counts as %s', (address, network) => expect(networkOf(address)).toBe(network));
+
+test('one line with many IPv6 addresses has one count', async () => {
+  const limiter = createLimiter(memoryCounts(), saved(), 'k');
+  const go = (n: number, half = '2001:db8:1:2') =>
+    code(limiter.count('demo', ['address'], { address: `${half}::${n}` }));
+  for (let n = 1; n <= 30; n++) expect(await go(n)).toBe('ok');
+  expect(await go(31)).toContain('DEMO_LIMIT');
+  expect(await go(31, '2001:db8:1:3')).toBe('ok');
 });
 
 describe('over HTTP', () => {

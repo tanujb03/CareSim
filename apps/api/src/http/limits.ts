@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { type ErrorCode, type LimitGroup, RATE_LIMITS } from '@caresim/contracts';
-import type { Collection } from 'mongodb';
+import type { ClientSession, Collection } from 'mongodb';
 import { now } from '../clock.ts';
 import { ApiError } from './errors.ts';
 
@@ -12,7 +12,8 @@ type Lock = { readonly at: number; readonly until: Date };
 export type CountStore = {
   add(group: string, who: string, seconds: number, lock?: Lock): Promise<Count>;
   read(group: string, who: string): Promise<Count | undefined>;
-  remove(group: string, who: string): Promise<void>;
+  /** With `session`, together with the other changes of a transaction. */
+  remove(group: string, who: string, session?: ClientSession): Promise<void>;
 };
 
 const SWEEP_AT = 10_000;
@@ -76,8 +77,8 @@ export function savedCounts(limits: Collection<LimitDoc>): CountStore {
     async read(group, who) {
       return (await limits.findOne({ _id: `${group}:${who}`, until: { $gt: now() } })) ?? undefined;
     },
-    async remove(group, who) {
-      await limits.deleteOne({ _id: `${group}:${who}` });
+    async remove(group, who, session) {
+      await limits.deleteOne({ _id: `${group}:${who}` }, session ? { session } : {});
     },
   };
 }
@@ -128,7 +129,7 @@ type Who = {
   readonly userId?: string | undefined;
   readonly login?: string | undefined;
   /**
-   * Only for a device that has signed in to this login before. It is then counted by itself, so that nothing a
+   * Only for a device that has signed in to this login before, or is signed in now. It is then counted by itself, so that nothing a
    * stranger does, not even on the same Wi-Fi, can keep a trainee out of their own phone (SDD 17.1).
    */
   readonly ownDevice?: string | undefined;
@@ -137,6 +138,23 @@ type Per = 'caller' | 'address' | 'login';
 
 const HOUR = 3600;
 const WRONG: readonly ErrorCode[] = ['BAD_CREDENTIALS', 'CODE_INVALID'];
+
+/**
+ * One home or phone line usually has a whole range of IPv6 addresses to choose from: all with the same first half.
+ * So that half is what counts as one address.
+ */
+export function networkOf(address: string): string {
+  const inside = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1]; // An IPv4 address, written as IPv6.
+  if (inside || !address.includes(':')) return inside ?? address;
+  const [left = '', right] = address.toLowerCase().split('::');
+  const groups = (part: string | undefined) => (part ? part.split(':') : []);
+  const [first, last] = [groups(left), groups(right)];
+  const all = [...first, ...Array<string>(Math.max(0, 8 - first.length - last.length)).fill('0'), ...last];
+  return all
+    .slice(0, 4)
+    .map((group) => group.replace(/^0+(?=.)/, ''))
+    .join(':');
+}
 
 export type Limiter = ReturnType<typeof createLimiter>;
 
@@ -153,8 +171,8 @@ export function createLimiter(short: CountStore, long: CountStore, secret: strin
   /** Only a keyed hash is kept, so the counts name neither a person nor an address. */
   const nameOf = (per: Per, { address, userId, login, ownDevice }: Who) => {
     const ofLogin = login && (ownDevice ? `login ${login} on ${ownDevice}` : `login ${login}`);
-    const from = per === 'address' ? `address ${address}` : per === 'login' ? ofLogin : undefined;
-    const plain = from ?? (userId ? `user ${userId}` : `address ${address}`);
+    const from = per === 'address' ? `address ${networkOf(address)}` : per === 'login' ? ofLogin : undefined;
+    const plain = from ?? (userId ? `user ${userId}` : `address ${networkOf(address)}`);
     return createHmac('sha256', secret).update(`limits ${plain}`).digest('hex');
   };
   const refuse = (group: LimitGroup, until: Date) =>

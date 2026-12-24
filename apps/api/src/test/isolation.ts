@@ -60,7 +60,13 @@ const ITEMS: Readonly<Record<string, (db: Db, centre: Centre) => Promise<Item>>>
   },
   // One's own sign-ins. They belong to a person and to no centre.
   sessions: async (db, { people }) => {
-    const session = { _id: newId(), tokenHash: newId(), userId: people.trainee.userId, device: 'Chrome, Android' };
+    const session = {
+      _id: newId(),
+      tokenHash: newId(),
+      userId: people.trainee.userId,
+      device: 'Chrome, Android',
+      deviceHash: newId(),
+    };
     const times = { createdAt: new Date(), lastSeenAt: new Date(), expiresAt: new Date(Date.now() + 3_600_000) };
     return save(db, 'sessions', { ...session, ...times, sharedPhone: false });
   },
@@ -101,7 +107,15 @@ const INSIDE: Inside = {
     await save(db, 'users', { _id: userId, login: userId, name: 'आशा' });
     // The test server uses the person's ID for their sign-in too.
     const times = { createdAt: new Date(), lastSeenAt: new Date(), expiresAt: new Date(Date.now() + 3_600_000) };
-    await save(db, 'sessions', { _id: userId, tokenHash: newId(), userId, device: '?', sharedPhone: false, ...times });
+    await save(db, 'sessions', {
+      _id: userId,
+      tokenHash: newId(),
+      userId,
+      device: '?',
+      deviceHash: newId(),
+      sharedPhone: false,
+      ...times,
+    });
     const { params } = await save(db, 'memberships', { _id: batchId, userId, centreId, roles, status: 'active' });
     return { body: { membershipId: params.id } };
   },
