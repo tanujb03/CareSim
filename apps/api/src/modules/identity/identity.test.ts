@@ -22,6 +22,7 @@ afterAll(async () => {
 });
 
 const HOUR = 3_600_000;
+const devicesOf = async (_id: string) => (await system(db, 'users').findOne({ _id }))?.devices;
 const inHours = (hours: number) => setNow(new Date(Date.now() + hours * HOUR));
 const attributes = (cookies: string[], name: string) => cookies.find((line) => line.startsWith(`${name}=`)) ?? '';
 
@@ -248,11 +249,13 @@ describe('the first time', () => {
     const { login, userId } = await person();
     const old = phone();
     await old.signIn(login);
+    const before = await devicesOf(userId);
     const code = { hash: identity.codeHash(login, 'ABC234'), until: new Date(Date.now() + HOUR) };
     await system(db, 'users').updateOne({ _id: userId }, { $set: { code } });
     expect((await activate(login)).status).toBe(200);
     expect((await old.get('/me')).status).toBe(401);
-    expect((await system(db, 'users').findOne({ _id: userId }))?.devices).toHaveLength(1);
+    expect(await devicesOf(userId)).toHaveLength(1);
+    expect(await devicesOf(userId)).not.toEqual(before);
     expect((await phone().signIn(login)).answer.code).toBe('BAD_CREDENTIALS');
   });
 });
@@ -313,16 +316,20 @@ describe('one’s own account', () => {
     expect(answer.allowed).not.toContain('people.list');
   });
 
-  test('a new PIN: other devices are signed out, this one stays', async () => {
-    const { login } = await person();
+  test('a new PIN: other devices are signed out and forgotten, this one stays', async () => {
+    const { login, userId } = await person();
     const [mine, other] = [phone(), phone()];
-    await Promise.all([mine.signIn(login), other.signIn(login)]);
+    await mine.signIn(login);
+    const own = await devicesOf(userId);
+    await other.signIn(login);
+    expect(await devicesOf(userId)).toHaveLength(2);
     const change = (current: string, next: string) => mine.post('/me/secret', { current, next });
     const wrong = await change('000001', '730164');
     expect([wrong.status, wrong.answer.code]).toEqual([401, 'BAD_CREDENTIALS']);
     expect((await change(PIN, '654321')).answer.details.fields[0]).toEqual({ field: 'next', problem: 'too_easy' });
     expect((await other.get('/me')).status).toBe(200);
     expect((await change(PIN, '730164')).status).toBe(204);
+    expect(await devicesOf(userId)).toEqual(own);
     expect((await mine.get('/me')).status).toBe(200);
     expect((await other.get('/me')).status).toBe(401);
     expect((await phone().signIn(login)).status).toBe(401);

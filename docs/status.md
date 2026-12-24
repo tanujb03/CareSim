@@ -4,16 +4,17 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-**S1-05**, signing in, is begun. Contract 1.2 and the groundwork are in; no sign-in route works yet. S1-04 and S1-08 are done.
+**S1-05**, signing in, is built. Waiting for the lead.
 
 ## Next
 
-Go on with S1-05.1. Type `/chapter S1-05`.
+**S1-06**, centres, people and batches.
 
 ## Done
 
 | Chapter | What works |
 |---|---|
+| S1-05 | People sign in with an ID and PIN or an email and password, use a first code once, change their PIN, switch centre and sign out other devices. Guessing is locked without locking people out. The web app passes `/api` on; the API refuses whatever skips it. Critical actions need a one-time code. API contract 1.2. No screens yet |
 | S1-08 | The 23 components and the page pieces in React, in day and evening, with English words and the keys for Hindi, Hinglish and Marathi. `/dev/components` shows them all, in development only. Stored pictures, width checks and axe: `pnpm --filter @caresim/web run pictures` |
 | S1-04 | The API server is built from the route list, with settings, safe logs, one error format and rate limits. No query can be written without the caller's centre. Database scripts, jobs, the audit log, and an isolation test that attacks each route once it is built |
 | S1-03 | One checked list in `packages/contracts`: 128 routes, 31 shapes, errors, permissions and limits, API contract 1.1 and design 1.4. `pnpm dev` shows it at `/api/docs`. `pnpm check` also runs on GitHub. S1-02 was cut to that one file |
@@ -25,6 +26,12 @@ Go on with S1-05.1. Type `/chapter S1-05`.
 | Item | Since | Plan |
 |---|---|---|
 | `pnpm dev` usually starts in 7 to 15 s, but sometimes Next.js waits 10 s or more first. Cause not found | S1-01 | Watch it in S1-09 |
+| Signing in needs a control and words for "this is a shared phone" on SignIn and Activate. No screen draws them | S1-05 | S1-09 |
+| An ID closed to unknown devices gives `SIGN_IN_LOCKED` without a time. The page must not send again by itself | S1-05 | S1-09 |
+| Accepting an invitation accepts all open ones of that person, so a reset by one centre would accept another's | S1-05 | S1-06 |
+| Nobody can reset the platform operator, once strangers have closed that login to new devices | S1-05 | S6-04 |
+| The visitor's address is only right behind Vercel, which overwrites `x-forwarded-for`. The rewrite also shows the API's address in a response header | S1-05 | Look at both live in S1-11 |
+| Two timing tests compare medians and allow 20 ms. A very busy computer could fail them | S1-05 | Watch them |
 | An attempt that became abandoned by time keeps its `openKey` in the database, so a new one is refused until something tidies it | S1-04 | S3-02 |
 | A person's own name in "someone else saved first": only their ID is given | S1-04 | S1-06 |
 | The isolation test expects `NOT_FOUND` for every foreign ID in a body or query. Lists that answer with an empty page, and IDs of the shared course, may need their own rule | S1-04 | S1-06 |
@@ -45,7 +52,6 @@ Go on with S1-05.1. Type `/chapter S1-05`.
 
 | Day | What |
 |---|---|
-| +0 | Run `pnpm dev`, press Ctrl+C, and see that it says "Everything is stopped." |
 | +8 | Open the clay figure on his own phone |
 | +8 | Free Vercel, Render and Atlas accounts |
 | +9 | Hugging Face terms, then the voice script |
