@@ -7,8 +7,9 @@ import { MongoClient } from 'mongodb';
 import { ROOT } from './files.mjs';
 import { localSettings, startMemoryDatabase } from './memory-database.mjs';
 
-const WEB = 3000;
-const API = 4000;
+// Not the usual 3000 and 4000: another project on this computer uses those.
+const WEB = 3200;
+const API = 4200;
 const DB = 27027; // Also in compose.yaml.
 const address = (port) => `http://localhost:${port}`;
 const mongoUri = `mongodb://localhost:${DB}/?replicaSet=rs0`;

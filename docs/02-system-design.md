@@ -30,7 +30,7 @@
 | 1.2 | Day 0 | 12.1, 14.1 | Baked light for the room; the Copilot is a hand, not a figure with a hand | Found while making the design system. | Tanuj, with the design system |
 | 1.3 | Day 0 | 4.4, 12.3, 12.9, 14.1, 14.3 to 14.5 | The Copilot is a clay sparrow, not a hand. Through their eyes may confuse, but never frighten. One continuous house, as a *later* extra. All GitHub activity under Tanuj's account only | Tanuj: the hand looked cut off, and the figure looked like a horror film | Tanuj |
 | 1.4 | Day 1 | 11.2, 17.2 | `aiResult` keeps the AI's result beside a trainer's. Everybody may delete their own account and export their own data, which now has its own row | The table was narrower than the API contract, and a trainee had no way to see the original AI result | Tanuj, with the lead |
-| 1.5 | Day 1 | 16.2 | New collection `limits`: counts for the hour and day limits | Section 3.3 keeps limits in MongoDB, but the table had no place for them. Counts held only in memory are forgotten each time the free server sleeps | Tanuj |
+| 1.5 | Day 1 | 16.2, 19 | New collection `limits`: counts for the hour and day limits. A failed debrief is tried 5 times in all, not retried 5 times | Section 3.3 keeps limits in MongoDB, but the table had no place for them. Counts held only in memory are forgotten each time the free server sleeps. "Retried" could mean 5 or 6 tries | Tanuj, with the lead |
 
 ---
 
@@ -1151,7 +1151,7 @@ Y = yes. O = own only. B = own batches. C = with the trainee's consent. T = time
 |---|---|---|
 | Listener fails on every provider | "Taking a moment. Your message is safe." | Claim released, nothing saved, same turn ID can be retried |
 | Patient fails | A natural prepared line | Saved and marked as fallback |
-| Debrief fails | Rule results now, "more on the way" | Job retried 5 times with growing waits |
+| Debrief fails | Rule results now, "more on the way" | Job tried 5 times with growing waits |
 | All AI limits reached | "Practice is busy today." Guided and free practice pause; the demo switches to no-AI | Operator notified |
 | Speech to text fails | Text box, with the reason | – |
 | Speech output fails | Text continues | Next voice source |

@@ -4,7 +4,7 @@
 
 /**
  * One visible character can hide thousands of joined marks, so no text may be longer in code units than
- * this many times its limit. New, see decisions B-14.
+ * this many times its limit. New, see decisions B-21.
  */
 export const RAW_LENGTH_FACTOR = 4;
 
