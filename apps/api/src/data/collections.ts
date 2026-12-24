@@ -1,5 +1,6 @@
 import type { Role } from '@caresim/contracts';
 import type { LimitDoc } from '../http/limits.ts';
+import type { Session } from '../http/session.ts';
 import type { ScopeKind } from './scope.ts';
 
 /** Only the fields that access, indexes and time need. Each chapter adds the fields of what it builds. */
@@ -18,8 +19,9 @@ export type AttemptDoc = CentreDoc & {
   /** Free practice is the trainee's own, until they share it. */
   shared: boolean;
   status: 'active' | 'paused' | 'completed' | 'debriefed' | 'reviewed' | 'abandoned' | 'stopped';
-  /** The last turn, or the start before the first. What idle time is counted from (SDD 5.3). */
+  /** The last turn, or the start before the first. Idle time is counted from here (SDD 5.3), in time.ts. */
   lastTurnAt: Date;
+  resumedAt?: Date;
   updatedAt: Date;
   openKey?: string;
 };
@@ -42,6 +44,8 @@ export type AuditDoc = CentreDoc & {
 export type JobDoc = Doc & {
   kind: string;
   payload: Record<string, unknown>;
+  /** Whom it works for. Its scope is made from this, so a job reaches no more than they do. */
+  by?: Session;
   status: 'waiting' | 'running' | 'done' | 'failed';
   runAt: Date;
   tries: number;

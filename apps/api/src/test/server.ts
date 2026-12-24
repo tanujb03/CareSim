@@ -2,6 +2,7 @@ import type { AddressInfo } from 'node:net';
 import { type Db, MongoClient } from 'mongodb';
 import { inject } from 'vitest';
 import { createApp } from '../app.ts';
+import type { Audit } from '../data/audit.ts';
 import { createLimiter, memoryCounts } from '../http/limits.ts';
 import { createLog } from '../http/log.ts';
 import type { Handlers, RouterParts } from '../http/router.ts';
@@ -37,6 +38,9 @@ export type TestServer = {
   call(path: string, sent?: Sent): Promise<Reply>;
   close(): Promise<unknown>;
 };
+/** For tests that are not about the audit log. */
+export const noAudit: Audit = { record: async () => undefined };
+
 type Options = Partial<RouterParts> & { handlers: Handlers };
 type Sent = { method?: string; body?: string; headers?: Record<string, string>; as?: Session | undefined };
 
@@ -47,6 +51,7 @@ export async function testServer(options: Options): Promise<TestServer> {
   const app = createApp({
     limiter: createLimiter(memoryCounts(), memoryCounts(), 'test'),
     findSession: async (req) => sessions.get(req.get('x-test-session') ?? ''),
+    audit: noAudit,
     edgeSecret: EDGE,
     showMissing: false,
     log: createLog('debug', { write: (line) => void lines.push(line) }),

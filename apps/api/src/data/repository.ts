@@ -4,6 +4,7 @@ import { now } from '../clock.ts';
 import { ApiError } from '../http/errors.ts';
 import { RULES, type ScopedDocs, type ScopedName, type ScopeOf, type SystemDocs } from './collections.ts';
 import { isIssued, type Scope, visibleTo } from './scope.ts';
+import { asOfNow } from './time.ts';
 
 /** Set here and nowhere else. */
 const STAMPED = ['_id', 'centreId', 'guestVisit', 'rev', 'changedBy', 'changedAt', 'madeFrom'] as const;
@@ -69,7 +70,7 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
 
   async function find(scope: S, ask: Filter<D> = {}, { session }: InTransaction = {}): Promise<D | undefined> {
     const found = await collection.findOne(within(scope, 'read', ask), { ...(session ? { session } : {}) });
-    return (found ?? undefined) as D | undefined;
+    return found ? asOfNow(name, found as unknown as D) : undefined;
   }
 
   /** Someone else's and missing give the same answer. */
@@ -87,7 +88,7 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
     async page(scope: S, ask: Filter<D>, { limit, cursor }: { limit: number; cursor?: string }): Promise<Page<D>> {
       const from = cursor === undefined ? {} : { _id: { $lt: cursor } };
       const query = collection.find(within(scope, 'read', { $and: [ask, from] })).sort({ _id: -1 });
-      const found = (await query.limit(limit + 1).toArray()) as unknown as D[];
+      const found = ((await query.limit(limit + 1).toArray()) as unknown as D[]).map((d) => asOfNow(name, d));
       const items = found.slice(0, limit);
       const last = items.at(-1);
       return { items, ...(found.length > limit && last ? { next: last._id } : {}) };
@@ -146,7 +147,7 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
         { $set: { ...changes, changedBy: scope.userId, changedAt: now() }, $inc: { rev: 1 } },
         { returnDocument: 'after', ignoreUndefined: true, ...(session ? { session } : {}) },
       );
-      if (saved) return saved as unknown as D;
+      if (saved) return asOfNow(name, saved as unknown as D);
       const current = (await get(scope, id, session ? { session } : {})) as unknown as Document;
       // Readable and up to date, yet not theirs to change: a guest and the prepared demo.
       if (current.rev === rev) throw new ApiError('FORBIDDEN');

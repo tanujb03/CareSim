@@ -1,12 +1,14 @@
 import { ROUTE_IDS } from '@caresim/contracts';
 import { MongoClient } from 'mongodb';
 import { createApp } from './app.ts';
+import { createAudit } from './data/audit.ts';
 import { migrate } from './data/migrations.ts';
 import { system } from './data/repository.ts';
 import { createHandlers } from './handlers.ts';
 import { createLimiter, memoryCounts, savedCounts } from './http/limits.ts';
 import { createLog } from './http/log.ts';
 import { missingRoutes } from './http/router.ts';
+import { createJobs } from './modules/platform/jobs.ts';
 import { readSettings, type Settings, SettingsError } from './settings.ts';
 
 function settingsOrStop(): Settings {
@@ -29,10 +31,14 @@ const db = client.db(settings.MONGODB_DB);
 
 const handlers = createHandlers(db);
 
+// Each chapter that has background work adds its kind here.
+const jobs = createJobs({ client, db, kinds: {}, log });
+
 const app = createApp({
   handlers,
   log,
   limiter: createLimiter(memoryCounts(), savedCounts(system(db, 'limits')), settings.SESSION_SECRET),
+  audit: createAudit(db),
   findSession: async () => undefined, // Signing in is S1-05.
   edgeSecret: settings.EDGE_SECRET,
   showMissing: isDevelopment,
@@ -58,8 +64,15 @@ const server = app.listen(settings.PORT, (error) => {
     routes: ROUTE_IDS.length,
     missing: missingRoutes(handlers).length,
   });
+  jobs.start(); // The server may have slept: what is overdue runs now.
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.once(signal, () => server.close(() => void client.close().finally(() => process.exit(0))));
+  process.once(signal, () =>
+    server.close(async () => {
+      await jobs.stop();
+      await client.close();
+      process.exit(0);
+    }),
+  );
 }

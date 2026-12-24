@@ -13,7 +13,10 @@ const trainer: Session = { userId: newId(), roles: ['trainer'], centreId: newId(
 const goal = { id: newId(), rev: 0, text: { en: 'x' }, criterionIds: [], active: true, addedByCentre: true as const };
 
 const handlers: Handlers = {
-  'goals.create': async ({ body }) => ({ ...goal, id: body.id, text: body.text }),
+  'goals.create': async ({ body, audit }) => {
+    audit.nothingChanged();
+    return { ...goal, id: body.id, text: body.text };
+  },
   'goals.list': async () => {
     // As the database does: its message repeats the value.
     throw new MongoServerError({ message: `E11000 duplicate key { text: "${SECRET_WORDS}\n    at ${SECRET_WORDS}" }` });
@@ -79,7 +82,9 @@ describe('answers', () => {
   test('nobody, the wrong role, and a guest on a closed route', async () => {
     expect((await post(newGoal(), { as: undefined })).json().code).toBe('UNAUTHENTICATED');
     expect((await post(newGoal(), { as: { ...trainer, roles: ['trainee'] } })).json().code).toBe('FORBIDDEN');
-    const guests = await testServer({ handlers: { 'me.changeSecret': async () => undefined } });
+    const guests = await testServer({
+      handlers: { 'me.changeSecret': async ({ audit }) => audit.nothingChanged() as undefined },
+    });
     const change = { method: 'POST', body: JSON.stringify({ current: '123456', next: '654321' }) };
     const path = ROUTES['me.changeSecret'].path;
     expect((await guests.call(path, { ...change, as: { ...trainer, guestVisit: newId() } })).status).toBe(403);

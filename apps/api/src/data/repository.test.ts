@@ -109,7 +109,7 @@ describe('INV-09: two centres with the same names', () => {
     const files = readdirSync(new URL('..', import.meta.url), { recursive: true, encoding: 'utf8' });
     const open = files
       .map((file) => file.replaceAll('\\', '/'))
-      .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts') && !file.startsWith('data/'))
+      .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts') && !/^(data|test)\//.test(file))
       .filter((file) => /\.collections?\s*[<(]/.test(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')));
     expect(open).toEqual([]);
   });

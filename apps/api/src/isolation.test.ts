@@ -54,8 +54,9 @@ describe('INV-09: the isolation test itself', () => {
     };
   };
   const sound = {
-    'goals.update': async ({ session, params, body }) => {
+    'goals.update': async ({ session, params, body, audit }) => {
       const { _id, rev } = await goals.edit(scopes.centre(session), params.id, body.rev, { active: false });
+      audit.nothingChanged();
       return { ...goalView, id: _id, rev };
     },
     'batches.get': async ({ session, params }) => {
@@ -73,7 +74,8 @@ describe('INV-09: the isolation test itself', () => {
 
   test('a centre check that is gone is caught', async () => {
     const open: Handlers = {
-      'goals.update': async ({ params }) => {
+      'goals.update': async ({ params, audit }) => {
+        audit.nothingChanged();
         await db.collection<{ _id: string }>('goals').updateOne({ _id: params.id }, { $set: { active: false } });
         return { ...goalView, id: params.id, rev: 1 };
       },
