@@ -9,10 +9,6 @@
     background: var(--wall);
     font: var(--text-body);
   }
-  /* The design's tokens.css names the Hindi file first for Marathi too, so the Marathi letters would never be used. */
-  :lang(mr) {
-    --font-person: "Tiro Marathi", "Tiro", "Noto Serif Devanagari", Georgia, serif;
-  }
   :focus-visible {
     outline: var(--rule-3) solid var(--bucket);
     outline-offset: var(--rule-3);
@@ -31,6 +27,10 @@
   .sign:is(:lang(hi), :lang(mr)),
   .title:is(:lang(hi), :lang(mr)) {
     letter-spacing: 0;
+  }
+  .spoken:lang(mr),
+  .quote:lang(mr) {
+    font-family: var(--font-person-mr);
   }
   .vh {
     position: absolute;

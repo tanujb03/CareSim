@@ -13,6 +13,7 @@ export const UI_WORDS = [
   'talk.pressAgain',
   'talk.type',
   'talk.break',
+  'talk.breakShort',
   'pin.name',
   'yourWords.region',
   'yourWords.fix',

@@ -205,13 +205,14 @@
     width: 0;
     height: 0;
     offset-rotate: 0deg;
+    /* On the box, not the picture: the light comes from the upper left, also when the bird is turned round. */
+    filter: var(--lift-flying);
     animation: appear var(--time-quick) linear;
   }
   .sparrow .clay {
     width: var(--sparrow);
     height: var(--sparrow);
     translate: -51% -88%;
-    filter: var(--lift-flying);
     background-image: url("../../assets/clay/sparrow-rest.webp");
   }
   .sparrow--look .clay {
@@ -227,6 +228,9 @@
   .sparrow--fly .clay {
     background: url("../../assets/clay/strip-flap.webp") 0 0 / 600% 100% no-repeat;
     animation: strip calc(6 * var(--time-frame)) steps(6, jump-none) infinite;
+  }
+  .sparrow--right .clay {
+    scale: -1 1;
   }
   .sparrow-trail {
     fill: none;

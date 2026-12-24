@@ -15,6 +15,7 @@ export const mr: Draft = {
       pressAgain: null,
       type: null,
       break: null,
+      breakShort: null,
     },
     pin: {
       name: null,

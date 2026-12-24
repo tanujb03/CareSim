@@ -113,9 +113,11 @@ export function TalkButton(props: TalkButtonProps) {
 export interface TalkProps {
   controls: { talk: Control; type: Control; pause: Control };
   listening: Listening;
+  /** "off" means the person has finished: what was heard may be sent. */
   onListening: (next: Listening) => void;
   loudness: () => number;
   onType: () => void;
+  /** Also called while listening goes on. Then stop listening, and send nothing. */
   onBreak: () => void;
   /** Why talking is off, such as no microphone. Typing always stays (INV-19). */
   talkOffWhy?: string | undefined;
@@ -124,14 +126,16 @@ export interface TalkProps {
 /** The talk bar: always the lower part of the wall, so a thumb reaches it. */
 export function Talk({ controls, listening, onListening, loudness, onType, onBreak, talkOffWhy }: TalkProps) {
   const say = useWords();
-  const on = listening !== 'off';
   const why = useId();
   return (
     <div className="dado talk-bar">
-      {on ? (
-        <Wave loudness={loudness} />
-      ) : (
-        <Button control={controls.type} kind="paper" label={say('talk.type')} onClick={onType} />
+      {listening === 'off' && <Button control={controls.type} kind="paper" label={say('talk.type')} onClick={onType} />}
+      {listening === 'held' && <Wave loudness={loudness} />}
+      {listening === 'on' && (
+        <div className="talk-goes-on">
+          <Wave loudness={loudness} />
+          <span className="small">{say('talk.pressAgain')}</span>
+        </div>
       )}
       <TalkButton
         control={controls.talk}
@@ -141,10 +145,16 @@ export function Talk({ controls, listening, onListening, loudness, onType, onBre
         disabledWhy={talkOffWhy}
         describedBy={talkOffWhy && why}
       />
-      {on ? (
-        <span className="label talk-words">{say(listening === 'held' ? 'talk.letGo' : 'talk.pressAgain')}</span>
+      {listening === 'held' ? (
+        <span className="label talk-words">{say('talk.letGo')}</span>
       ) : (
-        <Button control={controls.pause} kind="paper" label={say('talk.break')} onClick={onBreak} />
+        <Button
+          control={controls.pause}
+          kind="paper"
+          label={say('talk.break')}
+          shortLabel={say('talk.breakShort')}
+          onClick={onBreak}
+        />
       )}
       {talkOffWhy && (
         <p id={why} className="small soft talk-off">

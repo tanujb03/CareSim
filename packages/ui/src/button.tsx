@@ -11,6 +11,8 @@ export interface ButtonProps {
   control: Control;
   /** Says what happens: "Start practice", not "Submit". */
   label: string;
+  /** Shown instead of the label under 760px. The spoken name stays the label. */
+  shortLabel?: string;
   /** Clay is the one thing a screen is for. Chalk is the same on the dado. Final cannot be undone. */
   kind?: ButtonKind;
   icon?: ComponentType;
@@ -31,6 +33,7 @@ export interface ButtonProps {
 export function Button({
   control,
   label,
+  shortLabel,
   kind = 'clay',
   icon,
   iconOnly = false,
@@ -57,13 +60,14 @@ export function Button({
       guided && 'is-guided',
       className,
     ),
-    'aria-label': iconOnly ? label : undefined,
+    'aria-label': iconOnly || shortLabel ? label : undefined,
     onClick,
   };
   const inside = (
     <>
       {Icon && <Icon />}
-      {!iconOnly && label}
+      {!iconOnly && (shortLabel ? <span className="wide-only">{label}</span> : label)}
+      {shortLabel && <span className="narrow-only">{shortLabel}</span>}
     </>
   );
   if (asLink) {

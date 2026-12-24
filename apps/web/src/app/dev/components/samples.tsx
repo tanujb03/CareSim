@@ -90,7 +90,7 @@ const talk = (start: Listening, off?: string) => (
         onListening={set}
         loudness={() => 1}
         onType={nothing}
-        onBreak={nothing}
+        onBreak={() => set('off')}
         talkOffWhy={off}
       />
     )}
@@ -587,7 +587,21 @@ export const COPILOT: Sample[] = [
       </Row>
     </div>,
   ],
+  ['CopilotSparrow, flying', <Flight key="a" />],
 ];
+
+function Flight() {
+  const [x, setX] = useState(60);
+  return (
+    <div className="relative pt-18">
+      <CopilotSparrow at={{ x, y: 72 }} act="tap" />
+      <Row>
+        <Button control={c('left')} kind="paper" label="Fly left" onClick={() => setX(60)} />
+        <Button control={c('right')} kind="paper" label="Fly right" onClick={() => setX(260)} />
+      </Row>
+    </div>
+  );
+}
 
 function ToastExample() {
   const toast = useToast();

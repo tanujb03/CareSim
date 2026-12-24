@@ -101,7 +101,7 @@
   --ease-leave: cubic-bezier(0.5, 0, 0.9, 0.4);
   --font-app: "Anek Latin", "Anek Devanagari", system-ui, sans-serif;
   --font-person: "Tiro", "Noto Serif Devanagari", Georgia, serif;
-  --font-person-mr: "Tiro", "Tiro Marathi", "Noto Serif Devanagari", Georgia, serif;
+  --font-person-mr: "Tiro Marathi", "Tiro", "Noto Serif Devanagari", Georgia, serif;
   --font-hint: "Kalam", "Comic Sans MS", cursive;
 }
 .sign { font-family: var(--font-app); font-size: 56px; line-height: 56px; font-weight: 800; letter-spacing: -1.1px; }

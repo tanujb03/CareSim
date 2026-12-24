@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 04, Design System |
-| Version | **1.2, locked.** Approved by Tanuj on Day 0. Changes are listed at the end |
+| Version | **1.3, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | 23 December 2026 (Day 0), by Claude |
 | Built from | `04a-inspirations.md`, approved by Tanuj, and the room itself |
 | Authority | For how things look, move, sound and read. For what they do, `02-system-design.md` wins |
@@ -374,5 +374,6 @@ The totals are chosen to stay inside section 12.1 of the system design: 80,000 t
 | Version | Day | Change | Reason | Approved by |
 |---|---|---|---|---|
 | 1.0 | Day 0 | First version | – | Tanuj |
+| 1.3 | Day 1 | Marathi names its own Tiro file first. Talk says "Let go to finish" and "Press again to finish"; Break stays while listening goes on after a quick press, and is short on phones | The Hindi letters were used for Marathi; the words differed from the screen PracticeListening; a break must always be within reach | Tanuj |
 | 1.2 | Day 0 | The Copilot's hand is replaced by a sparrow. The carer in Through their eyes is redrawn in daylight. Suman's photograph has a face. The lamp and the open door now move. A rule against body parts and frightening pictures | Tanuj's review | Tanuj |
 | 1.1 | Day 0 | Round choices no longer stretch inside a field on working screens; the first cell of a chosen table row is coloured too. Two pictures of the carer added for Through their eyes | Faults found while drawing the screens. No rule, colour or word changed | Claude, within the approved design |

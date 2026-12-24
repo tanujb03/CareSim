@@ -1,6 +1,6 @@
 /**
  * English, complete. Every other language has the same keys: TypeScript fails when one is missing here or there.
- * Words come from the component READMEs and docs/05-screens. Those marked DRAFT are in no document yet.
+ * Words come from the component READMEs and docs/05-screens. The few that are in neither were approved by the lead.
  */
 export const en = {
   status: {
@@ -10,24 +10,25 @@ export const en = {
   ui: {
     talk: {
       hold: 'Hold to talk',
-      listening: 'Listening. Let go to send',
-      letGo: 'Let go to send',
-      // DRAFT, both: a press instead of a hold keeps listening, and "Let go" would then be wrong.
-      listeningOn: 'Listening. Press again to send',
-      pressAgain: 'Press again to send',
+      listening: 'Listening. Let go to finish',
+      letGo: 'Let go to finish',
+      // After a press instead of a hold, listening goes on by itself.
+      listeningOn: 'Listening. Press again to finish',
+      pressAgain: 'Press again to finish',
       type: 'Type',
       break: 'Take a break',
+      breakShort: 'Break',
     },
     pin: { name: '{label}, 6 digits' },
     yourWords: {
       region: 'You said',
       fix: 'Fix a word',
       sending: 'Sending in {seconds} seconds. Touch to hold it.',
-      // DRAFT: the spoken name of the list.
+      // The spoken name of the list.
       otherHearings: 'Other hearings of “{word}”',
     },
     notice: { demo: 'Demonstration content, not clinically reviewed' },
-    // DRAFT: the spoken name of the place where short messages appear.
+    // The spoken name of the place where short messages appear.
     toast: { region: 'Messages' },
     garland: {
       bloom: 'Turn {turn}. Trust rose.',
@@ -47,7 +48,7 @@ export const en = {
       disagree: 'I disagree',
     },
     finding: {
-      // DRAFT: the first two are only spoken, because the icon's colour cannot be.
+      // The first two are only spoken, because the icon's colour cannot be.
       error: 'Error.',
       warning: 'Warning.',
       next: 'then',
@@ -68,7 +69,7 @@ export const en = {
     calendar: { earlier: 'Earlier', later: 'Later', passed: 'That day has passed' },
     bars: {
       of: '{count} of {total}',
-      // DRAFT: only spoken. The two numbers are never mixed.
+      // Only spoken. The two numbers are never mixed.
       spoken: '{reviewed} of {total} reviewed by a trainer. {aiOnly} AI only, not reviewed.',
       reviewed: 'Reviewed by a trainer',
       aiOnly: 'AI only, not reviewed',

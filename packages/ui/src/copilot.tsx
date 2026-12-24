@@ -1,5 +1,6 @@
 'use client';
 import { type ComponentType, type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { classes } from './classes.ts';
 import { type Control, useControl } from './controls.tsx';
 import {
   CheckIcon,
@@ -225,6 +226,8 @@ export function CopilotSparrow({ at, act, onDone }: CopilotSparrowProps) {
   const bend = { x: (from.x + at.x) / 2, y: Math.min(from.y, at.y) - Math.abs(at.x - from.x) / 8 };
   const path = `M${from.x} ${from.y} Q${bend.x} ${bend.y} ${at.x} ${at.y}`;
   const flying = pose === 'fly';
+  // The pictures look to the left. Only in flight is the bird turned round, so that it never flies tail first.
+  const toTheRight = flying && at.x > from.x;
   return (
     <div className="sparrow-layer" aria-hidden="true">
       {flying && (
@@ -234,7 +237,7 @@ export function CopilotSparrow({ at, act, onDone }: CopilotSparrowProps) {
       )}
       <span
         key={still ? `${at.x} ${at.y}` : 'sparrow'}
-        className={`sparrow sparrow--${pose}`}
+        className={classes('sparrow', `sparrow--${pose}`, toTheRight && 'sparrow--right')}
         style={flying ? { offsetPath: `path("${path}")` } : { left: at.x, top: at.y }}
       >
         <span className="clay" />

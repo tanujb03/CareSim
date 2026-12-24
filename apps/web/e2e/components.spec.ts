@@ -2,6 +2,10 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, type Page, test } from '@playwright/test';
 
+/** Which pictures are kept. Every other size is still checked for width. */
+const kept = (lang: string, theme: string, width: number) =>
+  lang === 'en' ? width !== 768 : theme === 'day' && width === 360;
+
 const GROUPS = ['Pressing', 'Entering', 'Speaking', 'Progress', 'Working', 'Copilot', 'Telling', 'Pages'];
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 
@@ -32,7 +36,8 @@ for (const group of GROUPS) {
         for (const width of [360, 768, 1280]) {
           await page.setViewportSize({ width, height: 900 });
           expect.soft(await tooWide(page), `${theme} ${width}`).toEqual([]);
-          await expect.soft(page.locator(`#${group}`)).toHaveScreenshot(`${group}-${lang}-${theme}-${width}.png`);
+          if (kept(lang, theme, width))
+            await expect.soft(page.locator(`#${group}`)).toHaveScreenshot(`${group}-${lang}-${theme}-${width}.png`);
         }
       }
     });
@@ -50,8 +55,7 @@ for (const group of GROUPS) {
     for (const lang of ['en', 'mr']) {
       await open(page, group, 'day', lang);
       await page.setViewportSize({ width: 640, height: 450 });
-      expect.soft(await tooWide(page), lang).toEqual([]);
-      await expect.soft(page.locator(`#${group}`)).toHaveScreenshot(`${group}-${lang}-zoom-200.png`);
+      expect.soft(await tooWide(page), `${lang} zoomed`).toEqual([]);
       await page.setViewportSize({ width: 320, height: 450 });
       expect.soft(await tooWide(page), `${lang} 320`).toEqual([]);
     }

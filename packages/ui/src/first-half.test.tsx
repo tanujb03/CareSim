@@ -116,10 +116,35 @@ describe('Talk', () => {
     fireEvent(rest(), at(down, 5000, init));
     fireEvent(screen.getByRole('button', { name: 'talk.listening' }), at(up, 5100, init));
     const on = screen.getByRole('button', { name: 'talk.listeningOn' });
-    expect(screen.getByText('talk.pressAgain')).toBeTruthy();
+    expect(screen.getByText('talk.pressAgain').className).toBe('small');
     fireEvent(on, at(down, 9000, init));
     fireEvent(rest(), at(up, 9100, init));
     expect(rest()).toBeTruthy();
+  });
+
+  test('after a quick press Break stays, and pressing it says nothing about finishing', async () => {
+    const onBreak = vi.fn();
+    const onListening = vi.fn();
+    const talk = (listening: Listening) => (
+      <Talk
+        controls={{ talk: control('talk'), type: control('type'), pause: control('pause', 'change') }}
+        listening={listening}
+        onListening={onListening}
+        loudness={() => 1}
+        onType={() => {}}
+        onBreak={onBreak}
+      />
+    );
+    const { unmount } = show(talk('on'));
+    const pause = screen.getByRole('button', { name: 'talk.break' });
+    expect(pause.querySelector('.narrow-only')?.textContent).toBe('talk.breakShort');
+    await userEvent.click(pause);
+    expect(onBreak).toHaveBeenCalledOnce();
+    expect(onListening).not.toHaveBeenCalled();
+    unmount();
+    // Held, the thumb is on the talk button, and the words take its place.
+    show(talk('held'));
+    expect(screen.queryByRole('button', { name: 'talk.break' })).toBeNull();
   });
 
   test('a screen reader can press it', () => {

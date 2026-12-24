@@ -51,6 +51,11 @@ test('fonts stay inside the limits of design section 20', () => {
   expect(kb(...anek, 'TiroMarathi-Devanagari')).toBeLessThan(290);
 });
 
+test('Marathi uses its own letters before the Hindi ones', () => {
+  expect(text('src/styles/tokens.css')).toMatch(/--font-person-mr: "Tiro Marathi", "Tiro",/);
+  expect(text('src/styles/base.css')).toMatch(/\.quote:lang\(mr\) \{\s*font-family: var\(--font-person-mr\)/);
+});
+
 test('Devanagari files are asked for only by Devanagari letters, and text never waits for a font', () => {
   const faces = text('src/styles/tokens.css').match(/@font-face \{[^}]+\}/g) ?? [];
   expect(faces).toHaveLength(8);

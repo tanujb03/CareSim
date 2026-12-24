@@ -46,7 +46,7 @@ tok={'name':'CareSim','version':1,
  {'family':'Tiro Marathi','file':'fonts/TiroMarathi-Devanagari.woff2','weight':'400','unicodeRange':'U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF'},
  {'family':'Kalam','file':'fonts/Kalam-Latin.woff2','weight':'400','unicodeRange':'U+0000-00FF, U+2000-206F'},
  {'family':'Kalam','file':'fonts/Kalam-Devanagari.woff2','weight':'400','unicodeRange':'U+0900-097F, U+200C-200D, U+25CC'}],
- 'families':{'app':'"Anek Latin", "Anek Devanagari", system-ui, sans-serif','person':'"Tiro", "Noto Serif Devanagari", Georgia, serif','person-mr':'"Tiro", "Tiro Marathi", "Noto Serif Devanagari", Georgia, serif','hint':'"Kalam", "Comic Sans MS", cursive'},
+ 'families':{'app':'"Anek Latin", "Anek Devanagari", system-ui, sans-serif','person':'"Tiro", "Noto Serif Devanagari", Georgia, serif','person-mr':'"Tiro Marathi", "Tiro", "Noto Serif Devanagari", Georgia, serif','hint':'"Kalam", "Comic Sans MS", cursive'},
  'groups':[
  {'name':'The app speaking','family':'app','styles':[
   S('sign','clamp','1',800) if 0 else S('sign','56px','56px',800,ls='-1.1px',u='The landing page and the one big line of a trainee screen. One per screen. 40px on phones.',smp='He doesn\u2019t want a bath'),

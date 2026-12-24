@@ -441,6 +441,9 @@ describe('Copilot', () => {
           <button type="button" onClick={() => set({ x: 300, y: 80 })}>
             next
           </button>
+          <button type="button" onClick={() => set({ x: 20, y: 80 })}>
+            back
+          </button>
           <CopilotSparrow at={at} act={act_} onDone={onDone} />
         </>
       )}
@@ -454,7 +457,7 @@ describe('Copilot', () => {
     act(() => vi.advanceTimersByTime(2000));
     onDone.mockClear();
     fireEvent.click(screen.getByText('next'));
-    expect(pose(container)).toBe('sparrow sparrow--fly');
+    expect(pose(container)).toBe('sparrow sparrow--fly sparrow--right');
     act(() => vi.advanceTimersByTime(610));
     expect(pose(container)).toBe('sparrow sparrow--land');
     act(() => vi.advanceTimersByTime(200));
@@ -462,6 +465,17 @@ describe('Copilot', () => {
     expect(onDone).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(600));
     expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  test('it is turned round only while it flies to the right', () => {
+    vi.useFakeTimers();
+    const { container } = show(flight('tap', () => {}));
+    fireEvent.click(screen.getByText('next'));
+    expect(pose(container)).toContain('sparrow--right');
+    act(() => vi.advanceTimersByTime(610));
+    expect(pose(container)).toBe('sparrow sparrow--land');
+    fireEvent.click(screen.getByText('back'));
+    expect(pose(container)).toBe('sparrow sparrow--fly');
   });
 
   test('at a button for a person it only looks, and with reduced motion it never flies', () => {
