@@ -4,12 +4,14 @@ Blender scripts and their sources. Working files go to `art/out/`, which git ign
 
 Needs Blender 5.3.1. `node art/blender.mjs <script> <arguments>` finds it, runs the script without a window and prints what it said. Set `BLENDER` to use another copy.
 
-| Step | Command after `node art/blender.mjs` |
+| To make | Command |
 |---|---|
-| Sculpt the detailed figure | `joshi.py sculpt warm`, `joshi.py sculpt cold` |
-| Make the light figure | `light.py build` |
-| Bake its pictures | `light.py bake colour`, `light.py bake hollows`, `light.py bake normal` |
-| Put it in one file | `light.py export` |
-| Look at both | `joshi.py render warm 640 800 48 face full`, `light.py render 640 800 32 face settled wary` |
+| The light Mr. Joshi, from the start | `sh art/figure.sh`. Gives `out/joshi.glb` |
+| The same, when `out/` already has the detailed figure | `sh art/figure.sh light` |
+| Pictures of the detailed figure | `node art/blender.mjs joshi.py render <warm or cold> 640 800 48 face full` |
+| Pictures of the light one | `node art/blender.mjs light.py render 640 800 32 face,full settled wary` |
+| Pictures side by side | `python art/sheet.py out.png a.png b.png`. A `+` starts a new row |
 
-The light figure is not finished.
+The same script gives the same file every time. The surface picture is baked on the processor for that reason: a graphics card changes the last digits.
+
+**Poses:** `wary`, `looks_to_window`, `looks_down`, `looks_up`, `settled`, `open_hands`.

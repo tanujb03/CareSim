@@ -2,7 +2,7 @@
 import os, sys
 from light import *
 from card import use_card
-import json, struct
+import json
 def opened(): bpy.ops.wm.open_mainfile(filepath=f'{OUT}/light.blend'); return [o for o in bpy.data.objects if o.name.startswith('low-')]
 def rest(low):
     for o in low: o.modifiers['a'].show_viewport=o.modifiers['a'].show_render=False
@@ -15,12 +15,14 @@ def bake(name):
     low=opened(); rest(low); s=bpy.context.scene; use_card(); s.cycles.seed=1; s.cycles.use_denoising=False; s.cycles.samples={'colour':4,'hollows':64,'normal':8}[name]
     im=picture_of(low,name); b=s.render.bake; b.use_selected_to_active=True; b.use_clear=False; b.margin=0; b.cage_extrusion=.012; b.max_ray_distance=.04; b.normal_space='TANGENT'
     if name=='hollows': w=bpy.data.worlds.new('w'); s.world=w; w.light_settings.distance=.035
+    if name=='normal': s.cycles.device='CPU'                              # the graphics card gives slightly different last digits each time
     for o in bpy.data.objects:
         if o.type=='MESH': o.hide_render=o.hide_viewport=True
     for o in low:
         if 'high' not in o: continue
-        h=bpy.data.objects[o['high']]; h.hide_render=o.hide_render=h.hide_viewport=o.hide_viewport=False; bpy.ops.object.select_all(action='DESELECT'); h.select_set(True); o.select_set(True); bpy.context.view_layer.objects.active=o
-        bpy.ops.object.bake(type={'colour':'DIFFUSE','hollows':'AO','normal':'NORMAL'}[name],**({'pass_filter':{'COLOR'}} if name=='colour' else {}),use_selected_to_active=True,use_clear=False,margin=0,cage_extrusion=.012,max_ray_distance=.04); h.hide_render=o.hide_render=h.hide_viewport=o.hide_viewport=True
+        h=bpy.data.objects[o['high']]; reach=.006 if o['kind']=='face' else .012; h.hide_render=o.hide_render=h.hide_viewport=o.hide_viewport=False; bpy.ops.object.select_all(action='DESELECT'); h.select_set(True); o.select_set(True); bpy.context.view_layer.objects.active=o
+        bpy.ops.object.bake(type={'colour':'DIFFUSE','hollows':'AO','normal':'NORMAL'}[name],**({'pass_filter':{'COLOR'}} if name=='colour' else {}),use_selected_to_active=True,use_clear=False,margin=0,cage_extrusion=reach,max_ray_distance=reach*3); h.hide_render=o.hide_render=h.hide_viewport=o.hide_viewport=True
+        if name=='normal' and o['kind']=='face': px=np.empty(4*(SIZE*SS)**2,np.float32); im.pixels.foreach_get(px); np.save(f'{OUT}/bake-face.npy',px.reshape(SIZE*SS,SIZE*SS,4)[...,3]>.5)
     px=np.empty(4*(SIZE*SS)**2,np.float32); im.pixels.foreach_get(px); px=px.reshape(SIZE*SS,SIZE*SS,4)
     np.save(f'{OUT}/bake-{name}.npy',px.astype(np.float16)); print(name,'covered',round(float((px[...,3]>.5).mean()),3),'mean',px[px[...,3]>.5].mean(0).round(3))
 def spread(a,have,rounds):
@@ -38,8 +40,10 @@ def save(name,a,colour):
     out=np.ones((SIZE,SIZE,4),np.float32); out[...,:3]=np.clip(a[...,:3],0,1); im.pixels.foreach_set(out.ravel()); im.filepath_raw=f'{OUT}/joshi-{name}.png'; im.file_format='PNG'; im.save(); return im
 def pictures():
     c,h,n=(np.load(f'{OUT}/bake-{k}.npy').astype(np.float32) for k in('colour','hollows','normal')); have=c[...,3]>.5
-    col=c[...,:3]*(.42+.58*np.clip(h[...,:1],0,1)**1.3); col=halve(spread(col,have,24))
+    col=c[...,:3]*(.55+.45*np.clip(h[...,:1],0,1)**1.3); col=halve(spread(col,have,24))
     q=n[...,:3]*2-1; q=halve(spread(q,have,24)); empty=np.linalg.norm(q,axis=2)<.2; q[empty]=(0,0,1); q/=np.linalg.norm(q,axis=2,keepdims=True)
+    # Deep in a crease the bake looks past the edge and finds the wrong surface. There the light shape's own surface is right.
+    face=halve(spread(np.load(f'{OUT}/bake-face.npy')[...,None].astype(np.float32),have,24)); w=np.clip((q[...,2:]-.35-.35*face)/.25,0,1); q=q*w+np.array((0,0,1))*(1-w); q/=np.linalg.norm(q,axis=2,keepdims=True)
     y=int(STRIP*SIZE); names=list(PLAIN)
     for i,k in enumerate(names): x0,x1=round(i*SIZE/len(names)),round((i+1)*SIZE/len(names)); col[:y,x0:x1]=lin(PLAIN[k]); q[:y,x0:x1]=(0,0,1)
     return save('colour',col,True),save('normal',q*.5+.5,False)
@@ -49,7 +53,7 @@ def material(name,colour,normal,rough):
     if normal: t=N.new('ShaderNodeTexImage'); t.image=normal; g=N.new('ShaderNodeNormalMap'); K.new(t.outputs[0],g.inputs[1]); K.new(g.outputs[0],p.inputs['Normal'])
     return m
 def export():
-    low=opened(); colour,normal=pictures(); clay_=material('clay',colour,normal,.78); shiny=material('shiny',colour,None,.28)
+    low=opened(); colour,normal=pictures(); clay_=material('clay',colour,normal,.92); shiny=material('shiny',colour,None,.28)
     for o in bpy.data.objects[:]:
         if o not in low and o.type=='MESH': bpy.data.objects.remove(o)
     head=('face','tuft','hair','lid'); groups={'head':[],'gaze':[],'body':[],'held':[],'folded':[]}
@@ -77,13 +81,13 @@ def export():
     bpy.ops.export_scene.gltf(filepath=f'{OUT}/joshi.glb',export_format='GLB',export_yup=True,export_animation_mode='NLA_TRACKS',export_optimize_animation_size=False,export_morph=True,export_morph_normal=True,export_extras=True,export_skins=True,export_image_format='AUTO',export_cameras=False,export_lights=False)
     print(os.path.getsize(f'{OUT}/joshi.glb')//1024,'KB before packing'); bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/light-done.blend')
 def render(W,H,samples,view,*names):
-    """opens the finished file itself, not the sculpture it came from"""
-    for name in names:
+    """opens the finished file itself, not the sculpture it came from. Several views: near,full"""
+    for name,v in [(n,v) for n in names for v in view.split(',')]:
         bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=f'{OUT}/joshi.glb'); a=next(o for o in bpy.data.objects if o.type=='ARMATURE'); worry=json.loads(a['worry'])
         for t in a.animation_data.nla_tracks: t.mute=True
         act=next(x for x in bpy.data.actions if x.name.split('_joshi')[0].split('.')[0]==name); a.animation_data.action=act
         if act.slots: a.animation_data.action_slot=act.slots[0]
         for o in bpy.data.objects:
             if o.type=='MESH' and o.data.shape_keys and 'worried' in o.data.shape_keys.key_blocks: o.data.shape_keys.key_blocks['worried'].value=worry[name]
-        bpy.context.scene.frame_set(0); studio(int(W),int(H),int(samples),view); bpy.context.scene.render.filepath=f'{OUT}/light-{name}-{view}.png'; bpy.ops.render.render(write_still=True)
+        bpy.context.scene.frame_set(0); studio(int(W),int(H),int(samples),v); bpy.context.scene.render.filepath=f'{OUT}/light-{name}-{v}.png'; bpy.ops.render.render(write_still=True)
 JOBS=dict(bake=bake,export=export,render=render)

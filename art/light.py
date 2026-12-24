@@ -12,6 +12,7 @@ the hands. Lengths are in metres. R is his right side, at x < 0.
 import os, sys, bmesh
 from joshi import *
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 OUT=os.environ['OUT']; SIZE=1024; SS=2; LIMIT=25000                       # SS: pictures are baked twice as large, then halved
 V=Vector; S=.128                                                          # S: size of the head, as in joshi.py
 REST=Matrix.Translation((0,.135,1.315))@Matrix.Rotation(-.06,4,'Z')@Matrix.Rotation(-.05,4,'X')@Matrix.Rotation(.10,4,'Y')
@@ -21,9 +22,9 @@ SIDE={'R':-1,'L':1}
 
 # ---------------------------------------------------------------- the detailed figure, sorted into pieces
 def load(mood):
-    with bpy.data.libraries.load(f'{OUT}/detailed-{mood}.blend') as (a,b): b.objects=a.objects
+    with bpy.data.libraries.load(f'{OUT}/detailed-{mood}.blend') as (a,b): names=list(a.objects); b.objects=a.objects
     out=[]
-    for o in b.objects: link(o); out.append(o)
+    for n,o in zip(names,b.objects): link(o); o['made']=int(n.split('.')[1]) if '.' in n else 0; out.append(o)      # Blender renames the second set
     bpy.context.view_layer.update(); return out
 def mid(o): v=[o.matrix_world@V(c) for c in o.bound_box]; return sum(v,V())/8
 def sort(objs):
@@ -64,21 +65,35 @@ def fewer(o,n,keep=None,strength=.25):
             d.vertex_group='k'; d.invert_vertex_group=True; d.vertex_group_factor=strength
         bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='d'); o.vertex_groups.clear()
     assert tris(o)<=n*1.03,(o.name,tris(o),n); return o
-def drop(o,hidden):
-    b=bmesh.new(); b.from_mesh(o.data); bmesh.ops.delete(b,geom=[f for f in b.faces if hidden(f)],context='FACES'); b.to_mesh(o.data); b.free(); return o
+def drop(o,hidden,margin=0):
+    """takes away what nobody can see, but keeps this many rings of faces inside the edge"""
+    b=bmesh.new(); b.from_mesh(o.data); gone={f for f in b.faces if hidden(f)}
+    for _ in range(margin): gone={f for f in gone if all(g in gone for v in f.verts for g in v.link_faces)}
+    bmesh.ops.delete(b,geom=[f for f in b.faces if f in gone],context='FACES'); b.to_mesh(o.data); b.free(); return o
 def under(T,far):
     """is this face hidden just below that surface?"""
     return lambda f: all(T.ray_cast(p+f.normal*.0005,f.normal,far)[0] is not None for p in [f.calc_center_median()]+[v.co for v in f.verts])
 def thin(o,along,around,around0,cyc=False):
-    """a lighter tube from the same points. Works because sculpt.tube makes ring after ring, and two end caps last"""
+    """a lighter tube from the same points. Works because sculpt.tube makes ring after ring, after the two end caps"""
     me=o.data; n=len(me.vertices); assert n%around0==0; steps=n//around0-(0 if cyc else 2); at=[round(i*(steps if cyc else steps-1)/along) for i in range(along if cyc else along+1)]; ring=[round(k*around0/around) for k in range(around)]
-    P=[me.vertices[a*around0+r].co.copy() for a in at for r in ring]; F=[]; m=len(at)
+    skip=0 if cyc else 2; P=[me.vertices[(a+skip)*around0+r].co.copy() for a in at for r in ring]; F=[]; m=len(at)
     for i in range(m if cyc else m-1):
         for k in range(around): F.append((i*around+k,i*around+(k+1)%around,((i+1)%m)*around+(k+1)%around,((i+1)%m)*around+k))
     if not cyc: F+=[tuple(range(around))[::-1],tuple((m-1)*around+k for k in range(around))]
     q=bpy.data.meshes.new('thin'); q.from_pydata(P,[],F); q.transform(o.matrix_world); x=link(bpy.data.objects.new(o.name,q)); b=bmesh.new(); b.from_mesh(q); bmesh.ops.recalc_face_normals(b,faces=b.faces); b.to_mesh(q); b.free(); return smooth(x)
 
 # ---------------------------------------------------------------- unwrapping
+def islands(b,lab):
+    seen={}; parts=[]
+    for f in b.faces:
+        if f.index in seen: continue
+        seen[f.index]=len(parts); P=[f]
+        for q in P:
+            for e in q.edges:
+                for g in e.link_faces:
+                    if g.index not in seen and lab[g.index]==lab[f.index]: seen[g.index]=len(parts); P.append(g)
+        parts.append(P)
+    return seen,parts
 def unwrap(o,label,weight):
     """cut where the label changes, flatten each part, and size it by weight(label)"""
     me=o.data; b=bmesh.new(); b.from_mesh(me); b.faces.ensure_lookup_table(); lab=[label(f) for f in b.faces]
@@ -89,21 +104,26 @@ def unwrap(o,label,weight):
             for x in set(near):
                 if near.count(x)>=2 and near.count(x)>near.count(lab[f.index]): new[f.index]=x
         lab=new
+    whole=sum(f.calc_area() for f in b.faces)
+    while True:                                                           # a part too small to matter joins the neighbour it touches most
+        seen,parts=islands(b,lab); small=[]
+        for i,P in enumerate(parts):
+            if sum(f.calc_area() for f in P)>whole*.03: continue
+            near={}
+            for f in P:
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if seen[g.index]!=i: near[lab[g.index]]=near.get(lab[g.index],0)+e.calc_length()
+            if near: small.append((len(P),i,max(sorted(near),key=near.get)))
+        if not small: break
+        _,i,to=min(small)
+        for f in parts[i]: lab[f.index]=to
     for e in b.edges: e.seam=len(e.link_faces)==2 and lab[e.link_faces[0].index]!=lab[e.link_faces[1].index]
-    seen={}; k=0
-    for f in b.faces:
-        if f.index in seen: continue
-        todo=[f]; seen[f.index]=k
-        while todo:
-            for e in todo.pop().edges:
-                if e.seam: continue
-                for g in e.link_faces:
-                    if g.index not in seen: seen[g.index]=k; todo.append(g)
-        k+=1
+    k=len(parts)
     b.to_mesh(me); b.free()
     if not me.uv_layers: me.uv_layers.new(name='UVMap')
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.unwrap(method='ANGLE_BASED',margin=.01); bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.unwrap(method='MINIMUM_STRETCH',iterations=40,margin=.01); bpy.ops.object.mode_set(mode='OBJECT')
     uv=np.empty(len(me.loops)*2); me.uv_layers[0].data.foreach_get('uv',uv); uv=uv.reshape(-1,2)
     A3=np.zeros(k); A2=np.zeros(k); loops=[[] for _ in range(k)]; w=[0]*k
     for p in me.polygons:
@@ -124,14 +144,54 @@ def covered(objs):
         uv=o.data.uv_layers[0].data
         for p in o.data.polygons: q=[uv[l].uv for l in p.loop_indices]; a+=abs(sum(q[i][0]*q[i-1][1]-q[i-1][0]*q[i][1] for i in range(len(q))))/2
     return a
-def pack(objs):
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in objs: o.select_set(True)
-    bpy.context.view_layer.objects.active=objs[0]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
-    bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM',rotate=True,scale=True,margin_method='FRACTION',margin=.0035,shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
+def pack(objs,fine=200):
+    """lays all parts out on one square. Each part becomes a mask of small cells; the largest goes first, as low as it fits.
+    Blender's own packer needs a minute for this"""
+    parts=[]
     for o in objs:
-        for l in o.data.uv_layers[0].data: l.uv=(l.uv[0],STRIP+.004+l.uv[1]*(1-STRIP-.006))
-        # the picture is square and the strip takes a little of its height: 3% squeeze, not visible
+        me=o.data; b=bmesh.new(); b.from_mesh(me); b.faces.ensure_lookup_table(); L=b.loops.layers.uv[0]
+        seen=set(); groups=[]
+        for f in b.faces:
+            if f in seen: continue
+            P=[f]; seen.add(f)
+            for q in P:
+                for g in (g for e in q.edges if not e.seam for g in e.link_faces):
+                    if g not in seen: seen.add(g); P.append(g)
+            groups.append(P)
+        for P in groups: parts.append((o,[l.index for f in P for l in f.loops],[[l.index for l in f.loops] for f in P]))
+        b.to_mesh(me); b.free()
+    UV={o.name:np.array([tuple(l.uv) for l in o.data.uv_layers[0].data]) for o in objs}; area=covered(objs); cell=math.sqrt(area/.62)/fine; items=[]
+    for o,ls,F in parts:
+        q=UV[o.name][ls]/cell; best=min(range(0,90,3),key=lambda d:np.ptp(q@np.array(((math.cos(math.radians(d)),-math.sin(math.radians(d))),(math.sin(math.radians(d)),math.cos(math.radians(d))))),axis=0).prod()); masks=[]
+        for t in range(4):
+            c,sn=math.cos(math.radians(best+90*t)),math.sin(math.radians(best+90*t)); R=np.array(((c,-sn),(sn,c))); p=q@R; lo=p.min(0)-1.5; p-=lo; m=np.zeros(np.ceil(p.max(0)+1.5).astype(int)[::-1],bool); where={l:k for k,l in enumerate(ls)}
+            for f in F:
+                f=p[[where[l] for l in f]]
+                for a,b_,c_ in ((f[0],f[k],f[k+1]) for k in range(1,len(f)-1)):
+                    n=int(max(abs(b_-a).max(),abs(c_-a).max(),abs(c_-b_).max())*2)+2; g=np.linspace(0,1,n); u,v=np.meshgrid(g,g); keep=u+v<=1.0001; z=(a+u[keep][:,None]*(b_-a)+v[keep][:,None]*(c_-a)).astype(int); m[z[:,1],z[:,0]]=True
+            d=m.copy(); d[1:]|=m[:-1]; d[:-1]|=m[1:]; m=d.copy(); d[:,1:]|=m[:,:-1]; d[:,:-1]|=m[:,1:]; masks.append((d,p))
+        items.append((o,ls,masks))
+    items.sort(key=lambda i:(-i[2][0][0].sum(),i[0].name,i[1][0])); 
+    def fits(N):
+        H=int(N*(1-STRIP-.006)); full=np.zeros((H,N),np.float32); out=[]
+        for o,ls,masks in items:
+            best=None; Ff=np.fft.rfft2(full)
+            for t,(m,p) in enumerate(masks):
+                h,w=m.shape
+                if h>H or w>N: continue
+                hit=np.fft.irfft2(Ff*np.conj(np.fft.rfft2(m.astype(np.float32),(H,N))),(H,N))[:H-h+1,:N-w+1]; ok=np.argwhere(hit<.5)
+                if len(ok): y,x=ok[0]; best=min(best or (9e9,),(y+h*.5,x,t,y))
+            if best is None: return None
+            _,x,t,y=best; m,p=masks[t]; full[y:y+m.shape[0],x:x+m.shape[1]]+=m; out.append((o,ls,p+(x,y)))
+        return out
+    lo,hi,done=int(fine*.85),int(fine*1.6),None
+    while hi-lo>2:
+        N=(lo+hi)//2; got=fits(N)
+        if got: hi,done=N,(N,got)
+        else: lo=N
+    N,got=done
+    for o,ls,p in got: UV[o.name][ls]=np.array((0,STRIP+.004))+p/N
+    for o in objs: o.data.uv_layers[0].data.foreach_set('uv',UV[o.name].ravel())
 
 # ---------------------------------------------------------------- skeleton
 def ramp(a,b,x): t=min(1,max(0,(x-a)/(b-a))); return t*t*(3-2*t)
@@ -154,13 +214,14 @@ def blend(*parts):
     for k,d in parts:
         for b,x in d.items(): w[b]=w.get(b,0)+x*k
     return w
-def weigher(hands):
+def weigher(hands,Tsw):
+    """Tsw: the sweater as one sheet. What lies under it moves with it, what comes out of it is sleeve"""
     def sleeve(p):
         k='R' if p.x<0 else 'L'; a,e,w=SH[k],EL[k],hands[k].translation
-        if min(seg(p,a,e),seg(p,e,w))>.095 or abs(p.x)<.10: return torso(p)
-        n=((a-e).normalized()-(w-e).normalized()); n=((e-a).normalized()+(w-e).normalized()).normalized(); lower=ramp(-.055,.055,(p-e).dot(n)); up=(p-a).dot((e-a).normalized()); arm=ramp(-.03,.09,up)
-        if seg(p,e,w)<.095 and up>.12: arm=1
-        return blend((1-arm,blend((.45,torso(p)),(.55,{f'clav{k}':1}))),(arm*(1-lower),{f'upper{k}':1}),(arm*lower,{f'fore{k}':1}))
+        if p.z<.70 and seg(p,e,w)>.095: return torso(p)
+        n=((e-a).normalized()+(w-e).normalized()).normalized(); lower=ramp(-.055,.055,(p-e).dot(n)); up=(p-a).dot((e-a).normalized())
+        hit,nn,_,_=Tsw.find_nearest(p); arm=ramp(-.03,.09,up)*max(ramp(-.006,.014,(p-hit).dot(nn)),ramp(.12,.18,up)*ramp(.10,.07,min(seg(p,a,e),seg(p,e,w)))*ramp(-.03,.0,(p-hit).dot(nn)))
+        return blend((1-arm,knit(p)),(arm*(1-lower),{f'upper{k}':1}),(arm*lower,{f'fore{k}':1}))
     def cuff(p): return {'foreR' if p.x<0 else 'foreL':1}
     def knit(p):                                                          # the shoulder edge of the sweater goes a little with the shoulder
         k='R' if p.x<0 else 'L'; c=ramp(.09,.19,abs(p.x))*ramp(.92,1.04,p.z)*.55; return blend((1-c,torso(p)),(c,{f'clav{k}':1}))
@@ -210,7 +271,7 @@ def pose(B,hunch=0,head=REST,look=(0,0),lids=0,hands=None,curl=0,pole=None,towel
 def poses(B,cold):
     """name -> (bones, worry). Names follow the body cues in the design: section 12.1 and the example in the API contract"""
     wary=dict(hunch=1,hands=cold,curl=.25,pole={'R':(-.34,.09,.79),'L':(.34,.08,.77)},towel='held')
-    loose={k:Matrix.Translation((SIDE[k]*.012,-.010,-.045))@m for k,m in cold.items()}
+    loose={k:Matrix.Translation((SIDE[k]*.002,-.008,-.026))@m for k,m in cold.items()}
     opened={'R':facing(V((-.175,-.135,.790)),(-.50,-.84,.10),(.25,-.25,.95)),'L':facing(V((.175,-.135,.790)),(.50,-.84,.10),(-.25,-.25,.95))}
     T=Matrix.Translation
     return {
@@ -236,22 +297,26 @@ def build():
         if src: src.name=f'high-{len(low)}'; o['high']=src.name; unwrap(o,label,weight)
         else: plain(o,colour)
         low.append(o); return o
-    sweater=solid(W['sweater'][0]); kurta=solid(W['kurta'][0]); hair=solid(W['hair'][0]); Tsw,Tk,Th=tree(sweater),tree(kurta),tree(hair)
+    sweater=solid(W['sweater'][0]); kurta=solid(W['kurta'][0]); hair=solid(W['hair'][0]); Tsw,Tk,Th,Tone=tree(sweater),tree(kurta),tree(hair),tree(solid(W['sweater'][0],False))
     # face: the front keeps most of the detail; under the hair nothing is kept
     src=solid(W['face'][0]); o=solid(W['face'][0]); hu=lambda p:inv@p/S
-    drop(o,under(Th,.05)); fewer(o,5000,lambda p:1 if hu(p).y<-.35 and -.9<hu(p).z<.5 else .3 if hu(p).z>-.9 else .05)
-    def lf(f): q=hu(f.calc_center_median()); return ('neckF' if q.y<.25 else 'neckB') if q.z<-.93+.25*max(0,-q.y-.2) else ('front' if q.y<.12 else 'back')
-    piece('face',o,src,lf,lambda l:{'front':2.6,'back':.9,'neckF':1.2,'neckB':.4}[l]); face=o; morph={o.name:worried(o,coldface)}
+    drop(o,under(Th,.05),4); fewer(o,5500,lambda p:1 if hu(p).y<-.35 and -.9<hu(p).z<.5 else .3 if hu(p).z>-.9 else .05)
+    def lf(f): q=hu(f.calc_center_median()); return ('neckF' if q.y<.25 else 'neckB') if q.z<-.93+.25*max(0,-q.y-.2) else 'front' if q.y<-.28 and q.z<.24 else 'top' if q.y<.12 else 'back'
+    piece('face',o,src,lf,lambda l:{'front':2.7,'top':1.5,'back':.6,'neckF':1.2,'neckB':.4}[l]); face=o; morph={o.name:worried(o,coldface)}
     o=fewer(solid(W['hair'][0]),2200); piece('hair',o,hair,lambda f:('R' if f.calc_center_median().x<0 else 'L')+('out' if f.normal.dot(f.calc_center_median()-REST.translation)>0 else 'in'),lambda l:1.1 if 'out' in l else .25)
     # clothes
-    o=drop(solid(W['kurta'][0]),under(Tsw,.05)); fewer(o,3000)
+    near=KDTree(sum(len(h.data.vertices) for h in W['hem'])); hid=under(Tsw,.05)
+    for h in W['hem']:
+        for v in h.data.vertices: near.insert(h.matrix_world@v.co,0)
+    near.balance()
+    o=drop(solid(W['kurta'][0]),lambda f:hid(f) and near.find(f.calc_center_median())[2]>.035); fewer(o,3000)
     def lk(f):
         p=f.calc_center_median(); k='R' if p.x<0 else 'L'; a,e,w=SH[k],EL[k],hands[k].translation
         if abs(p.x)>.12 and min(seg(p,a,e),seg(p,e,w))<.09: c=a if seg(p,a,e)<seg(p,e,w) else w; t=(p-e).dot((c-e).normalized()); return k+('F' if (p-e-(c-e).normalized()*t).dot(V((0,-1,.55)))>-.012 else 'B')
         return ('lapF' if f.normal.z>-.35 else 'lapB') if p.z<.85 else ('neckF' if p.y<.24 else 'neckB')
     piece('kurta',o,kurta,lk,lambda l:{'F':1.0,'B':.5}.get(l[1:],1.0 if l in('lapF','neckF') else .35))
     o=fewer(solid(W['sweater'][0],False),2000); piece('sweater',o,sweater,lambda f:'F' if f.calc_center_median().y<.20 else 'B',lambda l:1.75 if l=='F' else .55)
-    src=solid(W['pyjama'][0]); o=drop(solid(W['pyjama'][0]),under(Tk,.05)); fewer(o,1600)
+    src=solid(W['pyjama'][0]); o=drop(solid(W['pyjama'][0]),under(Tk,.05),4); fewer(o,1600)
     def lp(f): p=f.calc_center_median(); s='R' if p.x<0 else 'L'; return s+('F' if (p.y<-.225 if p.z<.50 else f.normal.z>-.2 or p.y<-.25) else 'B')
     piece('pyjama',o,src,lp,lambda l:1.0 if l[1]=='F' else .4)
     for i,k in enumerate('RL'):
@@ -272,17 +337,18 @@ def build():
     src=solid(C['towel'][0]); piece('held',fewer(solid(C['towel'][0]),1200),src,lambda f:'F' if f.normal.y<.15 else 'B',lambda l:1.15 if l=='F' else .3)
     for t in C['stripe']: piece('held',thin(t,22,4,10),colour='sweater2')
     # tufts again for the worried face, matched by the order they were made in
-    num=lambda o:int(o.name.split('.')[1]) if '.' in o.name else 0
+    num=lambda o:o['made']
     lows=[o for o in low if o['kind']=='tuft']; wo=sorted(range(len(W['tuft'])),key=lambda i:num(W['tuft'][i])); co=sorted(C['tuft'],key=num)
-    for i,c in zip(wo,co): x=thin(c,3,4,12); x.data.transform(toRest); morph[lows[i].name]=[v.co.copy() for v in x.data.vertices]; bpy.data.objects.remove(x)
+    for i,c in zip(wo,co): x=thin(c,3,4,12); x.data.transform(toRest); q=[v.co.copy() for v in x.data.vertices]; assert max((u-v.co).length for u,v in zip(q,lows[i].data.vertices))<.02; morph[lows[i].name]=q; bpy.data.objects.remove(x)
     print('tris',{k:sum(tris(o) for o in low if o['kind']==k) for k in dict.fromkeys(o['kind'] for o in low)},'all',sum(map(tris,low)))
     pack([o for o in low if 'high' in o])
     c=covered([o for o in low if 'high' in o]); print('picture used',round(c,3)); assert c>.45 and sum(map(tris,low))<=LIMIT
+    weigh=weigher(hands,Tone)
     # keep what is needed
     keep={o.name for o in low}|{o['high'] for o in low if 'high' in o}
     for o in list(bpy.data.objects):
         if o.name not in keep: bpy.data.objects.remove(o)
-    rig(low,B,weigher(hands),morph,poses(B,chands)); bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/light.blend')
+    rig(low,B,weigh,morph,poses(B,chands)); bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/light.blend')
 
 GLOSSY=('eye','iris','glint','frame')
 def rig(low,B,weigh,morph,P):
