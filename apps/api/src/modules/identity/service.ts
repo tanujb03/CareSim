@@ -276,7 +276,8 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
             if (error instanceof ApiError && error.code === 'BAD_CREDENTIALS') throw new ApiError('CODE_INVALID');
             return inCommonWords(error);
           });
-        // A trainer who may know this secret would be staff with it. They come in as a trainee, or after a new code.
+        // A trainer who may know this secret would be staff with it. They come in as a trainee, and are made
+        // staff after that. A new code for an invitation does not help: it is only a new invitation.
         if (user.trainerMayKnowSecret && found.roles.some((role) => role !== 'trainee'))
           throw new ApiError('CODE_INVALID');
         return letIn({ browser, sharedPhone }, audit, async (_, session) => {

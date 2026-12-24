@@ -1,6 +1,7 @@
 import type { CentreRole } from '@caresim/contracts';
 import { afterAll, describe, expect, test } from 'vitest';
 import { migrate } from '../../data/migrations.ts';
+import { together } from '../../data/repository.ts';
 import { createHandlers } from '../../handlers.ts';
 import { newId } from '../../ids.ts';
 import { COURSE, centreTools, email, result, trainee, type Who } from '../../test/centre.ts';
@@ -225,26 +226,18 @@ describe('the settings of a centre', () => {
   });
 });
 
-test('settings are not saved by someone who stopped being a manager a moment before', async () => {
-  const pairs = Array.from({ length: 6 }, async () => {
-    const one = await staff(['manager']);
-    return { one, two: await staff(['manager'], { centreId: one.centreId }) };
+test('settings are not saved by someone who stopped being a manager while they waited', async () => {
+  const { phone, centreId, membershipId } = await staff(['manager']);
+  let saving: ReturnType<typeof phone.call> | undefined;
+  await together(database.client, async (session) => {
+    // Somebody else has the turn, and is taking the role away.
+    await raw('centres').updateOne({ _id: centreId }, { $set: { peopleChange: newId() } }, { session });
+    saving ??= phone.call('PATCH', '/centre', { rev: 0, keepMonths: 6 });
+    await new Promise((resolve) => setTimeout(resolve, 300)); // By now the call has come in and is waiting.
+    await raw('memberships').updateOne({ _id: membershipId }, { $set: { roles: ['trainer'] } }, { session });
   });
-  await Promise.all(
-    (await Promise.all(pairs)).map(async ({ one, two }) => {
-      const roles = { rev: 0, roles: ['trainer'] };
-      const [demoted, saved] = await Promise.all([
-        two.phone.confirmed('people.setRoles', one.membershipId, roles),
-        one.phone.call('PATCH', '/centre', { rev: 0, keepMonths: 6 }),
-      ]);
-      expect(demoted.status).toBe(200);
-      if (saved.status !== 200) return expect(saved.answer.code).toBe('FORBIDDEN');
-      // Then the settings came first.
-      const entries = await raw('audit').find({ centreId: one.centreId }).sort({ createdAt: 1, _id: 1 }).toArray();
-      const at = (action: string) => Number(entries.find((entry) => entry.action === action)?.createdAt);
-      expect(at('centre.update')).toBeLessThanOrEqual(at('people.setRoles'));
-    }),
-  );
+  expect((await saving)?.answer.code).toBe('FORBIDDEN');
+  expect(await saved('centres', centreId)).toMatchObject({ rev: 0, keepMonths: 12 });
 });
 
 test('a manager who also runs the platform can still invite', async () => {
