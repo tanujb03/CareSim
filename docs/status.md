@@ -4,11 +4,11 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-Nothing is being built. S1-04 and S1-08 are done.
+**S1-05**, signing in, is begun. Contract 1.2 and the groundwork are in; no sign-in route works yet. S1-04 and S1-08 are done.
 
 ## Next
 
-**S1-05**, signing in. Type `/chapter`.
+Go on with S1-05.1. Type `/chapter S1-05`.
 
 ## Done
 

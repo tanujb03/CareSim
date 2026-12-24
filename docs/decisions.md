@@ -4,6 +4,8 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-30 | 1 | An easy PIN is one digit six times, a run up or down, or a pair or three digits repeated. The server refuses a new one with `VALIDATION_FAILED`, problem `too_easy` | Accepting any 6 digits | The screen Activate names easy PINs, but no document says which. Approved by Tanuj |
+| B-29 | 1 | argon2 0.45.2 (MIT), without its install script: it brings built files for Windows and Linux | 0.45.3 | 0.45.3 was 12 days old |
 | B-28 | 1 | Pictures kept: English in day and evening at 360 and 1280, Marathi in day at 360, what opens, and the materials. Every other size is checked for width only | All 136 | They stay in a public repository for ever. Decided by the lead |
 | B-27 | 1 | A press on the talk button shorter than `time-open` (280 ms) counts as a quick press, and listening goes on | A new time of our own | The design gives no number |
 | B-26 | 1 | Pages called `page.dev.tsx` exist only in development | A setting that hides the page | The built app does not hold it at all |

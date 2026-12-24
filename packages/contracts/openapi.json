@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.1",
+    "version": "1.2",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -87,6 +87,9 @@
                         "description": "At most 128 characters, counted as a person sees them"
                       }
                     ]
+                  },
+                  "sharedPhone": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -194,6 +197,9 @@
                   "adultConfirmed": {
                     "type": "boolean",
                     "const": true
+                  },
+                  "sharedPhone": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -15279,6 +15285,9 @@
             "minimum": 0,
             "maximum": 9007199254740991
           },
+          "sharedPhone": {
+            "type": "boolean"
+          },
           "deletesOn": {
             "type": "string",
             "format": "date",
@@ -15299,7 +15308,8 @@
           "allowed",
           "needsConsent",
           "antiForgery",
-          "unread"
+          "unread",
+          "sharedPhone"
         ],
         "additionalProperties": false
       },

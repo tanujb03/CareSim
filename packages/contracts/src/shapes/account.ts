@@ -19,6 +19,16 @@ const Password = words(LIMITS.passwordMax).refine(
 );
 export const Secret = z.union([Pin, Password]);
 
+/** An ID goes with a PIN, an email with a password (SDD 17.1). */
+export const secretFor = (login: string): z.ZodType<string> => (LoginId.safeParse(login).success ? Pin : Password);
+
+/** One digit six times, a run up or down, or a pair or three digits repeated. See decisions B-30. */
+export function isEasyPin(pin: string): boolean {
+  const steps = new Set([...pin].slice(1).map((digit, i) => (Number(digit) - Number(pin[i]) + 10) % 10));
+  const isRun = steps.size === 1 && [0, 1, 9].some((step) => steps.has(step));
+  return isRun || /^(\d{2})\1\1$/.test(pin) || /^(\d{3})\1$/.test(pin);
+}
+
 /** 6 letters or digits, never 0, O, 1 or I. Typed with spaces or small letters, it still fits. */
 export const OneTimeCode = z
   .string()
@@ -52,6 +62,8 @@ export const Me = z.strictObject({
   needsConsent: z.array(Purpose),
   antiForgery: z.string(),
   unread: count,
+  /** Chosen when signing in. The session is then short, and the page keeps nothing (API 2.1). */
+  sharedPhone: z.boolean(),
   deletesOn: Day.optional(),
   demoScenarioId: Id.optional(),
 });
@@ -79,12 +91,15 @@ export const Grant = z.strictObject({
 });
 export type Grant = z.infer<typeof Grant>;
 
-export const SignIn = z.strictObject({ login: Login, secret: Secret });
+/** Missing means the phone is one's own. */
+const sharedPhone = z.boolean().optional();
+export const SignIn = z.strictObject({ login: Login, secret: Secret, sharedPhone });
 export const Activate = z.strictObject({
   login: Login,
   code: OneTimeCode,
   newSecret: Secret,
   adultConfirmed: z.literal(true),
+  sharedPhone,
 });
 export const SwitchMembership = z.union([z.strictObject({ membershipId: Id }), z.strictObject({ role: Role })]);
 export const ChangeSecret = z.strictObject({ current: Secret, next: Secret });

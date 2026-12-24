@@ -37,6 +37,7 @@ const me = {
   needsConsent: ['voice'],
   antiForgery: 'x',
   unread: 0,
+  sharedPhone: false,
 };
 const assignmentSettings = {
   batchId: id,
