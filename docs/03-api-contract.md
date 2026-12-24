@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.3, locked** |
+| Version | **1.4, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
-| As data | `03-api-routes.json` lists the same 128 routes. `packages/contracts/routes.ts` starts from it, and a test fails if the two ever differ |
+| As data | `03-api-routes.json` lists the same 128 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
 
 **For AI agents.** Never invent a route, field or error code. If something is missing, stop and ask.
 
@@ -19,6 +19,7 @@
 | 1.1 | Day 1 | Section 3: `theme` in Settings, `missedSomething` in Debrief, `factsNeverFound` in Evidence, and the original AI result beside a trainer's. Section 6 promised the last three, but no field carried them | Tanuj, with the lead |
 | 1.2 | Day 1 | Sections 3 and 4.1: `sharedPhone`, optional when signing in and activating, and in Me. Section 2.1 shortens the session of someone who "chose shared phone", but nothing sent that choice | Tanuj |
 | 1.3 | Day 1 | Section 8: a known device has its own count of sign-in tries, so a stranger cannot use up a trainee's. Section 7.2: `SIGN_IN_LOCKED` says how long each lock lasts, as in design 17.1. Section 4.2: `people.resetSecret` can answer `INVALID_STATE` | Tanuj, with the lead |
+| 1.4 | Day 1 | Section 1: a day without a time is the day in India. In UTC, somebody who practises before 5:30 in the morning would be shown as last here the day before. The path of the route list, which is in `src` | Tanuj, with the lead |
 
 ---
 
@@ -30,7 +31,7 @@
 | Format | JSON in UTF-8, except audio, photos and file downloads |
 | Names | `camelCase`. Unknown fields in a request are refused, so typing mistakes are caught |
 | IDs | UUID version 7. **The browser chooses the ID of what it creates.** The same request sent twice returns the first result |
-| Times | UTC, for example `2026-12-23T13:34:00.000Z`. Always the server's clock |
+| Times | A moment is UTC, for example `2026-12-23T13:34:00.000Z`. A day without a time, such as `lastSeen` or `due`, is the day in India (Asia/Kolkata), for example `2026-12-23`. Always the server's clock |
 | Empty values | A missing field is left out. `null` means "remove this value", and only in `PATCH` |
 | Lists | `limit` (25 unless given, at most 100) and `cursor`. Newest first unless stated |
 | Languages | Wording for the reader comes in the person's language. Editors receive every language as Text |

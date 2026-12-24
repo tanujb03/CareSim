@@ -136,7 +136,7 @@ describe('the scope of a batch', () => {
     expect(await seenBy(manager)).toEqual([trained, joined].sort());
     expect(await seenBy({ ...trainer, roles: ['reviewer'] })).toEqual([]);
 
-    const work = (batchId: string) => ({ _id: newId(), batchId, status: 'draft', due: new Date() });
+    const work = (batchId: string) => ({ _id: newId(), batchId, status: 'draft', due: '2026-12-25' });
     const scope = await scopes.batch(trainer);
     expect((await assignments.create(scope, work(trained))).isNew).toBe(true);
     expect(await code(assignments.create(scope, work(joined)))).toBe('NOT_FOUND');

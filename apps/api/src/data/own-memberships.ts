@@ -1,3 +1,4 @@
+import { dayInIndia } from '@caresim/contracts';
 import type { ClientSession, Db } from 'mongodb';
 import { now } from '../clock.ts';
 import type { MembershipDoc, ScopedDocs, SignInCode } from './collections.ts';
@@ -41,7 +42,7 @@ export function ownMemberships(db: Db) {
 
     /** Only the day, and only for the centre where they are working. Saved once a day. */
     async seen(id: string, session?: ClientSession): Promise<void> {
-      const lastSeenOn = now().toISOString().slice(0, 10);
+      const lastSeenOn = dayInIndia(now());
       const change = { $set: { lastSeenOn } };
       await memberships.updateOne({ _id: id, lastSeenOn: { $ne: lastSeenOn } }, change, session ? { session } : {});
     },

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.5, locked** |
+| Version | **1.6, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -17,7 +17,7 @@
 
 **Words with fixed meaning.** *Must* is a requirement with a test. *Should* may be skipped with a reason in `docs/decisions.md`. *Later* is not to be built yet.
 
-**For AI agents.** Read sections 1 to 4 always, then the sections for your task. Never invent a value this document does not give. If something needed is missing, stop and ask.
+**For AI agents.** Read sections 1 to 4 always, then the sections for your task. Never invent a value this document does not give. If something needed is missing, "Never invent" in `CLAUDE.md` says when to stop and ask, and when to choose and record it.
 
 ### 0.1 Change log
 
@@ -31,6 +31,7 @@
 | 1.3 | Day 0 | 4.4, 12.3, 12.9, 14.1, 14.3 to 14.5 | The Copilot is a clay sparrow, not a hand. Through their eyes may confuse, but never frighten. One continuous house, as a *later* extra. All GitHub activity under Tanuj's account only | Tanuj: the hand looked cut off, and the figure looked like a horror film | Tanuj |
 | 1.4 | Day 1 | 11.2, 17.2 | `aiResult` keeps the AI's result beside a trainer's. Everybody may delete their own account and export their own data, which now has its own row | The table was narrower than the API contract, and a trainee had no way to see the original AI result | Tanuj, with the lead |
 | 1.5 | Day 1 | 16.2, 19 | New collection `limits`: counts for the hour and day limits. A failed debrief is tried 5 times in all, not retried 5 times | Section 3.3 keeps limits in MongoDB, but the table had no place for them. Counts held only in memory are forgotten each time the free server sleeps. "Retried" could mean 5 or 6 tries | Tanuj, with the lead |
+| 1.6 | Day 1 | 0, 4.3 | When something is missing, `CLAUDE.md` says when to stop and ask. The route list's path is `packages/contracts/src/routes.ts` | Asking about every small gap did not match how the project is built. The old path does not exist | Tanuj, with the lead |
 
 ---
 
@@ -229,7 +230,7 @@ Each module in `apps/api/src/modules` has `routes`, `service`, `repo` and `tests
 
 ### 4.3 One route list
 
-`packages/contracts/routes.ts` lists every route once. The router, API docs, permission checks and isolation tests are all built from it, so a route cannot exist without them.
+`packages/contracts/src/routes.ts` lists every route once. The router, API docs, permission checks and isolation tests are all built from it, so a route cannot exist without them.
 
 | Field | Meaning |
 |---|---|

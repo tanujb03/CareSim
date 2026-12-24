@@ -44,7 +44,7 @@ const assignmentSettings = {
   mode: 'independent',
   languages: ['hi', 'hi-Latn'],
   inputs: 'both',
-  due: at,
+  due: '2026-12-25',
   limit: 3,
   camera: 'off',
   supervised: false,
@@ -478,6 +478,8 @@ describe('what goes together', () => {
   test('null removes a value only where that means something', () => {
     expect(UpdateAssignment.safeParse({ rev: 1, limit: null, recipientIds: null }).success).toBe(true);
     expect(UpdateAssignment.safeParse({ rev: 1, due: null }).success).toBe(false);
+    // A day, not a moment (API 1).
+    expect(UpdateAssignment.safeParse({ rev: 1, due: at }).success).toBe(false);
     expect(UpdateCentre.safeParse({ rev: 1, name: null }).success).toBe(false);
     expect(UpdateCentre.safeParse({ name: 'x' }).success).toBe(false);
   });

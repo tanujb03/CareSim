@@ -1,4 +1,4 @@
-import { type CentreRole, OneTimeCode, type Person } from '@caresim/contracts';
+import { type CentreRole, dayInIndia, OneTimeCode, type Person } from '@caresim/contracts';
 import { afterAll, afterEach, describe, expect, test } from 'vitest';
 import { setNow } from '../../clock.ts';
 import { migrate } from '../../data/migrations.ts';
@@ -32,7 +32,7 @@ describe('inviting', () => {
     const { centreId } = manager;
     const [leaving, heir] = [await staff(['trainer'], { centreId }), await staff(['trainer'], { centreId })];
     const batchId = await batch(centreId, [leaving]);
-    const assignment = { _id: newId(), centreId, batchId, status: 'open', rev: 0, due: new Date() };
+    const assignment = { _id: newId(), centreId, batchId, status: 'open', rev: 0, due: '2026-12-25' };
     await raw('assignments').insertOne(assignment);
     const [first, last] = [
       ['आशा', 'सुनीता', 'मीना', 'पूजा', 'सना', 'इमरान', 'फरहान', 'किरण', 'रोहित', 'प्रिया'],
@@ -253,20 +253,22 @@ describe('finding people', () => {
     const second = { userId: who.userId, centreId: newId(), membershipId: newId(), roles: ['trainer' as const] };
     await joins(second);
     const read = async () => (await manager.phone.get(`/people/${who.membershipId}`)).answer.lastSeen;
-    const today = new Date().toISOString().slice(0, 10);
-    expect(await read()).toBe(today);
-    // Two days on, they work in the other centre only.
-    const later = new Date(Date.now() + 2 * DAY);
-    setNow(later);
+    expect(await read()).toBe(dayInIndia(new Date()));
+    // At 02:00 in India, two days on. In UTC it is still the day before.
+    const [utcDay = ''] = new Date(Date.now() + 2 * DAY).toISOString().split('T');
+    const at2 = new Date(`${utcDay}T20:30:00.000Z`);
+    const [day] = new Date(at2.getTime() + DAY).toISOString().split('T');
+    setNow(at2);
     const phone = newVisitor();
     await phone.signIn(who.login, PASSWORD);
     await manager.phone.signIn(manager.login, PASSWORD);
-    expect(await read()).toBe(later.toISOString().slice(0, 10));
+    expect(await read()).toBe(day);
+    // From then on they work in the other centre only, also 11 hours later.
     await phone.post('/me/membership', { membershipId: second.membershipId });
-    setNow(new Date(Date.now() + 2 * DAY + 3_600_000 * 11));
+    setNow(new Date(at2.getTime() + 3_600_000 * 11));
     await phone.get('/me');
-    expect(await read()).toBe(later.toISOString().slice(0, 10));
-    expect((await saved('memberships', second.membershipId))?.lastSeenOn).toBeTruthy();
+    expect(await read()).toBe(day);
+    expect((await saved('memberships', second.membershipId))?.lastSeenOn).toBe(day);
   });
 });
 

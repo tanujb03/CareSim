@@ -117,7 +117,7 @@ export type MembershipDoc = CentreDoc &
     invitedTo?: string;
     /** Opens this membership, and no other. */
     code?: SignInCode | null;
-    /** A day such as 2026-12-24. Only while working in this centre. */
+    /** A day in India, such as 2026-12-24. Only while working in this centre. */
     lastSeenOn?: string;
   };
 export type CentreSettings = {
@@ -137,7 +137,7 @@ export type ScopedDocs = {
   goals: CentreDoc & Editable & { text: Record<string, string>; criterionIds: string[]; active: boolean };
   scenarios: CentreDoc & { title: string; authorId: string; status: string };
   scenarioVersions: CentreDoc & { scenarioId: string; n: number };
-  assignments: CentreDoc & Editable & { batchId: string; recipients?: string[]; status: string; due: Date };
+  assignments: CentreDoc & Editable & { batchId: string; recipients?: string[]; status: string; due: string };
   attempts: AttemptDoc;
   turns: OfAttempt & { n: number; turnId: string };
   debriefs: OfAttempt & { version: number };
