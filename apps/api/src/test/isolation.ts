@@ -1,5 +1,7 @@
 import { allowed, ROUTE_IDS, ROUTES, Role, type RouteEntry, type RouteId } from '@caresim/contracts';
 import type { Db } from 'mongodb';
+import { z } from 'zod';
+import { COLLECTION_NAMES } from '../data/migrations.ts';
 import type { Session } from '../http/session.ts';
 import { newId } from '../ids.ts';
 import type { TestServer } from './server.ts';
@@ -11,12 +13,36 @@ const idsIn = (id: RouteId) =>
 /** Every route that takes an ID, except those for things that all centres share. */
 export const ROUTES_WITH_ID = ROUTE_IDS.filter((id) => idsIn(id).length > 0 && ROUTES[id].scope !== 'platform');
 
+/** Fields such as batchId or attemptIds, however deep. A route's own new `id` is not one. */
+function idFields(schema: RouteEntry['body'] | RouteEntry['query']): string[] {
+  if (!schema || 'kind' in schema) return [];
+  const names = new Set<string>();
+  const walk = (part: unknown): void => {
+    if (typeof part !== 'object' || part === null) return;
+    if ('properties' in part && typeof part.properties === 'object')
+      for (const name of Object.keys(part.properties ?? {})) if (/Ids?$/.test(name) || name === 'ids') names.add(name);
+    Object.values(part).forEach(walk);
+  };
+  walk(z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' }));
+  return [...names];
+}
+
+/** Every route that takes an ID of something else in its body or its query (SDD 18). */
+export const ROUTES_WITH_ID_INSIDE = ROUTE_IDS.filter((id) => {
+  const route: RouteEntry = ROUTES[id];
+  return route.scope !== 'platform' && idFields(route.body).length + idFields(route.query).length > 0;
+});
+
 /** A centre with one person in each role, who have everything to do with each other. */
 type Centre = { readonly centreId: string; readonly batchId: string; readonly people: Record<Role, Session> };
 
-export function newCentre(): Centre {
+/** With `twin`, the same people work in both centres. A check of the person alone is then not enough. */
+export function newCentre(twin?: Centre): Centre {
   const centreId = newId();
-  const people = Role.options.map((role) => [role, { userId: newId(), centreId, roles: [role] }]);
+  const people = Role.options.map((role) => {
+    const userId = twin?.people[role].userId ?? newId();
+    return [role, { userId, centreId, roles: [role] }];
+  });
   return { centreId, batchId: newId(), people: Object.fromEntries(people) };
 }
 
@@ -52,6 +78,46 @@ const BODIES: { readonly [K in RouteId]?: unknown } = {
   'goals.update': { rev: 0, active: false },
 };
 
+/** Everything the other centre has, in every collection, and the item itself. */
+async function contentOf(db: Db, { centreId }: Centre, item?: Item): Promise<string> {
+  const all = COLLECTION_NAMES.map((name) => db.collection(name).find({ centreId }).sort({ _id: 1 }).toArray());
+  const one = item ? await db.collection<Doc>(item.in).findOne({ _id: item.params.id ?? '' }) : null;
+  return JSON.stringify([await Promise.all(all), one]);
+}
+
+/** For each route with an ID inside: what to send, naming things of the given centre. */
+export type Inside = {
+  readonly [K in RouteId]?: (db: Db, centre: Centre) => Promise<{ body?: unknown; query?: Record<string, string> }>;
+};
+const INSIDE: Inside = {};
+
+/** The same attack, with the other centre's IDs in the body or the query. */
+export async function leaksInside(id: RouteId, server: TestServer, db: Db, inside = INSIDE): Promise<string[]> {
+  const route: RouteEntry = ROUTES[id];
+  const make = inside[id];
+  if (!make) return [`${id}: add what to send to INSIDE`];
+  const mine = newCentre();
+  const theirs = newCentre(mine);
+  const leaks: string[] = [];
+  const call = async (as: Session, { body, query }: Awaited<ReturnType<typeof make>>) => {
+    const path = `${route.path}${query ? `?${new URLSearchParams(query)}` : ''}`;
+    const sent = body === undefined ? {} : { body: JSON.stringify(body) };
+    const { status, text } = await server.call(path, { method: route.method, as, ...sent });
+    return { status, code: text.startsWith('{') ? (JSON.parse(text).code as string | undefined) : undefined };
+  };
+  const roles = Role.options.filter((role) => allowed(role, id));
+  for (const role of roles) {
+    const sent = await make(db, theirs);
+    const before = await contentOf(db, theirs);
+    const { status, code } = await call(mine.people[role], sent);
+    if (code !== 'NOT_FOUND') leaks.push(`${id} as ${role}: ${status} ${code ?? ''}, not NOT_FOUND`);
+    if ((await contentOf(db, theirs)) !== before) leaks.push(`${id} as ${role}: something of the other centre changed`);
+  }
+  const own = await Promise.all(roles.map(async (role) => call(theirs.people[role], await make(db, theirs))));
+  if (own.every(({ status }) => status >= 400)) leaks.push(`${id}: does not work for its own centre either`);
+  return leaks;
+}
+
 const kindOf = (id: RouteId) => ROUTES[id].path.replace(/^\/api\/v1\/(review\/|insight\/)?/, '').split('/')[0] ?? '';
 
 /**
@@ -63,7 +129,9 @@ export async function leaksOf(id: RouteId, server: TestServer, db: Db): Promise<
   const make = ITEMS[kindOf(id)];
   if (!make) return [`${id}: add an item for "${kindOf(id)}" to ITEMS`];
   if (route.body && !(id in BODIES)) return [`${id}: add a body to BODIES`];
-  const [mine, theirs] = [newCentre(), newCentre()];
+  const mine = newCentre();
+  // One's own things are one's own in every centre, so there the other must be another person.
+  const theirs = newCentre(route.scope === 'self' ? undefined : mine);
   const [own, other] = [await make(db, mine), await make(db, theirs)];
 
   const call = async (as: Session, params: Item['params']) => {
@@ -74,8 +142,8 @@ export async function leaksOf(id: RouteId, server: TestServer, db: Db): Promise<
     const { requestId: _, ...answer } = text.startsWith('{') ? JSON.parse(text) : { text };
     return { status, code: answer.code as string | undefined, same: JSON.stringify({ status, answer }) };
   };
-  const content = () => db.collection(other.in).find({ centreId: theirs.centreId }).toArray();
-  const before = JSON.stringify(await content());
+  const content = () => contentOf(db, theirs, other);
+  const before = await content();
   const leaks: string[] = [];
 
   for (const role of Role.options) {
@@ -92,7 +160,7 @@ export async function leaksOf(id: RouteId, server: TestServer, db: Db): Promise<
       if (mixed.code !== 'NOT_FOUND') leaks.push(`${id} as ${role}: another centre's ${second} gives ${mixed.status}`);
     }
   }
-  if (JSON.stringify(await content()) !== before) leaks.push(`${id}: something of the other centre changed`);
+  if ((await content()) !== before) leaks.push(`${id}: something of the other centre changed`);
 
   // Without this, a route that never finds anything would pass.
   const answers = await Promise.all(

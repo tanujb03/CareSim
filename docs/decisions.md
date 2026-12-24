@@ -4,6 +4,12 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-20 | 1 | A saved attempt has `lastTurnAt` and `resumedAt`. Resuming starts the 30 minutes again, but not the 7 days | One time for both | Section 5.3 counts the 7 days "without a turn", and a resumed attempt must not be paused at once |
+| B-19 | 1 | Jobs: at most 5 tries, with waits of 10 s, 30 s, 2 min and 10 min; a lock of 5 min. A job gives back what to save, and that is saved in one transaction with "done". It carries the session of the person it works for | Letting each job save by itself | The design asks for growing waits without numbers. An effect cannot happen twice, and a job reaches no more than its person does |
+| B-18 | 1 | A create stores a fingerprint of what was sent. The same ID with the same fingerprint gives the first result, even after an edit; anything else is `ID_IN_USE` | Comparing with the document as it is now | The document may have been edited between the two sends |
+| B-17 | 1 | Database scripts all run at every start, and none is remembered as done | A collection that remembers | Each must be safe to repeat anyway (section 22), and table 16.2 has no such collection |
+| B-16 | 1 | Minute limits are counted in memory; hour and day limits in the collection `limits` (design 1.5). A count starts with the first request | All in the database, or all in memory | A lost minute does no harm, and each request saves a write. A lost day would reopen the demo and exports after each sleep |
+| B-15 | 1 | Pino 10.4.0 (MIT) and the MongoDB driver 7.10.0 (Apache-2.0) join the API. Settings of later chapters are only named in `.env.example`, and are required once something uses them | Requiring every setting now | The server could not start without keys that do not exist yet |
 | B-14 | 1 | Work on `main` and push when `pnpm check` is green | A branch and a pull request for each chapter | One person's project. The lead checks after the push, and corrections are new commits |
 | B-14 | 1 | Text is also refused when it is longer than 4 times its limit in code units | Counting only what a person sees | One visible character can hide thousands of joined marks. Approved by the lead |
 | B-13 | 1 | While a visit is open, a turn is sent as `LiveTurn`: TurnView without events, mood change and reasons. An open AttemptView with them is refused | One TurnView for both times | The contract gives those fields only after the attempt, and a schema that allows them cannot catch a leak |

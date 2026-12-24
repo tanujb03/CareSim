@@ -38,10 +38,11 @@ const DATABASE_GONE = [
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
   if (DATABASE_GONE.some((kind) => error instanceof kind)) return new ApiError('DB_UNAVAILABLE');
-  // Express and its body reader give a status to what the caller did wrong.
-  const status = error instanceof Error && 'status' in error ? Number(error.status) : 500;
-  if (status === 413) return new ApiError('PAYLOAD_TOO_LARGE');
-  if (status >= 400 && status < 500) return new ApiError('VALIDATION_FAILED');
+  // Only what Express and its body reader say about the request itself. Another service's 401 is not the caller's fault.
+  const type = error instanceof Error && 'type' in error ? String(error.type) : '';
+  if (type === 'entity.too.large') return new ApiError('PAYLOAD_TOO_LARGE');
+  if (/^(encoding|entity|request|charset|stream)\./.test(type)) return new ApiError('VALIDATION_FAILED');
+  if (error instanceof URIError) return new ApiError('VALIDATION_FAILED'); // An address like /goals/%zz
   return new ApiError('INTERNAL');
 }
 

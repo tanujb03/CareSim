@@ -80,9 +80,9 @@ export function createScopes(db: Db) {
     async batch(session: Session) {
       const centreId = centreOf(session);
       const caller = { ...callerOf(session), mayChange: true };
-      if (session.roles.includes('manager')) return issue('batch', { ...caller, ids: 'all' });
       const { userId } = session;
       const mine = [
+        ...(session.roles.includes('manager') ? [{}] : []),
         ...(session.roles.includes('trainer') ? [{ trainerIds: userId }] : []),
         ...(session.roles.includes('trainee') ? [{ memberIds: userId }] : []),
       ];

@@ -51,10 +51,36 @@ test('wrong tries are counted for the address, right ones are not', async () => 
     code(limiter.count('signin', ['caller', 'address', 'login'], { address: '1.1.1.1', login: `A-${n}` }));
   later(0);
   for (let n = 0; n < 100; n++) expect(await go(n)).toBe('ok');
-  await limiter.wasWrong('signin', 'NOT_FOUND', { address: '1.1.1.1' });
-  for (let n = 0; n < 60; n++) await limiter.wasWrong('signin', 'BAD_CREDENTIALS', { address: '1.1.1.1' });
-  expect(await go(200)).toBe('RATE_LIMITED 600');
-  expect(await code(limiter.count('signin', ['address'], { address: '2.2.2.2' }))).toBe('ok');
+  const answer = (address: string, error?: 'NOT_FOUND' | 'BAD_CREDENTIALS') =>
+    code(
+      limiter.tryOut('signin', { address }, async () => {
+        if (error) throw new ApiError(error);
+      }),
+    );
+  await answer('1.1.1.1', 'NOT_FOUND');
+  for (let n = 0; n < 60; n++) expect(await answer('1.1.1.1', 'BAD_CREDENTIALS')).toContain('BAD_CREDENTIALS');
+  expect(await answer('1.1.1.1')).toBe('RATE_LIMITED 600');
+  expect(await answer('2.2.2.2')).toBe('ok');
+});
+
+test('150 wrong tries at once: only 60 are looked at, and a class signing in together gets in', async () => {
+  const limiter = createLimiter(memoryCounts(), saved(), 'k');
+  const slowly = () => new Promise((resolve) => setTimeout(resolve, 20));
+  let looked = 0;
+  const guess = async () => {
+    looked++;
+    await slowly();
+    throw new ApiError('BAD_CREDENTIALS');
+  };
+  const all = await Promise.all(
+    Array.from({ length: 150 }, () => code(limiter.tryOut('signin', { address: 'thief' }, guess))),
+  );
+  expect(looked).toBe(60);
+  expect(all.filter((c) => c.startsWith('RATE_LIMITED'))).toHaveLength(90);
+  for (let round = 0; round < 5; round++) {
+    const entered = Array.from({ length: 25 }, () => code(limiter.tryOut('signin', { address: 'class' }, slowly)));
+    expect(new Set(await Promise.all(entered))).toEqual(new Set(['ok']));
+  }
 });
 
 test('a day limit survives a restart, and fifty requests at once are all counted', async () => {

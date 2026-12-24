@@ -160,7 +160,7 @@ export function createRouter({ handlers, findSession, limiter, audit, edgeSecret
       const login = body && typeof body === 'object' && 'login' in body ? String(body.login).toLowerCase() : undefined;
       const who = { address: addressOf(req, edgeSecret), userId: session?.userId, login };
       await limiter.count(route.limit, ['login'], who);
-      try {
+      await limiter.tryOut(route.limit, who, async () => {
         const { ofCall, wasAnswered } = auditOf(audit, id, req, session);
         const answer = await handler?.({
           ...{ params, query, body, session, requestId },
@@ -169,10 +169,7 @@ export function createRouter({ handlers, findSession, limiter, audit, edgeSecret
         // Every test of a route's success fails here, so a forgotten record cannot go live.
         if (route.audit && !wasAnswered()) throw new Error(`${id} did not write to the audit log`);
         send(res, route, answer);
-      } catch (error) {
-        if (error instanceof ApiError) await limiter.wasWrong(route.limit, error.code, who);
-        throw error;
-      }
+      });
     };
     router[route.method.toLowerCase() as 'get' | 'post' | 'put' | 'patch'](route.path, before, read, work);
   }

@@ -4,7 +4,7 @@ import { now } from '../clock.ts';
 import { ApiError } from '../http/errors.ts';
 import { RULES, type ScopedDocs, type ScopedName, type ScopeOf, type SystemDocs } from './collections.ts';
 import { isIssued, type Scope, visibleTo } from './scope.ts';
-import { asOfNow } from './time.ts';
+import { asOfNow, knowsTheTime } from './time.ts';
 
 /** Set here and nowhere else. */
 const STAMPED = ['_id', 'centreId', 'guestVisit', 'rev', 'changedBy', 'changedAt', 'madeFrom'] as const;
@@ -32,6 +32,11 @@ const fingerprint = (value: unknown) =>
 
 type Limit = { readonly field: string; readonly ids: readonly string[] } | 'all';
 
+/** Nobody can put a thing where they could not reach it, such as work in another trainer's batch. */
+function mustBeWithin(limit: Limit, doc: Document): void {
+  if (limit !== 'all' && !limit.ids.includes(String(doc[limit.field]))) throw new ApiError('NOT_FOUND');
+}
+
 function limitOf(name: ScopedName, scope: Scope): { ofCentre: boolean; within: Limit } {
   if (!isIssued(scope)) throw new Error(`A query on ${name} without a scope`);
   const { ofCentre, reach }: { ofCentre: boolean; reach: Partial<Record<Scope['kind'], string>> } = RULES[name];
@@ -49,7 +54,8 @@ function reachable(name: ScopedName, scope: Scope, to: 'read' | 'change'): Docum
   // The prepared demo is read-only for a guest: they change only what their own visit made.
   const visit = to === 'change' && guestVisit !== undefined ? { guestVisit } : visibleTo(guestVisit);
   return {
-    ...(ofCentre ? { centreId, ...visit } : {}),
+    ...visit,
+    ...(ofCentre ? { centreId } : {}),
     ...(within === 'all' ? {} : { [within.field]: { $in: within.ids } }),
   };
 }
@@ -65,7 +71,7 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
   const collection = db.collection(name) as unknown as Collection<{ _id: string } & Document>;
   // Joined with $and, so no question can take the limit away.
   const within = (scope: S, to: 'read' | 'change', ask: Filter<D> | Document) => ({
-    $and: [reachable(name, scope, to), ask as Document],
+    $and: [reachable(name, scope, to), knowsTheTime(name, ask as Document)],
   });
 
   async function find(scope: S, ask: Filter<D> = {}, { session }: InTransaction = {}): Promise<D | undefined> {
@@ -112,14 +118,14 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
         ...given,
         ...extra,
         _id: given._id,
-        ...(ofCentre ? { centreId, ...(guestVisit === undefined ? {} : { guestVisit }) } : {}),
+        ...(guestVisit === undefined ? {} : { guestVisit }),
+        ...(ofCentre ? { centreId } : {}),
         rev: 0,
         changedBy: userId,
         changedAt: now(),
         madeFrom,
       };
-      // Nobody can put a thing where they could not reach it, such as work in another trainer's batch.
-      if (limit !== 'all' && !limit.ids.includes(String(doc[limit.field]))) throw new ApiError('NOT_FOUND');
+      mustBeWithin(limit, doc);
       // An upsert, because a refused insert would end the transaction it is part of.
       const before = await collection.findOneAndUpdate(
         { _id: doc._id },
@@ -142,6 +148,8 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
       const scope = editable as S; // "never" above only keeps out collections without a rev.
       const stamped = STAMPED.find((field) => field in changes);
       if (stamped) throw new Error(`"${stamped}" is set by the repository only`);
+      const { within: limit } = limitOf(name, scope);
+      if (limit !== 'all' && limit.field in changes) mustBeWithin(limit, changes);
       const saved = await collection.findOneAndUpdate(
         within(scope, 'change', { _id: id, rev }),
         { $set: { ...changes, changedBy: scope.userId, changedAt: now() }, $inc: { rev: 1 } },

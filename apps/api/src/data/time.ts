@@ -19,8 +19,27 @@ function attemptNow(saved: AttemptDoc): AttemptDoc {
   return acted <= before(PAUSED_AFTER) ? { ...saved, status: 'paused' } : saved;
 }
 
+const answersForNow = new WeakSet<object>();
+
 /** Finds attempts by what they are now. Asking the database for `status` alone would find what they were. */
 export function attemptsThatAre(status: AttemptDoc['status']): Filter<AttemptDoc> {
+  const ask = whatIsNow(status);
+  answersForNow.add(ask);
+  return ask;
+}
+
+/** Refuses a search for a saved status that time may have changed. Join attemptsThatAre() to others with $and. */
+export function knowsTheTime<T>(name: ScopedName, ask: T): T {
+  const asksForSaved = (part: unknown): boolean =>
+    typeof part === 'object' &&
+    part !== null &&
+    !answersForNow.has(part) &&
+    ('status' in part || Object.values(part).some(asksForSaved));
+  if (name === 'attempts' && asksForSaved(ask)) throw new Error('Search attempts by status with attemptsThatAre()');
+  return ask;
+}
+
+function whatIsNow(status: AttemptDoc['status']): Filter<AttemptDoc> {
   const [idle, gone] = [before(PAUSED_AFTER), before(ABANDONED_AFTER)];
   const open = { $in: ['active', 'paused'] satisfies AttemptDoc['status'][] };
   if (status === 'abandoned') return { $or: [{ status }, { status: open, lastTurnAt: { $lte: gone } }] };

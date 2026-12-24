@@ -4,9 +4,10 @@ import type { Session } from '../http/session.ts';
 import type { ScopeKind } from './scope.ts';
 
 /** Only the fields that access, indexes and time need. Each chapter adds the fields of what it builds. */
-type Doc = { readonly _id: string };
-/** Belongs to one centre. `guestVisit` marks what a guest made (INV-22). Both are stamped by repository.ts. */
-type CentreDoc = Doc & { readonly centreId: string; readonly guestVisit?: string };
+/** `guestVisit` marks what a guest made (INV-22). It and `centreId` are stamped by repository.ts. */
+type Doc = { readonly _id: string; readonly guestVisit?: string };
+/** Belongs to one centre. */
+type CentreDoc = Doc & { readonly centreId: string };
 type OfAttempt = CentreDoc & { readonly attemptId: string };
 type Editable = { readonly rev: number; readonly changedBy: string; readonly changedAt: Date };
 

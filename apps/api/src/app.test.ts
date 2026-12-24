@@ -79,6 +79,18 @@ describe('answers', () => {
     expect(res.text).not.toContain(SECRET_WORDS);
   });
 
+  test("another service's refusal is our fault, not the caller's", async () => {
+    const own = await testServer({
+      handlers: { 'me.get': () => Promise.reject(Object.assign(new Error('no key'), { status: 401 })) },
+    });
+    expect((await own.call('/api/v1/me', { as: trainer })).json().code).toBe('INTERNAL');
+    expect(own.lines.join('')).toContain('"error":');
+    await own.close();
+    expect((await server.call('/api/v1/people/%zz', { as: trainer })).status).toBe(404);
+    const zipped = await post(newGoal(), { headers: { 'content-encoding': 'gzip' } });
+    expect(zipped.json().code).toBe('VALIDATION_FAILED');
+  });
+
   test('nobody, the wrong role, and a guest on a closed route', async () => {
     expect((await post(newGoal(), { as: undefined })).json().code).toBe('UNAUTHENTICATED');
     expect((await post(newGoal(), { as: { ...trainer, roles: ['trainee'] } })).json().code).toBe('FORBIDDEN');

@@ -33,6 +33,7 @@ export function createJobs({ client, db, kinds, log }: Parts) {
   let running: Promise<void> | undefined;
   let again = false;
   let stopped = true;
+  let stopping = false;
 
   /** Takes the job that has waited longest, so after a sleep the overdue ones come first. */
   async function claim(): Promise<Locked | undefined> {
@@ -71,9 +72,13 @@ export function createJobs({ client, db, kinds, log }: Parts) {
     }
   }
 
-  /** Does everything that is due, one after another. */
+  /** Does everything that is due, one after another. When the server stops, the rest stays for the next start. */
   async function runDue(): Promise<void> {
-    for (let job = await claim(); job; job = await claim()) await work(job);
+    while (!stopping) {
+      const job = await claim();
+      if (!job) return;
+      await work(job);
+    }
   }
 
   async function round(): Promise<void> {
@@ -111,11 +116,13 @@ export function createJobs({ client, db, kinds, log }: Parts) {
     wake,
     start(): void {
       stopped = false;
+      stopping = false;
       wake();
     },
     /** Lets the job in progress finish. */
     async stop(): Promise<void> {
       stopped = true;
+      stopping = true;
       clearTimeout(timer);
       await running;
     },

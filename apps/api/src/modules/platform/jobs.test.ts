@@ -159,6 +159,23 @@ test('the same ID twice is one job, and an unknown kind is refused', async () =>
   await expect(jobs.add({ _id: newId(), kind: 'y', payload: {} })).rejects.toThrow('No work is known');
 });
 
+test('stopping finishes the job in progress and leaves the rest for the next start', async () => {
+  let begun = 0;
+  const jobs = jobsWith({
+    x: async () => {
+      begun++;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return effect('x');
+    },
+  });
+  for (let i = 0; i < 5; i++) await jobs.add({ _id: newId(), kind: 'x', payload: {} });
+  jobs.start();
+  await vi.waitFor(() => expect(begun).toBe(1));
+  await jobs.stop();
+  expect([begun, await effects()]).toEqual([1, 1]);
+  expect(await system(db, 'jobs').countDocuments({ status: 'waiting' })).toBe(4);
+});
+
 test('the worker does what was waiting when it starts, and new work as soon as it is told', async () => {
   setNow();
   const jobs = jobsWith({ x: async () => effect('x') });

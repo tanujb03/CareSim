@@ -84,6 +84,7 @@ export type Limiter = ReturnType<typeof createLimiter>;
 
 /** The rate groups of API 8. Minutes are counted in `short`, hours and days in `long`. */
 export function createLimiter(short: CountStore, long: CountStore, secret: string) {
+  const trying = new Map<string, number>();
   const windows = (group: LimitGroup) =>
     RATE_LIMITS[group].map((w) => ({
       ...w,
@@ -106,20 +107,39 @@ export function createLimiter(short: CountStore, long: CountStore, secret: strin
     /** Counts this request, and refuses it when it is over the number. */
     async count(group: LimitGroup, per: readonly Per[], who: Who): Promise<void> {
       for (const w of windows(group)) {
-        if (!per.includes(w.per)) continue;
-        if (w.wrongOnly) {
-          const found = await w.store.read(w.name, nameOf(w.per, who));
-          if (found && found.count >= w.max) throw refuse(group, found.until);
-        } else {
-          const { count, until } = await w.store.add(w.name, nameOf(w.per, who), w.seconds);
-          if (count > w.max) throw refuse(group, until);
-        }
+        if (w.wrongOnly || !per.includes(w.per)) continue;
+        const { count, until } = await w.store.add(w.name, nameOf(w.per, who), w.seconds);
+        if (count > w.max) throw refuse(group, until);
       }
     },
-    /** Some windows count only wrong tries, so a class behind one Wi-Fi is not blocked (SDD 17.1). */
-    async wasWrong(group: LimitGroup, code: ErrorCode, who: Who): Promise<void> {
-      if (!WRONG.includes(code)) return;
-      for (const w of windows(group)) if (w.wrongOnly) await w.store.add(w.name, nameOf(w.per, who), w.seconds);
+    /**
+     * Does the work. Some windows count only wrong tries, so a class behind one Wi-Fi is not blocked (SDD 17.1).
+     * Tries still in progress count as possibly wrong: otherwise a hundred sent at once would all get through.
+     */
+    async tryOut<T>(group: LimitGroup, who: Who, work: () => Promise<T>): Promise<T> {
+      const watched = windows(group)
+        .filter((w) => w.wrongOnly)
+        .map((w) => ({ ...w, who: nameOf(w.per, who), key: `${w.name}:${nameOf(w.per, who)}` }));
+      for (const { key } of watched) trying.set(key, (trying.get(key) ?? 0) + 1);
+      try {
+        for (const w of watched) {
+          const wrong = await w.store.read(w.name, w.who);
+          if (wrong && wrong.count >= w.max) throw refuse(group, wrong.until);
+          // Room comes back as soon as the others are answered.
+          if ((wrong?.count ?? 0) + (trying.get(w.key) ?? 0) > w.max) throw refuse(group, now());
+        }
+        return await work();
+      } catch (error) {
+        if (error instanceof ApiError && WRONG.includes(error.code))
+          for (const w of watched) await w.store.add(w.name, w.who, w.seconds);
+        throw error;
+      } finally {
+        for (const { key } of watched) {
+          const left = (trying.get(key) ?? 1) - 1;
+          if (left > 0) trying.set(key, left);
+          else trying.delete(key);
+        }
+      }
     },
   };
 }

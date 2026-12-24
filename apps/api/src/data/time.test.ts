@@ -86,6 +86,14 @@ test('INV-21: searching by status finds what attempts are now, for every status 
   }
 });
 
+test('INV-21: a search for the saved status is refused, wherever it is', async () => {
+  const saved = [{ status: 'active' }, { $or: [{ status: 'paused' }, { kind: 'free' }] }] as const;
+  for (const ask of saved)
+    await expect(attempts.page(mine, ask as object, { limit: 1 })).rejects.toThrow('attemptsThatAre()');
+  const joined = { $and: [attemptsThatAre('active'), { kind: 'free' as const }] };
+  expect((await attempts.page(mine, joined, { limit: 1 })).items).toEqual([]);
+});
+
 test('one clock: nothing else in the API asks the computer for the time', () => {
   const files = readdirSync(new URL('..', import.meta.url), { recursive: true, encoding: 'utf8' });
   const asks = files

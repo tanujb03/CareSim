@@ -128,7 +128,7 @@ describe('the scope of a batch', () => {
     const trained = await make({ trainerIds: [trainer.userId] });
     const joined = await make({ memberIds: [trainee.userId] });
     // The same trainer's ID in another centre's batch gives nothing.
-    await make({ trainerIds: [trainer.userId] }, person(newId(), 'manager'));
+    const elsewhere = await make({ trainerIds: [trainer.userId] }, person(newId(), 'manager'));
     const seenBy = async (session: Session) =>
       (await batches.page(await scopes.batch(session), {}, { limit: 25 })).items.map((b) => b._id).sort();
     expect(await seenBy(trainer)).toEqual([trained]);
@@ -140,6 +140,18 @@ describe('the scope of a batch', () => {
     const scope = await scopes.batch(trainer);
     expect((await assignments.create(scope, work(trained))).isNew).toBe(true);
     expect(await code(assignments.create(scope, work(joined)))).toBe('NOT_FOUND');
+
+    // Editing cannot do what creating may not, for a manager either.
+    const mine = work(trained);
+    await assignments.create(scope, mine);
+    expect(await code(assignments.edit(scope, mine._id, 0, { batchId: joined }))).toBe('NOT_FOUND');
+    expect(await code(assignments.edit(await scopes.batch(manager), mine._id, 0, { batchId: elsewhere }))).toBe(
+      'NOT_FOUND',
+    );
+    expect(await code(assignments.create(await scopes.batch(manager), work(elsewhere)))).toBe('NOT_FOUND');
+    expect((await assignments.edit(await scopes.batch(manager), mine._id, 0, { batchId: joined })).batchId).toBe(
+      joined,
+    );
   });
 });
 
@@ -225,6 +237,22 @@ describe('INV-22: guests share one centre', () => {
     expect(await code(goals.edit(one, prepared._id, 0, { active: false }))).toBe('FORBIDDEN');
     expect(await code(goals.edit(two, mine._id, 0, { active: false }))).toBe('NOT_FOUND');
     expect((await goals.edit(one, mine._id, 0, { active: false })).active).toBe(false);
+  });
+});
+
+describe('INV-22: what belongs to no centre', () => {
+  test('a guest cannot change the demo centre, and what they make carries their visit', async () => {
+    const guest = { ...person(newId(), 'manager'), guestVisit: newId() };
+    const centres = scoped(database.db, 'centres');
+    const made = { _id: guest.centreId ?? '', name: 'Demo' };
+    await centres.create(scopes.platform({ userId: newId(), roles: ['operator'] }), made);
+    expect((await centres.get(scopes.centre(guest), made._id)).name).toBe('Demo');
+    expect(await code(centres.edit(scopes.centre(guest), made._id, 0, { name: 'Mine now' }))).toBe('FORBIDDEN');
+    const runs = scoped(database.db, 'copilotRuns');
+    const run = { _id: newId(), userId: guest.userId };
+    await runs.create(scopes.self(guest), run);
+    expect((await runs.get(scopes.self(guest), run._id)).guestVisit).toBe(guest.guestVisit);
+    expect(await code(runs.get(scopes.self({ ...guest, guestVisit: newId() }), run._id))).toBe('NOT_FOUND');
   });
 });
 
