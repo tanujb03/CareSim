@@ -8,6 +8,7 @@
     "types": "next typegen && tsc -p tsconfig.json",
     "test": "vitest run --dir src",
     "start": "next start",
+    "room": "playwright test --config playwright.room.config.ts",
     "phone": "node phone.mjs",
     "pictures": "playwright test"
   },

@@ -6,6 +6,7 @@
  */
 import {
   DataTexture,
+  DoubleSide,
   type IUniform,
   LinearFilter,
   LinearMipmapLinearFilter,
@@ -122,6 +123,8 @@ export function clayMaterial(from: MeshStandardMaterial, mood: Mood, prints: Tex
     normalMap: from.normalMap,
     roughness: from.roughness,
     metalness: 0,
+    // A fold of cloth can show its back. Without this it would look like a hole.
+    side: DoubleSide,
   });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {

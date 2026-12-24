@@ -18,7 +18,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { type GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clayMaterial, fingerprints, type Mood, newMood, roomMaterial } from './clay.ts';
 import { dress, Figure } from './figure.ts';
-import { between, blink, breath, glance, poseStep, smooth } from './movement.ts';
+import { between, blink, breath, glance, glancing, heldMoment, poseStep, type Steps, smooth } from './movement.ts';
 
 /** What the counter shows. Taken once a second. */
 export interface Load {
@@ -38,6 +38,8 @@ export interface Room3DProps {
   warmth: number;
   /** For measuring: draws at every chance instead of 12 times a second. */
   always?: boolean;
+  /** How often his large movements change: this many times a second, or at every picture. Blinks, breath and prints stay at 12. */
+  steps?: Steps;
   onLoad?: (load: Load) => void;
   onReady?: () => void;
   /** The device took the 3D away, for example because its memory ran short. */
@@ -115,7 +117,7 @@ function fadeFromCopy(canvas: HTMLCanvasElement) {
   fade.onfinish = fade.oncancel = () => copy.remove();
 }
 
-function Stage({ warmth, always = false, onLoad, onReady, onLost }: Room3DProps) {
+function Stage({ warmth, always = false, steps = 12, onLoad, onReady, onLost }: Room3DProps) {
   const [room, joshi] = useLoader(GLTFLoader, [ROOM, JOSHI], withMeshopt);
   const [wary, trusting] = useLoader(TextureLoader, LIGHTS);
   const { gl, scene, size, camera } = useThree();
@@ -149,6 +151,9 @@ function Stage({ warmth, always = false, onLoad, onReady, onLost }: Room3DProps)
     let to = shown;
     let started = 0;
     let lastStep = -1;
+    let lastMove = -1;
+    /** His trust at that moment. Camera and light do not wait for it. */
+    let held = shown;
     let lastTick = 0;
     let second = 0;
     let drawn = 0;
@@ -160,13 +165,16 @@ function Stage({ warmth, always = false, onLoad, onReady, onLost }: Room3DProps)
 
     const draw = (now: number) => {
       const step = poseStep(now);
-      const newPose = step !== lastStep;
+      const moved = heldMoment(now, steps);
+      const newPose = step !== lastStep || moved !== lastMove;
       mood.warmth.value = shown;
       if (newPose || redraw.current) {
         lastStep = step;
+        if (moved !== lastMove || redraw.current) held = shown;
+        lastMove = moved;
         const ms = step * TIME.frame;
         const calm = { glance: { pose: 'wary' as const, part: 0 }, blink: 0, breath: 0 };
-        figure.place(shown, still ? calm : { glance: glance(ms, shown), blink: blink(ms), breath: breath(ms) });
+        figure.place(held, still ? calm : { glance: glance(moved, held), blink: blink(ms), breath: breath(ms) });
         mood.touch.value = 1;
         if (!still) mood.shift.value.set(((step % 3) - 1) * 0.012, ((step % 2) - 0.5) * 0.014);
         gl.shadowMap.needsUpdate = true;
@@ -178,6 +186,8 @@ function Stage({ warmth, always = false, onLoad, onReady, onLost }: Room3DProps)
       camera.lookAt(look);
       if (sun.current && sky.current) {
         sun.current.color.lerpColors(SUN.low, SUN.high, shown);
+        // Softer while he is wary: the dim light has no hard edges.
+        sun.current.shadow.intensity = between(0.55, 0.85, shown);
         sun.current.intensity = between(1.35, 3.6, shown);
         sky.current.color.lerpColors(SKY.low, SKY.high, shown);
         sky.current.groundColor.lerpColors(GROUND.low, GROUND.high, shown);
@@ -212,7 +222,13 @@ function Stage({ warmth, always = false, onLoad, onReady, onLost }: Room3DProps)
         shown = part >= 1 ? to : between(from, to, part);
       }
       // Camera and light move smoothly. When only the clay moves, 12 pictures a second are enough and spare the battery.
-      if (always || moving || redraw.current || (!still && poseStep(now) !== lastStep)) draw(now);
+      if (
+        always ||
+        moving ||
+        redraw.current ||
+        (!still && (poseStep(now) !== lastStep || (glancing(now, shown) && heldMoment(now, steps) !== lastMove)))
+      )
+        draw(now);
       if (now - second >= 1000) {
         if (second && reports.current.onLoad) {
           let graphics = 0;
@@ -232,7 +248,7 @@ function Stage({ warmth, always = false, onLoad, onReady, onLost }: Room3DProps)
           });
           for (const picture of [wary, trusting]) add(picture.source, picturesSize(picture));
           // The canvas (two copies and depth, with 4 samples each) and the shadow picture.
-          graphics += canvas.width * canvas.height * 4 * 10 + 1024 * 1024 * 4;
+          graphics += canvas.width * canvas.height * 4 * 10 + 512 * 512 * 4 * 2;
           const seconds = (now - second) / 1000;
           reports.current.onLoad({
             drawn: Math.round(drawn / seconds),
@@ -266,7 +282,7 @@ function Stage({ warmth, always = false, onLoad, onReady, onLost }: Room3DProps)
       canvas.removeEventListener('webglcontextlost', lost);
       document.removeEventListener('visibilitychange', back);
     };
-  }, [gl, scene, camera, mood, figure, still, always, wary, trusting]);
+  }, [gl, scene, camera, mood, figure, still, always, steps, wary, trusting]);
 
   return (
     <>
@@ -278,14 +294,15 @@ function Stage({ warmth, always = false, onLoad, onReady, onLost }: Room3DProps)
         position={[-1.7, 2.3, 1.7]}
         target-position={[0, 0.9, 0]}
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[512, 512]}
         shadow-camera-left={-0.8}
         shadow-camera-right={0.8}
         shadow-camera-top={0.9}
         shadow-camera-bottom={-0.9}
         shadow-camera-near={1}
         shadow-camera-far={5}
-        shadow-radius={5}
+        shadow-radius={9}
+        shadow-blurSamples={16}
         shadow-normalBias={0.012}
       />
     </>
@@ -305,7 +322,7 @@ export default function Room3D(props: Room3DProps) {
       frameloop="never"
       flat
       dpr={[1, 2]}
-      shadows="percentage"
+      shadows="variance"
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       camera={{ near: 0.1, far: 12 }}
       onCreated={({ gl }) => {

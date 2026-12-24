@@ -1,10 +1,18 @@
 import { TIME } from '@caresim/ui';
 import { expect, test } from 'vitest';
-import { blink, glance, poseFor, poseStep } from './movement.ts';
+import { blink, glance, heldMoment, poseFor, poseStep } from './movement.ts';
 
 test('he holds each pose for one step, 12 a second', () => {
   const steps = new Set(Array.from({ length: 1000 }, (_, ms) => poseStep(ms)));
   expect(steps.size).toBe(Math.ceil(1000 / TIME.frame));
+});
+
+test('his large movements change at the chosen rate, never between the clay and a second clock', () => {
+  const pictures = Array.from({ length: 9960 }, (_, i) => i / 10);
+  const changes = (steps: 12 | 24) => new Set(pictures.map((ms) => `${poseStep(ms)} ${heldMoment(ms, steps)}`)).size;
+  expect(changes(12)).toBe(12);
+  expect(changes(24)).toBe(24);
+  expect(heldMoment(41.7, 'every')).toBe(41.7);
 });
 
 test('trust moves him from wary to open hands, without a jump', () => {
