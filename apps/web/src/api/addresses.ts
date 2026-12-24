@@ -12,6 +12,13 @@ export const ADDRESSES = {
   'auth.activate': ['POST', '/api/v1/auth/activate'],
   'me.get': ['GET', '/api/v1/me'],
   'me.update': ['PATCH', '/api/v1/me'],
+  'me.switch': ['POST', '/api/v1/me/membership'],
+  'me.changeSecret': ['POST', '/api/v1/me/secret'],
+  'me.sessions': ['GET', '/api/v1/me/sessions'],
+  'me.endSession': ['POST', '/api/v1/me/sessions/:id/end'],
+  'auth.signOut': ['POST', '/api/v1/auth/sign-out'],
+  'notifications.list': ['GET', '/api/v1/notifications'],
+  'notifications.read': ['POST', '/api/v1/notifications/read'],
   'health.live': ['GET', '/health'],
 } as const satisfies Addresses;
 

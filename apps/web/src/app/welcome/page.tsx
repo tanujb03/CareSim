@@ -17,7 +17,11 @@ export default function Page() {
       <div className="grid max-w-[var(--width-text)] grow content-start gap-4 px-4 pt-6 pb-6">
         <h1 className="title">{t('title')}</h1>
         <p className="body soft">{t('practise')}</p>
-        <LanguageChoice value={settings.language} onChange={(language) => change({ language })} />
+        <LanguageChoice
+          name="welcome.language"
+          value={settings.language}
+          onChange={(language) => change({ language })}
+        />
         <p className="small soft">{t('beta')}</p>
       </div>
       <FootBar problem={error === undefined ? undefined : problem(error)}>

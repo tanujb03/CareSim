@@ -1,5 +1,6 @@
 import type { ErrorCode } from '@caresim/contracts';
-import { type Language, loadMessages } from './index.ts';
+import type { Language } from './languages.ts';
+import { loadMessages } from './load.ts';
 
 /** What a person reads when a call fails, in their language. The words are in the packs, under "errors". */
 export async function errorText(code: ErrorCode, language: Language): Promise<string> {

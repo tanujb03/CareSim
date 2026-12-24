@@ -79,4 +79,49 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.getByRole('heading', { name: 'Who helps' }).waitFor();
     },
   },
+  '/me': {
+    'as a trainee, with every choice open': async (page) => {
+      await signIn(page, 'trainee');
+      await page.goto('/me');
+      for (const name of ['Language', 'Day or evening', 'Room quality'])
+        await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+      await page.getByText('Still pictures').waitFor();
+    },
+    'as somebody in two centres': async (page) => {
+      await signIn(page, 'both');
+      await page.goto('/me');
+      await page.getByRole('radio').first().waitFor();
+    },
+  },
+  '/me/security': {
+    'as a trainee': async (page) => {
+      await signIn(page, 'trainee');
+      await page.goto('/me/security');
+      await page.getByText('This laptop').waitFor();
+    },
+    'as a trainer': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/me/security');
+      await page.getByText('This laptop').waitFor();
+    },
+  },
+  '/messages': {
+    'with nothing in it': async (page) => {
+      await signIn(page, 'trainee');
+      await page.goto('/messages');
+      await page.getByText('Nothing new').waitFor();
+    },
+    'with two': async (page) => {
+      await signIn(page, 'trainee');
+      const at = new Date(Date.now() - 7_200_000).toISOString();
+      const one = { kind: 'visit_ready', text: 'A new visit is ready', link: '/visits', at, read: false };
+      const items = [
+        { ...one, id: '1', about: 'The extra tablet' },
+        { ...one, id: '2', read: true },
+      ];
+      await page.route('**/api/v1/notifications?*', (route) => route.fulfill({ json: { items } }));
+      await page.goto('/messages');
+      await page.getByText('The extra tablet, 2 hours ago').waitFor();
+    },
+  },
 };

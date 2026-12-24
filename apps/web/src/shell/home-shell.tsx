@@ -1,39 +1,52 @@
 'use client';
 import type { Me } from '@caresim/contracts';
 import { control } from '@caresim/copilot';
-import { BottomNavigation, DoorOpenIcon, type FewPlaces, type Place, SideNavigation } from '@caresim/ui';
+import {
+  BellIcon,
+  BottomNavigation,
+  DoorOpenIcon,
+  type FewPlaces,
+  type Place,
+  SideNavigation,
+  UserRoundIcon,
+} from '@caresim/ui';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
+import { isTrainee } from './roles.ts';
 import { SignedIn } from './signed-in.tsx';
-
-/** Trainees have the phone's frame. Whoever also has another role in this centre works, and has the laptop's. */
-export const isTrainee = ({ active }: Me): boolean => active?.roles.every((role) => role === 'trainee') ?? false;
 
 /** The frame of every page for people who are signed in. */
 export function HomeShell({ children }: { children: ReactNode }) {
   return (
-    <SignedIn>{(me) => (isTrainee(me) ? <Phone>{children}</Phone> : <Laptop me={me}>{children}</Laptop>)}</SignedIn>
+    <SignedIn>
+      {(me) => (isTrainee(me) ? <Phone me={me}>{children}</Phone> : <Laptop me={me}>{children}</Laptop>)}
+    </SignedIn>
   );
 }
 
-function usePlaces(): FewPlaces {
+function usePlaces(me: Me): Place[] {
   const t = useTranslations('shell');
   const path = usePathname();
+  const isAt = (href: string) => path === href || path.startsWith(`${href}/`);
   // Only pages that exist. The others join with the chapters that build them.
-  const place = (name: 'visits', href: string, icon: Place['icon']): Place => ({
-    ...{ control: control(`nav.${name}`), label: t(name), href, icon, current: path.startsWith(href) },
+  const place = (name: 'visits' | 'messages' | 'me', icon: Place['icon'], also?: string): Place => ({
+    ...{ control: control(`nav.${name}`), label: t(name), href: `/${name}`, icon },
+    current: isAt(`/${name}`) || (also !== undefined && isAt(also)),
   });
-  return [place('visits', '/visits', DoorOpenIcon)];
+  const own = place('me', UserRoundIcon);
+  // A trainee's messages hang beside the visits.
+  if (isTrainee(me)) return [place('visits', DoorOpenIcon, '/messages'), own];
+  return [{ ...place('messages', BellIcon), count: me.unread }, own];
 }
 
 /** The wall, and the dado as a bar in reach of the thumb. */
-function Phone({ children }: { children: ReactNode }) {
+function Phone({ me, children }: { me: Me; children: ReactNode }) {
   return (
     <div className="wall flex min-h-dvh flex-col">
-      <main className="grow px-4 pt-6 pb-6">{children}</main>
+      <main className="w-full max-w-[var(--width-text)] grow px-4 pt-6 pb-6">{children}</main>
       <div className="sticky bottom-0">
-        <BottomNavigation places={usePlaces()} />
+        <BottomNavigation places={usePlaces(me) as FewPlaces} />
       </div>
     </div>
   );
@@ -41,11 +54,27 @@ function Phone({ children }: { children: ReactNode }) {
 
 /** The dado turns into the left side. Under 760px it is a row on top. */
 function Laptop({ me, children }: { me: Me; children: ReactNode }) {
-  const t = useTranslations('shell');
+  const t = useTranslations();
+  const { active, memberships } = me;
+  const who = (
+    <>
+      {me.name}
+      <br />
+      {active?.roles.map((role) => t(`roles.${role}`)).join(', ')}
+      {memberships.length > 1 && (
+        <>
+          <br />
+          {active?.centre}
+        </>
+      )}
+    </>
+  );
   return (
     <div className="wall-soft work frame-work">
-      <SideNavigation brand={t('brand')} places={usePlaces().filter((place) => place !== undefined)} who={me.name} />
-      <main>{children}</main>
+      <SideNavigation brand={t('shell.brand')} places={usePlaces(me)} who={who} />
+      <main>
+        <div className="max-w-[var(--width-text)]">{children}</div>
+      </main>
     </div>
   );
 }

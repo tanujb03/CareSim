@@ -11,6 +11,7 @@ import { isEmail, tidyLogin } from '../../../door/login.ts';
 import { SecretField } from '../../../door/secret-field.tsx';
 import { useProblem } from '../../../language/problems.ts';
 import { FootBar } from '../../../shell/foot-bar.tsx';
+import { homeOf, isTrainee } from '../../../shell/roles.ts';
 
 /** The screen Activate: an ID and a code from the centre, once. */
 export default function Page() {
@@ -32,7 +33,7 @@ export default function Page() {
   const { run, busy, error } = useAction(async () => {
     const body = { login: tidyLogin(login), code, newSecret, adultConfirmed: true as const, sharedPhone };
     const me = await send('auth.activate', { body });
-    enter(me, isEmail(body.login) ? '/' : '/welcome', false);
+    enter(me, isTrainee(me) ? '/welcome' : homeOf(me), false);
   });
   const fields = wrongFields(error);
   const wrong = {

@@ -44,16 +44,28 @@ export const CONTROLS = {
 
   'visits.practise': { risk: 'safe', describe: 'Opens free practice.' },
 
+  'visits.messages': { risk: 'safe', describe: 'Goes to the messages.' },
+
+  'messages.back': { risk: 'safe', describe: 'Goes back to the first page.' },
   'messages.readAll': { route: 'notifications.read', risk: 'change', describe: 'Marks every message as read.' },
   'messages.open': { route: 'notifications.read', risk: 'safe', describe: 'Opens what a message is about.' },
 
+  'me.openLanguage': { risk: 'safe', describe: 'Shows the languages to choose from.' },
   'me.language': { route: 'me.update', risk: 'change', describe: 'Changes the language of the whole app.' },
+  'me.openTheme': { risk: 'safe', describe: 'Shows the choice between day and evening.' },
   'me.theme': { route: 'me.update', risk: 'change', describe: 'Chooses day, evening, or the same as the phone.' },
   'me.sound': { route: 'me.update', risk: 'change', describe: 'Turns sounds on or off.' },
   'me.motion': { route: 'me.update', risk: 'change', describe: 'Turns movement down.' },
+  'me.openRoom': { risk: 'safe', describe: 'Shows how detailed the room can be.' },
+  'me.room': { route: 'me.update', risk: 'change', describe: 'Chooses how detailed the room is drawn.' },
+  'me.centre': { route: 'me.switch', risk: 'change', describe: 'Switches to another centre of this person.' },
+  'me.security': { risk: 'safe', describe: 'Opens the page for the PIN and the devices.' },
   'me.autoSend': { route: 'me.update', risk: 'change', describe: 'Sends spoken words without asking first.' },
   'me.signOut': { route: 'auth.signOut', risk: 'safe', closed: true, describe: 'Signs out on this device.' },
 
+  'security.back': { risk: 'safe', closed: true, describe: 'Goes back to Me.' },
+  'security.current': { risk: 'safe', closed: true, describe: 'The PIN or password of now.' },
+  'security.next': { risk: 'safe', closed: true, describe: 'The new PIN or password.' },
   'security.change': { route: 'me.changeSecret', risk: 'safe', closed: true, describe: 'Changes the PIN or password.' },
   'security.endDevice': { route: 'me.endSession', risk: 'safe', closed: true, describe: 'Signs out another device.' },
 

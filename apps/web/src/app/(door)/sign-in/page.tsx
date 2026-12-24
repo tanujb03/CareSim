@@ -11,6 +11,7 @@ import { toFirstWrong } from '../../../door/form.ts';
 import { isEmail, tidyLogin } from '../../../door/login.ts';
 import { SecretField } from '../../../door/secret-field.tsx';
 import { useProblem } from '../../../language/problems.ts';
+import { homeOf } from '../../../shell/roles.ts';
 
 const MINUTE = 60_000;
 
@@ -30,7 +31,7 @@ export default function Page() {
   const { run, busy, error } = useAction(async () => {
     try {
       const me = await send('auth.signIn', { body: { login: tidyLogin(login), secret, sharedPhone } });
-      enter(me, '/', true);
+      enter(me, homeOf(me), true);
     } catch (problem) {
       setSecret('');
       throw problem;

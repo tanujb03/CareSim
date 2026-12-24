@@ -1,7 +1,7 @@
 'use client';
 import type { Settings } from '@caresim/contracts';
 import { createRegistry } from '@caresim/copilot';
-import { LANGUAGES, type Language, loadMessages, type Messages } from '@caresim/lang';
+import { LANGUAGES, type Language, type Messages } from '@caresim/lang';
 import { ControlListProvider, type LinkProps, LinkProvider } from '@caresim/ui';
 import { QueryClientProvider } from '@tanstack/react-query';
 import NextLink from 'next/link';
@@ -35,16 +35,21 @@ export function Providers({ look, messages, children }: { look: Look; messages: 
 
   useEffect(() => {
     const language: Language = LANGUAGES.find((one) => one === wishes?.language) ?? look.language;
+    if (language === said.language) return;
     let current = true;
-    loadMessages(language).then((loaded) => {
-      if (!current) return;
-      document.documentElement.lang = language;
-      setSaid((before) => (before.language === language ? before : { language, messages: loaded }));
-    });
+    import('./language/load.ts')
+      .then(({ loadMessages }) => loadMessages(language))
+      .then((loaded) => {
+        if (!current) return;
+        document.documentElement.lang = language;
+        setSaid({ language, messages: loaded });
+      })
+      // No connection. The page stays readable in the language it has.
+      .catch(() => {});
     return () => {
       current = false;
     };
-  }, [wishes?.language, look.language]);
+  }, [wishes?.language, look.language, said.language]);
 
   useEffect(() => {
     const dark = window.matchMedia(DARK);

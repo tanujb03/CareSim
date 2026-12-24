@@ -3,11 +3,17 @@ import type { Cookie, Page } from '@playwright/test';
 /** The secrets of tests/start-api.mjs. The people are those of content/demo. */
 export const PIN = '482915';
 export const PASSWORD = 'only-on-this-computer';
-const STAFF = { trainer: 'kavita@example.org', manager: 'sameer@example.org', reviewer: 'neha@example.org' };
+const STAFF = {
+  trainer: 'kavita@example.org',
+  manager: 'sameer@example.org',
+  reviewer: 'neha@example.org',
+  both: 'both@example.org',
+};
 
-/** One ID may be tried ten times a minute, so each test takes another trainee: SHAKTI-0359 to SHAKTI-0416. */
-let next = Math.floor(Math.random() * 58);
-export const someTrainee = (): string => `SHAKTI-0${359 + (next++ % 58)}`;
+/** One ID may be tried ten times a minute, so each test takes another trainee: SHAKTI-0359 to SHAKTI-0408.
+ * The numbers after that are for tests that need a person of their own. */
+let next = Math.floor(Math.random() * 50);
+export const someTrainee = (): string => `SHAKTI-0${359 + (next++ % 50)}`;
 
 const kept = new Map<string, Cookie[]>();
 

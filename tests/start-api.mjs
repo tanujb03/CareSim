@@ -30,6 +30,27 @@ for (const n of [1, 2, 3]) {
     ...{ rev: 0, roles: ['trainee'], status: 'invited', code: { hash, until, resets: false } },
   });
 }
+
+// Somebody who trains in both centres, and a trainee with two messages.
+const both = '0193f2a0-1111-7abc-8def-012345678910';
+const secretHash = await hashSecret('only-on-this-computer');
+const person = { login: 'both@example.org', name: 'Meera Kulkarni' };
+await db.collection('users').insertOne({ _id: both, ...person, secretHash });
+for (const [n, { _id: centreId }] of (await db.collection('centres').find().sort({ code: -1 }).toArray()).entries())
+  await db.collection('memberships').insertOne({
+    ...{ _id: `0193f2a0-3333-7abc-8def-01234567892${n}`, userId: both, centreId, ...person, nameKey: 'mr klkrn' },
+    ...{ rev: 0, roles: ['trainer'], status: 'active' },
+  });
+const reader = await db.collection('users').findOne({ login: 'SHAKTI-0417' });
+await db.collection('notifications').insertMany(
+  [
+    { kind: 'visit_ready', values: {}, about: { en: 'The extra tablet' } },
+    { kind: 'visit_reviewed', values: { trainer: 'Kavita' }, about: { en: 'Mr. Joshi' } },
+  ].map((one, n) => ({
+    ...{ _id: `0193f2a0-4444-7abc-8def-01234567890${n}`, userId: reader._id, ...one, link: '/visits', read: false },
+    createdAt: new Date(Date.now() - (2 - n) * 7_200_000),
+  })),
+);
 await client.close();
 
 await import('../apps/api/dist/main.js');

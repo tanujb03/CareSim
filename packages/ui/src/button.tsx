@@ -13,6 +13,10 @@ export interface ButtonProps {
   label: string;
   /** Shown instead of the label under 760px. The spoken name stays the label. */
   shortLabel?: string;
+  /** Shown instead of the label on every width, when the words around it say the rest. */
+  shown?: string;
+  /** It opens or closes something right below it. */
+  expanded?: boolean;
   /** Clay is the one thing a screen is for. Chalk is the same on the dado. Final cannot be undone. */
   kind?: ButtonKind;
   icon?: ComponentType;
@@ -34,6 +38,8 @@ export function Button({
   control,
   label,
   shortLabel,
+  shown = label,
+  expanded,
   kind = 'clay',
   icon,
   iconOnly = false,
@@ -60,13 +66,14 @@ export function Button({
       guided && 'is-guided',
       className,
     ),
-    'aria-label': iconOnly || shortLabel ? label : undefined,
+    'aria-label': iconOnly || shortLabel || shown !== label ? label : undefined,
+    ...(expanded === undefined ? {} : { 'aria-expanded': expanded }),
     onClick,
   };
   const inside = (
     <>
       {Icon && <Icon />}
-      {!iconOnly && (shortLabel ? <span className="wide-only">{label}</span> : label)}
+      {!iconOnly && (shortLabel ? <span className="wide-only">{shown}</span> : shown)}
       {shortLabel && <span className="narrow-only">{shortLabel}</span>}
     </>
   );

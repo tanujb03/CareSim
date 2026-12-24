@@ -1,4 +1,6 @@
-import { type Language, loadMessages, type Messages } from './index.ts';
+import type { Language } from './languages.ts';
+import { loadMessages } from './load.ts';
+import type { Messages } from './messages/en.ts';
 
 export type MessageKind = keyof Messages['message'];
 

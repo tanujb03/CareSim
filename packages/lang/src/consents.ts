@@ -1,5 +1,6 @@
 import type { Purpose } from '@caresim/contracts';
-import { type Language, loadMessages, NOT_TRANSLATED } from './index.ts';
+import type { Language } from './languages.ts';
+import { loadMessages, NOT_TRANSLATED } from './load.ts';
 
 /**
  * The version of each wording. It goes up when the sentence changes, and everybody is then asked again: a person

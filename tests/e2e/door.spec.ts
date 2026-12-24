@@ -125,7 +125,7 @@ test('staff type an email and get a password; nothing they typed stays when it w
   await expect(said(page)).toHaveText('That email and password don’t match. 4 tries left.');
   await page.getByLabel('Password').fill(PASSWORD);
   await open(page).click();
-  await expect(page.locator('.nav-who')).toHaveText('Neha Joglekar');
+  await expect(page.locator('.nav-who')).toContainText('Neha Joglekar');
 });
 
 test('a forgotten PIN: what to do takes the place of the link', async ({ page }) => {

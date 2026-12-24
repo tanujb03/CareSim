@@ -26,7 +26,7 @@ function Trouble({ title, children, onTryAgain, code, home = false }: TroublePro
       {onTryAgain && (
         <Button control={control('trouble.tryAgain')} label={t('trouble.tryAgain')} onClick={onTryAgain} />
       )}
-      {home && <Button control={control('trouble.home')} label={t('shell.visits')} href="/" />}
+      {home && <Button control={control('trouble.home')} label={t('trouble.home')} href="/" />}
       {code && <p className="small soft">{t('trouble.code', { code })}</p>}
     </div>
   );

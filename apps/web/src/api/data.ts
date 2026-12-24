@@ -7,6 +7,10 @@ import { CallFailed, call, type Extra, type Sends } from './call.ts';
 
 /** While nobody answers, we ask again by ourselves this often. */
 const ASK_AGAIN = 5000;
+/** The screen Notifications: once a minute, only while the page is visible. */
+const NEWS = 60_000;
+/** As many as the API gives at once. */
+const MESSAGES = 100;
 
 export const codeOf = (error: unknown): CallFailed['code'] | undefined =>
   error instanceof CallFailed ? error.code : undefined;
@@ -26,7 +30,23 @@ export const createData = () =>
     },
   });
 
-export const ME = queryOptions({ queryKey: ['me'], queryFn: ({ signal }) => call('me.get', {}, { signal }) });
+const orSooner = ({ state }: { state: { error: Error | null } }) => (willPass(state.error) ? ASK_AGAIN : NEWS);
+
+/** Also brings how many messages are unread, and tells soon when this device was signed out from another. */
+export const ME = queryOptions({
+  queryKey: ['me'],
+  queryFn: ({ signal }) => call('me.get', {}, { signal }),
+  refetchInterval: orSooner,
+});
+export const LATEST = queryOptions({
+  queryKey: ['messages'],
+  queryFn: ({ signal }) => call('notifications.list', { query: { limit: MESSAGES } }, { signal }),
+  refetchInterval: orSooner,
+});
+export const DEVICES = queryOptions({
+  queryKey: ['devices'],
+  queryFn: ({ signal }) => call('me.sessions', {}, { signal }),
+});
 export const ALIVE = queryOptions({
   queryKey: ['alive'],
   queryFn: ({ signal }) => call('health.live', {}, { signal }),

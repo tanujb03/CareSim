@@ -66,7 +66,7 @@ test('Waking: nothing under 1 second, the diya alone until 5, then the honest pa
 test('an address without a page, and a page of somebody else', async ({ page }) => {
   await page.goto('/nothing-here');
   await expect(page.getByRole('heading', { name: 'There is no room here' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Visits' })).toHaveAttribute('href', '/');
+  await expect(page.getByRole('link', { name: 'Go home' })).toHaveAttribute('href', '/');
 });
 
 test('something broke on our side: with the code that finds it in the logs', async ({ page }) => {
@@ -117,5 +117,5 @@ test('a trainee has the bar below, and staff have the band at the side', async (
   await page.goto('/visits');
   const band = await page.locator('.dado--side').boundingBox();
   expect([band?.x, band?.width]).toEqual([0, 232]);
-  await expect(page.locator('.nav-who')).toHaveText('Kavita Deshmukh');
+  await expect(page.locator('.nav-who')).toContainText('Kavita Deshmukh');
 });
