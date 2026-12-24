@@ -4,7 +4,7 @@ room.py build                 -> out/room.blend, out/sheet.webp, out/tile.webp
 room.py bake <warm|cold>      -> out/light-<mood>.npy     (both may run side by side)
 room.py export                -> out/room.glb, out/light-wary.webp, out/light-trusting.webp
 room.py render <W> <H> <wide|close> <warm|cold>...        the finished files, seen as the browser will
-Needs out/room-warm.blend, out/lamps-warm.blend and out/lamps-cold.blend: home.py <mood> 1 1 1 keep.
+Needs out/joshi.glb (figure.sh), out/room-warm.blend, out/lamps-warm.blend and out/lamps-cold.blend: home.py <mood> 1 1 1 keep.
 
 Only faces that a camera in front of him can see are kept. The view from his own seat needs its own room.
 """
@@ -93,12 +93,22 @@ def build():
     t=np.linspace(-1,1,W-COLS); g=lambda c,w: np.exp(-((t-c)/w)**2)
     for k,shade in (('steel',.30+.75*g(-.45,.16)+.35*g(.55,.12)-.16*g(0,.16)),('brass',.42+.95*g(-.45,.16)+.35*g(.55,.14)-.12*g(0,.2))): j=H-CELL*(BANDS[k]+1); S[j:j+CELL,COLS:]=np.array(colours[k])*shade[None,:,None]
     store('sheet',S); store('tile',small_picture('tile.png',512,512),82); bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/room.blend')
+SEAT=Matrix.Translation((.02,.13,-.022))@Matrix.Rotation(-.16,4,'Z')                                  # where home.py puts him. The browser does the same
+def sit(name):
+    """Mr. Joshi himself, only to cast his shadow and a little of his colour on the room"""
+    bpy.ops.import_scene.gltf(filepath=f'{OUT}/joshi.glb'); a=next(o for o in bpy.data.objects if o.type=='ARMATURE')
+    for t in a.animation_data.nla_tracks: t.mute=True
+    act=next(x for x in bpy.data.actions if x.name.split('_joshi')[0].split('.')[0]==name); a.animation_data.action=act; a.animation_data.action_slot=act.slots[0]
+    top=a
+    while top.parent: top=top.parent
+    top.matrix_world=SEAT@top.matrix_world; bpy.context.scene.frame_set(0)
 def bake(mood):
     """on the processor, because a graphics card changes the last digits each time. About 3 minutes for both moods"""
     from card import use_card
     bpy.ops.wm.open_mainfile(filepath=f'{OUT}/lamps-{mood}.blend')
     with bpy.data.libraries.load(f'{OUT}/room.blend') as (a,b): b.objects=['room']
     o=link(b.objects[0]); s=bpy.context.scene; use_card(); s.cycles.use_denoising=False; s.cycles.seed=1; s.cycles.max_bounces=6; s.cycles.use_adaptive_sampling=False; s.cycles.device='CPU'; N=SIZE*SS; o.data.uv_layers.active=o.data.uv_layers['light']; o.data.uv_layers['light'].active_render=False
+    sit({'cold':'wary','warm':'settled'}[mood])
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
     im=bpy.data.images.new('b',N,N,alpha=True,float_buffer=True); im.colorspace_settings.name='Non-Color'
     for m in o.data.materials:

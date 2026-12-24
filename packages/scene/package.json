@@ -15,11 +15,23 @@
     "test": "vitest run --dir src",
     "pack": "node tools/pack.mjs"
   },
+  "dependencies": {
+    "@caresim/ui": "workspace:*",
+    "@react-three/fiber": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "three": "catalog:"
+  },
   "devDependencies": {
     "@gltf-transform/core": "catalog:",
     "@gltf-transform/extensions": "catalog:",
     "@gltf-transform/functions": "catalog:",
+    "@testing-library/react": "catalog:",
     "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@types/three": "catalog:",
+    "happy-dom": "catalog:",
     "meshoptimizer": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

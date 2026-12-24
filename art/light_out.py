@@ -76,7 +76,7 @@ def export():
     print('all',total,'of',LIMIT); assert total<=LIMIT
     acts=[x for x in bpy.data.actions]; tr=a.animation_data
     for x in acts: t=tr.nla_tracks.new(); t.name=x.name; st=t.strips.new(x.name,0,x); st.name=x.name
-    tr.action=None; a['worry']=json.dumps(eval(bpy.context.scene['worry']))
+    tr.action=None; a['worry']=json.dumps(eval(bpy.context.scene['worry'])); del bpy.context.scene['worry']
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.export_scene.gltf(filepath=f'{OUT}/joshi.glb',export_format='GLB',export_yup=True,export_animation_mode='NLA_TRACKS',export_optimize_animation_size=False,export_morph=True,export_morph_normal=True,export_extras=True,export_skins=True,export_image_format='WEBP',export_image_quality=90,export_cameras=False,export_lights=False)
     print(os.path.getsize(f'{OUT}/joshi.glb')//1024,'KB before packing'); bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/light-done.blend')

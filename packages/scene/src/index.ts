@@ -1,4 +1,2 @@
-// Nothing is built here yet. This only proves that the package builds, is tested and can be imported.
-export function packageName(): string {
-  return '@caresim/scene';
-}
+export { has3D, type Load, Room, type RoomProps } from './room.tsx';
+export { StillRoom, type StillRoomProps } from './still.tsx';

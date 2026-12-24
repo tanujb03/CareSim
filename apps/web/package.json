@@ -8,11 +8,13 @@
     "types": "next typegen && tsc -p tsconfig.json",
     "test": "vitest run --dir src",
     "start": "next start",
+    "phone": "node phone.mjs",
     "pictures": "playwright test"
   },
   "dependencies": {
     "@caresim/contracts": "workspace:*",
     "@caresim/lang": "workspace:*",
+    "@caresim/scene": "workspace:*",
     "@caresim/ui": "workspace:*",
     "next": "catalog:",
     "react": "catalog:",
