@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.2, locked** |
+| Version | **1.3, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 128 routes. `packages/contracts/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -18,6 +18,7 @@
 | 1.0 | Day 0 | 20 corrections, listed in `02a-design-review.md` section 6. Locked after testing | Claude, delegated by Tanuj |
 | 1.1 | Day 1 | Section 3: `theme` in Settings, `missedSomething` in Debrief, `factsNeverFound` in Evidence, and the original AI result beside a trainer's. Section 6 promised the last three, but no field carried them | Tanuj, with the lead |
 | 1.2 | Day 1 | Sections 3 and 4.1: `sharedPhone`, optional when signing in and activating, and in Me. Section 2.1 shortens the session of someone who "chose shared phone", but nothing sent that choice | Tanuj |
+| 1.3 | Day 1 | Section 8: a known device has its own count of sign-in tries, so a stranger cannot use up a trainee's. Section 7.2: `SIGN_IN_LOCKED` says how long each lock lasts, as in design 17.1. Section 4.2: `people.resetSecret` can answer `INVALID_STATE` | Tanuj, with the lead |
 
 ---
 
@@ -190,7 +191,7 @@ No route reveals whether an ID or email exists.
 | **people.invite**<br>`POST /people` | manager | `people`: 1 to 60 of `id`, `name`, `roles`, `email` (staff), `batchId` | For each: Person, one-time code or link, shown once | `ID_IN_USE`, `EMAIL_IN_USE` | **C** **A** **G** |
 | **people.setRoles**<br>`PUT /people/:id/roles` | manager | `rev`, `roles` | Person | `EDIT_CONFLICT`, `LAST_MANAGER` | **C** **A** **G** |
 | **people.remove**<br>`POST /people/:id/remove` | manager | `handOverTo` for a trainer | Person | `HAS_OPEN_WORK`, `LAST_MANAGER` | **C** **A** **G** |
-| **people.resetSecret**<br>`POST /people/:id/reset` | trainer, manager | – | One-time code, shown once. Signs out all devices | – | **N** **A** **G** |
+| **people.resetSecret**<br>`POST /people/:id/reset` | trainer, manager | – | One-time code, shown once. Signs out all devices | `INVALID_STATE` | **N** **A** **G** |
 | **batches.list**<br>`GET /batches` | trainer, manager | `status` | Page of Batch | – | – |
 | **batches.create**<br>`POST /batches` | manager | `id`, `name`, `frameworkId`, `trainerIds`, `memberIds` | Batch | `ID_IN_USE` | **A** |
 | **batches.get**<br>`GET /batches/:id` | trainer, manager | – | Batch with its people | – | – |
@@ -467,7 +468,7 @@ Every error has the same shape: `code`, `message` in the person's language, `ret
 | `UNAUTHENTICATED` | 401 | no | Not signed in, or the session has ended |
 | `BAD_CREDENTIALS` | 401 | no | ID, email, PIN or password is wrong. Never says which |
 | `CODE_INVALID` | 401 | no | One-time code is wrong, used or old |
-| `SIGN_IN_LOCKED` | 429 | later | Locked on this device, or for the day. `details.until` |
+| `SIGN_IN_LOCKED` | 429 | later | Locked on this device for 15 minutes, or closed to unknown devices until a reset. `details.until` only in the first case |
 | `CSRF_FAILED` | 403 | once | Anti-forgery value missing or old. Fetch `/me`, then retry |
 | `EDGE_REQUIRED` | 403 | no | Did not come through the web app |
 | `FORBIDDEN` | 403 | no | Your role in this centre cannot do this |
@@ -515,7 +516,7 @@ Counted for each person, or for each address before signing in.
 |---|---|---|
 | `read` | 300 a minute | GET routes, unless another group is named |
 | `write` | 60 a minute | Other routes, unless another group is named |
-| `signin` | 10 a minute for each ID, and 60 **wrong** tries in 10 minutes for each address, plus the locks in design section 17.1 | Signing in and entering a secret |
+| `signin` | 10 a minute for each ID, from all unknown devices together; a known device has its own count. And 60 **wrong** tries in 10 minutes for each address, plus the locks in design section 17.1 | Signing in and entering a secret |
 | `start` | 20 an hour | Starting attempts |
 | `turn` | 20 a minute | Turns |
 | `heartbeat` | 10 a minute | Heartbeat |
