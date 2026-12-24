@@ -1,0 +1,120 @@
+import type { Role } from '@caresim/contracts';
+import type { LimitDoc } from '../http/limits.ts';
+import type { ScopeKind } from './scope.ts';
+
+/** Only the fields that access, indexes and time need. Each chapter adds the fields of what it builds. */
+type Doc = { readonly _id: string };
+/** Belongs to one centre. `guestVisit` marks what a guest made (INV-22). Both are stamped by repository.ts. */
+type CentreDoc = Doc & { readonly centreId: string; readonly guestVisit?: string };
+type OfAttempt = CentreDoc & { readonly attemptId: string };
+type Editable = { readonly rev: number; readonly changedBy: string; readonly changedAt: Date };
+
+export type BatchDoc = CentreDoc &
+  Editable & { name: string; trainerIds: string[]; memberIds: string[]; status: 'active' | 'archived' };
+export type AttemptDoc = CentreDoc & {
+  traineeId: string;
+  batchId?: string;
+  kind: 'assigned' | 'free' | 'branch' | 'preview' | 'demo';
+  /** Free practice is the trainee's own, until they share it. */
+  shared: boolean;
+  status: 'active' | 'paused' | 'completed' | 'debriefed' | 'reviewed' | 'abandoned' | 'stopped';
+  /** The last turn, or the start before the first. What idle time is counted from (SDD 5.3). */
+  lastTurnAt: Date;
+  updatedAt: Date;
+  openKey?: string;
+};
+export type GrantDoc = CentreDoc & {
+  kind: 'assessor' | 'supervisor';
+  personId: string;
+  attemptIds?: string[];
+  until: Date;
+  endedAt?: Date;
+};
+export type AuditDoc = CentreDoc & {
+  createdAt: Date;
+  actorId: string;
+  byCopilot: boolean;
+  action: string;
+  target: { kind: string; id: string };
+  before?: Record<string, unknown>;
+  after?: Record<string, unknown>;
+};
+export type JobDoc = Doc & {
+  kind: string;
+  payload: Record<string, unknown>;
+  status: 'waiting' | 'running' | 'done' | 'failed';
+  runAt: Date;
+  tries: number;
+  lock?: { token: string; until: Date };
+};
+
+/** What is reached with a scope. */
+export type ScopedDocs = {
+  memberships: CentreDoc & { userId: string; roles: Role[]; status: string };
+  batches: BatchDoc;
+  goals: CentreDoc & Editable & { text: Record<string, string>; criterionIds: string[]; active: boolean };
+  scenarios: CentreDoc & { title: string; authorId: string; status: string };
+  scenarioVersions: CentreDoc & { scenarioId: string; n: number };
+  assignments: CentreDoc & Editable & { batchId: string; recipients?: string[]; status: string; due: Date };
+  attempts: AttemptDoc;
+  turns: OfAttempt & { n: number; turnId: string };
+  debriefs: OfAttempt & { version: number };
+  reviews: OfAttempt & { createdAt: Date };
+  signals: OfAttempt & { kind: string };
+  photos: OfAttempt & { deleteBy: Date };
+  grants: GrantDoc;
+  audit: AuditDoc;
+  consents: Doc & { userId: string; purpose: string };
+  notifications: Doc & { userId: string; read: boolean; createdAt: Date };
+  copilotRuns: Doc & { userId: string; createdAt: Date };
+  centres: Doc & Editable & { name: string };
+  frameworks: Doc & { code: string; version: string };
+};
+export type ScopedName = keyof ScopedDocs;
+
+/** The server's own. No centre's work is in them, and only the module that owns one may use it. */
+export type SystemDocs = {
+  users: Doc & { login: string };
+  sessions: Doc & { tokenHash: string; userId: string; expiresAt: Date };
+  confirmations: Doc & { userId: string; expiresAt: Date };
+  jobs: JobDoc;
+  usage: Doc & { provider: string; day: string; count: number };
+  limits: LimitDoc;
+};
+
+type Rule<D> = {
+  /** Every query also carries the caller's centre (INV-09). */
+  readonly ofCentre: boolean;
+  /**
+   * Which scopes may be used here, and the field each one narrows. "all" narrows no further than the centre.
+   * A scope that is not named does not compile, and is refused when running.
+   */
+  readonly reach: { readonly [K in ScopeKind]?: (keyof D & string) | 'all' };
+};
+
+export const RULES = {
+  memberships: { ofCentre: true, reach: { centre: 'all' } },
+  batches: { ofCentre: true, reach: { centre: 'all', batch: '_id' } },
+  goals: { ofCentre: true, reach: { centre: 'all' } },
+  scenarios: { ofCentre: true, reach: { centre: 'all' } },
+  scenarioVersions: { ofCentre: true, reach: { centre: 'all' } },
+  assignments: { ofCentre: true, reach: { batch: 'batchId' } },
+  attempts: { ofCentre: true, reach: { self: 'traineeId', attempt: '_id' } },
+  turns: { ofCentre: true, reach: { attempt: 'attemptId' } },
+  debriefs: { ofCentre: true, reach: { attempt: 'attemptId' } },
+  reviews: { ofCentre: true, reach: { attempt: 'attemptId' } },
+  signals: { ofCentre: true, reach: { attempt: 'attemptId' } },
+  photos: { ofCentre: true, reach: { attempt: 'attemptId' } },
+  grants: { ofCentre: true, reach: { self: 'personId', centre: 'all' } },
+  audit: { ofCentre: true, reach: { centre: 'all' } },
+  // A person's own, in whichever centre they are working.
+  consents: { ofCentre: false, reach: { self: 'userId' } },
+  notifications: { ofCentre: false, reach: { self: 'userId' } },
+  copilotRuns: { ofCentre: false, reach: { self: 'userId' } },
+  // Shared things.
+  centres: { ofCentre: false, reach: { centre: '_id', platform: 'all' } },
+  frameworks: { ofCentre: false, reach: { platform: 'all' } },
+} as const satisfies { readonly [N in ScopedName]: Rule<ScopedDocs[N]> };
+
+/** The scopes a collection takes. */
+export type ScopeOf<N extends ScopedName> = keyof (typeof RULES)[N]['reach'] & ScopeKind;

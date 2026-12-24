@@ -1,7 +1,9 @@
 import { ROUTE_IDS } from '@caresim/contracts';
 import { MongoClient } from 'mongodb';
 import { createApp } from './app.ts';
-import { createLimiter, type LimitDoc, memoryCounts, savedCounts } from './http/limits.ts';
+import { migrate } from './data/migrations.ts';
+import { system } from './data/repository.ts';
+import { createLimiter, memoryCounts, savedCounts } from './http/limits.ts';
 import { createLog } from './http/log.ts';
 import { type Handlers, missingRoutes } from './http/router.ts';
 import { platformRoutes } from './modules/platform/routes.ts';
@@ -30,13 +32,21 @@ const handlers: Handlers = { ...platformRoutes(db) };
 const app = createApp({
   handlers,
   log,
-  limiter: createLimiter(memoryCounts(), savedCounts(db.collection<LimitDoc>('limits')), settings.SESSION_SECRET),
+  limiter: createLimiter(memoryCounts(), savedCounts(system(db, 'limits')), settings.SESSION_SECRET),
   findSession: async () => undefined, // Signing in is S1-05.
   edgeSecret: settings.EDGE_SECRET,
   showMissing: isDevelopment,
   // Loaded only here, so the API pages cost the live server nothing.
   ...(isDevelopment ? { docs: (await import('./docs.ts')).docs() } : {}),
 });
+
+try {
+  await migrate(db);
+} catch (error) {
+  log.broke({}, error);
+  console.error('The API cannot start: the database could not be prepared.');
+  process.exit(1);
+}
 
 const server = app.listen(settings.PORT, (error) => {
   if (error) {
