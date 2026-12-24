@@ -1,0 +1,76 @@
+import type { AnswerOf, ErrorAnswer, ErrorCode, RequestOf } from '@caresim/contracts';
+import { ADDRESSES, type Called } from './addresses.ts';
+
+/** Longer than the free server needs to wake up. After this we say that nobody answers. */
+const LONGEST = 90_000;
+
+/** A call that did not work. UNREACHABLE: no answer came from the API itself, so there is no code of its own. */
+export class CallFailed extends Error {
+  readonly code: ErrorCode | 'UNREACHABLE';
+  readonly requestId: string;
+  readonly details: ErrorAnswer['details'];
+  /** When it may be tried again, if the API said so. */
+  readonly opensAt: Date | undefined;
+
+  constructor(code: CallFailed['code'], requestId: string, details?: ErrorAnswer['details'], opensAt?: Date) {
+    super(code);
+    this.code = code;
+    this.requestId = requestId;
+    this.details = details;
+    this.opensAt = opensAt;
+  }
+}
+
+/** What one call sends. Parts that the route does not have are left out. */
+type Parts<R> = { [P in keyof R as R[P] extends undefined ? never : P]: R[P] };
+export type Sends<K extends Called> = Parts<RequestOf<K>>;
+export type Extra = {
+  antiForgery?: string | undefined;
+  confirm?: string | undefined;
+  signal?: AbortSignal | undefined;
+};
+
+function addressOf(path: string, params: object = {}, query: object = {}): string {
+  const filled = path.replace(/:(\w+)/g, (_, name: string) => encodeURIComponent(String(Reflect.get(params, name))));
+  const given = Object.entries(query).flatMap(([name, value]) => (value === undefined ? [] : [[name, String(value)]]));
+  return given.length > 0 ? `${filled}?${new URLSearchParams(given)}` : filled;
+}
+
+/** The API's own errors have a code. A page of the hosting service, or no answer at all, has none. */
+async function failed(res: Response, requestId: string): Promise<CallFailed> {
+  const answer: unknown = await res.json().catch(() => undefined);
+  if (typeof answer !== 'object' || answer === null || !('code' in answer) || typeof answer.code !== 'string')
+    return new CallFailed('UNREACHABLE', requestId);
+  const { code, details } = answer as ErrorAnswer;
+  const seconds = Number(res.headers.get('retry-after') ?? Number.NaN);
+  const opensAt = Number.isFinite(seconds) ? new Date(Date.now() + seconds * 1000) : undefined;
+  return new CallFailed(code, requestId, details, opensAt);
+}
+
+/** One call to the API. What it answers has passed the route's schema there, as the last step before sending. */
+export async function call<K extends Called>(id: K, sends: Sends<K>, extra: Extra = {}): Promise<AnswerOf<K>> {
+  const [method, path] = ADDRESSES[id];
+  const { params, query, body }: { params?: object; query?: object; body?: unknown } = sends;
+  const requestId = crypto.randomUUID();
+  const headers = new Headers({ 'X-Request-Id': requestId });
+  if (extra.antiForgery !== undefined) headers.set('X-Anti-Forgery', extra.antiForgery);
+  if (extra.confirm !== undefined) headers.set('X-Confirm', extra.confirm);
+  if (body !== undefined) headers.set('Content-Type', 'application/json');
+  const patience = AbortSignal.timeout(LONGEST);
+  const signal = extra.signal ? AbortSignal.any([extra.signal, patience]) : patience;
+  let res: Response;
+  try {
+    const contents = body === undefined ? {} : { body: JSON.stringify(body) };
+    res = await fetch(addressOf(path, params, query), { method, headers, signal, ...contents });
+  } catch {
+    // Taken back by the page itself: whoever did that wants to hear it. Everything else is a connection that failed.
+    extra.signal?.throwIfAborted();
+    throw new CallFailed('UNREACHABLE', requestId);
+  }
+  if (!res.ok) throw await failed(res, requestId);
+  if (res.status === 204) return undefined as AnswerOf<K>;
+  const answer: AnswerOf<K> | undefined = await res.json().catch(() => undefined);
+  // A page of the hosting service can come with a good status too.
+  if (answer === undefined) throw new CallFailed('UNREACHABLE', requestId);
+  return answer;
+}

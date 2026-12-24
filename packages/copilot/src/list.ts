@@ -44,7 +44,7 @@ export const CONTROLS = {
   'messages.open': { route: 'notifications.read', risk: 'safe', describe: 'Opens what a message is about.' },
 
   'me.language': { route: 'me.update', risk: 'change', describe: 'Changes the language of the whole app.' },
-  'me.theme': { route: 'me.update', risk: 'change', describe: 'Chooses day, evening, or by the clock.' },
+  'me.theme': { route: 'me.update', risk: 'change', describe: 'Chooses day, evening, or the same as the phone.' },
   'me.sound': { route: 'me.update', risk: 'change', describe: 'Turns sounds on or off.' },
   'me.motion': { route: 'me.update', risk: 'change', describe: 'Turns movement down.' },
   'me.autoSend': { route: 'me.update', risk: 'change', describe: 'Sends spoken words without asking first.' },
@@ -53,8 +53,12 @@ export const CONTROLS = {
   'security.change': { route: 'me.changeSecret', risk: 'safe', closed: true, describe: 'Changes the PIN or password.' },
   'security.endDevice': { route: 'me.endSession', risk: 'safe', closed: true, describe: 'Signs out another device.' },
 
+  'nav.visits': { risk: 'safe', describe: 'Goes to the visits.' },
+  'nav.messages': { risk: 'safe', describe: 'Goes to the messages.' },
+  'nav.me': { risk: 'safe', describe: 'Goes to the settings, PIN and devices of this person.' },
+
   'trouble.tryAgain': { risk: 'safe', describe: 'Tries again to load this page.' },
-  'trouble.readSaved': { risk: 'safe', describe: 'Opens what is kept on this device.' },
+  'trouble.home': { risk: 'safe', describe: 'Goes back to the first page.' },
 } as const satisfies Record<string, NamedControl>;
 
 export type ControlName = keyof typeof CONTROLS;

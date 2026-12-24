@@ -1,4 +1,5 @@
 import type { Role } from '@caresim/contracts';
+import type { Language } from '@caresim/lang';
 import type { Request } from 'express';
 
 /** Who is calling, as the server knows it. Read from the database, never from the request (API 2.5). */
@@ -16,6 +17,8 @@ export type SignIn = {
   readonly id: string;
   /** What a call that changes something must send back (API 2.2). */
   readonly antiForgery: string;
+  /** The language this person reads, also for errors. */
+  readonly language: Language;
 };
 
 /** The name under which a device's own tries are counted, if it has signed in to this login before (SDD 17.1). */

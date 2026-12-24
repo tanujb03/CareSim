@@ -49,7 +49,7 @@ for (const encoding of ['identity', 'gzip, deflate, br']) {
 }
 
 test('the real API: signing in through the web app', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/sign-in');
   // The page's own address, its cookies and its anti-forgery value, as the screens will use them (S1-09).
   const said = await page.evaluate(async () => {
     const send = async (method: string, path: string, body?: unknown, headers = {}) => {
@@ -58,13 +58,13 @@ test('the real API: signing in through the web app', async ({ page }) => {
       const text = await res.text();
       return { status: res.status, answer: text ? JSON.parse(text) : undefined };
     };
-    const code = { login: 'SHAKTI-0417', code: 'ABC234', newSecret: '482915', adultConfirmed: true };
+    const code = { login: 'SHAKTI-9001', code: 'ABC234', newSecret: '482915', adultConfirmed: true };
     const activated = await send('POST', '/auth/activate', code);
     const me = await send('GET', '/me');
     const without = await send('POST', '/auth/sign-out');
     const out = await send('POST', '/auth/sign-out', undefined, { 'x-anti-forgery': me.answer.antiForgery });
     const after = await send('GET', '/me');
-    const again = await send('POST', '/auth/sign-in', { login: 'SHAKTI-0417', secret: '482915' });
+    const again = await send('POST', '/auth/sign-in', { login: 'SHAKTI-9001', secret: '482915' });
     const seen = document.cookie;
     return { statuses: [activated, me, without, out, after, again].map((r) => r.status), seen, name: me.answer.name };
   });

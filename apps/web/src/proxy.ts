@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
-export const config = { matcher: '/api/:path*' };
+export const config = { matcher: ['/api/:path*', '/health'] };
 
 const OURS = 'x-caresim-';
 

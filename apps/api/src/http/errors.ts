@@ -1,5 +1,5 @@
 import { ERRORS, type ErrorAnswer, type ErrorCode } from '@caresim/contracts';
-import { errorText } from '@caresim/lang';
+import { errorText, type Language } from '@caresim/lang';
 import {
   MongoClientClosedError,
   MongoNetworkError,
@@ -53,9 +53,13 @@ export function toApiError(error: unknown): ApiError {
 export const statusOf = (code: ErrorCode): number => ERRORS[code].status;
 
 /** The one form of every error (API 7). */
-export const errorAnswer = ({ code, details }: ApiError, requestId: string): ErrorAnswer => ({
+export const errorAnswer = async (
+  { code, details }: ApiError,
+  requestId: string,
+  language: Language,
+): Promise<ErrorAnswer> => ({
   code,
-  message: errorText(code),
+  message: await errorText(code, language),
   retry: ERRORS[code].retry,
   requestId,
   ...(details ? { details } : {}),

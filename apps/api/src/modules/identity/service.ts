@@ -70,10 +70,11 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
   const notifications = scoped(db, 'notifications');
   const scopes = createScopes(db);
   /** The language a person reads. What they never chose is English. */
-  const languageOf = async ({ userId }: Session): Promise<Language> => {
-    const { language } = { ...FIRST_SETTINGS, ...(await repo.user(userId))?.settings };
+  const languageIn = (user: UserDoc | undefined): Language => {
+    const { language } = { ...FIRST_SETTINGS, ...user?.settings };
     return LANGUAGES.find((ready) => ready === language) ?? 'en';
   };
+  const languageOf = async ({ userId }: Session) => languageIn((await repo.user(userId)) ?? undefined);
   const consents = createConsents({
     ...{ client, db, languageOf },
     inTurn: (userId, session) => repo.consentTurn(userId, { session }),
@@ -185,7 +186,7 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
     }
     return {
       session,
-      signIn: { id: signedIn._id, antiForgery: antiForgeryOf(token) },
+      signIn: { id: signedIn._id, antiForgery: antiForgeryOf(token), language: languageIn(user) },
     };
   };
 

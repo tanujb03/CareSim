@@ -211,3 +211,24 @@ test('a caller who hangs up in the middle does not hurt the server', async () =>
   expect((await own.call('/nowhere')).status).toBe(404);
   await own.close();
 });
+
+test('an error speaks the language of whoever is signed in, with a mark until that language is translated', async () => {
+  const findSession = async () => ({
+    session: { userId: newId(), roles: ['trainee' as const] },
+    signIn: { id: newId(), antiForgery: 'x', language: 'mr' as const },
+  });
+  const said = async (options: object) => {
+    const server = await testServer({ handlers: {}, ...options });
+    const { message } = (await server.call('/api/v1/no-such-place')).json();
+    const { message: refused } = (await server.call('/api/v1/people')).json();
+    await server.close();
+    return [message, refused];
+  };
+  const people = async () => ({ items: [] });
+  expect(await said({ handlers: { 'people.list': people } })).toEqual([
+    'We could not find this. It may have been removed.',
+    'Your sign-in has ended. Sign in again.',
+  ]);
+  const [, refused] = await said({ handlers: { 'people.list': people }, findSession });
+  expect(refused).toBe('[EN] Your role does not include this.');
+});

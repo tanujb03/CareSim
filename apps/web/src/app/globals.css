@@ -1,2 +1,21 @@
 @import "tailwindcss";
 @import "@caresim/ui/styles.css";
+
+/* The frame of the working screens: side navigation and page, one above the other on a phone. */
+.frame-work {
+  display: flex;
+  min-height: 100dvh;
+}
+.frame-work > main {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-8) var(--space-12);
+}
+@media (max-width: 760px) {
+  .frame-work {
+    flex-direction: column;
+  }
+  .frame-work > main {
+    padding: var(--space-6) var(--space-4);
+  }
+}

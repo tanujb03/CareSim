@@ -77,7 +77,7 @@ export async function testServer(options: Options): Promise<TestServer> {
     limiter: createLimiter(memoryCounts(), memoryCounts(), 'test'),
     findSession: async (req) => {
       const session = sessions.get(req.get('x-test-session') ?? '');
-      return session && { session, signIn: { id: session.userId, antiForgery: ANTI_FORGERY } };
+      return session && { session, signIn: { id: session.userId, antiForgery: ANTI_FORGERY, language: 'en' } };
     },
     ownDevice: async () => undefined,
     confirmations: confirmed,

@@ -56,7 +56,7 @@ export function createApp({ log, docs, edgeSecret, ...parts }: AppParts): Expres
     throw new ApiError('NOT_FOUND');
   });
 
-  const onError: ErrorRequestHandler<object, unknown, unknown, unknown, Locals> = (error, _req, res, _next) => {
+  const onError: ErrorRequestHandler<object, unknown, unknown, unknown, Locals> = async (error, _req, res, _next) => {
     const refusal = toApiError(error);
     const { requestId } = res.locals;
     if (refusal.code === 'INTERNAL' || refusal.code === 'DB_UNAVAILABLE') log.broke({ requestId }, error);
@@ -64,7 +64,9 @@ export function createApp({ log, docs, edgeSecret, ...parts }: AppParts): Expres
     if (res.headersSent) return void res.destroy();
     res.locals.code = refusal.code;
     if (refusal.retryAfter !== undefined) res.set('Retry-After', String(refusal.retryAfter));
-    res.status(statusOf(refusal.code)).json(errorAnswer(refusal, requestId));
+    // Before signing in nobody has told us a language.
+    const answer = await errorAnswer(refusal, requestId, res.locals.signIn?.language ?? 'en');
+    res.status(statusOf(refusal.code)).json(answer);
   };
   app.use(onError);
   return app;

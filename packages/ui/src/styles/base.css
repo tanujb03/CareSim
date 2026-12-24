@@ -109,6 +109,15 @@
   }
 }
 
+/* Chosen under Me. */
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+  /* biome-ignore lint/complexity/noImportantStyles: reduced motion must win over every component */
+  animation: none !important;
+  /* biome-ignore lint/complexity/noImportantStyles: reduced motion must win over every component */
+  transition: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

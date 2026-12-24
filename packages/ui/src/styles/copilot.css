@@ -258,6 +258,15 @@
     }
   }
 }
+@layer components {
+  [data-motion="reduced"] .sparrow {
+    /* biome-ignore lint/complexity/noImportantStyles: wins over the rule that stops all movement */
+    animation: appear var(--time-quick) linear !important;
+  }
+  [data-motion="reduced"] .sparrow--tap .clay {
+    background: url("../../assets/clay/sparrow-press.webp") center / contain no-repeat;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   @layer components {
     /* It appears at the next place with a short fade, and never flies. */

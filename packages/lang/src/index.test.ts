@@ -17,9 +17,10 @@ test('every language has every key, with words in it', async () => {
 });
 
 test('a missing word is English with a mark, and a translated one stands as it is', async () => {
-  const draft: Draft = { ...mr, status: { answering: 'चालू आहे.', notAnswering: null } };
+  const draft: Draft = { ...mr, waking: { title: 'घर जागे होत आहे', body: null } };
   const pack = fillGaps(await loadMessages('en'), draft);
-  expect(pack.status).toEqual({ answering: 'चालू आहे.', notAnswering: `${NOT_TRANSLATED}The API is not answering.` });
+  expect(pack.waking.title).toBe('घर जागे होत आहे');
+  expect(pack.waking.body).toMatch(/^\[EN\] About a minute/);
 });
 
 test('English has no marks, no exclamation marks and no capitals for whole words', async () => {
