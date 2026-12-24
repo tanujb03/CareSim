@@ -4,6 +4,7 @@ import type { Db } from 'mongodb';
 import { z } from 'zod';
 import { now } from '../clock.ts';
 import { nameKey } from '../modules/centres/names.ts';
+import { addCourse } from './course.ts';
 
 const lastSeenDaysAgo = z.int().min(0).optional();
 const Demo = z.strictObject({
@@ -36,12 +37,10 @@ const read = (name: string): Demo =>
   Demo.parse(JSON.parse(readFileSync(new URL(`../../../../content/demo/${name}.json`, import.meta.url), 'utf8')));
 
 const DAY = 86_400_000;
-const KINDS = { centre: 0, user: 1, membership: 2, batch: 3, course: 4 } as const;
+const KINDS = { centre: 0, user: 1, membership: 2, batch: 3 } as const;
 /** The same ID at every run, in the form of all others (UUID version 7). */
 const idOf = (centre: number, kind: keyof typeof KINDS, n = 0) =>
   `0193f2a0-${String(centre).padStart(4, '0')}-7${String(KINDS[kind]).padStart(3, '0')}-8000-${String(n).padStart(12, '0')}`;
-/** Every centre shares it. Its criteria come with the course framework. */
-export const DEMO_COURSE = idOf(0, 'course');
 
 type Doc = { _id: string; [field: string]: unknown };
 /** What is saved of the secrets. Whether anybody knows them is for the caller to decide. */
@@ -89,14 +88,12 @@ function docsOf({ centre, staff, batches, trainees }: Demo, at: number, courseId
  * changes nothing, and never undoes what somebody did since. Gives how many documents are new.
  */
 export async function addDemo(db: Db, hashes: DemoHashes): Promise<number> {
-  let added = 0;
+  let added = await addCourse(db);
   for (const [i, name] of ['shakti', 'second-centre'].entries()) {
     const demo = read(name);
-    // The course may be there already, under another ID.
-    const courses = db.collection<Doc>('frameworks');
-    const made = await courses.updateOne(demo.course, { $setOnInsert: { _id: DEMO_COURSE } }, { upsert: true });
-    added += made.upsertedCount;
-    const courseId = (await courses.findOne(demo.course))?._id ?? DEMO_COURSE;
+    // It may have been there already, under another ID.
+    const courseId = (await db.collection<Doc>('frameworks').findOne(demo.course))?._id;
+    if (courseId === undefined) throw new Error('The demo data names a course that is not in content/frameworks');
     for (const [collection, docs] of Object.entries(docsOf(demo, i + 1, courseId, hashes))) {
       const writes = (docs as Doc[]).map(({ _id, ...doc }) => {
         // Someone who was removed and came back has another ID in the centre.

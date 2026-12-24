@@ -5,7 +5,8 @@ import type { Session } from '../http/session.ts';
 import { newId } from '../ids.ts';
 import type { AuditDoc } from './collections.ts';
 
-type Value = string | number | boolean | null | readonly string[];
+/** The record is wording by language, such as that of a centre's goal. */
+type Value = string | number | boolean | null | readonly string[] | Readonly<Record<string, string>>;
 export type AuditEntry = {
   readonly target: { readonly kind: string; readonly id: string };
   /** Only the fields that changed. Never conversation text (API 3). */
@@ -22,7 +23,10 @@ export type Audit = {
   ): Promise<void>;
 };
 
-const NEVER = ['secret', 'pin', 'password', 'code', 'token', 'heard', 'reply', 'quote'];
+const NEVER = [
+  ...['secret', 'pin', 'password', 'code', 'token'],
+  ...['text', 'heard', 'reply', 'quote', 'transcript', 'note'],
+];
 
 /**
  * The audit log is only added to. Reading it goes through repository.ts, limited to the centre. Writing does not,

@@ -121,8 +121,13 @@ function refuseIfNotAllowed(id: RouteId, session: Session | undefined): void {
   if (!mayCall(session, id)) throw new ApiError('FORBIDDEN');
 }
 
-function send(res: Answer, { output, status }: RouteEntry, answer: unknown): void {
+/** Everything else is "no-store" (API 1). A version of the course never changes, and is the same for everybody. */
+const KEPT_BY_BROWSER: { readonly [K in RouteId]?: string } = { 'frameworks.get': 'private, max-age=86400' };
+
+function send(res: Answer, { id, output, status }: RouteEntry & { id: RouteId }, answer: unknown): void {
   res.status(status);
+  const kept = KEPT_BY_BROWSER[id];
+  if (kept) res.set('Cache-Control', kept);
   if ('kind' in output) {
     if (output.kind === 'nothing') res.end();
     else if (output.kind === 'file') res.type(output.type).send(Buffer.from(answer as Uint8Array));
@@ -215,7 +220,7 @@ export function createRouter(parts: RouterParts): Router {
         });
         // Every test of a route's success fails here, so a forgotten record cannot go live.
         if (route.audit && !wasAnswered()) throw new Error(`${id} did not write to the audit log`);
-        send(res, route, answer);
+        send(res, { ...route, id }, answer);
       });
     };
     router[route.method.toLowerCase() as 'get' | 'post' | 'put' | 'patch'](route.path, before, read, work);

@@ -1,4 +1,4 @@
-import type { CentreRole, Settings } from '@caresim/contracts';
+import type { CentreRole, Framework, Goal, Settings } from '@caresim/contracts';
 import type { LimitDoc } from '../http/limits.ts';
 import type { Session } from '../http/session.ts';
 import type { ScopeKind } from './scope.ts';
@@ -150,7 +150,7 @@ export type CentreSettings = {
 export type ScopedDocs = {
   memberships: MembershipDoc;
   batches: BatchDoc;
-  goals: CentreDoc & Editable & { text: Record<string, string>; criterionIds: string[]; active: boolean };
+  goals: CentreDoc & Editable & Pick<Goal, 'text' | 'criterionIds' | 'active'>;
   scenarios: CentreDoc & { title: string; authorId: string; status: string };
   scenarioVersions: CentreDoc & { scenarioId: string; n: number };
   assignments: CentreDoc & Editable & { batchId: string; recipients?: string[]; status: string; due: string };
@@ -173,7 +173,7 @@ export type ScopedDocs = {
       /** Another value with each change of who is who, so that two such changes never pass each other. */
       peopleChange?: string;
     };
-  frameworks: Doc & { code: string; version: string };
+  frameworks: Doc & Omit<Framework, 'id'>;
 };
 export type ScopedName = keyof ScopedDocs;
 

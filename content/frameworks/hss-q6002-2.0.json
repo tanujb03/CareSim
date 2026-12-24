@@ -1,0 +1,847 @@
+{
+  "about": "Copied word for word from the official qualification pack. Never edit a sentence here: read the PDF again. `page` is the page of the PDF.",
+  "id": "0193f2a0-0000-7004-8000-000000000000",
+  "code": "HSS/Q6002",
+  "version": "2.0",
+  "sourceUrl": "https://www.healthcare-ssc.in/pdf/HSS_Q6002_v2.0_Geriatric_Caregiver.pdf",
+  "sourceSha256": "9cc628dd3ec141c0dee746581a543433e5a3e265fe55610ba51d4ab9a282ab33",
+  "checkedOn": "2026-12-24",
+  "units": [
+    {
+      "id": "0193f2a0-0000-7005-8000-000000010000",
+      "title": "HSS/N6006: Provide geriatric care to meet diverse needs and assistance for daily living activities",
+      "page": 6,
+      "criteria": [
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010001",
+          "number": "PC1",
+          "page": 6,
+          "text": "introduce oneself and provide all the relevant information necessary to begin working with patient and establish a rapport with them."
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010002",
+          "number": "PC2",
+          "page": 6,
+          "text": "communicate in a manner that develops and maintains trust and respects cultural sensitivities and individual differences."
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010003",
+          "number": "PC3",
+          "page": 6,
+          "text": "ensure patient's privacy using various means like screens, curtains, locking the door, etc. while assisting for any task."
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010004",
+          "number": "PC4",
+          "page": 6,
+          "text": "promote handwashing for self and others before initiating any task"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010005",
+          "number": "PC5",
+          "page": 6,
+          "text": "ensure hygiene and cleanliness in surroundings."
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010006",
+          "number": "PC6",
+          "page": 6,
+          "text": "focus on safety first and ensure that the geriatric is comfortable."
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010007",
+          "number": "PC7",
+          "page": 6,
+          "text": "use proper body mechanics and wear appropriate protective clothing while doing any task."
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010008",
+          "number": "PC8",
+          "page": 6,
+          "text": "make the geriatric comfortable and encourage eating as recommended"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010009",
+          "number": "PC9",
+          "page": 6,
+          "text": "select appropriate clothing, food as per culture, gender, age, preferences of the patient, size, weather while dressing up the geriatric."
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010010",
+          "number": "PC10",
+          "page": 6,
+          "text": "provide assistance for oral hygiene/mouth care, sponge bath/bed bath, care of hair lice, hair wash, back care, shaving, foot & nail care."
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010011",
+          "number": "PC11",
+          "page": 6,
+          "text": "assist for using bed pan, urinal, uro-bag, diaper change or other elimination equipment as per instructions of health care team and health condition of geriatrics."
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010012",
+          "number": "PC12",
+          "page": 6,
+          "text": "clean and disinfect the equipment after use"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010013",
+          "number": "PC13",
+          "page": 6,
+          "text": "record changes and report unusual findings to health care team immediately"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010014",
+          "number": "PC14",
+          "page": 6,
+          "text": "measure intake, output and record them"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010015",
+          "number": "PC15",
+          "page": 7,
+          "text": "read and interpret medication order sheet for dispensing medications"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010016",
+          "number": "PC16",
+          "page": 7,
+          "text": "follow 5R’s of medication while dispensing medication"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010017",
+          "number": "PC17",
+          "page": 7,
+          "text": "record and report frequency, time and dosage of medicine each time as per protocol"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010018",
+          "number": "PC18",
+          "page": 7,
+          "text": "provide support during instillation of ointment/ instillation of eye/ear drops, administration of nasal drops as per standard procedure"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010019",
+          "number": "PC19",
+          "page": 7,
+          "text": "maintain record and report of medication error as per the protocol"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010020",
+          "number": "PC20",
+          "page": 7,
+          "text": "assist healthcare team for vital parameters assessment"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010021",
+          "number": "PC21",
+          "page": 7,
+          "text": "record and document the findings of vital parameters assessment"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010022",
+          "number": "PC22",
+          "page": 7,
+          "text": "inform the authorities immediately and raise alarm in case of findings /readings deviation from normal values"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010023",
+          "number": "PC23",
+          "page": 7,
+          "text": "plan and prepare therapeutic meal for geriatrics as per health needs"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010024",
+          "number": "PC24",
+          "page": 7,
+          "text": "use appropriate cutlery while feeding the patient, keeping in view the food temperature"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010025",
+          "number": "PC25",
+          "page": 7,
+          "text": "ensure the food provided is according to the dietary prescription of the attending physician or dietician"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010026",
+          "number": "PC26",
+          "page": 7,
+          "text": "assist the geriatric in the event of symptoms of distress like coughing and regurgitation while feeding and drinking and report accordingly"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010027",
+          "number": "PC27",
+          "page": 7,
+          "text": "report the acceptability, tolerance, and consumption of meals by the client to the dietitian or relevant health professional"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010028",
+          "number": "PC28",
+          "page": 7,
+          "text": "identify problems which may affect the client’s ability to eat or drink to the dietitian and/or other relevant health professional, according to organisation policies and procedures"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010029",
+          "number": "PC29",
+          "page": 7,
+          "text": "report the progress of client nutritional status to the dietitian, and/or other health professional according to organisational protocols and timeframes"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010030",
+          "number": "PC30",
+          "page": 7,
+          "text": "report dietary and nutrition issues and needs to the dietitian or healthcare provider"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010031",
+          "number": "PC31",
+          "page": 7,
+          "text": "use the equipment for transferring correctly to avoid falls or injuries"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010032",
+          "number": "PC32",
+          "page": 7,
+          "text": "understand geriatric’s health condition and estimate if additional help is required"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000010033",
+          "number": "PC33",
+          "page": 7,
+          "text": "ensure safety of geriatrics at all time while moving"
+        }
+      ]
+    },
+    {
+      "id": "0193f2a0-0000-7005-8000-000000020000",
+      "title": "HSS/N6007: Provide support in performing procedures as instructed in a care plan as per limits of competence and authority",
+      "page": 14,
+      "criteria": [
+        {
+          "id": "0193f2a0-0000-7006-8000-000000020001",
+          "number": "PC1",
+          "page": 14,
+          "text": "introduce oneself to begin working and establish a rapport"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000020002",
+          "number": "PC2",
+          "page": 14,
+          "text": "communicate in a manner that develops and maintains trust and respects cultural sensitivities"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000020003",
+          "number": "PC3",
+          "page": 14,
+          "text": "ensure patient's privacy using various means"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000020004",
+          "number": "PC4",
+          "page": 14,
+          "text": "ensure effective infection control at all times"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000020005",
+          "number": "PC5",
+          "page": 14,
+          "text": "use proper body mechanics and wear appropriate protective clothing while doing any task"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000020006",
+          "number": "PC6",
+          "page": 14,
+          "text": "carry out delegated activities following the protocols and procedures in accordance with the individual's treatment plan such as application of hot or cold compression, ryle’s tube feeding, enema, suppository, oxygen administration under the supervision of a healthcare professionals"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000020007",
+          "number": "PC7",
+          "page": 14,
+          "text": "follow scope of roles, responsibilities and limits of competence and authority while assisting for special procedure"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000020008",
+          "number": "PC8",
+          "page": 14,
+          "text": "assist healthcare team for vital parameters recording and reporting"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000020009",
+          "number": "PC9",
+          "page": 14,
+          "text": "inform the authorities immediately and raise alarm in case of findings /readings deviation from normal values"
+        }
+      ]
+    },
+    {
+      "id": "0193f2a0-0000-7005-8000-000000030000",
+      "title": "HSS/N6008: Support geriatrics as a companion while promoting Rehabilitation, Yoga, Exercise",
+      "page": 18,
+      "criteria": [
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030001",
+          "number": "PC1",
+          "page": 18,
+          "text": "introduce oneself to the geriatric and their acquaintances to make them feel comfortable"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030002",
+          "number": "PC2",
+          "page": 18,
+          "text": "recognize and respect older people’s social, cultural and spiritual differences"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030003",
+          "number": "PC3",
+          "page": 18,
+          "text": "discuss one’s roles and responsibilities and relevant information for care with the geriatric and their acquaintances"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030004",
+          "number": "PC4",
+          "page": 18,
+          "text": "respect the rights of the geriatrics and their acquaintances"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030005",
+          "number": "PC5",
+          "page": 18,
+          "text": "contact the service provider in case of any assistance required"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030006",
+          "number": "PC6",
+          "page": 18,
+          "text": "monitor the mental, emotional and spiritual well-being of a geriatric and suggest accordingly"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030007",
+          "number": "PC7",
+          "page": 18,
+          "text": "provide support for transition from Hospital to Home for post-operative rehabilitation"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030008",
+          "number": "PC8",
+          "page": 18,
+          "text": "obtain relevant information from the geriatrics and their acquaintances about their health conditions"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030009",
+          "number": "PC9",
+          "page": 18,
+          "text": "assist geriatrics to practice relevant yoga postures based on their mobility, health condition etc"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030010",
+          "number": "PC10",
+          "page": 18,
+          "text": "promote relaxation techniques such meditation, exercise physiology among geriatrics"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030011",
+          "number": "PC11",
+          "page": 18,
+          "text": "address the concerns with required actions for meeting health needs"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030012",
+          "number": "PC12",
+          "page": 18,
+          "text": "escalate any concerns that cannot be resolved to appropriate authority"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030013",
+          "number": "PC13",
+          "page": 18,
+          "text": "inform to all the concerned authorities about the health status"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030014",
+          "number": "PC14",
+          "page": 18,
+          "text": "be a role model to geriatrics by practicing yoga and meditation to promote self-relaxation and make oneself stress free"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030015",
+          "number": "PC15",
+          "page": 18,
+          "text": "adjust services to meet the specific needs of the elderly and provide services according to the elderly’s preferences"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030016",
+          "number": "PC16",
+          "page": 19,
+          "text": "research, identify and network with relevant services to explore community inclusion opportunities for the geriatric"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030017",
+          "number": "PC17",
+          "page": 19,
+          "text": "assist in household activities such as housekeeping and laundry as in case needed"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030018",
+          "number": "PC18",
+          "page": 19,
+          "text": "promote improved safety at home by identify and manage safety risks"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030019",
+          "number": "PC19",
+          "page": 19,
+          "text": "make recommendations for simple home modifications for safety"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030020",
+          "number": "PC20",
+          "page": 19,
+          "text": "establish companionship with elderly to help them against stress or anxiety"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030021",
+          "number": "PC21",
+          "page": 19,
+          "text": "facilitate the empowerment and coordinate services of older people such as Shopping, Transportation for Appointments"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030022",
+          "number": "PC22",
+          "page": 19,
+          "text": "meet personal support needs"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030023",
+          "number": "PC23",
+          "page": 19,
+          "text": "support independence and wellbeing of geriatrics"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030024",
+          "number": "PC24",
+          "page": 19,
+          "text": "assist geriatrics for usage of protective devices (restraints, safety devices) as per prescription or order’s"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030025",
+          "number": "PC25",
+          "page": 19,
+          "text": "apply interventions with special focus and attention for care of geriatrics suffering with Alzheimer’s disease, immobile/semi or un-conscious patients, dementia etc"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030026",
+          "number": "PC26",
+          "page": 19,
+          "text": "promote safety of devices while being in usage and ensure the devices are working condition and ready to use before handing to geriatric"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030027",
+          "number": "PC27",
+          "page": 19,
+          "text": "safely keep the devices as per manufacturer’s recommendation"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000030028",
+          "number": "PC28",
+          "page": 19,
+          "text": "escalate the concerns in case of any malfunction to the relevant authority"
+        }
+      ]
+    },
+    {
+      "id": "0193f2a0-0000-7005-8000-000000040000",
+      "title": "HSS/N6009: Provide assistance during end-of-life care",
+      "page": 25,
+      "criteria": [
+        {
+          "id": "0193f2a0-0000-7006-8000-000000040001",
+          "number": "PC1",
+          "page": 25,
+          "text": "attend to hygiene needs, paying particular attention to hair, nail care and oral hygiene"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000040002",
+          "number": "PC2",
+          "page": 25,
+          "text": "attend to emotional and social support"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000040003",
+          "number": "PC3",
+          "page": 25,
+          "text": "feed in conjunction with families coaxing terminally ill patients to eat"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000040004",
+          "number": "PC4",
+          "page": 25,
+          "text": "ensure the environment provides for the maximum possible privacy and dignity for the deceased and key person(s) present throughout the procedure"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000040005",
+          "number": "PC5",
+          "page": 25,
+          "text": "place the body in the bag as per process and instructions, post completing any necessary documentation by nurse/physician"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000040006",
+          "number": "PC6",
+          "page": 25,
+          "text": "remove jewelry and any personal items, unless requested or advised otherwise"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000040007",
+          "number": "PC7",
+          "page": 25,
+          "text": "ensure that appropriate records are made of any personal items left on the body or otherwise"
+        }
+      ]
+    },
+    {
+      "id": "0193f2a0-0000-7005-8000-000000050000",
+      "title": "HSS/N9622: Follow sanitization and infection control guidelines",
+      "page": 29,
+      "criteria": [
+        {
+          "id": "0193f2a0-0000-7006-8000-000000050001",
+          "number": "PC1",
+          "page": 29,
+          "text": "maintain appropriate social distance as per specified protocols, for example, while greeting people, when in crowded places, using contactless mode of delivery of goods, etc."
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000050002",
+          "number": "PC2",
+          "page": 29,
+          "text": "carry out daily tasks using alternate methods e.g. virtual meetings, e-payments, etc."
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000050003",
+          "number": "PC3",
+          "page": 29,
+          "text": "follow recommended personal hygiene and sanitation practices, for example, washing/sanitizing hands, covering face with a bent elbow while coughing/sneezing, using PPE, etc."
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000050004",
+          "number": "PC4",
+          "page": 29,
+          "text": "follow recommended workplace hygiene and sanitation practices, for example, sanitizing workstation and equipment regularly, using disposable wipes and utensils, using alternative systems to mark attendance, etc."
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000050005",
+          "number": "PC5",
+          "page": 29,
+          "text": "clean and disinfect all materials/supplies before and after use."
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000050006",
+          "number": "PC6",
+          "page": 29,
+          "text": "segregate waste as per guidelines"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000050007",
+          "number": "PC7",
+          "page": 29,
+          "text": "dispose waste as per guidelines"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000050008",
+          "number": "PC8",
+          "page": 29,
+          "text": "keep abreast of the latest information and guidelines from reliable sources."
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000050009",
+          "number": "PC9",
+          "page": 29,
+          "text": "report signs and symptoms related to illness of self and others immediately to appropriate authority"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000050010",
+          "number": "PC10",
+          "page": 30,
+          "text": "seek help and guidance in case of stress and anxiety"
+        }
+      ]
+    },
+    {
+      "id": "0193f2a0-0000-7005-8000-000000060000",
+      "title": "DGT/VSQ/N0101: Employability Skills (30 Hours)",
+      "page": 34,
+      "criteria": [
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060001",
+          "number": "PC1",
+          "page": 34,
+          "text": "understand the significance of employability skills in meeting the job requirements"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060002",
+          "number": "PC2",
+          "page": 34,
+          "text": "identify constitutional values, civic rights, duties, personal values and ethics and environmentally sustainable practices"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060003",
+          "number": "PC3",
+          "page": 34,
+          "text": "explain 21st Century Skills such as Self-Awareness, Behavior Skills, Positive attitude, self-motivation, problem-solving, creative thinking, time management, social and cultural awareness, emotional awareness, continuous learning mindset etc."
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060004",
+          "number": "PC4",
+          "page": 34,
+          "text": "speak with others using some basic English phrases or sentences"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060005",
+          "number": "PC5",
+          "page": 34,
+          "text": "follow good manners while communicating with others"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060006",
+          "number": "PC6",
+          "page": 34,
+          "text": "work with others in a team"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060007",
+          "number": "PC7",
+          "page": 35,
+          "text": "communicate and behave appropriately with all genders and PwD"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060008",
+          "number": "PC8",
+          "page": 35,
+          "text": "report any issues related to sexual harassment"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060009",
+          "number": "PC9",
+          "page": 35,
+          "text": "use various financial products and services safely and securely"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060010",
+          "number": "PC10",
+          "page": 35,
+          "text": "calculate income, expenses, savings etc."
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060011",
+          "number": "PC11",
+          "page": 35,
+          "text": "approach the concerned authorities for any exploitation as per legal rights and laws"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060012",
+          "number": "PC12",
+          "page": 35,
+          "text": "operate digital devices and use its features and applications securely and safely"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060013",
+          "number": "PC13",
+          "page": 35,
+          "text": "use internet and social media platforms securely and safely"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060014",
+          "number": "PC14",
+          "page": 35,
+          "text": "identify and assess opportunities for potential business"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060015",
+          "number": "PC15",
+          "page": 35,
+          "text": "identify sources for arranging money and associated financial and legal challenges"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060016",
+          "number": "PC16",
+          "page": 35,
+          "text": "identify different types of customers"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060017",
+          "number": "PC17",
+          "page": 35,
+          "text": "identify customer needs and address them appropriately"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060018",
+          "number": "PC18",
+          "page": 35,
+          "text": "follow appropriate hygiene and grooming standards"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060019",
+          "number": "PC19",
+          "page": 35,
+          "text": "create a basic biodata"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060020",
+          "number": "PC20",
+          "page": 35,
+          "text": "search for suitable jobs and apply"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000060021",
+          "number": "PC21",
+          "page": 35,
+          "text": "identify and register apprenticeship opportunities as per requirement"
+        }
+      ]
+    },
+    {
+      "id": "0193f2a0-0000-7005-8000-000000070000",
+      "title": "HSS/N6005: Provide support related to palliative care",
+      "page": 40,
+      "criteria": [
+        {
+          "id": "0193f2a0-0000-7006-8000-000000070001",
+          "number": "PC1",
+          "page": 40,
+          "text": "communicate to patient in a respectful, non-threatening, non-judgmental and empathetic manner"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000070002",
+          "number": "PC2",
+          "page": 40,
+          "text": "apply risk identification and minimization strategies related to palliative care"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000070003",
+          "number": "PC3",
+          "page": 40,
+          "text": "ensure privacy while assisting for any task"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000070004",
+          "number": "PC4",
+          "page": 40,
+          "text": "assist healthcare team for implementation of appropriate therapies for pain and distress alleviation, rehabilitation and palliation"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000070005",
+          "number": "PC5",
+          "page": 40,
+          "text": "provide care related to Activities of Daily Living for a bedridden patient"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000070006",
+          "number": "PC6",
+          "page": 40,
+          "text": "follow scope of roles, responsibilities and limits of competence and authority while assisting for special procedure"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000070007",
+          "number": "PC7",
+          "page": 40,
+          "text": "contribute to effective working relationships"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000070008",
+          "number": "PC8",
+          "page": 40,
+          "text": "monitor own stress level in relation to working with people with dementia"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000070009",
+          "number": "PC9",
+          "page": 40,
+          "text": "use appropriate self-care strategies and seek support if required"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000070010",
+          "number": "PC10",
+          "page": 40,
+          "text": "participate in inter-disciplinary team working to support individuals"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000070011",
+          "number": "PC11",
+          "page": 40,
+          "text": "ensure personal fitness for work and seek assistance as required"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000070012",
+          "number": "PC12",
+          "page": 40,
+          "text": "report incidents according to organisation policies and procedures"
+        }
+      ]
+    },
+    {
+      "id": "0193f2a0-0000-7005-8000-000000080000",
+      "title": "HSS/N6010: Provide support to people living with dementia",
+      "page": 44,
+      "criteria": [
+        {
+          "id": "0193f2a0-0000-7006-8000-000000080001",
+          "number": "PC1",
+          "page": 44,
+          "text": "communicate to patient in a respectful, non-threatening, non-judgmental and empathetic manner"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000080002",
+          "number": "PC2",
+          "page": 44,
+          "text": "apply risk identification and minimization strategies to dementia care and services"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000080003",
+          "number": "PC3",
+          "page": 44,
+          "text": "ensure privacy while assisting for any task"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000080004",
+          "number": "PC4",
+          "page": 44,
+          "text": "follow scope of roles, responsibilities and limits of competence and authority while assisting for special procedure"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000080005",
+          "number": "PC5",
+          "page": 44,
+          "text": "contribute to effective working relationships"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000080006",
+          "number": "PC6",
+          "page": 44,
+          "text": "monitor own stress level in relation to working with people with dementia"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000080007",
+          "number": "PC7",
+          "page": 44,
+          "text": "use appropriate self-care strategies and seek support if required"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000080008",
+          "number": "PC8",
+          "page": 44,
+          "text": "participate in inter-disciplinary team working to support individuals"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000080009",
+          "number": "PC9",
+          "page": 44,
+          "text": "ensure personal fitness for work and seek assistance as required"
+        },
+        {
+          "id": "0193f2a0-0000-7006-8000-000000080010",
+          "number": "PC10",
+          "page": 44,
+          "text": "report incidents according to organisation policies and procedures"
+        }
+      ]
+    }
+  ]
+}
