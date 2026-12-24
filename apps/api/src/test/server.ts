@@ -1,0 +1,73 @@
+import type { AddressInfo } from 'node:net';
+import { type Db, MongoClient } from 'mongodb';
+import { inject } from 'vitest';
+import { createApp } from '../app.ts';
+import { createLimiter, memoryCounts } from '../http/limits.ts';
+import { createLog } from '../http/log.ts';
+import type { Handlers, RouterParts } from '../http/router.ts';
+import type { Session } from '../http/session.ts';
+import { newId } from '../ids.ts';
+
+declare module 'vitest' {
+  interface ProvidedContext {
+    mongoUri: string;
+  }
+}
+
+/** An empty database of its own. Call `close` at the end. */
+export async function testDatabase(): Promise<{ db: Db; client: MongoClient; close: () => Promise<void> }> {
+  const client = await new MongoClient(inject('mongoUri')).connect();
+  const db = client.db(`test-${newId()}`);
+  return {
+    db,
+    client,
+    close: async () => {
+      await db.dropDatabase();
+      await client.close();
+    },
+  };
+}
+
+export const EDGE = 'edge-secret-for-tests-only-32-letters';
+
+type Reply = { status: number; headers: Map<string, string>; text: string; json: () => ReturnType<typeof JSON.parse> };
+export type TestServer = {
+  readonly lines: string[];
+  readonly address: string;
+  call(path: string, sent?: Sent): Promise<Reply>;
+  close(): Promise<unknown>;
+};
+type Options = Partial<RouterParts> & { handlers: Handlers };
+type Sent = { method?: string; body?: string; headers?: Record<string, string>; as?: Session | undefined };
+
+/** A real server on a free port, and everything it logged. `as` says who is calling, in place of signing in. */
+export async function testServer(options: Options): Promise<TestServer> {
+  const lines: string[] = [];
+  const sessions = new Map<string, Session>();
+  const app = createApp({
+    limiter: createLimiter(memoryCounts(), memoryCounts(), 'test'),
+    findSession: async (req) => sessions.get(req.get('x-test-session') ?? ''),
+    edgeSecret: EDGE,
+    showMissing: false,
+    log: createLog('debug', { write: (line) => void lines.push(line) }),
+    ...options,
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  const { port } = server.address() as AddressInfo;
+  return {
+    lines,
+    address: `http://127.0.0.1:${port}`,
+    async call(path: string, { as, headers, ...init }: Sent = {}) {
+      const key = newId();
+      if (as) sessions.set(key, as);
+      const res = await fetch(`http://127.0.0.1:${port}${path}`, {
+        ...init,
+        headers: { ...headers, ...(as ? { 'x-test-session': key } : {}) },
+      });
+      const text = await res.text();
+      return { status: res.status, headers: new Map(res.headers), text, json: () => JSON.parse(text) };
+    },
+    close: () => new Promise((resolve) => server.close(resolve)),
+  };
+}

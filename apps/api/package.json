@@ -11,7 +11,10 @@
   },
   "dependencies": {
     "@caresim/contracts": "workspace:*",
+    "@caresim/lang": "workspace:*",
     "express": "catalog:",
+    "mongodb": "catalog:",
+    "pino": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

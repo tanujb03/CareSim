@@ -5,11 +5,11 @@ import { watch } from 'node:fs';
 import { createServer } from 'node:net';
 import { MongoClient } from 'mongodb';
 import { ROOT } from './files.mjs';
+import { localSettings, startMemoryDatabase } from './memory-database.mjs';
 
 const WEB = 3000;
 const API = 4000;
 const DB = 27027; // Also in compose.yaml.
-const DB_VERSION = '8.0.38'; // Also in compose.yaml.
 const address = (port) => `http://localhost:${port}`;
 const mongoUri = `mongodb://localhost:${DB}/?replicaSet=rs0`;
 const env = { ...process.env, TURBO_TELEMETRY_DISABLED: '1', NEXT_TELEMETRY_DISABLED: '1' };
@@ -85,12 +85,7 @@ async function startDatabase() {
   } else {
     console.log('Docker is missing or not running, so MongoDB runs in memory. Its data is gone when you stop.');
     console.log('The first time, MongoDB is downloaded, which can take some minutes.');
-    const { MongoMemoryReplSet } = await import('mongodb-memory-server');
-    const memory = await MongoMemoryReplSet.create({
-      binary: { version: DB_VERSION },
-      replSet: { name: 'rs0', count: 1, ip: '127.0.0.1' },
-      instanceOpts: [{ port: DB }],
-    });
+    const memory = await startMemoryDatabase(DB);
     stopDatabase = async () => void (await memory.stop());
   }
 }
@@ -163,6 +158,7 @@ try {
     await databaseIsReady();
     rebuildOnChange();
     start('api', 'apps/api', ['--watch', '--watch-preserve-output', 'src/main.ts'], {
+      ...localSettings,
       NODE_ENV: 'development',
       PORT: String(API),
       MONGODB_URI: mongoUri,

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.4, locked** |
+| Version | **1.5, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -30,6 +30,7 @@
 | 1.2 | Day 0 | 12.1, 14.1 | Baked light for the room; the Copilot is a hand, not a figure with a hand | Found while making the design system. | Tanuj, with the design system |
 | 1.3 | Day 0 | 4.4, 12.3, 12.9, 14.1, 14.3 to 14.5 | The Copilot is a clay sparrow, not a hand. Through their eyes may confuse, but never frighten. One continuous house, as a *later* extra. All GitHub activity under Tanuj's account only | Tanuj: the hand looked cut off, and the figure looked like a horror film | Tanuj |
 | 1.4 | Day 1 | 11.2, 17.2 | `aiResult` keeps the AI's result beside a trainer's. Everybody may delete their own account and export their own data, which now has its own row | The table was narrower than the API contract, and a trainee had no way to see the original AI result | Tanuj, with the lead |
+| 1.5 | Day 1 | 16.2 | New collection `limits`: counts for the hour and day limits | Section 3.3 keeps limits in MongoDB, but the table had no place for them. Counts held only in memory are forgotten each time the free server sleeps | Tanuj |
 
 ---
 
@@ -1032,6 +1033,7 @@ Adding a language must not need a code change. English, Hindi, Hinglish and Mara
 | `copilotRuns` | What the Copilot did | user, request, steps, result | (user, created) |
 | `jobs` | Background work | kind, payload, run at, tries, lock | (status, run at) |
 | `usage` | AI and speech calls | provider, day, count | unique (provider, day) |
+| `limits` | Counts for the hour and day limits | group, who (keyed hash), count, until | automatic expiry |
 | `audit` | Important actions | actor, by Copilot or not, action, target, before and after | (centre, created) |
 
 **`openKey`** exists only while an attempt is open and is removed when it closes.

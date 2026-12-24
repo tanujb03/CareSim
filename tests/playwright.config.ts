@@ -9,7 +9,7 @@ export default defineConfig({
   outputDir: 'test-results',
   use: { ...devices['Desktop Chrome'], baseURL: web },
   webServer: [
-    { command: 'node dist/main.js', cwd: '../apps/api', url: `${api}/health`, env: { PORT: '4100' } },
+    { command: 'node start-api.mjs', url: `${api}/ready`, env: { PORT: '4100', WEB_ORIGIN: web } },
     {
       command: 'node node_modules/next/dist/bin/next start --port 3100',
       cwd: '../apps/web',
