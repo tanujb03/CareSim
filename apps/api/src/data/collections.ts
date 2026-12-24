@@ -84,6 +84,8 @@ export type UserDoc = Doc & {
   settings?: Partial<Settings>;
   /** Keyed hashes of the browsers that signed in to this login (API 2.1). The newest is last. */
   devices?: string[];
+  /** Another value with each change of a consent, so that giving and taking back never pass each other. */
+  consentChange?: string;
   /** Belongs to the platform, not to a centre. */
   operator?: boolean;
 };
@@ -115,9 +117,9 @@ export type ConfirmationDoc = Doc & {
 };
 /**
  * A one-time code from a centre: only its keyed hash. `resets`: it sets a new secret, and does not only accept.
- * `trainerId`: the login of the trainer who made it. Missing when a manager did.
+ * `byTrainer`: made by somebody who is a trainer and no manager. `madeBy`: the login of whoever made it.
  */
-export type SignInCode = { hash: string; until: Date; resets: boolean; trainerId?: string };
+export type SignInCode = { hash: string; until: Date; resets: boolean; byTrainer?: boolean; madeBy?: string };
 /** One person in one centre. Its ID is the person's ID for that centre, so two centres never see the same one. */
 export type MembershipDoc = CentreDoc &
   Editable & {

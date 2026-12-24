@@ -74,7 +74,10 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
     const { language } = { ...FIRST_SETTINGS, ...(await repo.user(userId))?.settings };
     return LANGUAGES.find((ready) => ready === language) ?? 'en';
   };
-  const consents = createConsents({ client, db, languageOf });
+  const consents = createConsents({
+    ...{ client, db, languageOf },
+    inTurn: (userId, session) => repo.consentTurn(userId, { session }),
+  });
   const tokenHash = (token: string) => keyed(keys.session, 'session', token);
   const deviceHash = (device: string) => keyed(keys.session, 'device', device);
   const antiForgeryOf = (token: string) => keyed(keys.csrf, 'anti-forgery', token);
@@ -203,12 +206,12 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
     /** A new one-time code for one login: the code itself, to be shown once, and what is saved of it. */
     newCode(
       login: string,
-      { resets, trainerId }: Pick<SignInCode, 'resets' | 'trainerId'>,
+      { resets, madeBy, byTrainer = false }: { resets: boolean; madeBy: string; byTrainer?: boolean },
     ): { code: string; saved: SignInCode } {
       const code = newSignInCode();
       const until = new Date(now().getTime() + CODE_LASTS);
       const hash = signInCodeHash(keys.fingerprint, login, code);
-      return { code, saved: { hash, until, resets, ...(trainerId === undefined ? {} : { trainerId }) } };
+      return { code, saved: { hash, until, resets, byTrainer, madeBy } };
     },
 
     /**
@@ -304,7 +307,7 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
         const ready = await repo.setSecret(
           user._id,
           after,
-          { secretHash: newHash, trainerMayKnowSecret: found.trainerId !== undefined },
+          { secretHash: newHash, trainerMayKnowSecret: found.byTrainer ?? false },
           device,
           { session },
         );

@@ -128,8 +128,6 @@ const KEPT_BY_BROWSER: { readonly [K in RouteId]?: string } = { 'frameworks.get'
 
 function send(res: Answer, { id, output, status }: RouteEntry & { id: RouteId }, answer: unknown): void {
   res.status(status);
-  const kept = KEPT_BY_BROWSER[id];
-  if (kept) res.set('Cache-Control', kept);
   if ('kind' in output) {
     if (output.kind === 'nothing') res.end();
     else if (output.kind === 'file') res.type(output.type).send(Buffer.from(answer as Uint8Array));
@@ -137,7 +135,10 @@ function send(res: Answer, { id, output, status }: RouteEntry & { id: RouteId },
     return;
   }
   // The last gate: a field the contract does not name fails here, and never reaches a browser.
-  res.json(output.parse(answer));
+  const checked = output.parse(answer);
+  const kept = KEPT_BY_BROWSER[id];
+  if (kept) res.set('Cache-Control', kept); // Only now: an error must not be kept.
+  res.json(checked);
 }
 
 function auditOf(audit: Audit, action: RouteId, req: Request, caller: Session | undefined) {
@@ -218,6 +219,9 @@ export function createRouter(parts: RouterParts): Router {
       await limiter.count(route.limit, ['login'], who);
       await limiter.tryOut(route.limit, who, async () => {
         const { ofCall, wasAnswered } = auditOf(audit, id, req, session);
+        // Asked again: what was sent may have taken seconds to arrive, and the person may have changed their mind.
+        const purpose = NEEDS_CONSENT[id];
+        if (purpose && session) await mustConsent(session, purpose);
         const answer = await handler?.({
           ...{ params, query, body, session, signIn, requestId },
           browser: browserOf(req, res),

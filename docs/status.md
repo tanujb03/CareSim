@@ -4,16 +4,17 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-Nothing is being built. S1-06 is done.
+**S1-07** is built and waiting for the lead. Tanuj still compares 5 criteria with the official PDF.
 
 ## Next
 
-**S1-07**, course, goals, consent and messages. Type `/chapter`.
+**S1-09**, the shell, the control list and the first screens, once the lead has approved S1-07.
 
 ## Done
 
 | Chapter | What works |
 |---|---|
+| S1-07, not approved yet | By calling the API, everyone reads the official course: 130 criteria, word for word, each with its page in the PDF. Trainers and managers write goals, always marked as the centre's own. Each of the five consents is given and taken back by itself, and counts from the next call. People read their messages, though no chapter sends one yet. A manager sees who changed what. No screens yet |
 | S1-06 | By calling the API, a manager invites up to 60 people at once, changes roles, hands work over, gives new sign-in codes, and looks after batches and settings. A code from one centre never opens another. Searching Joshi finds जोशी. `pnpm seed` adds two demo centres. API contract 1.5. No screens yet |
 | S1-12 | Mr. Joshi and his room in 3D at `/dev/room`, in development only, with a still version when 3D is missing or lost. On a Motorola G77 Power: 89 frames a second over 3 minutes. **S3-05 builds the moving room for phones**; stills are its Low level. `pnpm --filter @caresim/web run room` tests it in a browser, `… run phone` serves it to a phone. System design 1.7, design system 1.4 |
 | S1-05 | People sign in with an ID and PIN or an email and password, use a first code once, change their PIN, switch centre and sign out other devices. Guessing is locked without locking people out. The web app passes `/api` on; the API refuses whatever skips it. Critical actions need a one-time code. API contract 1.3. No screens yet |
@@ -27,10 +28,16 @@ Nothing is being built. S1-06 is done.
 
 | Item | Since | Plan |
 |---|---|---|
+| The consent sentences are a draft, in English only | S1-07 | Tanuj approves them. The other languages in S5-03 |
+| Taking back a consent must also end what it allowed: a supervisor's access to strengths, and a start photo that is still kept | S1-07 | S6-03, S5-04 |
+| The screen Notifications shows whose visit a message is about. The contract gives a message one text and no such field | S1-07 | The lead decides, before S1-09 |
+| A database that was filled before S1-07 needs `pnpm seed` once more, or reading the course fails | S1-07 | Only local databases have this |
+| `me.share` does not list `CONSENT_REQUIRED`, so the contract does not say what happens without the consent `share_strengths`. A supervisor's read must ask for the trainee's consent, not the caller's | S1-07 | S6-03, the lead decides |
+| `createMessages` trusts its caller to name only people of the centre. The first chapter that sends a message adds an INV-09 test | S1-07 | S3-01 |
+| A guest cannot mark a prepared message as read: the unread number stays | S1-07 | S3-11 |
+| Audit entries older than 24 months are not removed yet | S1-07 | S6-05 |
 | If such a person is invited as staff, their code says `CODE_INVALID`, and a new one does too. The way in: invite them as a trainee, let them accept, then change what they do and give a new code. The manager's screen has no words for it | S1-06 | S1-10 |
 | `pnpm operator` must end the old secret when it makes somebody the operator: a trainer may know it | S1-06 | S1-11 |
-| Signing in is recorded with the ID of the login, which is the same in every centre. `audit.list` must show the ID of the person in that centre | S1-06 | S1-07 |
-| The demo course has a code and a version only. `pnpm seed` never changes what is there, so S1-07 must add the units and criteria to that same document | S1-06 | S1-07 |
 | Archiving a batch looks at open assignments. Opening one at that same moment is not guarded yet, nor are visits still in progress | S1-06 | S3-01, S3-02 |
 | Assessors and care supervisors get a sign-in code like everybody else. Design 17.1 gives them a link | S1-06 | S6-03 |
 | Someone who forgot their password and works in no centre, or whose email was taken by a wrong invitation, needs `pnpm operator` | S1-06 | S1-11 |
@@ -61,5 +68,6 @@ Nothing is being built. S1-06 is done.
 
 | Day | What |
 |---|---|
+| +6 | Compare 5 criteria with the official PDF (S1-07), and read the five consent sentences |
 | +8 | Free Vercel, Render and Atlas accounts |
 | +9 | Hugging Face terms, then the voice script |

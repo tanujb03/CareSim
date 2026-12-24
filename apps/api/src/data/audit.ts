@@ -28,6 +28,12 @@ const NEVER = [
   ...['text', 'heard', 'reply', 'quote', 'transcript', 'note'],
 ];
 
+/** The names of all fields, however deep. */
+const namesIn = (value: unknown): string[] =>
+  typeof value !== 'object' || value === null
+    ? []
+    : Object.entries(value).flatMap(([name, inner]) => [name, ...namesIn(inner)]);
+
 /**
  * The audit log is only added to. Reading it goes through repository.ts, limited to the centre. Writing does not,
  * because an operator belongs to no centre and is still recorded.
@@ -38,7 +44,7 @@ export function createAudit(db: Db): Audit {
     async record({ userId, centreId, guestVisit }, { action, byCopilot }, entries, options = {}) {
       if (entries.length === 0) throw new Error('Nothing to record');
       const docs = entries.map(({ target, before, after }) => {
-        const field = NEVER.find((name) => name in (before ?? {}) || name in (after ?? {}));
+        const field = NEVER.find((name) => namesIn([before, after]).includes(name));
         if (field) throw new Error(`"${field}" may not be in the audit log`);
         return {
           _id: newId(),

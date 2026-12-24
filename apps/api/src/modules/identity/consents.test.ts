@@ -1,3 +1,4 @@
+import { request } from 'node:http';
 import { type Consent, type ErrorCode, Purpose, ROUTE_IDS, ROUTES, type RouteEntry } from '@caresim/contracts';
 import { afterAll, afterEach, expect, test, vi } from 'vitest';
 import { setNow } from '../../clock.ts';
@@ -10,7 +11,7 @@ import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { result } from '../../test/centre.ts';
 import { newPhone, type Phone, signInServer } from '../../test/people.ts';
-import { testDatabase, testServer } from '../../test/server.ts';
+import { EDGE, ORIGIN, testDatabase, testServer } from '../../test/server.ts';
 
 const database = await testDatabase();
 const { db, client } = database;
@@ -149,7 +150,7 @@ test('INV-10: giving and taking back need a person, and the Copilot can do neith
   expect(await db.collection('consents').countDocuments({ userId })).toBe(0);
 });
 
-test('a consent is one person’s, in every centre they work in, and one guest’s visit', async () => {
+test('a consent is one person’s, in every centre they work in', async () => {
   const [one, two] = [await signedIn(), await signedIn()];
   await give(one.phone, 'voice');
   expect((await speak(two.phone)).status).toBe(403);
@@ -168,4 +169,63 @@ test('every route that can answer CONSENT_REQUIRED is asked for by the router, o
   // These two need the camera only if the assignment says so (S3-02, S3-03).
   const itself = ['attempts.start', 'attempts.move'];
   expect(ROUTE_IDS.filter(lists).sort()).toEqual([...Object.keys(NEEDS_CONSENT), ...itself].sort());
+});
+
+test('taking back wins over a giving that is still being saved, and two givings are one', async () => {
+  const { phone, userId } = await signedIn();
+  const by: Session = { userId, roles: ['trainee'] };
+  const quiet = { nothingChanged: () => undefined };
+  const body = { purpose: 'voice', wordingVersion: 1, language: 'en' } as const;
+  // Giving stops just before it is saved, and taking back is asked for in that moment.
+  const [reached, goOn] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
+  const slow = {
+    ...quiet,
+    record: async () => {
+      reached.resolve();
+      await goOn.promise;
+    },
+  };
+  const giving = consents.give(by, body, slow);
+  await reached.promise;
+  const taking = consents.withdraw(by, 'voice', { ...quiet, record: async () => undefined });
+  setTimeout(goOn.resolve, 150);
+  await Promise.all([giving, taking]);
+  expect(result(await speak(phone))).toEqual([403, 'CONSENT_REQUIRED']);
+
+  await Promise.all([give(phone, 'start_photo'), give(phone, 'start_photo')]);
+  expect(await db.collection('consents').countDocuments({ userId, purpose: 'start_photo' })).toBe(1);
+  expect(await entriesOf(userId)).toHaveLength(1);
+});
+
+test('a recording that was on its way when the consent was taken back is not used', async () => {
+  const { phone } = await signedIn();
+  await give(phone, 'voice');
+  const before = hear.mock.calls.length;
+  const { port } = new URL(server.address);
+  const cookie = [...phone.jar].map(([name, value]) => `${name}=${value}`).join('; ');
+  const { antiForgery } = (await phone.get('/me')).answer;
+  const headers = { cookie, origin: ORIGIN, 'x-caresim-edge': EDGE, 'x-anti-forgery': antiForgery };
+  const path = '/api/v1/speech/text?language=mr&use=practice';
+  const sending = request({ host: '127.0.0.1', port, method: 'POST', path, headers });
+  const status = new Promise((resolve) => sending.on('response', (res) => resolve(res.statusCode)));
+  sending.write('first half');
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  await withdraw(phone, 'voice');
+  sending.end('second half');
+  expect(await status).toBe(403);
+  expect(hear.mock.calls.length).toBe(before);
+});
+
+test('a guest agrees for their own visit, and never has a prepared consent (INV-22)', async () => {
+  const { phone, userId } = await signedIn();
+  await give(phone, 'voice');
+  const guest: Session = { userId, roles: ['trainee'], guestVisit: newId() };
+  const quiet = { nothingChanged: () => undefined, record: async () => undefined };
+  const refused = { code: 'CONSENT_REQUIRED' };
+  await expect(consents.mustHave(guest, 'voice')).rejects.toMatchObject(refused);
+  await consents.give(guest, { purpose: 'voice', wordingVersion: 1, language: 'en' }, quiet);
+  await expect(consents.mustHave(guest, 'voice')).resolves.toBeUndefined();
+  await consents.withdraw(guest, 'voice', quiet);
+  await expect(consents.mustHave(guest, 'voice')).rejects.toMatchObject(refused);
+  expect((await speak(phone)).status).toBe(200);
 });

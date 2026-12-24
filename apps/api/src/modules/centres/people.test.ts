@@ -484,6 +484,19 @@ describe('a new sign-in code', () => {
     }
   });
 
+  test('made by a trainer who is a manager too, ends when they are removed, and not while they stay a manager', async () => {
+    const { phone, centreId } = await staff(['manager']);
+    const both = await staff(['trainer', 'manager'], { centreId });
+    const who = await person({ centreId });
+    const { code } = (await reset(both.phone, who.membershipId)).answer;
+    expect((await setRoles(phone, both.membershipId, ['manager'])).status).toBe(200);
+    expect((await newVisitor().activate(who.login, code, '730164')).status).toBe(200);
+    const again = await staff(['trainer', 'manager'], { centreId });
+    const second = (await reset(again.phone, who.membershipId)).answer.code;
+    await remove(phone, again.membershipId);
+    expect((await newVisitor().activate(who.login, second, '730164')).answer.code).toBe('CODE_INVALID');
+  });
+
   test('is never made for the Copilot', async () => {
     const { phone, centreId } = await staff(['manager']);
     const { membershipId } = await person({ centreId });

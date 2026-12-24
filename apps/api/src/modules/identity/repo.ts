@@ -2,6 +2,7 @@ import type { ClientSession, Db } from 'mongodb';
 import { now } from '../../clock.ts';
 import type { SessionDoc, UserDoc } from '../../data/collections.ts';
 import { system } from '../../data/repository.ts';
+import { newId } from '../../ids.ts';
 
 /** How many of a person's browsers are remembered. */
 const DEVICES = 20;
@@ -67,6 +68,11 @@ export function identityRepo(db: Db) {
     async endSecret(id: string, centreId: string, { session }: In): Promise<boolean> {
       const change = { $set: { secretEndedAt: now(), secretEndedBy: centreId } };
       return (await users.updateOne({ _id: id, operator: { $ne: true } }, change, { session })).matchedCount === 1;
+    },
+
+    /** Changes of what one person agrees to happen one after another. Call it first in the transaction. */
+    async consentTurn(id: string, { session }: In): Promise<void> {
+      await users.updateOne({ _id: id }, { $set: { consentChange: newId() } }, { session });
     },
 
     async mayTrainerKnowSecret(id: string, { session }: In): Promise<boolean> {

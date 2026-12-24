@@ -184,3 +184,12 @@ test("a guest changes only what their own visit made, and never the prepared cen
   expect((await phone.get('/goals')).answer.items.map(({ id }: Goal) => id)).toEqual([prepared.id]);
   await plain.close();
 });
+
+test('an answer that fails is never kept by the browser', async () => {
+  const { phone } = await staff(['trainee']);
+  const broken = { _id: newId(), code: 'OLD', version: '1' };
+  await db.collection<{ _id: string }>('frameworks').insertOne(broken);
+  const { status, headers } = await phone.get(`/frameworks/${broken._id}`);
+  await db.collection<{ _id: string }>('frameworks').deleteOne({ _id: broken._id });
+  expect([status, headers.get('cache-control')]).toEqual([500, 'no-store']);
+});

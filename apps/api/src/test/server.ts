@@ -110,7 +110,10 @@ export async function testServer(options: Options): Promise<TestServer> {
       });
       const text = await res.text();
       const cookies = res.headers.getSetCookie();
-      typed.heard({ cookie: headers?.cookie ?? '', as, body: init.body }, { cookies, text });
+      typed.heard(
+        { method: init.method ?? 'GET', path, cookie: headers?.cookie ?? '', as, body: init.body },
+        { cookies, text },
+      );
       return {
         status: res.status,
         headers: new Map(res.headers),

@@ -15,6 +15,7 @@ import { newId } from '../../ids.ts';
 type Parts = {
   readonly client: MongoClient;
   readonly db: Db;
+  readonly inTurn: (userId: string, session: ClientSession) => Promise<void>;
   readonly languageOf: (session: Session) => Promise<Language>;
 };
 
@@ -26,13 +27,16 @@ const counts = (doc: ConsentDoc) => isOfToday(doc) && doc.withdrawn === undefine
  * What a person has agreed to, one purpose at a time (SDD 13, 18). It is theirs, in whichever centre they work.
  * Nothing keeps a copy: each use asks the database, so taking it back counts from the next call.
  */
-export function createConsents({ client, db, languageOf }: Parts) {
+export function createConsents({ client, db, inTurn, languageOf }: Parts) {
   const scopes = createScopes(db);
   const consents = scoped(db, 'consents');
 
+  /** A guest agrees for their own visit. Somebody else's consent is never theirs, also in the prepared demo (INV-22). */
+  const own = ({ guestVisit }: Session) => (guestVisit === undefined ? {} : { guestVisit });
+
   /** The newest of each purpose. IDs sort by time. */
   async function newest(caller: Session, session?: ClientSession): Promise<ReadonlyMap<Purpose, ConsentDoc>> {
-    const all = await consents.list(scopes.self(caller), {}, session ? { session } : {});
+    const all = await consents.list(scopes.self(caller), own(caller), session ? { session } : {});
     return new Map(all.map((doc) => [doc.purpose, doc]));
   }
 
@@ -47,7 +51,7 @@ export function createConsents({ client, db, languageOf }: Parts) {
   }
 
   const mustHave: MustConsent = async (caller, purpose) => {
-    const all = await consents.list(scopes.self(caller), { purpose });
+    const all = await consents.list(scopes.self(caller), { ...own(caller), purpose });
     if (!all.some(counts)) throw new ApiError('CONSENT_REQUIRED', { details: { purpose } });
   };
 
@@ -76,13 +80,14 @@ export function createConsents({ client, db, languageOf }: Parts) {
       if (!asked) throw wrongField('language', 'unknown');
       const { readIn } = await consentWords(purpose, asked);
       const doc = await together(client, async (session) => {
+        await inTurn(caller.userId, session);
         const before = (await newest(caller, session)).get(purpose);
         if (before && counts(before)) {
           audit.nothingChanged();
           return before;
         }
-        const own = { _id: newId(), userId: caller.userId, purpose, wordingVersion, language: readIn };
-        const made = await consents.create(scopes.self(caller), { ...own, given: now() }, {}, { session });
+        const mine = { _id: newId(), userId: caller.userId, purpose, wordingVersion, language: readIn };
+        const made = await consents.create(scopes.self(caller), { ...mine, given: now() }, {}, { session });
         const after = { given: true, wordingVersion, language: readIn };
         await audit.record({ target: { kind: 'consent', id: purpose }, after }, { session });
         return made.doc;
@@ -94,6 +99,7 @@ export function createConsents({ client, db, languageOf }: Parts) {
     async withdraw(caller: Session, purpose: Purpose, audit: AuditOfCall) {
       const language = await languageOf(caller);
       const doc = await together(client, async (session) => {
+        await inTurn(caller.userId, session);
         const open = { purpose, withdrawn: { $exists: false } };
         const ended = await consents.noteAll(scopes.self(caller), open, { withdrawn: now() }, { session });
         if (ended === 0) audit.nothingChanged();

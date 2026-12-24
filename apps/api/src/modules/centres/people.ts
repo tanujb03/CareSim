@@ -117,7 +117,7 @@ export function createPeople({ client, db, identity }: CentresParts) {
    */
   async function endCodesOf(caller: Session, { userId }: MembershipDoc, session: ClientSession): Promise<number> {
     const scope = scopes.centre(caller);
-    const open = await memberships.list(scope, { 'code.trainerId': userId }, { session });
+    const open = await memberships.list(scope, { 'code.madeBy': userId }, { session });
     for (const { _id } of open) await memberships.note(scope, _id, { code: null }, { session });
     return open.filter(({ code }) => code && code.until > now()).length;
   }
@@ -208,7 +208,7 @@ export function createPeople({ client, db, identity }: CentresParts) {
             return people.map(({ _id, name, login }) => {
               const userId = accounts.get(login);
               if (userId === undefined) throw new Error('A person without an account');
-              const { code, saved } = identity.newCode(login, { resets: false });
+              const { code, saved } = identity.newCode(login, { resets: false, madeBy: caller.userId });
               codes.set(_id, code);
               return { userId, login, nameKey: nameKey(name), status: 'invited' as const, code: saved };
             });
@@ -281,7 +281,9 @@ export function createPeople({ client, db, identity }: CentresParts) {
           session,
         );
         if (left.orphans.length > 0) throw wrongField('roles', 'only_trainer_of_a_batch');
-        const endedSignInCodes = gone('trainer') ? await endCodesOf(caller, before, session) : 0;
+        // Somebody who is still a manager could make them all again.
+        const leaves = gone('trainer') && !roles.includes('manager');
+        const endedSignInCodes = leaves ? await endCodesOf(caller, before, session) : 0;
         const after = { roles, leftBatches: left.changed, endedSignInCodes };
         await audit.record({ target: { kind: 'person', id }, before: { roles: before.roles }, after }, { session });
         return one(caller, saved, session);
@@ -314,7 +316,7 @@ export function createPeople({ client, db, identity }: CentresParts) {
           });
         }
         const saved = await memberships.edit(scope, id, before.rev, { status: 'removed', code: null }, { session });
-        const endedSignInCodes = await endCodesOf(caller, before, session);
+        const endedSignInCodes = before.roles.includes('trainer') ? await endCodesOf(caller, before, session) : 0;
         await audit.record(
           {
             target: { kind: 'person', id },
@@ -347,7 +349,8 @@ export function createPeople({ client, db, identity }: CentresParts) {
         if (resets) await identity.endSecret(userId, caller.centreId, session);
         const { code, saved } = identity.newCode(login, {
           resets,
-          ...(caller.roles.includes('manager') ? {} : { trainerId: caller.userId }),
+          madeBy: caller.userId,
+          byTrainer: !caller.roles.includes('manager'),
         });
         await memberships.note(scopes.centre(caller), id, { code: saved }, { session });
         await audit.record({ target: { kind: 'person', id }, after: { signedOut: resets } }, { session });
