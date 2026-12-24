@@ -18,6 +18,9 @@ export const trainee = (more: Partial<Asked> = {}): Asked => ({
   ...more,
 });
 
+/** The official course, which every centre shares. */
+export const COURSE = newId();
+
 /** What a manager or a trainer does with people, as their page would do it. */
 export function centreTools({ db, server, person }: Server & { db: Db }) {
   let visitor = 0;
@@ -36,7 +39,18 @@ export function centreTools({ db, server, person }: Server & { db: Db }) {
   }
   async function batch(centreId: string, trainers: Who[], trainees: Pick<Who, 'userId'>[] = [], more = {}) {
     const ids = { trainerIds: trainers.map((t) => t.userId), memberIds: trainees.map((t) => t.userId) };
-    const doc = { _id: newId(), centreId, name: 'Batch 3', status: 'active', rev: 0, ...ids, ...more };
+    const course = { code: 'HSS/Q6002', version: '2.0' };
+    await raw('frameworks').updateOne({ _id: COURSE }, { $setOnInsert: course }, { upsert: true });
+    const doc = {
+      _id: newId(),
+      centreId,
+      name: 'Batch 3',
+      frameworkId: COURSE,
+      status: 'active',
+      rev: 0,
+      ...ids,
+      ...more,
+    };
     await raw('batches').insertOne(doc);
     return doc._id;
   }

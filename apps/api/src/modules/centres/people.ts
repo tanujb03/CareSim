@@ -8,9 +8,9 @@ import { createScopes } from '../../data/scope.ts';
 import { ApiError, wrongField } from '../../http/errors.ts';
 import type { AuditOfCall } from '../../http/router.ts';
 import type { Session } from '../../http/session.ts';
-import { newId } from '../../ids.ts';
 import { isEmail, oneLogin } from '../identity/codes.ts';
 import type { Identity } from '../identity/service.ts';
+import { createTurns } from './changes.ts';
 import { nameKey, searchFor } from './names.ts';
 
 export type CentresParts = { readonly client: MongoClient; readonly db: Db; readonly identity: Identity };
@@ -28,15 +28,7 @@ export function createPeople({ client, db, identity }: CentresParts) {
   const centres = scoped(db, 'centres');
   const batches = scoped(db, 'batches');
   const assignments = scoped(db, 'assignments');
-
-  /**
-   * Changes of who is who in a centre happen one after another. Without this, two managers could remove each other at
-   * once, or a trainer could be given the work of one who is just leaving. Call it first in the transaction.
-   */
-  async function oneAtATime(caller: Session, session: ClientSession) {
-    const scope = scopes.centre(caller);
-    return centres.note(scope, scope.centreId ?? '', { peopleChange: newId() }, { session });
-  }
+  const oneAtATime = createTurns(db);
 
   /** A manager reaches everyone in the centre. A trainer reaches the trainees of their own batches (SDD 17.2, B). */
   async function whoIsReached(caller: Session, session?: ClientSession): Promise<Filter<MembershipDoc>> {

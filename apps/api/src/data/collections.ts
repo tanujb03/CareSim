@@ -12,7 +12,13 @@ type OfAttempt = CentreDoc & { readonly attemptId: string };
 type Editable = { readonly rev: number; readonly changedBy: string; readonly changedAt: Date };
 
 export type BatchDoc = CentreDoc &
-  Editable & { name: string; trainerIds: string[]; memberIds: string[]; status: 'active' | 'archived' };
+  Editable & {
+    name: string;
+    frameworkId: string;
+    trainerIds: string[];
+    memberIds: string[];
+    status: 'active' | 'archived';
+  };
 export type AttemptDoc = CentreDoc & {
   traineeId: string;
   batchId?: string;

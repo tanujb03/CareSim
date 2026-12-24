@@ -88,10 +88,14 @@ type Doc = { _id: string; [field: string]: unknown };
 const ITEMS: Readonly<Record<string, (db: Db, centre: Centre) => Promise<Item>>> = {
   people: async (db, centre) => {
     await ITEMS.batches?.(db, centre);
-    return { params: { id: await saveStaff(db, centre) }, in: 'memberships' };
+    return { params: { id: centre.memberOf.trainee }, in: 'memberships' };
   },
-  batches: async (db, { centreId, batchId, people }) => {
-    const members = { trainerIds: [people.trainer.userId], memberIds: [people.trainee.userId] };
+  batches: async (db, centre) => {
+    const { centreId, batchId, people } = centre;
+    await saveStaff(db, centre);
+    // The course belongs to every centre.
+    await save(db, 'frameworks', { _id: COURSE, code: 'HSS/Q6002', version: '2.0' });
+    const members = { trainerIds: [people.trainer.userId], memberIds: [people.trainee.userId], frameworkId: COURSE };
     return save(db, 'batches', { _id: batchId, centreId, name: 'Batch', status: 'active', rev: 0, ...members });
   },
   // One's own sign-ins. They belong to a person and to no centre.
@@ -116,8 +120,10 @@ const ITEMS: Readonly<Record<string, (db: Db, centre: Centre) => Promise<Item>>>
   },
 };
 
-/** Everyone of the centre, with a login. Gives the trainee's ID there. */
-async function saveStaff(db: Db, { centreId, memberOf, people }: Centre): Promise<string> {
+const COURSE = newId();
+
+/** Everyone of the centre, with a login. */
+async function saveStaff(db: Db, { centreId, memberOf, people }: Centre): Promise<void> {
   const settings = { languages: ['en'], keepMonths: 12, trainersPublishDirectly: false, independentLimit: 3 };
   await save(db, 'centres', { _id: centreId, name: 'Centre', code: 'CODE', rev: 0, ...settings });
   for (const role of Role.options) {
@@ -127,7 +133,6 @@ async function saveStaff(db: Db, { centreId, memberOf, people }: Centre): Promis
     const doc = { userId, centreId, login, name: 'आशा', nameKey: 'as', roles: [role], status: 'active', rev: 0 };
     await save(db, 'memberships', { _id: memberOf[role], ...doc });
   }
-  return memberOf.trainee;
 }
 
 async function save(db: Db, name: string, doc: Doc): Promise<Item> {
@@ -143,6 +148,7 @@ const BODIES: { readonly [K in RouteId]?: unknown } = {
   'goals.update': { rev: 0, active: false },
   'people.setRoles': { rev: 0, roles: ['trainee'] },
   'people.remove': {},
+  'batches.update': { rev: 0, name: 'New name' },
 };
 
 /** Everything the other centre has, in every collection, and the item itself. */
@@ -170,6 +176,16 @@ const INSIDE: Inside = {
     await ITEMS.people?.(db, centre);
     const one = { id: newId(), name: 'पूजा', roles: ['trainee'], email: `${newId()}@example.org` };
     return { body: { people: [{ ...one, batchId: centre.batchId }] } };
+  },
+  'batches.create': async (db, centre) => {
+    await ITEMS.batches?.(db, centre);
+    const ids = { trainerIds: [centre.memberOf.trainer], memberIds: [centre.memberOf.trainee] };
+    return { body: { id: newId(), name: 'New', frameworkId: COURSE, ...ids } };
+  },
+  'batches.update': async (db, centre) => {
+    await ITEMS.batches?.(db, centre);
+    const ids = { trainerIds: [centre.memberOf.trainer], memberIds: [centre.memberOf.trainee] };
+    return { params: { id: centre.batchId }, body: { rev: 0, ...ids } };
   },
   // The trainer leaves, and the work goes to a second one.
   'people.remove': async (db, centre) => {

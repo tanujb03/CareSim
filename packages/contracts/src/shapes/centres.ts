@@ -76,6 +76,7 @@ export const Batch = z.strictObject({
 });
 export type Batch = z.infer<typeof Batch>;
 export const BatchWithPeople = Batch.extend({ members: z.array(Ref) });
+export type BatchWithPeople = z.infer<typeof BatchWithPeople>;
 export const ListBatches = z.strictObject({ ...paging, status: BatchStatus.optional() });
 export const CreateBatch = z.strictObject({
   id: Id,
