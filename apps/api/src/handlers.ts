@@ -6,6 +6,8 @@ import { frameworkRoutes } from './modules/framework/routes.ts';
 import { createFramework } from './modules/framework/service.ts';
 import { identityRoutes } from './modules/identity/routes.ts';
 import type { Identity } from './modules/identity/service.ts';
+import { notifyRoutes } from './modules/notify/routes.ts';
+import { createNotify } from './modules/notify/service.ts';
 import { platformRoutes } from './modules/platform/routes.ts';
 
 type Parts = { readonly client: MongoClient; readonly db: Db; readonly identity: Identity };
@@ -15,5 +17,6 @@ export const createHandlers = (parts: Parts): Handlers => ({
   ...identityRoutes(parts.identity),
   ...centresRoutes(createCentres(parts)),
   ...frameworkRoutes(createFramework(parts)),
+  ...notifyRoutes(createNotify(parts)),
   ...platformRoutes(parts.db),
 });

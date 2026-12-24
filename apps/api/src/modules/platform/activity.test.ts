@@ -1,0 +1,133 @@
+import { type AuditEntry, type CentreRole, dayInIndia } from '@caresim/contracts';
+import { afterAll, afterEach, expect, test } from 'vitest';
+import { setNow } from '../../clock.ts';
+import { migrate } from '../../data/migrations.ts';
+import { newId } from '../../ids.ts';
+import { centreTools, email, result, trainee } from '../../test/centre.ts';
+import { PASSWORD, type Phone, signInServer } from '../../test/people.ts';
+import { testDatabase } from '../../test/server.ts';
+
+const database = await testDatabase();
+const { db } = database;
+await migrate(db);
+const { server, person, joins } = await signInServer(database);
+const { staff, newVisitor, invite, remove, raw } = centreTools({ db, server, person });
+afterEach(() => setNow());
+afterAll(async () => {
+  await server.close();
+  await database.close();
+});
+
+const activity = async (phone: Phone, query = {}): Promise<AuditEntry[]> =>
+  (await phone.get(`/audit?${new URLSearchParams(query)}`)).answer.items;
+const goal = (phone: Phone, headers = {}) =>
+  phone.post('/goals', { id: newId(), text: { en: 'Asks before acting' }, criterionIds: [] }, headers);
+
+test('who, what, when, and whether the Copilot did it, newest first and in pages', async () => {
+  const manager = await staff(['manager'], { name: 'Sameer Patil' });
+  const { centreId } = manager;
+  const kavita = await staff(['trainer'], { centreId, name: 'Kavita Deshmukh' });
+  const { id, rev } = (await goal(kavita.phone, { 'x-acting': 'copilot' })).answer;
+  await manager.phone.call('PATCH', `/goals/${id}`, { rev, active: false });
+  const all = await activity(manager.phone);
+  expect(all.map(({ action, actor, byCopilot }) => [action, actor.name, byCopilot])).toEqual([
+    ['goals.update', 'Sameer Patil', false],
+    ['goals.create', 'Kavita Deshmukh', true],
+    ['auth.signIn', 'Kavita Deshmukh', false],
+    ['auth.signIn', 'Sameer Patil', false],
+  ]);
+  expect(all[0]).toMatchObject({ target: { kind: 'goal', id }, before: { active: true }, after: { active: false } });
+  const { items, next } = (await manager.phone.get('/audit?limit=3')).answer;
+  const rest = (await manager.phone.get(`/audit?limit=3&cursor=${next}`)).answer;
+  expect([...items, ...rest.items]).toEqual(all);
+});
+
+test('INV-09: the ID and the name are this centre’s, and never those of the login', async () => {
+  const [here, there] = [await staff(['manager']), await staff(['manager'])];
+  // One person works in both, under two names.
+  const both = await person({
+    login: email(),
+    secret: PASSWORD,
+    roles: ['trainer'],
+    centreId: here.centreId,
+    name: 'Asha',
+  });
+  const second = { userId: both.userId, centreId: there.centreId, membershipId: newId() };
+  await joins({ ...second, roles: ['trainer'] }, 'Usha');
+  const phone = newVisitor();
+  await phone.signIn(both.login, PASSWORD);
+  await goal(phone);
+  await phone.post('/me/membership', { membershipId: second.membershipId });
+  await goal(phone);
+  const [ours, theirs] = [await activity(here.phone), await activity(there.phone)];
+  const of = (entries: AuditEntry[], name: string) => entries.filter(({ actor }) => actor.name === name);
+  expect(of(ours, 'Asha').map(({ action, actor }) => [action, actor.id])).toEqual([
+    ['goals.create', both.membershipId],
+    ['auth.signIn', both.membershipId],
+  ]);
+  expect(of(ours, 'Asha')[1]?.target).toEqual({ kind: 'person', id: both.membershipId });
+  expect(of(theirs, 'Usha').map(({ action, actor }) => [action, actor.id])).toEqual([
+    ['goals.create', second.membershipId],
+  ]);
+  for (const entries of [ours, theirs]) {
+    const text = JSON.stringify(entries);
+    for (const { _id } of await raw('users').find().toArray()) expect(text).not.toContain(_id);
+  }
+  expect(JSON.stringify(theirs)).not.toContain(both.membershipId);
+  // Asking for somebody of the other centre is asking for nobody.
+  expect(await activity(there.phone, { actorId: both.membershipId })).toEqual([]);
+});
+
+test('by person, by action and by day in India', async () => {
+  const manager = await staff(['manager']);
+  const { phone, centreId, membershipId } = manager;
+  const other = await staff(['trainer'], { centreId });
+  const DAY = 86_400_000;
+  // Tomorrow, so that nothing else happened on that day.
+  const day = dayInIndia(new Date(Date.now() + DAY));
+  const start = Date.parse(`${day}T00:00:00.000+05:30`);
+  const at = async (ms: number) => {
+    const moment = new Date(start + ms);
+    setNow(moment);
+    // Signed in just now: a session of staff lasts 12 hours.
+    const fresh = { createdAt: moment, expiresAt: new Date(start + 9 * DAY) };
+    await db.collection('sessions').updateMany({}, { $set: fresh });
+    return (await goal(phone)).answer.id as string;
+  };
+  const before = await at(-1);
+  const first = await at(0);
+  const last = await at(DAY - 1);
+  const after = await at(DAY);
+  const goals = async (query: object) =>
+    (await activity(phone, { action: 'goals.create', ...query })).map(({ target }) => target.id);
+  const [from, to] = [{ from: day }, { to: day }];
+  expect(await goals({ ...from, ...to })).toEqual([last, first]);
+  expect(await goals(from)).toEqual([after, last, first]);
+  expect(await goals(to)).toEqual([last, first, before]);
+  expect(await goals({ actorId: other.membershipId })).toEqual([]);
+  expect(await goals({ actorId: membershipId, ...from, ...to })).toEqual([last, first]);
+  expect((await activity(phone, { actorId: other.membershipId })).map(({ action }) => action)).toEqual(['auth.signIn']);
+  expect(await activity(phone, { action: 'goals' })).toEqual([]);
+  for (const wrong of ['from=yesterday', 'actorId=1', 'who=me'])
+    expect(result(await phone.get(`/audit?${wrong}`))).toEqual([400, 'VALIDATION_FAILED']);
+});
+
+test('somebody who was removed keeps their name on what they did, also after coming back', async () => {
+  const { phone, centreId } = await staff(['manager']);
+  const gone = await staff(['trainer'], { centreId, name: 'Rohit More' });
+  await goal(gone.phone);
+  await remove(phone, gone.membershipId);
+  const did = async () => (await activity(phone, { action: 'goals.create' }))[0]?.actor;
+  expect(await did()).toEqual({ id: gone.membershipId, name: 'Rohit More' });
+  const back = trainee({ name: 'Rohit M.', email: gone.login, roles: ['trainer'] });
+  expect((await invite(phone, [back])).status).toBe(201);
+  expect(await did()).toEqual({ id: back.id, name: 'Rohit M.' });
+});
+
+test('only a manager sees it (SDD 17.2)', async () => {
+  const roles: CentreRole[] = ['trainee', 'trainer', 'reviewer', 'assessor', 'supervisor'];
+  for (const role of roles) {
+    const { phone } = await staff([role]);
+    expect(result(await phone.get('/audit')), role).toEqual([403, 'FORBIDDEN']);
+  }
+});

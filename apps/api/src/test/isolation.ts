@@ -187,6 +187,20 @@ const INSIDE: Inside = {
     const ids = { trainerIds: [centre.memberOf.trainer], memberIds: [centre.memberOf.trainee] };
     return { params: { id: centre.batchId }, body: { rev: 0, ...ids } };
   },
+  // The trainer did something in each centre. They have another ID in each.
+  'audit.list': async (db, centre) => {
+    await ITEMS.people?.(db, centre);
+    const { centreId, people, memberOf } = centre;
+    const entry = { action: 'goals.create', byCopilot: false, target: { kind: 'goal', id: newId() } };
+    const by = { centreId, actorId: people.trainer.userId, createdAt: new Date() };
+    await save(db, 'audit', { _id: newId(), ...entry, ...by });
+    return { query: { actorId: memberOf.trainer } };
+  },
+  'notifications.read': async (db, { people }) => {
+    const message = { kind: 'visit_ready', values: {}, link: '/', read: false, createdAt: new Date() };
+    const { params } = await save(db, 'notifications', { _id: newId(), userId: people.trainee.userId, ...message });
+    return { body: { ids: [params.id] } };
+  },
   // The trainer leaves, and the work goes to a second one.
   'people.remove': async (db, centre) => {
     await ITEMS.people?.(db, centre);
