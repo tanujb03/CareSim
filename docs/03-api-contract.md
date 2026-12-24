@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.4, locked** |
+| Version | **1.5, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 128 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -20,6 +20,7 @@
 | 1.2 | Day 1 | Sections 3 and 4.1: `sharedPhone`, optional when signing in and activating, and in Me. Section 2.1 shortens the session of someone who "chose shared phone", but nothing sent that choice | Tanuj |
 | 1.3 | Day 1 | Section 8: a known device has its own count of sign-in tries, so a stranger cannot use up a trainee's. Section 7.2: `SIGN_IN_LOCKED` says how long each lock lasts, as in design 17.1. Section 4.2: `people.resetSecret` can answer `INVALID_STATE` | Tanuj, with the lead |
 | 1.4 | Day 1 | Section 1: a day without a time is the day in India. In UTC, somebody who practises before 5:30 in the morning would be shown as last here the day before. The path of the route list, which is in `src` | Tanuj, with the lead |
+| 1.5 | Day 1 | Section 4.1: what someone who holds an invitation can learn, and what `newSecret` is for someone who has a secret already. One login can belong to two centres, and a code from one must not open the other | Tanuj, with the lead |
 
 ---
 
@@ -153,7 +154,9 @@ A route without **C** or **N** is open to the Copilot, within the person's own p
 
 ### 4.1 Signing in and account
 
-No route reveals whether an ID or email exists.
+No route reveals whether an ID or email exists, with one exception. Someone who holds a valid, open invitation for a login can learn from `auth.activate` whether that login already has a secret. Their wrong tries count towards the locks.
+
+In `auth.activate`, `newSecret` is the **existing** secret for someone who has one: the code accepts the invitation, and the secret stays as it is. It is a new one for someone who never had a secret, after a reset, and when the centre that ended the old secret invites them again.
 
 | Route | Who | Send | Get back | Errors | Marks |
 |---|---|---|---|---|---|

@@ -27,8 +27,9 @@ export function ownMemberships(db: Db) {
         .toArray(),
 
     /** The code that this person's hash fits, if one of their centres made it. It is not used up. */
-    async codeOf(userId: string, hash: string): Promise<SignInCode | undefined> {
-      return (await memberships.findOne(opens(userId, hash), { projection: { code: 1 } }))?.code ?? undefined;
+    async codeOf(userId: string, hash: string): Promise<(SignInCode & { centreId: string }) | undefined> {
+      const found = await memberships.findOne(opens(userId, hash), { projection: { code: 1, centreId: 1 } });
+      return found?.code ? { ...found.code, centreId: found.centreId } : undefined;
     },
 
     /**

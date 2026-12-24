@@ -4,16 +4,17 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-**S1-06**, centres, people and batches: built, waiting for the lead. By calling the API, a manager invites up to 60 people at once, changes roles, hands work over, and looks after batches and settings. `pnpm seed` adds two demo centres.
+Nothing is being built. S1-06 is done.
 
 ## Next
 
-**S1-07**, course, goals, consent and messages, once S1-06 is approved.
+**S1-07**, course, goals, consent and messages. Type `/chapter`.
 
 ## Done
 
 | Chapter | What works |
 |---|---|
+| S1-06 | By calling the API, a manager invites up to 60 people at once, changes roles, hands work over, gives new sign-in codes, and looks after batches and settings. A code from one centre never opens another. Searching Joshi finds जोशी. `pnpm seed` adds two demo centres. API contract 1.5. No screens yet |
 | S1-12 | Mr. Joshi and his room in 3D at `/dev/room`, in development only, with a still version when 3D is missing or lost. On a Motorola G77 Power: 89 frames a second over 3 minutes. **S3-05 builds the moving room for phones**; stills are its Low level. `pnpm --filter @caresim/web run room` tests it in a browser, `… run phone` serves it to a phone. System design 1.7, design system 1.4 |
 | S1-05 | People sign in with an ID and PIN or an email and password, use a first code once, change their PIN, switch centre and sign out other devices. Guessing is locked without locking people out. The web app passes `/api` on; the API refuses whatever skips it. Critical actions need a one-time code. API contract 1.3. No screens yet |
 | S1-08 | The 23 components and the page pieces in React, in day and evening, with English words and the keys for Hindi, Hinglish and Marathi. `/dev/components` shows them all, in development only. Stored pictures, width checks and axe: `pnpm --filter @caresim/web run pictures` |
@@ -26,7 +27,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
-| Two questions for the lead: someone reset, then removed, then invited again cannot get in; and a trainer can still reset trainees of an archived batch | S1-06 | The lead decides |
 | Signing in is recorded with the ID of the login, which is the same in every centre. `audit.list` must show the ID of the person in that centre | S1-06 | S1-07 |
 | The demo course has a code and a version only. `pnpm seed` never changes what is there, so S1-07 must add the units and criteria to that same document | S1-06 | S1-07 |
 | Archiving a batch looks at open assignments. Opening one at that same moment is not guarded yet, nor are visits still in progress | S1-06 | S3-01, S3-02 |

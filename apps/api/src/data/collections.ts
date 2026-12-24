@@ -71,6 +71,8 @@ export type UserDoc = Doc & {
    * that an invitation from another centre is not mistaken for this person's first one (INV-09).
    */
   secretEndedAt?: Date;
+  /** The centre that ended it. Its next invitation may set a new secret, and no other centre's (INV-09). */
+  secretEndedBy?: string;
   adultConfirmedAt?: Date;
   /** Only what the person has changed. The rest is in settings.ts of `identity`. */
   settings?: Partial<Settings>;

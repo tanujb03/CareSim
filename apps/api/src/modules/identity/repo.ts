@@ -39,21 +39,27 @@ export function identityRepo(db: Db) {
     },
 
     /**
-     * A secret without knowing the old one. Only for someone who never had one, or whose centre ended it with a reset.
-     * Nothing if neither is so, and never for the operator.
+     * A secret without knowing the old one. Only for someone who never had one, or whose secret was ended by this same
+     * centre. Nothing if neither is so, and never for the operator.
      */
-    setSecret(id: string, after: 'invitation' | 'reset', secretHash: string, device: string, { session }: In) {
-      const ready = after === 'reset' ? { secretEndedAt: { $exists: true } } : { secretHash: { $exists: false } };
+    setSecret(id: string, after: 'first' | { endedBy: string }, secretHash: string, device: string, { session }: In) {
+      const ready =
+        after === 'first'
+          ? { secretHash: { $exists: false } }
+          : { secretEndedAt: { $exists: true }, secretEndedBy: after.endedBy };
       return users.findOneAndUpdate(
         { _id: id, operator: { $ne: true }, ...ready },
-        { $set: { secretHash, adultConfirmedAt: now(), devices: [device] }, $unset: { secretEndedAt: 1 } },
+        {
+          $set: { secretHash, adultConfirmedAt: now(), devices: [device] },
+          $unset: { secretEndedAt: 1, secretEndedBy: 1 },
+        },
         { session, returnDocument: 'after' },
       );
     },
 
     /** From now on the secret does not work. False for the operator, whom no centre may reset. */
-    async endSecret(id: string, { session }: In): Promise<boolean> {
-      const change = { $set: { secretEndedAt: now() } };
+    async endSecret(id: string, centreId: string, { session }: In): Promise<boolean> {
+      const change = { $set: { secretEndedAt: now(), secretEndedBy: centreId } };
       return (await users.updateOne({ _id: id, operator: { $ne: true } }, change, { session })).matchedCount === 1;
     },
 

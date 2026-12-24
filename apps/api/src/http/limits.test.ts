@@ -4,7 +4,15 @@ import { setNow } from '../clock.ts';
 import { newId } from '../ids.ts';
 import { testDatabase, testServer } from '../test/server.ts';
 import { ApiError } from './errors.ts';
-import { createLimiter, type LimitDoc, memoryCounts, networkOf, savedCounts } from './limits.ts';
+import {
+  type Count,
+  createLimiter,
+  createWatch,
+  type LimitDoc,
+  memoryCounts,
+  networkOf,
+  savedCounts,
+} from './limits.ts';
 import type { Handlers } from './router.ts';
 import type { Session } from './session.ts';
 
@@ -23,6 +31,35 @@ const code = (promise: Promise<unknown>) =>
     () => 'ok',
     (error: unknown) => (error instanceof ApiError ? `${error.code} ${error.retryAfter}` : 'broken'),
   );
+
+test('a wrong try that ends while the next one reads the count is not forgotten', async () => {
+  const watch = createWatch(['BAD_CREDENTIALS']);
+  const until = new Date(START.getTime() + 60_000);
+  let count = 0;
+  let looked = 0;
+  const one = (read: () => Promise<Count>) => ({
+    ...{ key: 'login', max: 1, read, refusal: () => new ApiError('SIGN_IN_LOCKED') },
+    add: async () => void count++,
+  });
+  const guess = (wait: Promise<void>) => async () => {
+    looked++;
+    await wait;
+    throw new ApiError('BAD_CREDENTIALS');
+  };
+  const [firstMayEnd, readMayEnd] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
+  const first = code(watch([one(async () => ({ count, until }))], guess(firstMayEnd.promise)));
+  const slowRead = async () => {
+    const seen = count; // Before the first one is counted, and answered only after it has ended.
+    await readMayEnd.promise;
+    return { count: seen, until };
+  };
+  const second = code(watch([one(slowRead)], guess(Promise.resolve())));
+  firstMayEnd.resolve();
+  expect(await first).toBe('BAD_CREDENTIALS undefined');
+  readMayEnd.resolve();
+  expect(await second).toBe('RATE_LIMITED 1');
+  expect([count, looked]).toEqual([1, 1]);
+});
 
 const groups = (Object.keys(RATE_LIMITS) as LimitGroup[]).filter((group) => group !== 'none');
 

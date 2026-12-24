@@ -221,7 +221,7 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
      */
     async endSecret(userId: string, centreId: string | undefined, session: ClientSession): Promise<void> {
       const elsewhere = (await memberships.of(userId, session)).some((own) => own.centreId !== centreId);
-      if (elsewhere || !(await repo.endSecret(userId, { session })))
+      if (centreId === undefined || elsewhere || !(await repo.endSecret(userId, centreId, { session })))
         throw new ApiError('INVALID_STATE', { details: { status: 'active' } });
       await repo.endAll(userId, { session });
     },
@@ -259,7 +259,9 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       };
 
       // Whoever has a secret must know it. The code alone came from a centre, and proves nothing about the person.
-      if (user.secretHash !== undefined && !found.resets) {
+      // Only the centre that ended the secret may let them set a new one, by a reset or by inviting them again.
+      const endedHere = user.secretEndedAt !== undefined && user.secretEndedBy === found.centreId;
+      if (user.secretHash !== undefined && !endedHere) {
         const device = deviceHash(browser.recognise());
         await locks
           .guard({ login, device, isKnown: await repo.isKnown(login, device) }, async () => {
@@ -279,7 +281,7 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
 
       return letIn({ browser, sharedPhone }, audit, async (device, session) => {
         const startIn = await use(session, found.byTrainer ?? false);
-        const after = found.resets ? 'reset' : 'invitation';
+        const after = endedHere ? { endedBy: found.centreId } : 'first';
         const ready = await repo.setSecret(user._id, after, newHash, device, { session });
         // Asked again: between the reset and now, they may have joined another centre.
         const elsewhere = (await memberships.of(user._id, session)).some(({ _id }) => _id !== startIn);

@@ -322,7 +322,12 @@ export function createPeople({ client, db, identity }: CentresParts) {
         const person = await reached(caller, id, session);
         const { userId, login, roles, status } = person;
         // Otherwise a trainer could make themselves a manager.
-        if (!caller.roles.includes('manager') && !isOnlyTrainee(roles)) throw new ApiError('FORBIDDEN');
+        if (!caller.roles.includes('manager')) {
+          // An archived batch can still be read, but its trainees are the manager's to reset.
+          const active = { status: 'active' as const, trainerIds: caller.userId, memberIds: userId };
+          const own = await batches.find(await scopes.batch(caller), active, { session });
+          if (!isOnlyTrainee(roles) || !own) throw new ApiError('FORBIDDEN');
+        }
         if (status === 'removed') throw new ApiError('INVALID_STATE', { details: { status } });
         const resets = status === 'active';
         if (resets) await identity.endSecret(userId, caller.centreId, session);

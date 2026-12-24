@@ -83,13 +83,18 @@ export async function signInServer({ db, client }: { db: Db; client: MongoClient
 
   /** A code of our own choice, in place of the random one that a centre gives. */
   async function giveCode(
-    { userId, membershipId, login }: { userId: string; membershipId: string; login: string },
+    who: { userId: string; membershipId: string; login: string; centreId?: string },
     code: string,
     { until = new Date(Date.now() + 3_600_000), resets = false }: { until?: Date | undefined; resets?: boolean } = {},
   ) {
+    const { userId, membershipId, login, centreId = '' } = who;
     const saved = { hash: signInCodeHash(TEST_KEYS.fingerprint, login, code), until, resets };
     await db.collection<{ _id: string }>('memberships').updateOne({ _id: membershipId }, { $set: { code: saved } });
-    if (resets) await system(db, 'users').updateOne({ _id: userId }, { $set: { secretEndedAt: new Date() } });
+    if (resets)
+      await system(db, 'users').updateOne(
+        { _id: userId },
+        { $set: { secretEndedAt: new Date(), secretEndedBy: centreId } },
+      );
   }
   return { server, identity, person, joins, giveCode };
 }

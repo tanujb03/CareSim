@@ -172,18 +172,21 @@ describe('two things at once', () => {
     const { userId } = await person();
     const before = await repo.user(userId);
     if (!before) throw new Error('no user');
-    expect(await inOne((o) => repo.endSecret(userId, o))).toBe(true);
+    expect(await inOne((o) => repo.endSecret(userId, 'centre', o))).toBe(true);
     expect(await inOne((o) => repo.remember(before, 'thief', o))).toBe(false);
   });
 
   test('no code of a centre gives the operator a secret, or ends it', async () => {
     const { userId } = await person({ login: 'operator@example.org', operator: true });
-    for (const change of [{ $unset: { secretHash: 1 as const } }, { $set: { secretEndedAt: new Date() } }]) {
+    for (const change of [
+      { $unset: { secretHash: 1 as const } },
+      { $set: { secretEndedAt: new Date(), secretEndedBy: 'centre' } },
+    ]) {
       await system(db, 'users').updateOne({ _id: userId }, change);
-      for (const after of ['invitation', 'reset'] as const)
+      for (const after of ['first', { endedBy: 'centre' }] as const)
         expect(await inOne((o) => repo.setSecret(userId, after, 'x', 'thief', o))).toBeNull();
     }
-    expect(await inOne((o) => repo.endSecret(userId, o))).toBe(false);
+    expect(await inOne((o) => repo.endSecret(userId, 'centre', o))).toBe(false);
   });
 
   test('a sign-in that cannot be recorded does not happen', async () => {

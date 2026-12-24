@@ -102,13 +102,19 @@ export const secondsUntil = (until: Date) => Math.max(1, Math.ceil((until.getTim
 export function createWatch(wrong: readonly ErrorCode[]) {
   const trying = new Map<string, number>();
   return async function watch<T>(watched: readonly Watched[], work: () => Promise<T>): Promise<T> {
-    for (const { key } of watched) trying.set(key, (trying.get(key) ?? 0) + 1);
+    // How many are in progress, this one included. Taken before anything is waited for: a try that finishes while the
+    // saved count is being read is then counted twice at worst, and never missed.
+    const asked = watched.map((one) => {
+      const inProgress = (trying.get(one.key) ?? 0) + 1;
+      trying.set(one.key, inProgress);
+      return { ...one, inProgress };
+    });
     try {
-      for (const { key, max, read, refusal } of watched) {
+      for (const { inProgress, max, read, refusal } of asked) {
         const before = await read();
         if (before && before.count >= max) throw refusal(before.until);
         // Room comes back as soon as the others are answered.
-        if ((before?.count ?? 0) + (trying.get(key) ?? 0) > max) throw new ApiError('RATE_LIMITED', { retryAfter: 1 });
+        if ((before?.count ?? 0) + inProgress > max) throw new ApiError('RATE_LIMITED', { retryAfter: 1 });
       }
       return await work();
     } catch (error) {
