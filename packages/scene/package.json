@@ -12,9 +12,15 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "types": "tsc -p tsconfig.json",
-    "test": "vitest run --dir src"
+    "test": "vitest run --dir src",
+    "pack": "node tools/pack.mjs"
   },
   "devDependencies": {
+    "@gltf-transform/core": "catalog:",
+    "@gltf-transform/extensions": "catalog:",
+    "@gltf-transform/functions": "catalog:",
+    "@types/node": "catalog:",
+    "meshoptimizer": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

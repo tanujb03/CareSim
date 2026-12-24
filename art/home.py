@@ -1,4 +1,4 @@
-"""Mr. Joshi's room. Usage: python home.py <warm|cold> <width> <height> <samples> [wide|close]"""
+"""Mr. Joshi's room. home.py <warm|cold> <width> <height> <samples> [wide|close|keep]. "keep" saves the empty room and its lamps to out/ and draws nothing"""
 import os, sys
 from joshi import *
 D=os.path.dirname(os.path.abspath(__file__)); mood,W,H,S=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); view=sys.argv[5] if len(sys.argv)>5 else 'wide'; warm=mood=='warm'
@@ -110,7 +110,7 @@ for k in range(13):                                                             
     a=k*2.4; rr=.018+.0055*k; h=.62-.028*k+.05*R.random(); lean=.05+.017*k; b=Vector((-1.45+rr*math.cos(a),-.52+rr*math.sin(a),.22)); d=Vector((math.cos(a),math.sin(a),0))
     o=T([(0,0,0),(0,0,h*.35),(.012*math.sin(k),0,h*.72),(.02*math.sin(k),0,h)],[.022,.031,.026,.003],'leaf',5); o.matrix_world=Matrix.Translation(b)@Matrix.Rotation(a,4,'Z')@Matrix.Rotation(lean*1.6,4,'Y')@Matrix.Diagonal((.22,1.25,1,1))
 # --- him
-g=joshi(M,mood); place(g,Matrix.Translation((.02,.13,-.022))@Matrix.Rotation(-.16,4,'Z'))
+g=[] if view=='keep' else joshi(M,mood); place(g,Matrix.Translation((.02,.13,-.022))@Matrix.Rotation(-.16,4,'Z'))
 # --- light
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; bg=w.node_tree.nodes['Background']; bg.inputs[0].default_value=(*((.86,.90,1.0) if warm else (.50,.66,.86)),1); bg.inputs[1].default_value=.75 if warm else .55
 def area(p,t,e,sz,c): l=bpy.data.lights.new('a','AREA'); l.energy=e; l.size=sz; l.color=c; o=link(bpy.data.objects.new('a',l)); o.location=p; o.rotation_euler=(Vector(t)-Vector(p)).to_track_quat('-Z','Y').to_euler()
@@ -119,9 +119,15 @@ if warm:
     area((LX-.5,.2,1.7),(0,.3,1),75,1.0,(1,.84,.62)); area((1.2,-2.6,2.4),(.1,.3,.9),58,2.2,(1,.93,.84)); area((-1.2,-2.4,1.6),(0,.1,1.1),24,1.2,(.86,.94,1))
 else:
     area((LX-.5,.2,1.75),(0,.3,1),62,1.0,(.62,.78,1)); area((1.4,-2.6,2.4),(.1,.3,.9),24,2.2,(.66,.82,.95)); area((-1.0,-2.3,1.8),(0,.1,1.1),18,1.0,(.75,.88,1))
-c=bpy.data.cameras.new('c'); o=link(bpy.data.objects.new('c',c)); A={'wide':((.10,-4.05,1.16 if warm else 1.42),(.14,.4,.99 if warm else 1.0),36),'close':((-.42,-1.75,1.24),(.05,.1,1.10),58)}[view]; o.location=A[0]; o.rotation_euler=(Vector(A[1])-Vector(A[0])).to_track_quat('-Z','Y').to_euler(); c.lens=A[2]; sc.camera=o
+c=bpy.data.cameras.new('c'); o=link(bpy.data.objects.new('c',c)); A={'wide':((.10,-4.05,1.16 if warm else 1.42),(.14,.4,.99 if warm else 1.0),36),'close':((-.42,-1.75,1.24),(.05,.1,1.10),58)}['wide' if view=='keep' else view]; o.location=A[0]; o.rotation_euler=(Vector(A[1])-Vector(A[0])).to_track_quat('-Z','Y').to_euler(); c.lens=A[2]; sc.camera=o
 c.dof.use_dof=True; c.dof.focus_distance=(Vector((0,.0,1.25))-Vector(A[0])).length; c.dof.aperture_fstop=2.2 if view=='wide' else 2.8
-r=sc.render; r.engine='CYCLES'; sc.cycles.samples=S; sc.cycles.use_denoising=True; sc.cycles.max_bounces=6; sc.cycles.use_adaptive_sampling=True; r.resolution_x=W; r.resolution_y=H; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast' if warm else 'AgX - Base Contrast'; sc.view_settings.exposure=.12 if warm else .30
+from card import use_card; use_card(); r=sc.render; sc.cycles.samples=S; sc.cycles.use_denoising=True; sc.cycles.max_bounces=6; sc.cycles.use_adaptive_sampling=True; r.resolution_x=W; r.resolution_y=H; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast' if warm else 'AgX - Base Contrast'; sc.view_settings.exposure=.12 if warm else .30
 
 if os.environ.get('BORDER'): x0,x1,y0,y1=map(float,os.environ['BORDER'].split(',')); r.use_border=True; r.use_crop_to_border=True; r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=x0,x1,y0,y1
-r.filepath=f'/tmp/home_{mood}_{view}{os.environ.get("TAG","")}.png'; bpy.ops.render.render(write_still=True); print('faces',sum(len(o.data.polygons) for o in sc.objects if o.type=='MESH'))
+OUT=os.environ['OUT']
+if view=='keep':
+    if warm: bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/room-warm.blend')
+    for o in [o for o in sc.objects if o.type=='MESH']: bpy.data.objects.remove(o)
+    bpy.ops.outliner.orphans_purge(do_recursive=True); bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/lamps-{mood}.blend')          # lamps, sky and camera only
+else: r.filepath=f'{OUT}/home-{mood}-{view}{os.environ.get("TAG","")}.png'; bpy.ops.render.render(write_still=True)
+print('faces',sum(len(o.data.polygons) for o in sc.objects if o.type=='MESH'))
