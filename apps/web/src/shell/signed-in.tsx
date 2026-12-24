@@ -2,7 +2,7 @@
 import type { Me } from '@caresim/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { type ReactNode, useEffect } from 'react';
+import { Fragment, type ReactNode, useEffect } from 'react';
 import { codeOf, ME } from '../api/data.ts';
 import { useLook } from '../providers.tsx';
 import { Gate } from './gate.tsx';
@@ -22,13 +22,15 @@ export function SignedIn({ children }: { children: (me: Me) => ReactNode }) {
     if (!signedOut) return;
     // Nothing of the last person stays in memory.
     data.clear();
+    look(undefined);
     router.replace('/sign-in');
-  }, [signedOut, data, router]);
+  }, [signedOut, data, router, look]);
   useEffect(() => {
     if (me) look({ ...me.settings, keep: !me.sharedPhone });
   }, [me, look]);
   if (signedOut) return <Bare />;
-  if (me) return children(me);
+  // Another person, signed in from another tab, begins with a fresh page.
+  if (me) return <Fragment key={me.id}>{children(me)}</Fragment>;
   return (
     <Bare>
       <Gate query={query}>{() => null}</Gate>

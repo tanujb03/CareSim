@@ -66,10 +66,19 @@
 /* The whole row can be pressed. */
 .message {
   flex: 1;
+  min-width: 0;
   min-height: var(--target);
   color: inherit;
   text-decoration: none;
 }
 .message .label {
   font: var(--text-label);
+}
+
+/* What has the focus never hides behind the bar at the foot. */
+html:has(.tab-bar) {
+  scroll-padding-bottom: calc(var(--tab-bar) + var(--space-6));
+}
+html:has(.foot-bar) {
+  scroll-padding-bottom: calc(var(--dado-phone) + var(--space-6));
 }

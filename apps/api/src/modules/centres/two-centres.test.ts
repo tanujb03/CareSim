@@ -74,7 +74,10 @@ describe('INV-09: one login, two centres', () => {
     await isUntouched(victim);
   });
 
-  test('INV-09, 2: twenty wrong passwords close it to unknown devices, as at the door', async () => {
+  // More than twenty passwords are checked, and each check is slow on purpose.
+  test('INV-09, 2: twenty wrong passwords close it to unknown devices, as at the door', {
+    timeout: 15_000,
+  }, async () => {
     const { victim, code } = await attack();
     const start = Date.now();
     const heard = [];

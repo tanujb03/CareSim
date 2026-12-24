@@ -19,8 +19,8 @@ import { Words } from './language/words.tsx';
 import { type Look, lookCookie } from './look.ts';
 
 type Wishes = Pick<Settings, 'theme' | 'motion'> & { language: string; keep: boolean };
-const Wish = createContext<(wishes: Wishes) => void>(() => {});
-/** Shows the app as this person wants it. "keep" is for one's own phone. */
+const Wish = createContext<(wishes: Wishes | undefined) => void>(() => {});
+/** Shows the app as this person wants it. "keep" is for one's own phone. Nothing: they left, and a shared phone forgets. */
 export const useLook = () => useContext(Wish);
 
 const Routed = (props: LinkProps) => <NextLink {...(props as ComponentProps<typeof NextLink>)} />;
@@ -68,7 +68,10 @@ export function Providers({ look, messages, children }: { look: Look; messages: 
     return () => dark.removeEventListener('change', apply);
   }, [wishes]);
 
-  const wish = useCallback((next: Wishes) => setWishes(next), []);
+  const wish = useCallback(
+    (next: Wishes | undefined) => setWishes((before) => next ?? (before?.keep ? before : undefined)),
+    [],
+  );
   return (
     <QueryClientProvider client={data}>
       <Wish value={wish}>

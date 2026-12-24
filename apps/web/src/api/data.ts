@@ -17,20 +17,29 @@ export const codeOf = (error: unknown): CallFailed['code'] | undefined =>
 /** It can pass without the person doing anything. */
 export const willPass = (error: unknown): boolean => ['UNREACHABLE', 'DB_UNAVAILABLE'].includes(codeOf(error) ?? '');
 
+type State = { error: Error | null; errorUpdateCount: number };
+/** How long until we ask again by ourselves, if it can pass. For the database: 2, 4, then 8 seconds (API 7.2). */
+function again({ error, errorUpdateCount }: State): number | undefined {
+  if (!willPass(error)) return undefined;
+  return codeOf(error) === 'DB_UNAVAILABLE' ? Math.min(8000, 1000 * 2 ** errorUpdateCount) : ASK_AGAIN;
+}
+
 export const createData = () =>
   new QueryClient({
     defaultOptions: {
       queries: {
-        retry: false,
+        // API 7.2: INTERNAL is asked once more at once.
+        retry: (tried, error) => tried === 0 && codeOf(error) === 'INTERNAL',
+        retryDelay: 0,
         // Otherwise a call without internet waits in silence, and looks like a server that is waking up.
         networkMode: 'always',
-        refetchInterval: ({ state }) => (willPass(state.error) ? ASK_AGAIN : false),
+        refetchInterval: ({ state }) => again(state) ?? false,
       },
       mutations: { retry: false, networkMode: 'always' },
     },
   });
 
-const orSooner = ({ state }: { state: { error: Error | null } }) => (willPass(state.error) ? ASK_AGAIN : NEWS);
+const orSooner = ({ state }: { state: State }) => again(state) ?? NEWS;
 
 /** Also brings how many messages are unread, and tells soon when this device was signed out from another. */
 export const ME = queryOptions({
@@ -38,19 +47,24 @@ export const ME = queryOptions({
   queryFn: ({ signal }) => call('me.get', {}, { signal }),
   refetchInterval: orSooner,
 });
-export const LATEST = queryOptions({
-  queryKey: ['messages'],
-  queryFn: ({ signal }) => call('notifications.list', { query: { limit: MESSAGES } }, { signal }),
-  refetchInterval: orSooner,
-});
-export const DEVICES = queryOptions({
-  queryKey: ['devices'],
-  queryFn: ({ signal }) => call('me.sessions', {}, { signal }),
-});
 export const ALIVE = queryOptions({
   queryKey: ['alive'],
   queryFn: ({ signal }) => call('health.live', {}, { signal }),
 });
+
+/** The next two hold one person's things in one centre, and carry both in their names, so nobody else is ever shown them. */
+const of = ({ id, active }: Me) => [id, active?.id ?? 'none'];
+export const latest = (me: Me) =>
+  queryOptions({
+    queryKey: ['messages', ...of(me)],
+    queryFn: ({ signal }) => call('notifications.list', { query: { limit: MESSAGES } }, { signal }),
+    refetchInterval: orSooner,
+  });
+export const devices = (me: Me) =>
+  queryOptions({
+    queryKey: ['devices', ...of(me)],
+    queryFn: ({ signal }) => call('me.sessions', {}, { signal }),
+  });
 
 /** Who is signed in. Only inside the pages for people who are: their frame waits until it is known. */
 export function useMe(): Me {
@@ -64,16 +78,22 @@ export function useSend() {
   const data = useQueryClient();
   return useCallback(
     async <K extends Called>(id: K, sends: Sends<K>, extra: Extra = {}): Promise<AnswerOf<K>> => {
-      const once = () => call(id, sends, { ...extra, antiForgery: data.getQueryData(ME.queryKey)?.antiForgery });
+      const me = data.getQueryData(ME.queryKey);
+      const send = (as = me) => call(id, sends, { ...extra, antiForgery: as?.antiForgery });
       try {
-        return await once();
+        return await send();
       } catch (error) {
+        const code = codeOf(error);
         // The sign-in is over: Me hears the same, and its frame leads to the door.
-        if (codeOf(error) === 'UNAUTHENTICATED') void data.invalidateQueries({ queryKey: ME.queryKey });
-        // The value was old. A critical call is never sent twice (API 2.4).
-        if (codeOf(error) !== 'CSRF_FAILED' || extra.confirm !== undefined) throw error;
-        await data.fetchQuery({ ...ME, staleTime: 0 });
-        return once();
+        if (code === 'UNAUTHENTICATED') void data.invalidateQueries({ queryKey: ME.queryKey });
+        // A critical call is never sent twice (API 2.4).
+        if (extra.confirm !== undefined) throw error;
+        if (code === 'INTERNAL') return send();
+        if (code !== 'CSRF_FAILED') throw error;
+        // The value was old. If somebody else has signed in meanwhile, in another tab, this is not theirs to do.
+        const now = await data.fetchQuery({ ...ME, staleTime: 0 });
+        if (now.id !== me?.id) throw error;
+        return send(now);
       }
     },
     [data],

@@ -16,6 +16,15 @@ export class NotAPersonsClick extends Error {
 
 const used = new WeakSet<Event>();
 
+/** The browser answers this only for an event it made. An imitation that looks like one throws. */
+function isEvent(click: unknown): click is Event {
+  try {
+    return click instanceof Event && Array.isArray(Event.prototype.composedPath.call(click));
+  } catch {
+    return false;
+  }
+}
+
 /** The control that was pressed, if its press may confirm this route. */
 function pressed(click: Event, route: RouteId, named: (id: string) => NamedControl | undefined): boolean {
   const { target } = click;
@@ -33,7 +42,7 @@ function pressed(click: Event, route: RouteId, named: (id: string) => NamedContr
 export function createConfirm(ask: AskForCode, named = namedControl) {
   return async (click: Event, { route, path, body = '' }: CriticalCall): Promise<string> => {
     // "isTrusted" of a real Event cannot be changed. Only a click counts: a script can cause a "submit" marked as real.
-    const real = click instanceof Event && click.isTrusted && click.type === 'click';
+    const real = isEvent(click) && click.isTrusted && click.type === 'click';
     if (!real || used.has(click) || !pressed(click, route, named))
       throw new NotAPersonsClick(`"${route}" needs a person's own press on its button`);
     used.add(click);

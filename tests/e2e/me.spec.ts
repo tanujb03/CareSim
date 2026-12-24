@@ -153,3 +153,68 @@ test('staff have their messages in the band at the side', async ({ page }) => {
   await page.getByRole('link', { name: 'Messages' }).click();
   await expect(page.getByText('Nothing new')).toBeVisible();
 });
+
+/** Signs somebody else in with the cookies of this browser, as another tab would. */
+const elsewhere = (page: Page, login: string) =>
+  page.request.post('/api/v1/auth/sign-in', { data: { login, secret: PIN }, headers: { origin: WEB.baseURL } });
+
+test('somebody else signs in from another tab: nothing is done in their name, and nothing of the first stays', async ({
+  page,
+}) => {
+  await comeIn(page, 'SHAKTI-0413');
+  await page.getByRole('link', { name: 'Me', exact: true }).click();
+  const first = await page.getByRole('heading', { level: 1 }).textContent();
+  await expect(page.getByRole('switch', { name: 'Sounds of the house' })).toBeChecked();
+  expect((await elsewhere(page, 'SHAKTI-0414')).status()).toBe(200);
+  await page.getByText('Sounds of the house').click();
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(first ?? '');
+  await expect(page.getByRole('switch', { name: 'Sounds of the house' })).toBeChecked();
+  expect((await settingsOf(page)).sound).toBe(true);
+});
+
+test('messages of one person are never shown to the next one in the same tab', async ({ page }) => {
+  await comeIn(page, 'SHAKTI-0415');
+  const items = [
+    { id: '1', kind: 'visit_ready', text: 'Only for me', link: '/visits', at: '2026-12-24T10:00:00Z', read: true },
+  ];
+  await page.route('**/api/v1/notifications?*', (route) => route.fulfill({ json: { items } }));
+  await page.getByRole('link', { name: 'Messages' }).click();
+  await expect(page.getByText('Only for me')).toBeVisible();
+  await page.unroute('**/api/v1/notifications?*');
+  await page.route('**/api/v1/notifications?*', (route) => route.abort());
+  await page.getByRole('link', { name: 'Me', exact: true }).click();
+  expect((await elsewhere(page, 'SHAKTI-0416')).status()).toBe(200);
+  await page.getByText('Sounds of the house').click();
+  await page.getByRole('link', { name: 'Visits' }).click();
+  await page.getByRole('link', { name: 'Messages' }).click();
+  await expect(page.getByText('The house has gone quiet')).toBeVisible();
+  await expect(page.getByText('Only for me')).toHaveCount(0);
+});
+
+test('two settings pressed quickly are both saved', async ({ page }) => {
+  await signIn(page, 'trainee');
+  await page.goto('/me');
+  await page.route('**/api/v1/me', async (route) => {
+    if (route.request().method() === 'PATCH') await new Promise((done) => setTimeout(done, 400));
+    await route.continue();
+  });
+  await page.getByText('Sounds of the house').click();
+  await page.getByText('Less movement').click();
+  await expect.poll(() => settingsOf(page)).toMatchObject({ sound: false, motion: 'reduced' });
+});
+
+test('a shared phone also forgets the language and the light', async ({ page }) => {
+  await comeIn(page, someTrainee(), { shared: true });
+  await page.goto('/me');
+  await page.getByRole('button', { name: /^Day or evening/ }).click();
+  await page.getByText('Evening', { exact: true }).click();
+  await page.getByText('Less movement').click();
+  await page.getByRole('button', { name: /^Language/ }).click();
+  await page.getByText('मराठी').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'mr');
+  await expect.poll(() => settingsOf(page)).toMatchObject({ language: 'mr', theme: 'evening', motion: 'reduced' });
+  await page.getByRole('button', { name: /Someone else’s turn/ }).click();
+  await expect(page.getByRole('heading', { name: 'Come in', exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'day');
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'full');
+});

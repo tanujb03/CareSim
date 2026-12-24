@@ -143,7 +143,10 @@ test('activating: an easy PIN, and someone who does not say they are 18', async 
   const save = page.getByRole('button', { name: 'Save my PIN' });
   await save.click();
   await expect(page.locator('.dado [role=alert]')).toContainText('Something is missing or not filled in right.');
-  await page.getByLabel('I am 18 or older').check();
+  const adult = page.getByLabel('I am 18 or older');
+  await expect(adult).toBeFocused();
+  await expect(adult).toHaveAttribute('aria-invalid', 'true');
+  await adult.check();
   await save.click();
   await expect(said(page)).toHaveText('Too easy to guess. Try another.');
 });
@@ -156,6 +159,7 @@ test('a phone that others use: said to the server, and the browser is not asked 
   await expect(page.getByLabel('Other people use this phone too')).not.toBeChecked();
   await page.getByLabel('Other people use this phone too').check();
   await expect(secret(page)).toHaveAttribute('autocomplete', 'off');
+  await expect(page.getByLabel('Your ID')).toHaveAttribute('autocomplete', 'off');
   await tryPin(page, someTrainee(), PIN);
   await page.waitForURL('**/visits');
   const me = await (await page.request.get('/api/v1/me')).json();
@@ -180,4 +184,48 @@ test('choosing a language changes the page at once, and it is there the next tim
   await expect(page.locator('html')).toHaveAttribute('lang', 'mr');
   await page.getByText('English', { exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});
+
+test('an ID that is no ID: the page points at the ID, not at the PIN', async ({ page }) => {
+  await page.goto('/sign-in');
+  await tryPin(page, 'SHAKTI0417', PIN);
+  await expect(page.getByLabel('Your ID')).toBeFocused();
+  await expect(page.getByLabel('Your ID')).toHaveAttribute('aria-invalid', 'true');
+  await expect(secret(page)).not.toHaveAttribute('aria-invalid');
+});
+
+test('an iPhone with iOS 16 has no AbortSignal.any, and still comes in', async ({ page }) => {
+  await page.addInitScript(() => Reflect.deleteProperty(AbortSignal, 'any'));
+  await page.goto('/sign-in');
+  await tryPin(page, someTrainee(), PIN);
+  await page.waitForURL('**/visits');
+});
+
+test('pressing the big button first: the ID is marked, nothing is sent, and "First time here" stays', async ({
+  page,
+}) => {
+  let calls = 0;
+  page.on('request', (request) => {
+    if (request.url().includes('/auth/')) calls += 1;
+  });
+  await page.goto('/sign-in');
+  await open(page).click();
+  await expect(said(page)).toHaveText('Something is missing or not filled in right. Look at the marked places.');
+  await expect(page.getByLabel('Your ID')).toBeFocused();
+  await expect(page.getByRole('link', { name: 'First time here' })).toBeVisible();
+  await page.getByRole('link', { name: 'First time here' }).click();
+  await page.getByRole('button', { name: 'Save my PIN' }).click();
+  await expect(said(page)).toHaveCount(1);
+  await expect(page.getByLabel('Your ID')).toBeFocused();
+  await expect(page.getByText('That code no longer works')).toHaveCount(0);
+  expect(calls).toBe(0);
+});
+
+test('no connection while signing in: not said under the PIN, which stays as typed', async ({ page }) => {
+  await page.goto('/sign-in');
+  await page.route('**/auth/sign-in', (route) => route.abort());
+  await tryPin(page, 'SHAKTI-0417', PIN);
+  await expect(page.getByText('We can’t reach CareSim.')).toBeVisible();
+  await expect(said(page)).toHaveCount(0);
+  await expect(secret(page)).toHaveValue(PIN);
 });

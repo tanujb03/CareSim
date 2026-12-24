@@ -17,7 +17,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type ComponentType, type ReactNode, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useAction } from '../../../api/action.ts';
-import { ALIVE, ME, useMe, useSend } from '../../../api/data.ts';
+import { ME, useMe, useSend } from '../../../api/data.ts';
 import { useSettings } from '../../../api/settings.ts';
 import { useSignOut } from '../../../api/sign-out.ts';
 import { LanguageChoice } from '../../../language/choice.tsx';
@@ -94,7 +94,9 @@ export default function Page() {
           />
         </li>
       </ul>
-      <div role="alert">{wrong !== undefined && <p className="body">{problem(wrong)}</p>}</div>
+      <div role="alert" className="empty:hidden">
+        {wrong !== undefined && <p className="body">{problem(wrong)}</p>}
+      </div>
       <div className="flex flex-wrap gap-3">
         <Button
           control={control('me.security')}
@@ -144,9 +146,8 @@ function Centres() {
   const problem = useProblem();
   const { run, error } = useAction(async (membershipId: string) => {
     const me = await send('me.switch', { body: { membershipId } });
-    // What the other centre showed is not this one's.
-    const kept = [ME.queryKey[0], ALIVE.queryKey[0]];
-    data.removeQueries({ predicate: ({ queryKey }) => !kept.some((key) => key === queryKey[0]) });
+    // An answer still on its way would bring the other centre back.
+    await data.cancelQueries({ queryKey: ME.queryKey });
     data.setQueryData(ME.queryKey, me);
   });
   return (
@@ -158,7 +159,9 @@ function Centres() {
         value={active?.id ?? ''}
         onChange={(id) => void run(id)}
       />
-      <div role="alert">{error !== undefined && <p className="body">{problem(error)}</p>}</div>
+      <div role="alert" className="empty:hidden">
+        {error !== undefined && <p className="body">{problem(error)}</p>}
+      </div>
     </div>
   );
 }

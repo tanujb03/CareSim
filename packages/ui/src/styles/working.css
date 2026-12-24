@@ -169,6 +169,12 @@
     font: var(--text-tab-bar);
     text-align: center;
   }
+  /* A phone at 200%: no word may stand on another. */
+  @media (max-width: 240px) {
+    .tab-bar {
+      grid-template-columns: repeat(4, minmax(min-content, var(--tab-bar-place)));
+    }
+  }
   .tab-bar a {
     color: var(--on-dado-soft);
     text-decoration: none;

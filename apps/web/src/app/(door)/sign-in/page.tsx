@@ -5,9 +5,9 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useAction } from '../../../api/action.ts';
 import { CallFailed } from '../../../api/call.ts';
-import { useSend } from '../../../api/data.ts';
+import { codeOf, useSend } from '../../../api/data.ts';
 import { useEnter } from '../../../door/enter.ts';
-import { toFirstWrong } from '../../../door/form.ts';
+import { toFirstWrong, wrongFields } from '../../../door/form.ts';
 import { isEmail, tidyLogin } from '../../../door/login.ts';
 import { SecretField } from '../../../door/secret-field.tsx';
 import { useProblem } from '../../../language/problems.ts';
@@ -20,12 +20,14 @@ export default function Page() {
   const t = useTranslations('door');
   const send = useSend();
   const { enter, opening } = useEnter();
+  const general = useTranslations('errors');
   const why = useWhy();
   const form = useRef<HTMLFormElement>(null);
   const [login, setLogin] = useState('');
   const [secret, setSecret] = useState('');
   const [sharedPhone, setShared] = useState(false);
   const [forgot, setForgot] = useState(false);
+  const [tried, setTried] = useState(false);
   const staff = isEmail(login);
 
   const { run, busy, error } = useAction(async () => {
@@ -33,7 +35,7 @@ export default function Page() {
       const me = await send('auth.signIn', { body: { login: tidyLogin(login), secret, sharedPhone } });
       enter(me, homeOf(me), true);
     } catch (problem) {
-      setSecret('');
+      if (codeOf(problem) === 'BAD_CREDENTIALS') setSecret('');
       throw problem;
     }
   });
@@ -41,12 +43,21 @@ export default function Page() {
     if (error) toFirstWrong(form.current);
   }, [error]);
 
+  const field = (name: string) => () => form.current?.querySelector<HTMLElement>(`[data-control="${name}"]`);
+  const [idBox, secretBox] = [field('signIn.id'), field('signIn.secret')];
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    void run();
+    setTried(true);
+    if (login.trim() && secret) void run();
+    else (login.trim() ? secretBox : idBox)()?.focus();
   };
+  // Not an ID at all, such as one without its dash.
+  const badId = wrongFields(error).has('login') || (tried && !login.trim());
+  const refused = ['BAD_CREDENTIALS', 'SIGN_IN_LOCKED'].includes(codeOf(error) ?? '');
+  const noSecret = tried && !secret && error === undefined && !busy;
+  const elsewhere = error !== undefined && !refused && !badId;
   // Wrong or locked: it says what to do about a forgotten PIN by itself, and the door makes room.
-  const help = forgot || error !== undefined;
+  const help = forgot || refused;
   return (
     <div className="flex min-h-dvh flex-col">
       <div className={help ? 'h-[18dvh] overflow-hidden' : 'h-[35dvh] overflow-hidden'}>
@@ -59,7 +70,8 @@ export default function Page() {
             control={control('signIn.id')}
             label={t('id')}
             help={help ? undefined : t('idHelp')}
-            autoComplete="username"
+            autoComplete={sharedPhone ? 'off' : 'username'}
+            wrong={badId ? general('VALIDATION_FAILED') : undefined}
             value={login}
             onChange={setLogin}
           />
@@ -68,7 +80,7 @@ export default function Page() {
             forget={sharedPhone}
             password={staff}
             label={t(staff ? 'password' : 'pin')}
-            wrong={error === undefined ? undefined : why(error, staff)}
+            wrong={refused ? why(error, staff) : noSecret && !badId ? general('VALIDATION_FAILED') : undefined}
             value={secret}
             onChange={setSecret}
           />
@@ -79,6 +91,9 @@ export default function Page() {
             on={sharedPhone}
             onChange={setShared}
           />
+          <div role="alert" className="empty:hidden">
+            {elsewhere && <p className="body">{why(error, staff)}</p>}
+          </div>
           <Button control={control('signIn.open')} type="submit" label={t('open')} className="w-full" />
           {help ? (
             <Forgotten focus={forgot} />

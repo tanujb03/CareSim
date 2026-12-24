@@ -33,6 +33,22 @@ async function waited(page: Page, ms: number) {
   return [await status.getAttribute('data-stage'), await status.textContent()];
 }
 
+test('while it asks again, the page keeps its words', async ({ page }) => {
+  await signIn(page, 'trainee');
+  let asked = 0;
+  // The first call fails, and the next one hangs.
+  await page.route(ME, (route) => {
+    asked += 1;
+    return asked === 1 ? route.abort() : undefined;
+  });
+  await page.goto('/visits');
+  await page.getByText('The house has gone quiet').waitFor();
+  await expect.poll(() => asked, { timeout: 9000 }).toBe(2);
+  await page.waitForTimeout(1500);
+  await expect(page.getByText('The house has gone quiet')).toBeVisible();
+  await expect(page.locator('[data-stage]')).toHaveCount(0);
+});
+
 test('Waking: nothing under 1 second, the diya alone until 5, then the honest page, and it leaves by itself', async ({
   page,
 }) => {

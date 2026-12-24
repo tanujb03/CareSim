@@ -23,6 +23,7 @@ export default function Page() {
           kind="paper"
           icon={BellIcon}
           iconOnly
+          count={me.unread}
           label={me.unread > 0 ? t('messages.waiting', { count: me.unread }) : t('messages.title')}
           href="/messages"
         />

@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ComponentType } from 'react';
 import { useTranslations } from 'use-intl';
 import { useAction } from '../../../api/action.ts';
-import { LATEST, ME, useMe, useSend } from '../../../api/data.ts';
+import { latest, ME, useMe, useSend } from '../../../api/data.ts';
 import { useAgo } from '../../../language/ago.ts';
 import { useProblem } from '../../../language/problems.ts';
 import { Gate } from '../../../shell/gate.tsx';
@@ -26,11 +26,12 @@ export default function Page() {
   const problem = useProblem();
   const data = useQueryClient();
   const send = useSend();
-  const query = useQuery(LATEST);
+  const mine = latest(me);
+  const query = useQuery(mine);
   const { run, error } = useAction(async (which: { all: true } | { ids: string[] }) => {
     const { unread } = await send('notifications.read', { body: which });
     data.setQueryData(ME.queryKey, (known) => known && { ...known, unread });
-    await data.invalidateQueries({ queryKey: LATEST.queryKey });
+    await data.invalidateQueries({ queryKey: mine.queryKey });
   });
   const waiting = query.data?.items.some(({ read }) => !read) ?? false;
   return (
@@ -45,7 +46,9 @@ export default function Page() {
           />
         )}
       </PageHead>
-      <div role="alert">{error !== undefined && <p className="body">{problem(error)}</p>}</div>
+      <div role="alert" className="empty:hidden">
+        {error !== undefined && <p className="body">{problem(error)}</p>}
+      </div>
       <Gate query={query}>
         {({ items }) =>
           items.length === 0 ? (

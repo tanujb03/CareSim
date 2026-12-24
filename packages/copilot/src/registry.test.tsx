@@ -53,6 +53,7 @@ test('the Copilot is not shown what is closed to it, nor a name that is not in t
     </>,
   );
   expect(list.find('signIn.id')?.label).toBe('Your ID');
+  expect(list.find('signIn.id')?.value).toBeUndefined();
   expect(list.shown()).toEqual([]);
 });
 

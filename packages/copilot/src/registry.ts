@@ -37,7 +37,9 @@ const show = ({ id, label, kind, risk, value, disabledWhy, describe }: ControlEn
 export function createRegistry(): ControlRegistry {
   const entries = new Map<string, ControlEntry>();
   return {
-    register(entry) {
+    register(given) {
+      // What somebody types into a closed control, such as a sign-in code, is not even kept here.
+      const entry = namedControl(given.id)?.closed ? { ...given, value: undefined } : given;
       entries.set(entry.id, entry);
       // A control that is already back under the same name stays.
       return () => void (entries.get(entry.id) === entry && entries.delete(entry.id));

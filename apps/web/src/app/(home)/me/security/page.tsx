@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useAction } from '../../../../api/action.ts';
-import { codeOf, DEVICES, useMe, useSend } from '../../../../api/data.ts';
+import { codeOf, devices, useMe, useSend } from '../../../../api/data.ts';
 import { toFirstWrong, wrongFields } from '../../../../door/form.ts';
 import { SecretField } from '../../../../door/secret-field.tsx';
 import { useAgo } from '../../../../language/ago.ts';
@@ -32,7 +32,8 @@ function ChangeSecret({ password }: { password: boolean }) {
   const t = useTranslations('security');
   const me = useTranslations('me');
   const activate = useTranslations('activate');
-  const { sharedPhone } = useMe();
+  const who = useMe();
+  const { sharedPhone } = who;
   const problem = useProblem();
   const send = useSend();
   const data = useQueryClient();
@@ -46,7 +47,7 @@ function ChangeSecret({ password }: { password: boolean }) {
     setCurrent('');
     setNext('');
     setDone(true);
-    await data.invalidateQueries({ queryKey: DEVICES.queryKey });
+    await data.invalidateQueries({ queryKey: devices(who).queryKey });
   });
   const fields = wrongFields(error);
   const wrongNow = codeOf(error) === 'BAD_CREDENTIALS' || fields.has('current');
@@ -81,8 +82,12 @@ function ChangeSecret({ password }: { password: boolean }) {
         onChange={setNext}
         isNew
       />
-      <div role="alert">{error !== undefined && !wrongNow && !wrongNext && <p>{problem(error)}</p>}</div>
-      <div role="status">{done && <p className="body">{t(password ? 'changedPassword' : 'changed')}</p>}</div>
+      <div role="alert" className="empty:hidden">
+        {error !== undefined && !wrongNow && !wrongNext && <p>{problem(error)}</p>}
+      </div>
+      <div role="status" className="empty:hidden">
+        {done && <p className="body">{t(password ? 'changedPassword' : 'changed')}</p>}
+      </div>
       <Button
         control={control('security.change')}
         type="submit"
@@ -100,10 +105,11 @@ function Devices() {
   const problem = useProblem();
   const send = useSend();
   const data = useQueryClient();
-  const query = useQuery(DEVICES);
+  const mine = devices(useMe());
+  const query = useQuery(mine);
   const { run, error } = useAction(async (id: string) => {
     await send('me.endSession', { params: { id } });
-    await data.invalidateQueries({ queryKey: DEVICES.queryKey });
+    await data.invalidateQueries({ queryKey: mine.queryKey });
   });
   return (
     <Gate query={query}>
@@ -131,7 +137,9 @@ function Devices() {
                 </li>
               ))}
           </ul>
-          <div role="alert">{error !== undefined && <p className="body">{problem(error)}</p>}</div>
+          <div role="alert" className="empty:hidden">
+            {error !== undefined && <p className="body">{problem(error)}</p>}
+          </div>
         </>
       )}
     </Gate>

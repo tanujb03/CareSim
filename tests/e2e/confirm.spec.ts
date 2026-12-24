@@ -20,6 +20,7 @@ async function open(page: Page) {
           const go = (event) => confirm(event, call).catch((error) => window.refused.push(error.name));
           for (const button of document.querySelectorAll('button')) button.addEventListener('click', go);
           document.forms[0].addEventListener('submit', go);
+          window.go = go;
           document.body.dataset.ready = 'yes';
         </script>`;
       return route.fulfill({ contentType: 'text/html', body });
@@ -66,6 +67,13 @@ test('INV-10 a press made by a script gets none, in any way we know', async ({ p
     send.click();
     send.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     send.dispatchEvent(new PointerEvent('click', { bubbles: true, isPrimary: true }));
+    // Imitations of a real event.
+    const { go } = window as unknown as { go: (event: Event) => void };
+    const scripted = new MouseEvent('click', { bubbles: true });
+    send.dispatchEvent(scripted);
+    const lies = { isTrusted: { value: true }, type: { value: 'click' }, target: { value: send } };
+    go(Object.create(Event.prototype, lies));
+    go(new Proxy(scripted, { get: (event, key) => (key === 'isTrusted' ? true : Reflect.get(event, key, event)) }));
     // Passed on to the button inside.
     label.click();
     // It would mark this "submit" as real.

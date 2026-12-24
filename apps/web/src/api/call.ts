@@ -56,16 +56,21 @@ export async function call<K extends Called>(id: K, sends: Sends<K>, extra: Extr
   if (extra.antiForgery !== undefined) headers.set('X-Anti-Forgery', extra.antiForgery);
   if (extra.confirm !== undefined) headers.set('X-Confirm', extra.confirm);
   if (body !== undefined) headers.set('Content-Type', 'application/json');
-  const patience = AbortSignal.timeout(LONGEST);
-  const signal = extra.signal ? AbortSignal.any([extra.signal, patience]) : patience;
+  // By hand: AbortSignal.any is missing on iPhones before iOS 17.4, and we support 16.4 (SDD 3.2).
+  const stop = new AbortController();
+  const giveUp = () => stop.abort();
+  const patience = setTimeout(giveUp, LONGEST);
+  extra.signal?.addEventListener('abort', giveUp, { once: true });
   let res: Response;
   try {
     const contents = body === undefined ? {} : { body: JSON.stringify(body) };
-    res = await fetch(addressOf(path, params, query), { method, headers, signal, ...contents });
+    res = await fetch(addressOf(path, params, query), { method, headers, signal: stop.signal, ...contents });
   } catch {
     // Taken back by the page itself: whoever did that wants to hear it. Everything else is a connection that failed.
     extra.signal?.throwIfAborted();
     throw new CallFailed('UNREACHABLE', requestId);
+  } finally {
+    clearTimeout(patience);
   }
   if (!res.ok) throw await failed(res, requestId);
   if (res.status === 204) return undefined as AnswerOf<K>;

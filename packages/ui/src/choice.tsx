@@ -47,6 +47,8 @@ export interface OnOffProps {
   note?: string | undefined;
   on: boolean;
   onChange: (on: boolean) => void;
+  /** It must be ticked and is not. Say so in words nearby. */
+  wrong?: boolean;
   disabledWhy?: string | undefined;
 }
 
@@ -60,7 +62,16 @@ export function Switch(props: OnOffProps) {
   return <OnOff {...props} kind="switch" />;
 }
 
-function OnOff({ control, label, note, on, onChange, disabledWhy, kind }: OnOffProps & { kind: 'choice' | 'switch' }) {
+function OnOff({
+  control,
+  label,
+  note,
+  on,
+  onChange,
+  wrong,
+  disabledWhy,
+  kind,
+}: OnOffProps & { kind: 'choice' | 'switch' }) {
   const registered = useControl(control, { label, kind, value: on ? 'on' : 'off', disabledWhy });
   return (
     <label className={kind === 'switch' ? 'choice switch' : 'choice'}>
@@ -69,6 +80,7 @@ function OnOff({ control, label, note, on, onChange, disabledWhy, kind }: OnOffP
         type="checkbox"
         role={kind === 'switch' ? 'switch' : undefined}
         checked={on}
+        aria-invalid={wrong || undefined}
         disabled={Boolean(disabledWhy)}
         onChange={(e) => onChange(e.target.checked)}
       />

@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useRef, useState } from 'react';
 
-/** One thing a person does with a button: a second press waits for the first, and what went wrong is kept to be said. */
+/** One thing a person does with a button: a second press during the first does nothing, and what went wrong is kept to be said. */
 export function useAction<A extends unknown[]>(work: (...given: A) => Promise<void>) {
   const running = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -23,5 +23,6 @@ export function useAction<A extends unknown[]>(work: (...given: A) => Promise<vo
     },
     [work],
   );
-  return { run, busy, error };
+  const clear = useCallback(() => setError(undefined), []);
+  return { run, busy, error, clear };
 }

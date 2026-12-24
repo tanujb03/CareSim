@@ -4,11 +4,11 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-Nothing is being built. S1-07 is done.
+S1-09 is built, and is waiting for the lead.
 
 ## Next
 
-**S1-09**, the shell, the control list and the first screens. S1-08 is done already. Type `/chapter`.
+**S1-10**, the manager's screens, once the lead has approved S1-09.
 
 ## Done
 
@@ -28,7 +28,12 @@ Nothing is being built. S1-07 is done.
 
 | Item | Since | Plan |
 |---|---|---|
-| Seen twice on Day 1: two API tests can pass their 5 seconds when the computer is busy with something else, and then `pnpm check` is red: one in `limits.test.ts`, one in `two-centres.test.ts`. Alone, and in the next full run, they pass | S1-09 | The lead decides |
+| A trainee whose login is an email cannot change their password: Me does not say whether somebody has a PIN or a password | S1-09 | The lead decides about the contract |
+| Privacy cannot be shown again when its wording changes: nothing saves which version somebody has read | S1-09 | The lead decides |
+| Names of people and IDs of messages and centres are in the control list. AI services may not get them | S1-09 | S4-01 |
+| Enter in a text field counts as a press on the form's button. A critical button must not send a form | S1-09 | S1-10 |
+| Without internet, going to another page can show the browser's own page | S1-09 | S6-05 |
+| Next.js and React take 131 of the 180 KB of a page, and the largest page is at 176 | S1-09 | Watch it in S1-10 |
 | The consent sentences are in English only | S1-07 | S5-03 |
 | Taking back a consent must also end what it allowed: a supervisor's access to strengths, and a start photo that is still kept | S1-07 | S6-03, S5-04 |
 | A database that was filled before S1-07 needs `pnpm seed` once more, or reading the course fails | S1-07 | Only local databases have this |
@@ -42,7 +47,7 @@ Nothing is being built. S1-07 is done.
 | Assessors and care supervisors get a sign-in code like everybody else. Design 17.1 gives them a link | S1-06 | S6-03 |
 | Someone who forgot their password and works in no centre, or whose email was taken by a wrong invitation, needs `pnpm operator` | S1-06 | S1-11 |
 | A centre can give out 9,999 IDs. After that, inviting trainees fails | S1-06 | Not planned |
-| `pnpm dev` usually starts in 7 to 15 s, but sometimes Next.js waits 10 s or more first. Cause not found | S1-01 | Watch it in S1-09 |
+| `pnpm dev` usually starts in 7 to 15 s, but sometimes Next.js waits 10 s or more first. Cause not found | S1-01 | Not watched in S1-09: the browser tests use the built app. S1-10 |
 | Signing in needs a control for "this is a shared phone" on SignIn and Activate. No screen draws it; the words are written | S1-05 | S1-09 |
 | An ID closed to unknown devices gives `SIGN_IN_LOCKED` without a time. The page must not send again by itself | S1-05 | S1-09 |
 | Nobody can reset the platform operator, once strangers have closed that login to new devices | S1-05 | S1-11, with a script that Tanuj runs himself |

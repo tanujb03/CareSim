@@ -28,10 +28,33 @@ for (const [path, states] of Object.entries(PAGES))
         await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme === 'dark' ? 'evening' : 'day');
         expect.soft(await wrong(page), colorScheme).toEqual([]);
       }
-      // 640 wide is a laptop at 200%, and 320 the narrowest phone.
-      for (const width of [360, 320, 640]) {
+      // 640 wide is a laptop at 200%, 320 the narrowest phone, and 195 a phone at 200%.
+      for (const width of [360, 320, 195, 640]) {
         await page.setViewportSize({ width, height: 740 });
         const wide = await page.evaluate(() => document.documentElement.scrollWidth);
         expect.soft(wide, `${width} wide`).toBeLessThanOrEqual(width);
       }
     });
+
+for (const [path, states] of Object.entries(PAGES)) {
+  const [first] = Object.entries(states);
+  if (first && path !== '/')
+    test(`${path}: whatever the Tab key reaches is not hidden behind the bar`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 420 });
+      await first[1](page);
+      const hidden: string[] = [];
+      for (let i = 0; i < 25; i++) {
+        await page.keyboard.press('Tab');
+        const under = await page.evaluate(() => {
+          const at = document.activeElement;
+          const bar = document.querySelector('.tab-bar, .foot-bar');
+          if (!at || !bar || at === document.body || bar.contains(at)) return undefined;
+          return at.getBoundingClientRect().bottom > bar.getBoundingClientRect().top + 1
+            ? at.getAttribute('data-control')
+            : undefined;
+        });
+        if (under) hidden.push(under);
+      }
+      expect(hidden).toEqual([]);
+    });
+}

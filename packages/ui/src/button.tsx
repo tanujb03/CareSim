@@ -22,6 +22,8 @@ export interface ButtonProps {
   icon?: ComponentType;
   /** Shows only the icon. The label is then its spoken name. */
   iconOnly?: boolean;
+  /** How many are waiting, beside the icon. The label must say it too. */
+  count?: number;
   /** Makes it a link, for going somewhere. */
   href?: string;
   type?: 'button' | 'submit';
@@ -43,6 +45,7 @@ export function Button({
   kind = 'clay',
   icon,
   iconOnly = false,
+  count,
   href,
   type = 'button',
   disabledWhy,
@@ -73,6 +76,7 @@ export function Button({
   const inside = (
     <>
       {Icon && <Icon />}
+      {count ? <span aria-hidden="true">{count}</span> : null}
       {!iconOnly && (shortLabel ? <span className="wide-only">{shown}</span> : shown)}
       {shortLabel && <span className="narrow-only">{shortLabel}</span>}
     </>

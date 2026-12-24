@@ -1,23 +1,44 @@
 'use client';
 import type { Settings } from '@caresim/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { useAction } from './action.ts';
+import { useCallback, useRef, useState } from 'react';
 import { ME, useMe, useSend } from './data.ts';
 
-/** Changes one's own settings. The page follows at once, and goes back if the API says no. */
+/**
+ * Changes one's own settings. The page follows at once, and goes back if the API says no. Several changes are sent one
+ * after another, so that the last press wins.
+ */
 export function useSettings() {
-  const { settings } = useMe();
+  const { id, settings } = useMe();
   const data = useQueryClient();
   const send = useSend();
-  const { run, busy, error } = useAction(async (changes: Partial<Settings>) => {
-    const put = (next: Settings) => data.setQueryData(ME.queryKey, (me) => me && { ...me, settings: next });
-    put({ ...settings, ...changes });
-    try {
-      data.setQueryData(ME.queryKey, await send('me.update', { body: changes }));
-    } catch (problem) {
-      put(settings);
-      throw problem;
-    }
-  });
-  return { settings, change: (changes: Partial<Settings>) => void run(changes), busy, error };
+  const line = useRef(Promise.resolve());
+  const waiting = useRef(0);
+  const [error, setError] = useState<unknown>();
+  const change = useCallback(
+    (changes: Partial<Settings>) => {
+      const before = data.getQueryData(ME.queryKey)?.settings;
+      const put = (some: Partial<Settings> | undefined) =>
+        data.setQueryData(ME.queryKey, (me) => (me?.id === id ? { ...me, settings: { ...me.settings, ...some } } : me));
+      // A question asked before this change must not answer after it.
+      void data.cancelQueries({ queryKey: ME.queryKey });
+      put(changes);
+      setError(undefined);
+      waiting.current += 1;
+      line.current = line.current.then(async () => {
+        try {
+          const { settings: saved } = await send('me.update', { body: changes });
+          if (waiting.current === 1) put(saved);
+        } catch (problem) {
+          const back = Object.keys(changes).map((name) => [name, before && Reflect.get(before, name)]);
+          put(Object.fromEntries(back));
+          setError(problem);
+        } finally {
+          waiting.current -= 1;
+        }
+      });
+    },
+    [data, send, id],
+  );
+  return { settings, change, error };
 }

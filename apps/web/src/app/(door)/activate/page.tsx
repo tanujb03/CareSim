@@ -30,28 +30,51 @@ export default function Page() {
   const [missing, setMissing] = useState(false);
   const staff = isEmail(login);
 
-  const { run, busy, error } = useAction(async () => {
+  const { run, busy, error, clear } = useAction(async () => {
     const body = { login: tidyLogin(login), code, newSecret, adultConfirmed: true as const, sharedPhone };
     const me = await send('auth.activate', { body });
     enter(me, isTrainee(me) ? '/welcome' : homeOf(me), false);
   });
   const fields = wrongFields(error);
+  // The first that is missing, and only that one, so that the sentence stands there once.
+  const empty = !missing
+    ? undefined
+    : !login.trim()
+      ? 'login'
+      : !code.trim()
+        ? 'code'
+        : !newSecret
+          ? 'newSecret'
+          : !adult
+            ? 'adult'
+            : undefined;
   const wrong = {
-    login: fields.has('login') ? problem(error) : undefined,
-    code: codeOf(error) === 'CODE_INVALID' || fields.has('code') ? t('badCode') : undefined,
+    login: fields.has('login') || empty === 'login' ? general('VALIDATION_FAILED') : undefined,
+    code:
+      codeOf(error) === 'CODE_INVALID' || fields.has('code')
+        ? t('badCode')
+        : empty === 'code'
+          ? general('VALIDATION_FAILED')
+          : undefined,
     newSecret:
-      fields.get('newSecret') === 'too_easy' ? t('easy') : fields.has('newSecret') ? problem(error) : undefined,
+      fields.get('newSecret') === 'too_easy'
+        ? t('easy')
+        : fields.has('newSecret') || empty === 'newSecret'
+          ? general('VALIDATION_FAILED')
+          : undefined,
   };
   const elsewhere = error !== undefined && !Object.values(wrong).some(Boolean);
   useEffect(() => {
-    if (error) toFirstWrong(form.current);
-  }, [error]);
+    if (error || empty) toFirstWrong(form.current);
+  }, [error, empty]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    // Nobody is let in without it, so the API is not even asked.
-    setMissing(!adult);
-    if (adult) void run();
+    const ready = Boolean(login.trim() && code.trim() && newSecret && adult);
+    // Again even if the same is still missing, so that the focus goes back there.
+    if (!ready && missing) toFirstWrong(form.current);
+    setMissing(!ready);
+    if (ready) void run();
   };
   return (
     <form ref={form} className="flex min-h-dvh flex-col" onSubmit={submit} aria-busy={busy} noValidate>
@@ -71,16 +94,20 @@ export default function Page() {
           control={control('activate.id')}
           label={door('id')}
           wrong={wrong.login}
-          autoComplete="username"
+          autoComplete={sharedPhone ? 'off' : 'username'}
           value={login}
-          onChange={setLogin}
+          onChange={(next) => {
+            // What was wrong with the old one says nothing about the new one.
+            clear();
+            setLogin(next);
+          }}
         />
         <TextField
           control={control('activate.code')}
           label={t('code')}
           help={t('codeHelp')}
           wrong={wrong.code}
-          autoComplete="one-time-code"
+          autoComplete={sharedPhone ? 'off' : 'one-time-code'}
           value={code}
           onChange={setCode}
         />
@@ -100,7 +127,13 @@ export default function Page() {
           <p className="body">{t('already')}</p>
           <p className="small soft">{t('alreadyNote')}</p>
         </div>
-        <Checkbox control={control('activate.adult')} label={t('adult')} on={adult} onChange={setAdult} />
+        <Checkbox
+          control={control('activate.adult')}
+          label={t('adult')}
+          on={adult}
+          onChange={setAdult}
+          wrong={empty === 'adult'}
+        />
         <Checkbox
           control={control('activate.shared')}
           label={door('shared')}
@@ -109,7 +142,7 @@ export default function Page() {
           onChange={setShared}
         />
       </div>
-      <FootBar problem={missing && !adult ? general('VALIDATION_FAILED') : elsewhere ? problem(error) : undefined}>
+      <FootBar problem={empty === 'adult' ? general('VALIDATION_FAILED') : elsewhere ? problem(error) : undefined}>
         <Button
           control={control('activate.save')}
           kind="chalk"

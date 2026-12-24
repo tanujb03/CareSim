@@ -7,7 +7,7 @@ type PageHeadProps = { back: ControlName; backLabel: string; href: string; title
 /** The way back, what this page is, and at most one thing to do with all of it. */
 export function PageHead({ back, backLabel, href, title, children }: PageHeadProps) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <Button control={control(back)} kind="paper" icon={ArrowLeftIcon} iconOnly label={backLabel} href={href} />
       <h1 className="heading flex-1">{title}</h1>
       {children}

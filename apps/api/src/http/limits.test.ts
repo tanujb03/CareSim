@@ -64,7 +64,8 @@ test('a wrong try that ends while the next one reads the count is not forgotten'
 const groups = (Object.keys(RATE_LIMITS) as LimitGroup[]).filter((group) => group !== 'none');
 
 describe.each(groups)('the rate group %s', (group) => {
-  test('stops at its number, says how long to wait, and opens again after that', async () => {
+  // The largest groups take some seconds when all tests run at once.
+  test('stops at its number, says how long to wait, and opens again after that', { timeout: 15_000 }, async () => {
     const counts = saved();
     const limiter = createLimiter(memoryCounts(), counts, 'k');
     const [window] = RATE_LIMITS[group];

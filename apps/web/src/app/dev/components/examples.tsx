@@ -2,6 +2,7 @@
 import type { Language } from '@caresim/lang';
 import { ToastProvider } from '@caresim/ui';
 import { type ReactNode, useLayoutEffect, useState } from 'react';
+import { useLook } from '../../../providers.tsx';
 import { COPILOT, ENTERING, PAGES, PRESSING, PROGRESS, SPEAKING, TELLING, WORKING } from './samples.tsx';
 
 export type Sample = [name: string, example: ReactNode];
@@ -21,12 +22,15 @@ const GROUPS: { name: string; ground: string; samples: Sample[] }[] = [
 export function Examples(props: { theme: string; language: Language; only: string | undefined }) {
   const { theme, language, only } = props;
   const [ready, setReady] = useState(false);
+  const look = useLook();
   // On the root, as in the app, so that dialogs and menus get them too.
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.lang = language;
+    // The app's own frame follows the phone unless somebody has chosen.
+    look({ theme: theme === 'evening' ? 'evening' : 'day', language, motion: 'full', keep: false });
     setReady(true);
-  }, [theme, language]);
+  }, [theme, language, look]);
   return (
     <ToastProvider>
       <main data-ready={ready}>
