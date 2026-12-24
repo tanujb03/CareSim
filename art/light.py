@@ -218,6 +218,7 @@ def blend(*parts):
     for k,d in parts:
         for b,x in d.items(): w[b]=w.get(b,0)+x*k
     return w
+THUMB=((-.24,-.02,-.16),(-.40,-.14,.04),(-.44,-.24,.26)); INDEX=((-.255,0,.26),(-.275,-.08,.52),(-.29,-.21,.66),(-.30,-.34,.735))      # as hand_mesh lays them, thumb at x < 0
 def weigher(hands,Tsw):
     """Tsw: the sweater as one sheet. What lies under it moves with it, what comes out of it is sleeve"""
     def sleeve(p):
@@ -232,7 +233,7 @@ def weigher(hands,Tsw):
     def face(p):
         q=REST.inverted()@p/S; h=ramp(-1.32,-.86,q.z+.12*q.y); n=ramp(-1.62,-1.30,q.z); return blend((h,{'head':1}),((1-h)*n,{'neck':1}),((1-h)*(1-n),{'chest':1}))
     def hand(p):
-        k='R' if p.x<0 else 'L'; q=hands[k].inverted()@p/.115; f=ramp(.20,.36,q.z) if q.x>-.36 and not (q.x<-.22 and q.z<.34 and q.y<-.05) else 0; t=ramp(.48,.62,q.z-.2*q.y); W=hands[k].translation; a=ramp(.055,.005,(W-p).dot((W-EL[k]).normalized()))
+        k='R' if p.x<0 else 'L'; q=hands[k].inverted()@p/.115; u=V((q.x*SIDE[k],q.y,q.z)); near=lambda L:min(seg(u,V(a),V(b)) for a,b in zip(L,L[1:])); f=ramp(.20,.36,q.z)*ramp(-.05,.05,near(THUMB)-near(INDEX)); t=ramp(.48,.62,q.z-.2*q.y); W=hands[k].translation; a=ramp(.055,.005,(W-p).dot((W-EL[k]).normalized()))
         return blend((1-a,{f'wrist{k}':1}),(a*(1-f),{f'hand{k}':1}),(a*f*(1-t),{f'finger{k}':1}),(a*f*t,{f'tip{k}':1}))
     def leg(p):
         k='R' if p.x<0 else 'L'; s=ramp(-.17,-.27,p.y)*ramp(.62,.50,p.z); return {f'thigh{k}':1-s,f'shin{k}':s}
@@ -283,15 +284,37 @@ def poses(B,cold):
     wary=dict(hunch=1,shift=(0,-.008,0),hands=cold,curl=.25,pole={'R':(-.34,.09,.79),'L':(.34,.08,.77)},towel='held')
     loose={k:Matrix.Translation((SIDE[k]*.002,-.008,-.026))@m for k,m in cold.items()}
     opened={k:facing(V((sd*.165,-.150,.800)),(-sd*.50,-.78,.30),(-sd*.10,-.50,.86)) for k,sd in SIDE.items()}
-    T=Matrix.Translation
+    T=Matrix.Translation; tucked={'R':(-.31,.17,.70),'L':(.31,.17,.70)}
+    for k,sd in SIDE.items():                                                                       # palms as far up as a person turns them, and no further
+        for _ in range(3):
+            P=pose(B,hands=opened,pole=tucked); w=opened[k].translation; axis=(w-P[f'fore{k}'].translation).normalized(); opened[k]=about(w,Matrix.Rotation(math.radians(turned_out(P,k)-80)*sd,4,axis))@opened[k]
     return {
       'wary':           (pose(B,**wary,head=WARY,look=(-.37,.30),lids=1),1),
       'looks_to_window':(pose(B,**wary,head=T((-.020,.085,1.292))@turn(z=-.95,x=.02),look=(-.22,.02),lids=.5),1),
       'looks_down':     (pose(B,**wary,head=T((-.004,.068,1.278))@turn(z=-.12,x=.40),look=(-.05,.32),lids=1.3),1),
       'looks_up':       (pose(B,hunch=.55,hands=loose,curl=.05,pole=wary['pole'],towel='held',shift=(0,-.012,-.022),head=T((-.006,.100,1.300))@turn(z=-.10,x=-.03,y=.05),look=(.02,-.05),lids=.1),.55),
       'settled':        (pose(B,look=at_camera(REST),lids=-.45,dropped=(0,.11,-.24)),0),
-      'open_hands':     (pose(B,hands=opened,curl=-.45,pole={'R':(-.36,.10,.78),'L':(.36,.10,.78)},head=T((0,.130,1.317))@turn(z=.03,x=-.03,y=-.06)),0)}
+      'open_hands':     (pose(B,hands=opened,curl=-.45,pole=tucked,head=T((0,.130,1.317))@turn(z=.03,x=-.03,y=-.06)),0)}
 
+NEXT=(('wary','looks_to_window'),('wary','looks_down'),('wary','looks_up'),('looks_up','settled'),('settled','open_hands'))
+def between(B,P,Q,t):
+    """the pose part of the way from P to Q, worked out as the browser does it: each bone turns the short way, inside its parent"""
+    out={}
+    for n,(p,_) in B.items():
+        a,b=((M[p].inverted()@M[n] if p else M[n]) for M in(P,Q)); l=Matrix.Translation(a.translation.lerp(b.translation,t))@a.to_quaternion().slerp(b.to_quaternion(),t).to_matrix().to_4x4(); out[n]=out[p]@l if p else l
+    return out
+def turned_out(P,k):
+    """how far his forearm is turned, in degrees. 0: thumb on top. Above 0: palm up. Below 0: palm down. A person reaches about 90 each way"""
+    a,e,w=(P[f'{b}{k}'].translation for b in('upper','fore','hand')); z=(w-e).normalized(); flat=lambda v:(v-z*v.dot(z)).normalized()
+    top=flat(a-e); thumb=flat(P[f'hand{k}'].to_3x3()@V((-SIDE[k],0,0))); out=top.cross(z)*SIDE[k]
+    return math.degrees(math.atan2(thumb.dot(out),thumb.dot(top)))
+def check_wrists(B,poses):
+    bad=[]
+    for p,q in NEXT:
+        for k in 'RL':
+            way=[turned_out(between(B,poses[p][0],poses[q][0],i/8),k) for i in range(9)]; print(f'{p} to {q}, {k}: forearm turned',*[round(x) for x in way])
+            if max(map(abs,way))>95: bad.append((p,q,k))
+    return bad
 # ---------------------------------------------------------------- jobs
 def forearm_hand(k,hand,skin):
     """his hand again, with a forearm long enough to disappear into the sleeve"""
@@ -367,7 +390,8 @@ def build():
     keep={o.name for o in low}|{o['high'] for o in low if 'high' in o}
     for o in list(bpy.data.objects):
         if o.name not in keep: bpy.data.objects.remove(o)
-    rig(low,B,weigh,morph,poses(B,chands)); bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/light.blend')
+    P=poses(B,chands); bad=check_wrists(B,P); assert not bad,('no human wrist turns this way',bad)
+    rig(low,B,weigh,morph,P); bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/light.blend')
 
 GLOSSY=('eye','iris','glint','frame')
 def rig(low,B,weigh,morph,P):
