@@ -40,6 +40,8 @@ export interface Room3DProps {
   always?: boolean;
   onLoad?: (load: Load) => void;
   onReady?: () => void;
+  /** The device took the 3D away, for example because its memory ran short. */
+  onLost?: () => void;
 }
 
 const ROOM = new URL('../assets/room.glb', import.meta.url).href;
@@ -101,7 +103,19 @@ function furnish(room: GLTF, joshi: GLTF, wary: Texture, trusting: Texture): Hom
   return home;
 }
 
-function Stage({ warmth, always = false, onLoad, onReady }: Room3DProps) {
+/** Lays a copy of the last picture over the canvas and fades it out. Must run in the same moment as drawing. */
+function fadeFromCopy(canvas: HTMLCanvasElement) {
+  const copy = document.createElement('canvas');
+  copy.width = canvas.width;
+  copy.height = canvas.height;
+  copy.getContext('2d')?.drawImage(canvas, 0, 0);
+  Object.assign(copy.style, { position: 'absolute', inset: '0', width: '100%', height: '100%' });
+  canvas.parentElement?.append(copy);
+  const fade = copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TIME.open, fill: 'forwards' });
+  fade.onfinish = fade.oncancel = () => copy.remove();
+}
+
+function Stage({ warmth, always = false, onLoad, onReady, onLost }: Room3DProps) {
   const [room, joshi] = useLoader(GLTFLoader, [ROOM, JOSHI], withMeshopt);
   const [wary, trusting] = useLoader(TextureLoader, LIGHTS);
   const { gl, scene, size, camera } = useThree();
@@ -110,8 +124,8 @@ function Stage({ warmth, always = false, onLoad, onReady }: Room3DProps) {
   const sky = useRef<HemisphereLight>(null);
   const target = useRef(warmth);
   target.current = warmth;
-  const reports = useRef({ onLoad, onReady });
-  reports.current = { onLoad, onReady };
+  const reports = useRef({ onLoad, onReady, onLost });
+  reports.current = { onLoad, onReady, onLost };
 
   if (!room || !joshi || !wary || !trusting) throw new Error('The room did not load');
   const { mood, figure } = furnish(room, joshi, wary, trusting);
@@ -140,7 +154,6 @@ function Stage({ warmth, always = false, onLoad, onReady }: Room3DProps) {
     let drawn = 0;
     let ready = 0;
     let longest = 0;
-    let fading = false;
     const at = new Vector3();
     const look = new Vector3();
     const canvas = gl.domElement;
@@ -185,21 +198,16 @@ function Stage({ warmth, always = false, onLoad, onReady }: Room3DProps) {
         from = shown;
         to = target.current;
         started = now;
+        // Reduced motion: no movement, only a short fade from the old picture to the new one.
         if (still) {
-          // Reduced motion: no movement, only a short fade from one pose to the next.
-          fading = true;
-          canvas.animate([{ opacity: 1 }, { opacity: 0 }, { opacity: 1 }], { duration: TIME.open });
-        }
-      }
-      let moving = shown !== to;
-      if (still && moving) {
-        if (!fading || now - started >= TIME.open / 2) {
+          draw(now);
+          fadeFromCopy(canvas);
           shown = to;
-          fading = false;
           redraw.current = true;
         }
-        moving = false;
-      } else if (moving) {
+      }
+      const moving = shown !== to;
+      if (moving) {
         const part = smooth(0, TIME.mood, now - started);
         shown = part >= 1 ? to : between(from, to, part);
       }
@@ -245,6 +253,8 @@ function Stage({ warmth, always = false, onLoad, onReady }: Room3DProps) {
       drawn = ready = longest = 0;
       redraw.current = true;
     };
+    const lost = () => reports.current.onLost?.();
+    canvas.addEventListener('webglcontextlost', lost);
     document.addEventListener('visibilitychange', back);
     request = requestAnimationFrame((now) => {
       draw(now);
@@ -253,6 +263,7 @@ function Stage({ warmth, always = false, onLoad, onReady }: Room3DProps) {
     });
     return () => {
       cancelAnimationFrame(request);
+      canvas.removeEventListener('webglcontextlost', lost);
       document.removeEventListener('visibilitychange', back);
     };
   }, [gl, scene, camera, mood, figure, still, always, wary, trusting]);

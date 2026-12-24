@@ -5,6 +5,7 @@ import { type Result, resultOf } from './result.ts';
 
 const DESCRIBE = {
   wary: 'Mr. Joshi sits on his bed, holding a towel to his chest, looking away.',
+  looksUp: 'Mr. Joshi sits on his bed and looks up at you. He still holds the towel.',
   trusting: 'Mr. Joshi sits on his bed and looks at you. The towel lies folded on his lap.',
 };
 const TURN = 4;
@@ -83,12 +84,12 @@ export function RoomTrial(props: { still: boolean; warmth: number; seconds: numb
             />
           </label>
           <div className="flex flex-wrap items-center gap-4">
-            <button type="button" className="min-h-11 underline" disabled={still || !ready || running} onClick={start}>
+            <button type="button" className="min-h-12 underline" disabled={still || !ready || running} onClick={start}>
               {running ? `Testing: ${left} s left` : `Test for ${seconds} s`}
             </button>
             <button
               type="button"
-              className="min-h-11 underline"
+              className="min-h-12 underline"
               disabled={running}
               onClick={() => {
                 setReady(false);

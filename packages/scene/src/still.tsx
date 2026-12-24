@@ -27,7 +27,8 @@ export function StillRoom({ warmth, describe }: StillRoomProps) {
           aria-hidden={mood !== shown}
           style={{
             position: 'absolute',
-            // The same part of the picture as the screen Practice shows, so nothing jumps when 3D takes over.
+            // The same part of the picture as the screen Practice shows, so nothing jumps when 3D takes
+            // over on a phone. Wide screens need the wide pictures: S3-05.
             top: '-2%',
             left: '50%',
             height: '118.3%',

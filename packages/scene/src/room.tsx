@@ -32,7 +32,9 @@ class OrStill extends Component<{ children: ReactNode; onFail: () => void }, { f
   }
 }
 
-export interface RoomProps extends Room3DProps, StillRoomProps {
+export interface RoomProps extends Omit<Room3DProps, 'onLost'>, StillRoomProps {
+  /** The moving room has one more moment than the two still pictures: he looks up, still holding the towel. */
+  describe: StillRoomProps['describe'] & { looksUp: string };
   /** "still" never loads 3D. "moving" shows 3D when the device can, and the still picture when it cannot. */
   level: 'moving' | 'still';
 }
@@ -45,25 +47,26 @@ export function Room({ level, warmth, describe, onReady, ...rest }: RoomProps) {
     setReady(false);
     setAble(level === 'moving' && has3D());
   }, [level]);
+  const giveUp = () => {
+    setAble(false);
+    setReady(false);
+  };
+  const words = warmth <= 0.25 ? describe.wary : warmth < 0.625 ? describe.looksUp : describe.trusting;
   const live = level === 'moving' && able;
   return (
     <div style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} data-room={live && ready ? 'moving' : 'still'}>
       {live && ready ? (
-        <div role="img" aria-label={warmth < 0.5 ? describe.wary : describe.trusting} />
+        <div role="img" aria-label={words} style={{ position: 'absolute', inset: 0 }} />
       ) : (
         <StillRoom warmth={warmth} describe={describe} />
       )}
       {live && (
-        <OrStill
-          onFail={() => {
-            setAble(false);
-            setReady(false);
-          }}
-        >
+        <OrStill onFail={giveUp}>
           <Suspense fallback={null}>
             <Room3D
               {...rest}
               warmth={warmth}
+              onLost={giveUp}
               onReady={() => {
                 setReady(true);
                 onReady?.();
