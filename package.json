@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "node tools/dev.mjs",
+    "seed": "turbo run build --filter=\"./packages/*\" --output-logs=errors-only && node apps/api/src/seed.ts",
     "check": "node tools/check.mjs",
     "test": "node tools/test.mjs",
     "test:e2e": "turbo run build && pnpm --filter @caresim/tests run e2e",

@@ -86,6 +86,7 @@ Versions are in section 3.1. Do not move to a new major version without an entry
 | Command | What it does |
 |---|---|
 | `pnpm dev` | Web, API and a local database |
+| `pnpm seed` | Two demo centres for the database of `pnpm dev`, and who can sign in |
 | `pnpm check` | Everything the pipeline runs: format, lint, imports, types, tests, build, sizes, history, secrets |
 | `pnpm test <part>` | Tests for one part |
 | `pnpm test:e2e` | Browser tests |

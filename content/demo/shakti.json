@@ -1,0 +1,418 @@
+{
+  "about": "Made-up people in a made-up centre, as the screens in docs/05-screens show them.",
+  "centre": {
+    "name": "Shakti Training Centre",
+    "code": "SHAKTI",
+    "languages": ["en", "hi", "hi-Latn", "mr"],
+    "keepMonths": 12,
+    "trainersPublishDirectly": false,
+    "independentLimit": 3
+  },
+  "course": {
+    "code": "HSS/Q6002",
+    "version": "2.0"
+  },
+  "staff": [
+    {
+      "name": "Sameer Patil",
+      "email": "sameer@example.org",
+      "roles": ["manager"],
+      "lastSeenDaysAgo": 0
+    },
+    {
+      "name": "Kavita Deshmukh",
+      "email": "kavita@example.org",
+      "roles": ["trainer"],
+      "lastSeenDaysAgo": 0
+    },
+    {
+      "name": "Neha Joglekar",
+      "email": "neha@example.org",
+      "roles": ["reviewer"],
+      "lastSeenDaysAgo": 0
+    },
+    {
+      "name": "Rajesh Kale",
+      "email": "rajesh@example.org",
+      "roles": ["trainer"],
+      "invited": true
+    }
+  ],
+  "batches": [
+    {
+      "name": "Batch 1",
+      "trainers": ["rajesh@example.org"]
+    },
+    {
+      "name": "Batch 2",
+      "trainers": ["rajesh@example.org", "kavita@example.org"]
+    },
+    {
+      "name": "Batch 3",
+      "trainers": ["kavita@example.org"]
+    }
+  ],
+  "trainees": [
+    {
+      "number": 359,
+      "name": "Aarti Gaikwad",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 360,
+      "name": "Rohan Mane",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 361,
+      "name": "Sneha Thorat",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 362,
+      "name": "Vikas Pathan",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 363,
+      "name": "Zoya Bhosale",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 364,
+      "name": "Nitin Shinde",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 365,
+      "name": "Lata Sayyed",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 366,
+      "name": "Sachin Salvi",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 367,
+      "name": "Rukhsana Tambe",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 368,
+      "name": "Ganesh Kamble",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 369,
+      "name": "Anita Gawde",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 370,
+      "name": "Prakash Fernandes",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 371,
+      "name": "Shabana Dsouza",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 372,
+      "name": "Deepak More",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 373,
+      "name": "Manisha Ansari",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 374,
+      "name": "Joseph Khan",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 375,
+      "name": "Savita Chavan",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 376,
+      "name": "Amol Salvi",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 377,
+      "name": "Nasreen Tambe",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 378,
+      "name": "Yogesh Kamble",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 379,
+      "name": "Priya Gawde",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 380,
+      "name": "Santosh Fernandes",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 381,
+      "name": "Mary Dsouza",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 382,
+      "name": "Aarti More",
+      "batch": "Batch 1"
+    },
+    {
+      "number": 383,
+      "name": "Rohan Ansari",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 384,
+      "name": "Sneha Khan",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 385,
+      "name": "Vikas Chavan",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 386,
+      "name": "Zoya Gaikwad",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 387,
+      "name": "Nitin Mane",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 388,
+      "name": "Lata Thorat",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 389,
+      "name": "Sachin Pathan",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 390,
+      "name": "Rukhsana Bhosale",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 391,
+      "name": "Ganesh Shinde",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 392,
+      "name": "Anita Sayyed",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 393,
+      "name": "Prakash Ansari",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 394,
+      "name": "Shabana Khan",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 395,
+      "name": "Deepak Chavan",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 396,
+      "name": "Manisha Gaikwad",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 397,
+      "name": "Joseph Mane",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 398,
+      "name": "Savita Thorat",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 399,
+      "name": "Amol Pathan",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 400,
+      "name": "Nasreen Bhosale",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 401,
+      "name": "Yogesh Shinde",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 402,
+      "name": "Priya Sayyed",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 403,
+      "name": "Santosh Salvi",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 404,
+      "name": "Mary Tambe",
+      "batch": "Batch 2"
+    },
+    {
+      "number": 405,
+      "name": "Aarti Kamble",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 406,
+      "name": "Rohan Gawde",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 407,
+      "name": "Sneha Fernandes",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 408,
+      "name": "Vikas Dsouza",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 409,
+      "name": "Zoya More",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 410,
+      "name": "Nitin Bhosale",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 411,
+      "name": "Lata Shinde",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 412,
+      "name": "Sachin Sayyed",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 413,
+      "name": "Rukhsana Salvi",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 414,
+      "name": "Ganesh Tambe",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 415,
+      "name": "Anita Kamble",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 416,
+      "name": "Prakash Gawde",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 417,
+      "name": "Asha Pawar",
+      "batch": "Batch 3",
+      "lastSeenDaysAgo": 1
+    },
+    {
+      "number": 418,
+      "name": "Imran Shaikh",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 419,
+      "name": "Sunita Rao",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 420,
+      "name": "Kiran Jadhav",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 421,
+      "name": "Meena Kulkarni",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 422,
+      "name": "Farhan Ali",
+      "batch": "Batch 3",
+      "lastSeenDaysAgo": 6
+    },
+    {
+      "number": 423,
+      "name": "Shabana Fernandes",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 424,
+      "name": "Deepak Dsouza",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 425,
+      "name": "Manisha More",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 426,
+      "name": "Joseph Ansari",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 427,
+      "name": "Savita Khan",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 428,
+      "name": "Amol Chavan",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 429,
+      "name": "Nasreen Gaikwad",
+      "batch": "Batch 3"
+    },
+    {
+      "number": 430,
+      "name": "Yogesh Mane"
+    }
+  ]
+}
