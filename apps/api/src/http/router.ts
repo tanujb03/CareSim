@@ -1,4 +1,3 @@
-import { timingSafeEqual } from 'node:crypto';
 import {
   type AnswerOf,
   allowed,
@@ -14,9 +13,11 @@ import express, { type NextFunction, type Request, type Response, Router } from 
 import { z } from 'zod';
 import type { ClientSession } from 'mongodb';
 import type { Audit, AuditEntry } from '../data/audit.ts';
+import { same } from '../keyed.ts';
+import { type Browser, browserOf } from './browser.ts';
 import { ApiError } from './errors.ts';
 import type { Limiter } from './limits.ts';
-import type { FindSession, Session } from './session.ts';
+import type { FindSession, Session, SignIn } from './session.ts';
 
 type Routes = typeof ROUTES;
 /** Streams come with the first route that has one (S3-02). */
@@ -25,6 +26,8 @@ type Answerable = { [K in RouteId]: Routes[K]['output'] extends { kind: 'stream'
 /** A checked request: everything here has passed the route's own schemas. */
 export type Call<K extends RouteId> = CheckedRequestOf<K> & {
   readonly session: Routes[K]['scope'] extends 'public' ? undefined : Session;
+  readonly signIn: Routes[K]['scope'] extends 'public' ? undefined : SignIn;
+  readonly browser: Browser;
   readonly requestId: string;
   /** Only for the routes that the list marks for the audit log. */
   readonly audit: Routes[K]['audit'] extends true ? AuditOfCall : undefined;
@@ -42,6 +45,7 @@ export type Locals = {
   requestId: string;
   route?: RouteId;
   session?: Session | undefined;
+  signIn?: SignIn | undefined;
   code?: ErrorCode;
 };
 export type Answer = Response<unknown, Locals>;
@@ -52,13 +56,10 @@ export type RouterParts = {
   readonly limiter: Limiter;
   readonly audit: Audit;
   readonly edgeSecret: string;
+  /** The web app's own address. */
+  readonly webOrigin: string;
   /** Says 501 for a route of the list that is not built yet. Otherwise it answers like an address that does not exist. */
   readonly showMissing: boolean;
-};
-
-const same = (a: string, b: string) => {
-  const [x, y] = [Buffer.from(a), Buffer.from(b)];
-  return x.length === y.length && timingSafeEqual(x, y);
 };
 
 /** The visitor's address as our web app reports it. Without its secret, the header is ignored (SDD 17.1). */
@@ -90,13 +91,28 @@ function checkBody({ body }: RouteEntry, bytes: Buffer): unknown {
   return check(body, value);
 }
 
-function mayCall(id: RouteId, session: Session | undefined): void {
+/** A call that changes something must come from our own pages, and once signed in, prove it (API 2.2). */
+function isFromOurPages(req: Request, id: RouteId, webOrigin: string, signIn: SignIn | undefined): void {
+  if (ROUTES[id].method === 'GET') return;
+  if (req.get('origin') !== webOrigin) throw new ApiError('CSRF_FAILED');
+  // Signing in has no value yet, even in a browser where someone else is still signed in.
+  if (allowed('public', id) || !signIn) return;
+  if (!same(req.get('x-anti-forgery') ?? '', signIn.antiForgery)) throw new ApiError('CSRF_FAILED');
+}
+
+/** The one answer to "may this person call this route?". A guest, and someone without a role, are thought of here. */
+export function mayCall({ roles, guestVisit }: Session, id: RouteId): boolean {
+  const route: RouteEntry = ROUTES[id];
+  if (allowed('public', id)) return true;
+  if (guestVisit !== undefined && !route.guests) return false;
+  // Someone who belongs to no centre has no role, and is still signed in.
+  return route.roles.includes('signed in') || roles.some((role) => allowed(role, id));
+}
+
+function refuseIfNotAllowed(id: RouteId, session: Session | undefined): void {
   if (allowed('public', id)) return;
   if (!session) throw new ApiError('UNAUTHENTICATED');
-  const { roles, guests }: RouteEntry = ROUTES[id];
-  if (session.guestVisit !== undefined && !guests) throw new ApiError('FORBIDDEN');
-  // Someone who belongs to no centre has no role, and is still signed in.
-  if (!roles.includes('signed in') && !session.roles.some((role) => allowed(role, id))) throw new ApiError('FORBIDDEN');
+  if (!mayCall(session, id)) throw new ApiError('FORBIDDEN');
 }
 
 function send(res: Answer, { output, status }: RouteEntry, answer: unknown): void {
@@ -128,7 +144,8 @@ function auditOf(audit: Audit, action: RouteId, req: Request, caller: Session | 
 }
 
 /** Every route of the list, and no other. */
-export function createRouter({ handlers, findSession, limiter, audit, edgeSecret, showMissing }: RouterParts): Router {
+export function createRouter(parts: RouterParts): Router {
+  const { handlers, findSession, limiter, audit, edgeSecret, webOrigin, showMissing } = parts;
   const router = Router();
   for (const id of ROUTE_IDS) {
     const route: RouteEntry = ROUTES[id];
@@ -143,17 +160,18 @@ export function createRouter({ handlers, findSession, limiter, audit, edgeSecret
         res.status(501).json({ notBuilt: id });
         return;
       }
-      const session = (await findSession(req))?.session;
-      res.locals.session = session;
+      const { session, signIn } = (await findSession(req)) ?? {};
+      Object.assign(res.locals, { session, signIn });
+      isFromOurPages(req, id, webOrigin, signIn);
       await limiter.count(route.limit, ['caller', 'address'], {
         address: addressOf(req, edgeSecret),
         userId: session?.userId,
       });
-      mayCall(id, session);
+      refuseIfNotAllowed(id, session);
       next();
     };
     const work = async (req: Request, res: Answer) => {
-      const { session, requestId } = res.locals;
+      const { session, signIn, requestId } = res.locals;
       const params = route.params ? check(route.params, req.params) : undefined;
       const query = check(route.query, req.query);
       const body = checkBody(route, Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0));
@@ -163,7 +181,8 @@ export function createRouter({ handlers, findSession, limiter, audit, edgeSecret
       await limiter.tryOut(route.limit, who, async () => {
         const { ofCall, wasAnswered } = auditOf(audit, id, req, session);
         const answer = await handler?.({
-          ...{ params, query, body, session, requestId },
+          ...{ params, query, body, session, signIn, requestId },
+          browser: browserOf(req, res),
           audit: route.audit ? ofCall : undefined,
         });
         // Every test of a route's success fails here, so a forgotten record cannot go live.

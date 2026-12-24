@@ -90,6 +90,9 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
     find,
     get,
 
+    /** How many there are. */
+    count: (scope: S, ask: Filter<D> = {}): Promise<number> => collection.countDocuments(within(scope, 'read', ask)),
+
     /** Newest first: IDs sort by time. `next` is where the following page starts. */
     async page(scope: S, ask: Filter<D>, { limit, cursor }: { limit: number; cursor?: string }): Promise<Page<D>> {
       const from = cursor === undefined ? {} : { _id: { $lt: cursor } };

@@ -58,6 +58,12 @@ const ITEMS: Readonly<Record<string, (db: Db, centre: Centre) => Promise<Item>>>
     const members = { trainerIds: [people.trainer.userId], memberIds: [people.trainee.userId] };
     return save(db, 'batches', { _id: batchId, centreId, name: 'Batch', status: 'active', rev: 0, ...members });
   },
+  // One's own sign-ins. They belong to a person and to no centre.
+  sessions: async (db, { people }) => {
+    const session = { _id: newId(), tokenHash: newId(), userId: people.trainee.userId, device: 'Chrome, Android' };
+    const times = { createdAt: new Date(), lastSeenAt: new Date(), expiresAt: new Date(Date.now() + 3_600_000) };
+    return save(db, 'sessions', { ...session, ...times, sharedPhone: false });
+  },
   goals: async (db, { centreId }) =>
     save(db, 'goals', { _id: newId(), centreId, text: { en: 'Goal' }, criterionIds: [], active: true, rev: 0 }),
   attempts: async (db, centre) => {
@@ -89,7 +95,17 @@ async function contentOf(db: Db, { centreId }: Centre, item?: Item): Promise<str
 export type Inside = {
   readonly [K in RouteId]?: (db: Db, centre: Centre) => Promise<{ body?: unknown; query?: Record<string, string> }>;
 };
-const INSIDE: Inside = {};
+const INSIDE: Inside = {
+  'me.switch': async (db, { centreId, batchId, people }) => {
+    const { userId, roles } = people.trainee;
+    await save(db, 'users', { _id: userId, login: userId, name: 'आशा' });
+    // The test server uses the person's ID for their sign-in too.
+    const times = { createdAt: new Date(), lastSeenAt: new Date(), expiresAt: new Date(Date.now() + 3_600_000) };
+    await save(db, 'sessions', { _id: userId, tokenHash: newId(), userId, device: '?', sharedPhone: false, ...times });
+    const { params } = await save(db, 'memberships', { _id: batchId, userId, centreId, roles, status: 'active' });
+    return { body: { membershipId: params.id } };
+  },
+};
 
 /** The same attack, with the other centre's IDs in the body or the query. */
 export async function leaksInside(id: RouteId, server: TestServer, db: Db, inside = INSIDE): Promise<string[]> {
@@ -97,7 +113,8 @@ export async function leaksInside(id: RouteId, server: TestServer, db: Db, insid
   const make = inside[id];
   if (!make) return [`${id}: add what to send to INSIDE`];
   const mine = newCentre();
-  const theirs = newCentre(mine);
+  // As in leaksOf: a person's own membership is theirs, wherever they work now.
+  const theirs = newCentre(route.scope === 'self' ? undefined : mine);
   const leaks: string[] = [];
   const call = async (as: Session, { body, query }: Awaited<ReturnType<typeof make>>) => {
     const path = `${route.path}${query ? `?${new URLSearchParams(query)}` : ''}`;
@@ -118,7 +135,8 @@ export async function leaksInside(id: RouteId, server: TestServer, db: Db, insid
   return leaks;
 }
 
-const kindOf = (id: RouteId) => ROUTES[id].path.replace(/^\/api\/v1\/(review\/|insight\/)?/, '').split('/')[0] ?? '';
+const kindOf = (id: RouteId) =>
+  ROUTES[id].path.replace(/^\/api\/v1\/(review\/|insight\/|me\/)?/, '').split('/')[0] ?? '';
 
 /**
  * Calls one route with another centre's IDs, as each role. Gives every way in which the answer tells more

@@ -1,4 +1,4 @@
-import type { Role } from '@caresim/contracts';
+import type { Role, Settings } from '@caresim/contracts';
 import type { LimitDoc } from '../http/limits.ts';
 import type { Session } from '../http/session.ts';
 import type { ScopeKind } from './scope.ts';
@@ -53,9 +53,40 @@ export type JobDoc = Doc & {
   lock?: { token: string; until: Date };
 };
 
+/** One person, in however many centres. Only `identity` reads or writes it. */
+export type UserDoc = Doc & {
+  /** An ID such as SHAKTI-0417, or an email in small letters. */
+  login: string;
+  name: string;
+  /** Argon2id. Missing until the first sign-in code is used. */
+  secretHash?: string;
+  /** The one-time code from the centre: only its keyed hash. */
+  code?: { hash: string; until: Date };
+  adultConfirmedAt?: Date;
+  /** Only what the person has changed. The rest is in settings.ts of `identity`. */
+  settings?: Partial<Settings>;
+  /** Keyed hashes of the browsers that signed in to this login (API 2.1). The newest is last. */
+  devices?: string[];
+  /** Belongs to the platform, not to a centre. */
+  operator?: boolean;
+};
+export type SessionDoc = Doc & {
+  tokenHash: string;
+  userId: string;
+  /** The active centre is that of this membership. */
+  membershipId?: string;
+  /** Such as "Chrome, Android". */
+  device: string;
+  sharedPhone: boolean;
+  createdAt: Date;
+  lastSeenAt: Date;
+  expiresAt: Date;
+};
+export type MembershipDoc = CentreDoc & { userId: string; roles: Role[]; status: 'invited' | 'active' | 'removed' };
+
 /** What is reached with a scope. */
 export type ScopedDocs = {
-  memberships: CentreDoc & { userId: string; roles: Role[]; status: string };
+  memberships: MembershipDoc;
   batches: BatchDoc;
   goals: CentreDoc & Editable & { text: Record<string, string>; criterionIds: string[]; active: boolean };
   scenarios: CentreDoc & { title: string; authorId: string; status: string };
@@ -79,8 +110,8 @@ export type ScopedName = keyof ScopedDocs;
 
 /** The server's own. No centre's work is in them, and only the module that owns one may use it. */
 export type SystemDocs = {
-  users: Doc & { login: string };
-  sessions: Doc & { tokenHash: string; userId: string; expiresAt: Date };
+  users: UserDoc;
+  sessions: SessionDoc;
   confirmations: Doc & { userId: string; expiresAt: Date };
   jobs: JobDoc;
   usage: Doc & { provider: string; day: string; count: number };

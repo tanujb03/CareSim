@@ -6,11 +6,12 @@ import { createScopes } from './data/scope.ts';
 import { createHandlers } from './handlers.ts';
 import { ApiError } from './http/errors.ts';
 import type { Handlers } from './http/router.ts';
+import { createIdentity } from './modules/identity/service.ts';
 import { type Inside, leaksInside, leaksOf, ROUTES_WITH_ID, ROUTES_WITH_ID_INSIDE } from './test/isolation.ts';
-import { type TestServer, testDatabase, testServer } from './test/server.ts';
+import { TEST_KEYS, type TestServer, testDatabase, testServer } from './test/server.ts';
 
-const { db, close } = await testDatabase();
-const built = createHandlers(db);
+const { db, client, close } = await testDatabase();
+const built = createHandlers({ db, identity: createIdentity({ client, db, keys: TEST_KEYS }) });
 const ready = ROUTES_WITH_ID.filter((id) => id in built);
 const waiting = ROUTES_WITH_ID.filter((id) => !(id in built));
 
