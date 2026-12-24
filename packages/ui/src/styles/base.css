@@ -1,0 +1,121 @@
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    background: var(--wall);
+    font: var(--text-body);
+  }
+  /* The design's tokens.css names the Hindi file first for Marathi too, so the Marathi letters would never be used. */
+  :lang(mr) {
+    --font-person: "Tiro Marathi", "Tiro", "Noto Serif Devanagari", Georgia, serif;
+  }
+  :focus-visible {
+    outline: var(--rule-3) solid var(--bucket);
+    outline-offset: var(--rule-3);
+  }
+  .dado :focus-visible,
+  .dado:focus-visible {
+    outline-color: var(--focus-on-dado);
+  }
+}
+
+@layer components {
+  .body {
+    font: var(--text-body);
+  }
+  /* Spacing breaks the line that joins the letters. */
+  .sign:is(:lang(hi), :lang(mr)),
+  .title:is(:lang(hi), :lang(mr)) {
+    letter-spacing: 0;
+  }
+  .vh {
+    position: absolute;
+    width: var(--rule-1);
+    height: var(--rule-1);
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  svg.i {
+    width: var(--icon);
+    height: var(--icon);
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .wall {
+    background:
+      var(--daylight),
+      url("../../assets/texture/limewash.png") 0 0 / var(--limewash-size),
+      var(--wall);
+  }
+  [data-theme="evening"] .wall,
+  [data-theme="evening"].wall {
+    background: var(--daylight), var(--wall);
+  }
+  .wall-soft {
+    background: var(--wall-soft);
+  }
+  .work {
+    font: var(--text-work);
+  }
+  .dado {
+    background: var(--gloss) var(--dado);
+    color: var(--on-dado);
+    border-top: var(--rule-4) solid var(--wall-line);
+  }
+  .paper {
+    --edge: var(--edge-on-paper);
+    --bucket: var(--bucket-on-paper);
+    background: var(--paper) url("../../assets/texture/paper.png") 0 0 / var(--paper-grain);
+    color: var(--on-paper);
+    border-radius: var(--radius-paper);
+    box-shadow: var(--shadow-paper);
+    padding: var(--space-4) var(--space-6);
+  }
+  .soft {
+    color: var(--ink-soft);
+  }
+  .paper .soft {
+    color: var(--on-paper-soft);
+  }
+  .dado .soft {
+    color: var(--on-dado-soft);
+  }
+  @media (max-width: 480px) {
+    .spoken {
+      font-size: var(--text-spoken-phone);
+      line-height: var(--line-spoken-phone);
+    }
+    .sign {
+      font-size: var(--text-sign-phone);
+      line-height: var(--line-sign-phone);
+      letter-spacing: var(--track-sign-phone);
+    }
+  }
+
+  /* Clay pictures. A strip holds several, side by side: one is shown at a time, never a blend of two. */
+  .clay {
+    display: block;
+    flex: none;
+    background: center / contain no-repeat;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must win over every component */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must win over every component */
+    transition: none !important;
+  }
+}

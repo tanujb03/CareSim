@@ -1,0 +1,190 @@
+/*
+ * Sizes that belong to one component and have no token of their own. Each value stands in
+ * docs/design/project/components/bundle.css or docs/05-screens/html/screens.css; measures.test.ts checks that.
+ */
+:root {
+  /* Lines */
+  --rule-1: 1px;
+  --rule-2: 2px;
+  --rule-3: 3px;
+  --rule-4: 4px;
+  --nudge: 6px;
+  --round-small: 4px;
+
+  /* Materials */
+  --limewash-size: 640px;
+  --paper-grain: 224px;
+  --clay-grain: 160px;
+  --daylight: linear-gradient(118deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 46%);
+  --gloss: linear-gradient(100deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 40%);
+  --tint-press: rgba(95, 126, 120, 0.14);
+  --tint-row: rgba(95, 126, 120, 0.1);
+  --tint-paper-line: rgba(16, 48, 47, 0.16);
+  --highlight: rgba(245, 168, 0, 0.42);
+  --veil: rgba(211, 230, 218, 0.5);
+  --lift-flower: drop-shadow(2px 4px 3px rgba(16, 48, 47, 0.38));
+  --lift-object: drop-shadow(3px 6px 5px rgba(16, 48, 47, 0.3));
+  --lift-empty: drop-shadow(3px 6px 5px rgba(16, 48, 47, 0.28));
+  --lift-perched: drop-shadow(3px 5px 3px rgba(6, 28, 27, 0.32));
+  --lift-flying: drop-shadow(5px 9px 5px rgba(16, 48, 47, 0.35));
+  --shadow-sheet: 0 -12px 32px -8px rgba(6, 28, 27, 0.55);
+
+  /* Type that is not a style of its own */
+  --text-body-tall: 430 17px / 30px var(--font-app);
+  --text-pin: 22px;
+  --text-section: 700 20px / 26px var(--font-app);
+  --text-brand: 800 22px / 26px var(--font-app);
+  --text-mine: 430 20px / 30px var(--font-app);
+  --text-tab-bar: 450 14px / 18px var(--font-app);
+  --text-spoken-phone: 24px;
+  --line-spoken-phone: 36px;
+  --text-sign-phone: 40px;
+  --line-sign-phone: 42px;
+  --track-sign-phone: -0.7px;
+  --width-text: 560px;
+
+  /* Icons */
+  --icon: 22px;
+  --icon-small: 18px;
+  --icon-talk: 34px;
+  --icon-talk-small: 20px;
+
+  /* Buttons */
+  --btn-pad: 8px 24px 11px;
+  --btn-pad-pressed: 10px 24px 9px;
+  --btn-corners: 19px 16px 20px 15px / 16px 20px 15px 19px;
+  --btn-paper-pad: 9px 20px;
+  --btn-text-pad: 8px 4px;
+  --btn-work-pad: 5px 16px 7px;
+  --btn-work-corners: 11px 9px 12px 9px / 9px 12px 9px 11px;
+  --btn-work-paper-pad: 6px 14px;
+  --btn-work-text-pad: 6px 2px;
+  --btn-icon-pad: 9px 12px;
+  --finger: 44px;
+
+  /* Talk */
+  --talk: 88px;
+  --talk-pad: 0 0 4px;
+  --talk-corners: 44px 41px 45px 42px / 42px 45px 41px 44px;
+  --talk-bar: 140px;
+  --talk-bar-wide: 104px;
+  --talk-words: 150px;
+  --wave: 40px;
+  --wave-tall: 38px;
+  --wave-bar: 5px;
+
+  /* Fields */
+  --field-width: 460px;
+  --field-pad: 10px 12px;
+  --field-pad-wrong: 9px 11px;
+  --field-pad-work: 5px 10px;
+  --choice-pad: 11px 0;
+  --choice-box: 26px;
+  --choice-dot: 10px;
+  --choice-tick-w: 7px;
+  --choice-tick-h: 13px;
+  --choice-tick: 0 3px 3px 0;
+  --switch-w: 50px;
+  --switch-h: 28px;
+  --switch-corner: 14px;
+
+  /* Speech */
+  --line-width: 640px;
+  --line-pad: 26px 30px 22px;
+  --line-pad-phone: 24px 20px 18px;
+  --line-pad-short: 46px;
+  --who-left: 18px;
+  --who-top: -15px;
+  --who-pad: 3px 12px 5px;
+  --cue-gap: 10px;
+
+  /* Garland */
+  --flower-step: 50px;
+  --flower-press: 56px;
+  --flower-bloom: 58px;
+  --flower-half: 46px;
+  --flower-droop: 54px;
+  --flower-knot: 36px;
+  --garland-ends: 30px;
+  --flower-time: 100ms;
+
+  /* Paper pieces and the door */
+  --point-width: 620px;
+  --said-name: 86px;
+  --said-gap: 6px 14px;
+  --door: 136px;
+  --door-gap: 20px;
+  --door-swing: 0.34s;
+
+  /* Working screens */
+  --cell-pad: 10px 12px;
+  --head-pad: 9px 12px;
+  --nav-pad: 18px 0;
+  --nav-row: 40px;
+  --nav-row-pad: 6px 18px;
+  --tab-pad: 8px 2px 6px;
+  --stage: 212px;
+  --stage-pad: 12px 14px;
+  --finding-width: 680px;
+  --finding-gap: 4px 12px;
+  --path-gap: 4px 8px;
+  --ledge: 104px;
+  --ledge-up: -94px;
+  --ledge-h: 178px;
+  --ledge-word: 114px;
+  --tab-bar: 84px;
+  --tab-bar-place: 70px;
+  --cop: 62px;
+
+  /* Copilot */
+  --copilot: 380px;
+  --copilot-head-pad: 6px 8px 6px 12px;
+  --copilot-bird: 52px;
+  --copilot-bird-out: -16px -4px -4px -6px;
+  --copilot-talk-pad: 14px 14px 4px;
+  --copilot-foot-pad: 10px 12px 12px;
+  --copilot-input-pad: 6px 10px;
+  --sparrow: 84px;
+
+  /* Messages */
+  --notice-pad: 14px 16px;
+  --toast-pad: 10px 16px;
+  --dialog: 480px;
+  --empty-width: 440px;
+  --empty: 132px;
+  --empty-out: -14px 0 -10px -14px;
+  --diya: 84px;
+  --diya-loop: 1s;
+
+  /* Page pieces */
+  --sheet-pad: 22px 16px 24px;
+  --menu-width: 220px;
+  --menu-row: 38px;
+  --menu-row-pad: 8px 10px;
+  --cal: 292px;
+  --cal-turn-pad: 4px 6px;
+  --search-width: 240px;
+  --bar: 16px;
+  --bar-name: 150px;
+  --bar-value: 92px;
+  --bars-gap: 14px;
+  --key-box: 14px;
+  --map: 520px;
+  --map-label-pad: 1px 6px;
+  --cam-pad: 5px 12px;
+  --cam-light: 10px;
+  --screen-gap: 18px;
+}
+[data-theme="evening"] {
+  --daylight: linear-gradient(118deg, rgba(255, 190, 61, 0.12), rgba(255, 190, 61, 0) 40%);
+  --veil: rgba(23, 64, 63, 0.5);
+}
+/* Hindi and Marathi letters are taller, and are never spread apart. */
+:lang(hi),
+:lang(mr) {
+  --text-body: var(--text-body-tall);
+}
+:lang(en),
+:lang(hi-Latn) {
+  --text-body: 430 17px / 26px var(--font-app);
+}

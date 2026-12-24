@@ -1,0 +1,6 @@
+{
+  "root": false,
+  "extends": "//",
+  "files": { "includes": ["**", "!src/styles/tokens.css", "!src/styles/theme.css", "!src/tokens.ts", "!src/icons.ts"] },
+  "css": { "parser": { "tailwindDirectives": true } }
+}
