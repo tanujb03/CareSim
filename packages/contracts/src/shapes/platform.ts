@@ -13,6 +13,8 @@ export const Notification = z.strictObject({
   id: Id,
   kind: line,
   text: line,
+  /** Such as whose visit it is, in the reader's language. */
+  about: line.optional(),
   link: z.string().startsWith('/'),
   at: At,
   read: z.boolean(),

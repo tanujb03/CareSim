@@ -7,7 +7,7 @@ import { createScopes } from '../../data/scope.ts';
 import { ApiError, wrongField } from '../../http/errors.ts';
 import type { AuditOfCall } from '../../http/router.ts';
 import type { Session } from '../../http/session.ts';
-import { createTurns } from './changes.ts';
+import { createCodeEnding, createTurns } from './changes.ts';
 import type { CentresParts } from './people.ts';
 
 /** The people of a batch: by their IDs in the centre outside, and by their logins' IDs in the database. */
@@ -25,6 +25,7 @@ export function createBatches({ client, db }: Pick<CentresParts, 'client' | 'db'
   const frameworks = scoped(db, 'frameworks');
   const assignments = scoped(db, 'assignments');
   const oneAtATime = createTurns(db);
+  const endCodesOf = createCodeEnding(db);
   // A guest changes only batches of their own visit, and no guest can change who works in the demo centre.
   const inTurn = async (caller: Session, session: ClientSession) =>
     caller.guestVisit === undefined ? void (await oneAtATime(caller, session)) : undefined;
@@ -96,6 +97,24 @@ export function createBatches({ client, db }: Pick<CentresParts, 'client' | 'db'
       }
     }
   }
+  /** A trainer taken out of a batch may not keep a way into the accounts of trainees they no longer train. */
+  async function endCodesOfThoseWhoLeft(
+    caller: Session,
+    left: readonly string[],
+    session: ClientSession,
+  ): Promise<number> {
+    let ended = 0;
+    for (const trainerId of left) {
+      const trains = await batches.list(
+        scopes.centre(caller),
+        { status: 'active', trainerIds: trainerId },
+        { session },
+      );
+      const others = { userId: { $nin: trains.flatMap(({ memberIds }) => memberIds) } };
+      ended += await endCodesOf(caller, trainerId, session, { ...others, 'code.byTrainer': true });
+    }
+    return ended;
+  }
   const usersIn = (found: Awaited<ReturnType<typeof find>>, ids: { [K in keyof People]?: string[] | undefined }) => ({
     trainerIds: found(ids.trainerIds ?? []),
     memberIds: found(ids.memberIds ?? []),
@@ -159,7 +178,12 @@ export function createBatches({ client, db }: Pick<CentresParts, 'client' | 'db'
           ...(ids.trainerIds ? { trainerIds: batch.trainers.map((ref) => ref.id) } : {}),
           ...(ids.memberIds ? { memberIds: batch.members.map((ref) => ref.id) } : {}),
         });
-        await audit.record({ target: { kind: 'batch', id }, before: seen(was), after: seen(is) }, { session });
+        const left = before.trainerIds.filter((one) => !saved.trainerIds.includes(one));
+        // A guest's batch is not real, and the codes of the prepared centre are not theirs to end.
+        const endedSignInCodes =
+          caller.guestVisit === undefined ? await endCodesOfThoseWhoLeft(caller, left, session) : 0;
+        const after = { ...seen(is), ...(left.length > 0 ? { endedSignInCodes } : {}) };
+        await audit.record({ target: { kind: 'batch', id }, before: seen(was), after }, { session });
         return plain(is);
       }),
 

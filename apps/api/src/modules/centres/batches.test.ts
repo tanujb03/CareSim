@@ -12,7 +12,7 @@ const database = await testDatabase();
 const { db } = database;
 await migrate(db);
 const { server, person, identity } = await signInServer(database);
-const { newVisitor, raw, saved, staff, batch, remove, invitedBy } = centreTools({ db, server, person });
+const { newVisitor, raw, saved, staff, batch, remove, reset, invitedBy } = centreTools({ db, server, person });
 afterAll(async () => {
   await server.close();
   await database.close();
@@ -273,4 +273,50 @@ test('who may do what (SDD 17.2)', async () => {
     expect(could, role).toEqual(allowed);
   }
   expect((await newVisitor().get('/centre')).answer.code).toBe('UNAUTHENTICATED');
+});
+
+test('a trainer taken out of a batch loses the unused codes of trainees they no longer train, and no others', async () => {
+  const { phone, centreId } = await staff(['manager']);
+  const [leaves, stays] = [await staff(['trainer'], { centreId }), await staff(['trainer'], { centreId })];
+  const [lost, shared, byManager, byOther] = await Promise.all([1, 2, 3, 4].map(() => person({ centreId })));
+  if (!lost || !shared || !byManager || !byOther) throw new Error('four trainees');
+  const id = await batch(centreId, [leaves, stays], [lost, shared, byManager, byOther]);
+  await batch(centreId, [leaves], [shared]);
+  // They trained this one too, but that is over.
+  await batch(centreId, [leaves], [lost], { status: 'archived' });
+  const codeFrom = async (by: Phone, who: Pick<Who, 'membershipId'>) => (await reset(by, who.membershipId)).answer.code;
+  const codes = [
+    [lost, await codeFrom(leaves.phone, lost), 'CODE_INVALID'],
+    [shared, await codeFrom(leaves.phone, shared), undefined],
+    [byManager, await codeFrom(phone, byManager), undefined],
+    [byOther, await codeFrom(stays.phone, byOther), undefined],
+  ] as const;
+  expect((await update(phone, id, { rev: 0, trainerIds: ids([stays]) })).status).toBe(200);
+  for (const [who, code, expected] of codes)
+    expect((await newVisitor().activate(who.login, code, '730164')).answer.code).toBe(expected);
+  const entry = await db.collection('audit').findOne({ 'target.id': id });
+  expect(entry?.after).toMatchObject({ endedSignInCodes: 1 });
+});
+
+test('a code made as a manager stays, and a guest ends no code of the prepared centre (INV-22)', async () => {
+  const { phone, centreId, userId } = await staff(['manager']);
+  const both = await staff(['trainer', 'manager'], { centreId });
+  const trainer = await staff(['trainer'], { centreId });
+  const [one, two] = [await person({ centreId }), await person({ centreId })];
+  const id = await batch(centreId, [both, trainer], [one, two]);
+  const { code } = (await reset(both.phone, one.membershipId)).answer;
+  expect((await update(phone, id, { rev: 0, trainerIds: ids([trainer]) })).status).toBe(200);
+  expect((await newVisitor().activate(one.login, code, '730164')).status).toBe(200);
+
+  const prepared = (await reset(trainer.phone, two.membershipId)).answer.code;
+  await raw('batches').updateOne({ _id: id }, { $set: { status: 'archived' } });
+  const guests = await testServer({ handlers: createHandlers({ ...database, identity }) });
+  const as = { userId, centreId, roles: ['manager' as const], guestVisit: newId() };
+  const send = async (method: string, path: string, body: object) =>
+    (await guests.call(`/api/v1${path}`, { method, as, body: JSON.stringify(body) })).status;
+  const own = { id: newId(), name: 'Mine', frameworkId: COURSE, trainerIds: ids([trainer]), memberIds: [] };
+  expect(await send('POST', '/batches', own)).toBe(201);
+  expect(await send('PATCH', `/batches/${own.id}`, { rev: 0, trainerIds: ids([both]) })).toBe(200);
+  expect((await newVisitor().activate(two.login, prepared, '730164')).status).toBe(200);
+  await guests.close();
 });

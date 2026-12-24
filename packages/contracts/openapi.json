@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.5",
+    "version": "1.6",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -1549,7 +1549,7 @@
             "$ref": "#/components/responses/UNAUTHENTICATED"
           },
           "403": {
-            "$ref": "#/components/responses/CONFIRMATION_INVALID.COPILOT_FORBIDDEN.FORBIDDEN.CSRF_FAILED.EDGE_REQUIRED"
+            "$ref": "#/components/responses/CONSENT_REQUIRED.CONFIRMATION_INVALID.COPILOT_FORBIDDEN.FORBIDDEN.CSRF_FAILED.EDGE_REQUIRED"
           },
           "404": {
             "$ref": "#/components/responses/NOT_FOUND"
@@ -19308,6 +19308,9 @@
           "text": {
             "type": "string"
           },
+          "about": {
+            "type": "string"
+          },
           "link": {
             "type": "string",
             "format": "starts_with",
@@ -19558,6 +19561,16 @@
       },
       "CONFIRMATION_INVALID.COPILOT_FORBIDDEN.FORBIDDEN.CSRF_FAILED.EDGE_REQUIRED": {
         "description": "CONFIRMATION_INVALID, COPILOT_FORBIDDEN, FORBIDDEN, CSRF_FAILED, EDGE_REQUIRED",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorAnswer"
+            }
+          }
+        }
+      },
+      "CONSENT_REQUIRED.CONFIRMATION_INVALID.COPILOT_FORBIDDEN.FORBIDDEN.CSRF_FAILED.EDGE_REQUIRED": {
+        "description": "CONSENT_REQUIRED, CONFIRMATION_INVALID, COPILOT_FORBIDDEN, FORBIDDEN, CSRF_FAILED, EDGE_REQUIRED",
         "content": {
           "application/json": {
             "schema": {

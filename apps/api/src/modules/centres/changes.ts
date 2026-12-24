@@ -1,5 +1,6 @@
-import type { ClientSession, Db } from 'mongodb';
-import type { ScopedDocs } from '../../data/collections.ts';
+import type { ClientSession, Db, Filter } from 'mongodb';
+import { now } from '../../clock.ts';
+import type { MembershipDoc, ScopedDocs } from '../../data/collections.ts';
 import { scoped } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
 import { ApiError } from '../../http/errors.ts';
@@ -21,5 +22,24 @@ export function createTurns(db: Db) {
     // The operator's role belongs to the platform, and to no membership.
     if (!caller.roles.every((role) => role === 'operator' || still.includes(role))) throw new ApiError('FORBIDDEN');
     return centre;
+  };
+}
+
+/**
+ * Ends the unused codes that somebody made: they know them, and could still take over a trainee's account. `which`
+ * narrows it to some of them. Gives how many ended; the manager makes new ones.
+ */
+export function createCodeEnding(db: Db) {
+  const [memberships, scopes] = [scoped(db, 'memberships'), createScopes(db)];
+  return async (
+    caller: Session,
+    madeBy: string,
+    session: ClientSession,
+    which: Filter<MembershipDoc> = {},
+  ): Promise<number> => {
+    const scope = scopes.centre(caller);
+    const open = await memberships.list(scope, { $and: [{ 'code.madeBy': madeBy }, which] }, { session });
+    for (const { _id } of open) await memberships.note(scope, _id, { code: null }, { session });
+    return open.filter(({ code }) => code && code.until > now()).length;
   };
 }

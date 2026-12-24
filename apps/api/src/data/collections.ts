@@ -145,6 +145,8 @@ export type NotificationDoc = Doc & {
   kind: MessageKind;
   /** What goes into the words, such as the trainer's name. Never what was said on a visit. */
   values: Record<string, string>;
+  /** Whose visit or what it is about, by language. */
+  about?: Goal['text'];
   /** The page it opens. */
   link: string;
   read: boolean;

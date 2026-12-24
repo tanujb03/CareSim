@@ -273,7 +273,9 @@
    "trainee"
   ],
   "scope": "self",
-  "errors": [],
+  "errors": [
+   "CONSENT_REQUIRED"
+  ],
   "critical": true,
   "copilot": "prepare-only",
   "device": false,

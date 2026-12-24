@@ -469,7 +469,7 @@ export const ROUTES = {
     body: ShareStrengths,
     output: Grant,
     status: 201,
-    errors: [],
+    errors: ['CONSENT_REQUIRED'],
     roles: ['trainee'],
     scope: 'self',
     critical: true,

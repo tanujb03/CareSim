@@ -82,14 +82,14 @@ export const en = {
     visit_ready: 'A new visit is ready',
   },
   /**
-   * NOT LEGAL ADVICE, DRAFT, until Tanuj approves it. What a person agrees to, one purpose at a time, and what stops
+   * Read and approved by Tanuj on Day 1. Not legal advice. What a person agrees to, one purpose at a time, and what stops
    * when they take it back. The facts are those of design sections 13, 15, 16.3 and 18, and of the screen CameraConsent.
    * When a sentence changes, its version in consents.ts goes up, and everybody is asked again.
    */
   consent: {
     draft: 'Draft, not legal advice.',
     voice: {
-      text: 'When you hold to talk, what you say is sent to a speech service, which turns it into text. CareSim keeps the text. It never keeps a recording of your voice.',
+      text: 'When you hold to talk, what you say is sent to a speech service run by another company, which turns it into text. CareSim keeps the text. It never keeps a recording of your voice.',
       stops: 'Talking on a visit and to the Copilot. You can still type.',
     },
     movement_camera: {

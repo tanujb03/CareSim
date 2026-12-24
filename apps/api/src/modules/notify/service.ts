@@ -24,9 +24,10 @@ export function createNotify({ client, db, identity }: Parts) {
         identity.languageOf(caller),
         notifications.page(scopes.self(caller), ask, page),
       ]);
-      const shown = items.map(async ({ _id, kind, values, link, read, createdAt }): Promise<Notification> => {
+      const shown = items.map(async ({ _id, kind, values, about, link, read, createdAt }): Promise<Notification> => {
         const text = await messageText(kind, values, language);
-        return { id: _id, kind, text, link, at: createdAt.toISOString(), read };
+        const named = about ? { about: about[language] ?? about.en } : {};
+        return { id: _id, kind, text, ...named, link, at: createdAt.toISOString(), read };
       });
       return { items: await Promise.all(shown), ...(next === undefined ? {} : { next }) };
     },

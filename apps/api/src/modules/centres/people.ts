@@ -1,7 +1,6 @@
 import { type CentreRole, type InvitePeople, LIMITS, type ListPeople, type Person } from '@caresim/contracts';
 import type { ClientSession, Db, Filter, MongoClient } from 'mongodb';
 import type { z } from 'zod';
-import { now } from '../../clock.ts';
 import type { AuditEntry } from '../../data/audit.ts';
 import type { BatchDoc, MembershipDoc } from '../../data/collections.ts';
 import { scoped, together } from '../../data/repository.ts';
@@ -11,7 +10,7 @@ import type { AuditOfCall } from '../../http/router.ts';
 import type { Session } from '../../http/session.ts';
 import { isEmail, oneLogin } from '../identity/codes.ts';
 import type { Identity } from '../identity/service.ts';
-import { createTurns } from './changes.ts';
+import { createCodeEnding, createTurns } from './changes.ts';
 import { nameKey, searchFor } from './names.ts';
 
 export type CentresParts = { readonly client: MongoClient; readonly db: Db; readonly identity: Identity };
@@ -21,6 +20,9 @@ type Joining = Pick<MembershipDoc, 'userId' | 'roles'> & { readonly line: number
 
 const DIGITS = 4; // Of an ID such as SHAKTI-0417. Contract: LoginId.
 const isOnlyTrainee = (roles: readonly CentreRole[]) => roles.every((role) => role === 'trainee');
+/** Whoever is no trainer now may have been one when they made a code. What a manager made stays (decisions B-56). */
+const madeAsTrainer = ({ roles }: MembershipDoc): Filter<MembershipDoc> =>
+  roles.includes('trainer') ? {} : { 'code.byTrainer': true };
 const without = (ids: readonly string[], gone: string) => ids.filter((id) => id !== gone);
 
 export function createPeople({ client, db, identity }: CentresParts) {
@@ -30,6 +32,7 @@ export function createPeople({ client, db, identity }: CentresParts) {
   const batches = scoped(db, 'batches');
   const assignments = scoped(db, 'assignments');
   const oneAtATime = createTurns(db);
+  const endCodesOf = createCodeEnding(db);
 
   /** A manager reaches everyone in the centre. A trainer reaches the trainees of their own batches (SDD 17.2, B). */
   async function whoIsReached(caller: Session, session?: ClientSession): Promise<Filter<MembershipDoc>> {
@@ -109,17 +112,6 @@ export function createPeople({ client, db, identity }: CentresParts) {
       changed: [...trained, ...joined].map(({ _id }) => _id),
       orphans: as.heir === undefined ? trained.filter((batch) => !isLookedAfter(batch)) : [],
     };
-  }
-
-  /**
-   * The unused codes that a trainer made end with their work as a trainer. They know them, and could still take over
-   * a trainee's account. Gives how many ended; the manager makes new ones.
-   */
-  async function endCodesOf(caller: Session, { userId }: MembershipDoc, session: ClientSession): Promise<number> {
-    const scope = scopes.centre(caller);
-    const open = await memberships.list(scope, { 'code.madeBy': userId }, { session });
-    for (const { _id } of open) await memberships.note(scope, _id, { code: null }, { session });
-    return open.filter(({ code }) => code && code.until > now()).length;
   }
 
   async function joinBatches(caller: Session, people: readonly Joining[], session: ClientSession): Promise<void> {
@@ -281,9 +273,9 @@ export function createPeople({ client, db, identity }: CentresParts) {
           session,
         );
         if (left.orphans.length > 0) throw wrongField('roles', 'only_trainer_of_a_batch');
-        // Somebody who is still a manager could make them all again.
-        const leaves = gone('trainer') && !roles.includes('manager');
-        const endedSignInCodes = leaves ? await endCodesOf(caller, before, session) : 0;
+        // Somebody who is still a trainer or a manager could make them all again.
+        const leaves = (gone('trainer') || gone('manager')) && !roles.includes('trainer') && !roles.includes('manager');
+        const endedSignInCodes = leaves ? await endCodesOf(caller, before.userId, session, madeAsTrainer(before)) : 0;
         const after = { roles, leftBatches: left.changed, endedSignInCodes };
         await audit.record({ target: { kind: 'person', id }, before: { roles: before.roles }, after }, { session });
         return one(caller, saved, session);
@@ -316,7 +308,7 @@ export function createPeople({ client, db, identity }: CentresParts) {
           });
         }
         const saved = await memberships.edit(scope, id, before.rev, { status: 'removed', code: null }, { session });
-        const endedSignInCodes = before.roles.includes('trainer') ? await endCodesOf(caller, before, session) : 0;
+        const endedSignInCodes = await endCodesOf(caller, before.userId, session, madeAsTrainer(before));
         await audit.record(
           {
             target: { kind: 'person', id },

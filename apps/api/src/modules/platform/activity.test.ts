@@ -124,6 +124,17 @@ test('somebody who was removed keeps their name on what they did, also after com
   expect(await did()).toEqual({ id: back.id, name: 'Rohit M.' });
 });
 
+test('a manager is not shown who gave or took back a consent, though the log has it', async () => {
+  const { phone, centreId } = await staff(['manager']);
+  const { phone: own, userId, membershipId } = await staff(['trainee'], { centreId });
+  const body = { purpose: 'start_photo', wordingVersion: 1, language: 'en' };
+  expect((await own.confirmed('me.giveConsent', '', body)).status).toBe(201);
+  expect((await own.confirmed('me.withdrawConsent', 'start_photo')).status).toBe(200);
+  expect(await raw('audit').countDocuments({ actorId: userId, 'target.kind': 'consent' })).toBe(2);
+  expect((await activity(phone, { actorId: membershipId })).map(({ action }) => action)).toEqual(['auth.signIn']);
+  for (const action of ['me.giveConsent', 'me.withdrawConsent']) expect(await activity(phone, { action })).toEqual([]);
+});
+
 test('only a manager sees it (SDD 17.2)', async () => {
   const roles: CentreRole[] = ['trainee', 'trainer', 'reviewer', 'assessor', 'supervisor'];
   for (const role of roles) {

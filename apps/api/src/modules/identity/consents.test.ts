@@ -1,5 +1,6 @@
 import { request } from 'node:http';
 import { type Consent, type ErrorCode, Purpose, ROUTE_IDS, ROUTES, type RouteEntry } from '@caresim/contracts';
+import { CONSENT_WORDING } from '@caresim/lang';
 import { afterAll, afterEach, expect, test, vi } from 'vitest';
 import { setNow } from '../../clock.ts';
 import { createAudit } from '../../data/audit.ts';
@@ -38,7 +39,7 @@ async function signedIn() {
 }
 const speak = (phone: Phone) => phone.post('/speech/text?language=mr&use=practice', 'sound');
 const give = (phone: Phone, purpose: Purpose, more = {}) =>
-  phone.confirmed('me.giveConsent', '', { purpose, wordingVersion: 1, language: 'en', ...more });
+  phone.confirmed('me.giveConsent', '', { purpose, wordingVersion: CONSENT_WORDING[purpose], language: 'en', ...more });
 const withdraw = (phone: Phone, purpose: Purpose) => phone.confirmed('me.withdrawConsent', purpose);
 const listed = async (phone: Phone, purpose: Purpose): Promise<Consent> =>
   (await phone.get('/me/consents')).answer.items.find((one: Consent) => one.purpose === purpose);
@@ -71,7 +72,7 @@ test('nothing is agreed to at first, and each purpose stands alone', async () =>
   const { phone } = await signedIn();
   const { items } = (await phone.get('/me/consents')).answer;
   expect(items.map((one: Consent) => [one.purpose, one.wordingVersion, one.given])).toEqual(
-    Purpose.options.map((purpose) => [purpose, 1, undefined]),
+    Purpose.options.map((purpose) => [purpose, CONSENT_WORDING[purpose], undefined]),
   );
   expect((await phone.get('/me')).answer.needsConsent).toEqual(Purpose.options);
   const start = Date.parse('2026-12-24T10:00:00.000Z');
@@ -105,14 +106,14 @@ test('each time is kept and recorded once, with the words and the language that 
   const kept = await db.collection('consents').find({ userId }).sort({ _id: 1 }).toArray();
   expect(kept.map(({ language, wordingVersion, withdrawn }) => [language, wordingVersion, Boolean(withdrawn)])).toEqual(
     [
-      ['en', 1, true],
-      ['en', 1, false],
+      ['en', CONSENT_WORDING.voice, true],
+      ['en', CONSENT_WORDING.voice, false],
     ],
   );
   expect((await entriesOf(userId)).map(({ action, target, after }) => [action, target.id, after])).toEqual([
-    ['me.giveConsent', 'voice', { given: true, wordingVersion: 1, language: 'en' }],
+    ['me.giveConsent', 'voice', { given: true, wordingVersion: CONSENT_WORDING.voice, language: 'en' }],
     ['me.withdrawConsent', 'voice', { given: false }],
-    ['me.giveConsent', 'voice', { given: true, wordingVersion: 1, language: 'en' }],
+    ['me.giveConsent', 'voice', { given: true, wordingVersion: CONSENT_WORDING.voice, language: 'en' }],
   ]);
   // Taking back what was never given is no mistake, and leaves nothing behind.
   const other = await signedIn();
@@ -131,14 +132,14 @@ test('a consent to older words no longer counts, and can still be taken back', a
   await withdraw(phone, 'voice');
   expect(await db.collection('consents').countDocuments({ userId, withdrawn: { $exists: false } })).toBe(0);
   // A page that was left open cannot agree to words that are not the current ones.
-  for (const wrong of [{ wordingVersion: 2 }, { language: 'fr' }])
+  for (const wrong of [{ wordingVersion: 1 }, { wordingVersion: 3 }, { language: 'fr' }])
     expect(result(await give(phone, 'voice', wrong))).toEqual([400, 'VALIDATION_FAILED']);
   expect(result(await phone.confirmed('me.withdrawConsent', 'everything'))).toEqual([400, 'VALIDATION_FAILED']);
 });
 
 test('INV-10: giving and taking back need a person, and the Copilot can do neither', async () => {
   const { phone, userId } = await signedIn();
-  const body = { purpose: 'voice', wordingVersion: 1, language: 'en' };
+  const body = { purpose: 'voice', wordingVersion: CONSENT_WORDING.voice, language: 'en' };
   for (const [path, sent] of [
     ['/me/consents', body],
     ['/me/consents/voice/withdraw', undefined],
@@ -175,7 +176,7 @@ test('taking back wins over a giving that is still being saved, and two givings 
   const { phone, userId } = await signedIn();
   const by: Session = { userId, roles: ['trainee'] };
   const quiet = { nothingChanged: () => undefined };
-  const body = { purpose: 'voice', wordingVersion: 1, language: 'en' } as const;
+  const body = { purpose: 'voice', wordingVersion: CONSENT_WORDING.voice, language: 'en' } as const;
   // Giving stops just before it is saved, and taking back is asked for in that moment.
   const [reached, goOn] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
   const slow = {
@@ -223,7 +224,7 @@ test('a guest agrees for their own visit, and never has a prepared consent (INV-
   const quiet = { nothingChanged: () => undefined, record: async () => undefined };
   const refused = { code: 'CONSENT_REQUIRED' };
   await expect(consents.mustHave(guest, 'voice')).rejects.toMatchObject(refused);
-  await consents.give(guest, { purpose: 'voice', wordingVersion: 1, language: 'en' }, quiet);
+  await consents.give(guest, { purpose: 'voice', wordingVersion: CONSENT_WORDING.voice, language: 'en' }, quiet);
   await expect(consents.mustHave(guest, 'voice')).resolves.toBeUndefined();
   await consents.withdraw(guest, 'voice', quiet);
   await expect(consents.mustHave(guest, 'voice')).rejects.toMatchObject(refused);

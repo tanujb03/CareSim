@@ -1,4 +1,4 @@
-import { type AuditEntry, type ListAudit, startOfDayInIndia } from '@caresim/contracts';
+import { type AuditEntry, type ListAudit, type RouteId, startOfDayInIndia } from '@caresim/contracts';
 import type { Db, Filter } from 'mongodb';
 import type { z } from 'zod';
 import type { AuditDoc, MembershipDoc } from '../../data/collections.ts';
@@ -7,6 +7,9 @@ import { createScopes } from '../../data/scope.ts';
 import type { Session } from '../../http/session.ts';
 
 const DAY = 86_400_000; // India has no summer time, so every day is this long.
+
+/** What a person agrees to is their own matter. It stays in the log, and they see it under Privacy (API 1.6). */
+const NOT_SHOWN: readonly RouteId[] = ['me.giveConsent', 'me.withdrawConsent'];
 
 /** What people changed in one centre, for its managers. */
 export function createActivity(db: Db) {
@@ -38,6 +41,7 @@ export function createActivity(db: Db) {
       // Someone of another centre gives an empty page, exactly like someone who does not exist.
       const actor = actorId && (await memberships.find(scope, { _id: actorId }));
       const asks: Filter<AuditDoc>[] = [
+        { action: { $nin: [...NOT_SHOWN] } },
         actorId === undefined ? {} : { actorId: actor ? actor.userId : { $in: [] } },
         action === undefined ? {} : { action },
         from === undefined ? {} : { createdAt: { $gte: startOfDayInIndia(from) } },

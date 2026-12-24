@@ -6,7 +6,7 @@ import { type Language, loadMessages, NOT_TRANSLATED } from './index.ts';
  * agreed to the words they saw, and to no others. A test fails if a sentence changes and its version does not.
  */
 export const CONSENT_WORDING = {
-  voice: 1,
+  voice: 2,
   movement_camera: 1,
   presence_check: 1,
   start_photo: 1,
@@ -15,8 +15,8 @@ export const CONSENT_WORDING = {
 
 export const PURPOSES = Object.keys(CONSENT_WORDING) as Purpose[];
 
-/** Only Tanuj sets this. Until then every wording ends with "Draft, not legal advice.", for whoever reads it. */
-const APPROVED: boolean = false;
+/** Only Tanuj sets this: he read all five on Day 1. While it is false, every wording ends with "Draft, not legal advice." */
+const APPROVED: boolean = true;
 
 /** What a person is shown, and the language they really read: English, where the words are not there yet. */
 export async function consentWords(purpose: Purpose, language: Language) {

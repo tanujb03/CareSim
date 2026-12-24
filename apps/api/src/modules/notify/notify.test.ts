@@ -77,6 +77,17 @@ test('the words are made when it is read, and a name is never read as words', as
   expect(message?.text).toBe('[EN] {trainer} $& <b> reviewed your visit');
 });
 
+test('what it is about comes in the reader’s language, or else in English', async () => {
+  const { phone, userId } = await staff(['trainee']);
+  await send(nobody, [userId], { ...reviewed(), about: { en: 'Mr. Joshi', mr: 'जोशी आजोबा' } });
+  const about = async () => (await phone.get('/notifications')).answer.items[0].about;
+  expect(await about()).toBe('Mr. Joshi');
+  await phone.call('PATCH', '/me', { language: 'mr' });
+  expect(await about()).toBe('जोशी आजोबा');
+  await phone.call('PATCH', '/me', { language: 'hi' });
+  expect(await about()).toBe('Mr. Joshi');
+});
+
 test('what a guest’s visit brings about, only that visit sees (INV-22)', async () => {
   const { phone, userId } = await staff(['trainee']);
   await send({ guestVisit: newId() }, [userId], ready);

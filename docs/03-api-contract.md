@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.5, locked** |
+| Version | **1.6, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 128 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -21,6 +21,7 @@
 | 1.3 | Day 1 | Section 8: a known device has its own count of sign-in tries, so a stranger cannot use up a trainee's. Section 7.2: `SIGN_IN_LOCKED` says how long each lock lasts, as in design 17.1. Section 4.2: `people.resetSecret` can answer `INVALID_STATE` | Tanuj, with the lead |
 | 1.4 | Day 1 | Section 1: a day without a time is the day in India. In UTC, somebody who practises before 5:30 in the morning would be shown as last here the day before. The path of the route list, which is in `src` | Tanuj, with the lead |
 | 1.5 | Day 1 | Section 4.1: what someone who holds an invitation can learn, and what `newSecret` is for someone who has a secret already. One login can belong to two centres, and a code from one must not open the other | Tanuj, with the lead |
+| 1.6 | Day 1 | Section 3: `about` in Notification, because the screen Messages shows whose visit a message is about. Section 4.13: `audit.list` leaves out giving and withdrawing consent. That is the person's own matter, and they see it under Privacy. Section 4.1: `me.share` can answer `CONSENT_REQUIRED` | Tanuj, with the lead |
 
 ---
 
@@ -133,7 +134,7 @@ Only the fields that matter to a caller. Exact limits live in the Zod schemas.
 | **Signal** | `id`, `kind`: device_move, pasted, away, long_reply, speech_changed, similar_answers, nobody_visible or several_people; `count`, `ms`, `turn`, `note` |
 | **CopilotScreen** | `page`, `controls` (design section 14.2, at most 150), `text`: visible text, always treated as untrusted, `language` |
 | **CopilotRun** | `id`, `request`, `status`: working, asking, waiting_for_person, done or stopped; `steps` (`n`, `did`, `result`), `summary` |
-| **Notification** | `id`, `kind`, `text`, `link`, `at`, `read` |
+| **Notification** | `id`, `kind`, `text`, `about`: optional, such as whose visit it is, in the reader's language; `link`, `at`, `read` |
 | **AuditEntry** | `id`, `at`, `actor`, `byCopilot`, `action`, `target`, `before`, `after`. Never conversation text |
 
 ---
@@ -175,7 +176,7 @@ In `auth.activate`, `newSecret` is the **existing** secret for someone who has o
 | **me.giveConsent**<br>`POST /me/consents` | signed in | `purpose`, `wordingVersion`, `language` | Consent | – | **C** **A** |
 | **me.withdrawConsent**<br>`POST /me/consents/:purpose/withdraw` | signed in | – | Consent, and what stops working | – | **C** **A** |
 | **me.shares**<br>`GET /me/shares` | trainee | – | Who can see my strengths, until when; and `canShareWith`: the centre's care supervisors | – | – |
-| **me.share**<br>`POST /me/shares` | trainee | `id`, `supervisorId`, `until` (at most 6 months) | Grant | – | **C** **A** **G** |
+| **me.share**<br>`POST /me/shares` | trainee | `id`, `supervisorId`, `until` (at most 6 months) | Grant | `CONSENT_REQUIRED` | **C** **A** **G** |
 | **me.endShare**<br>`POST /me/shares/:id/end` | trainee | – | Grant | – | **A** **G** |
 | **me.export**<br>`POST /me/export` | signed in | – | One ZIP file with everything held about me | – | **C** **A** **G** |
 | **me.delete**<br>`POST /me/deletion` | signed in | `secret` | `deletesOn`, 30 days ahead | `BAD_CREDENTIALS`, `HAS_OPEN_WORK` | **C** **A** **G** |
@@ -358,7 +359,7 @@ AI-only and trainer-reviewed results are always separate fields.
 |---|---|---|---|---|---|
 | **notifications.list**<br>`GET /notifications` | signed in | `unread` | Page of Notification | – | – |
 | **notifications.read**<br>`POST /notifications/read` | signed in | `ids`, or `all` | Number still unread | – | – |
-| **audit.list**<br>`GET /audit` | manager | `actorId`, `action`, `from`, `to` | Page of AuditEntry | – | – |
+| **audit.list**<br>`GET /audit` | manager | `actorId`, `action`, `from`, `to` | Page of AuditEntry, without giving and withdrawing consent | – | – |
 | **platform.usage**<br>`GET /platform/usage` | operator | `day` | Calls to each AI and speech service against its limit | – | – |
 | **health.live**<br>`GET /health` | public | – | `ok` | – | **N** |
 | **health.ready**<br>`GET /ready` | public | – | `ok`, or 503 | `DB_UNAVAILABLE` | **N** |

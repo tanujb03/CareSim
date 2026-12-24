@@ -497,6 +497,25 @@ describe('a new sign-in code', () => {
     expect((await newVisitor().activate(who.login, second, '730164')).answer.code).toBe('CODE_INVALID');
   });
 
+  test('made as a trainer, ends too when they became a manager before they left', async () => {
+    const { phone, centreId } = await staff(['manager']);
+    const leaves = [
+      (id: string) => remove(phone, id),
+      async (id: string) => setRoles(phone, id, ['reviewer'], (await saved('memberships', id))?.rev as number),
+    ];
+    for (const leave of leaves) {
+      const trainer = await staff(['trainer'], { centreId });
+      const [mine, asManager] = [await person({ centreId }), await person({ centreId })];
+      await batch(centreId, [trainer, await staff(['trainer'], { centreId })], [mine]);
+      const { code } = (await reset(trainer.phone, mine.membershipId)).answer;
+      expect((await setRoles(phone, trainer.membershipId, ['manager'])).status).toBe(200);
+      const second = (await reset(trainer.phone, asManager.membershipId)).answer.code;
+      expect((await leave(trainer.membershipId)).status).toBe(200);
+      expect((await newVisitor().activate(mine.login, code, '730164')).answer.code).toBe('CODE_INVALID');
+      expect((await newVisitor().activate(asManager.login, second, '730164')).status).toBe(200);
+    }
+  });
+
   test('is never made for the Copilot', async () => {
     const { phone, centreId } = await staff(['manager']);
     const { membershipId } = await person({ centreId });

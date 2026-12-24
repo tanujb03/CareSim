@@ -4,7 +4,7 @@ import type { Session } from '../http/session.ts';
 import { newId } from '../ids.ts';
 import type { NotificationDoc } from './collections.ts';
 
-type Message = Pick<NotificationDoc, 'kind' | 'values' | 'link'>;
+type Message = Pick<NotificationDoc, 'kind' | 'values' | 'about' | 'link'>;
 
 /**
  * Writes messages for other people, in the same transaction as what they are about. Like the audit log, it cannot go
@@ -21,9 +21,9 @@ export function createMessages(db: Db) {
       options: { readonly session?: ClientSession } = {},
     ): Promise<void> {
       if (to.length === 0) return;
-      const about = { ...message, ...(by.guestVisit === undefined ? {} : { guestVisit: by.guestVisit }) };
+      const same = { ...message, ...(by.guestVisit === undefined ? {} : { guestVisit: by.guestVisit }) };
       const docs = [...new Set(to)].map((userId) => ({
-        ...{ _id: newId(), userId, ...about, read: false, createdAt: now() },
+        ...{ _id: newId(), userId, ...same, read: false, createdAt: now() },
       }));
       await messages.insertMany(docs, options);
     },

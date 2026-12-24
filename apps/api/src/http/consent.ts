@@ -12,4 +12,5 @@ export type MustConsent = (session: Session, purpose: Purpose) => Promise<void>;
 export const NEEDS_CONSENT: { readonly [K in RouteId]?: Purpose } = {
   'speech.toText': 'voice',
   'attempts.photo': 'start_photo',
+  'me.share': 'share_strengths',
 };
