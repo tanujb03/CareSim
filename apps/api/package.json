@@ -12,6 +12,7 @@
   "dependencies": {
     "@caresim/contracts": "workspace:*",
     "@caresim/lang": "workspace:*",
+    "argon2": "catalog:",
     "express": "catalog:",
     "mongodb": "catalog:",
     "pino": "catalog:",

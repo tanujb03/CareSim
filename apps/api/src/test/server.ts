@@ -50,7 +50,10 @@ export async function testServer(options: Options): Promise<TestServer> {
   const sessions = new Map<string, Session>();
   const app = createApp({
     limiter: createLimiter(memoryCounts(), memoryCounts(), 'test'),
-    findSession: async (req) => sessions.get(req.get('x-test-session') ?? ''),
+    findSession: async (req) => {
+      const session = sessions.get(req.get('x-test-session') ?? '');
+      return session && { session, signIn: { id: newId(), antiForgery: 'test' } };
+    },
     audit: noAudit,
     edgeSecret: EDGE,
     showMissing: false,

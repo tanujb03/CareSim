@@ -11,5 +11,12 @@ export type Session = {
   readonly guestVisit?: string;
 };
 
-/** Finds the session of a request, or nothing. Signing in is chapter S1-05. */
-export type FindSession = (req: Request) => Promise<Session | undefined>;
+/** The sign-in that a call belongs to. Kept apart from Session, which also travels with jobs. */
+export type SignIn = {
+  readonly id: string;
+  /** What a call that changes something must send back (API 2.2). */
+  readonly antiForgery: string;
+};
+
+/** Finds who is calling, or nothing. */
+export type FindSession = (req: Request) => Promise<{ session: Session; signIn: SignIn } | undefined>;

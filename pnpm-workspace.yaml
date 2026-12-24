@@ -16,6 +16,7 @@ catalog:
   "@types/node": 22.20.7
   "@types/react": 19.3.3
   "@types/react-dom": 19.3.0
+  argon2: 0.45.2
   axe-core: 4.14.1
   express: 5.3.0
   fast-check: 5.0.1
@@ -38,6 +39,7 @@ catalog:
 savePrefix: ""
 engineStrict: true
 
-# No package runs a script at install. This one would download MongoDB even when Docker is used.
+# No package runs a script at install. MongoDB's would download it even when Docker is used.
 allowBuilds:
+  argon2: false # It brings its built files, for Windows and for Linux.
   mongodb-memory-server: false

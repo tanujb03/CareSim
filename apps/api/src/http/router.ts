@@ -143,7 +143,7 @@ export function createRouter({ handlers, findSession, limiter, audit, edgeSecret
         res.status(501).json({ notBuilt: id });
         return;
       }
-      const session = await findSession(req);
+      const session = (await findSession(req))?.session;
       res.locals.session = session;
       await limiter.count(route.limit, ['caller', 'address'], {
         address: addressOf(req, edgeSecret),
