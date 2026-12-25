@@ -40,20 +40,15 @@ export type BrokenRule = {
  * not whether the names in it lead anywhere.
  */
 export function brokenRules(scenario: Scenario): BrokenRule[] {
-  const stages = new Set(scenario.stages.map((stage) => stage.id));
-  const vars = new Set(scenario.vars.map((one) => one.id));
-  const facts = new Set(scenario.facts.map((fact) => fact.id));
-  const endings = new Set(scenario.endings.map((ending) => ending.id));
-  const seen = new Set<string>();
+  const { stages, vars, facts, endings, rules } = scenario;
   const broken: BrokenRule[] = [];
 
-  for (const { id: rule, when = [], do: effects } of scenario.rules) {
-    const mustHave = (known: Set<string>, name: string, problem: BrokenRule['problem']) => {
-      if (!known.has(name)) broken.push({ rule, problem, name });
+  rules.forEach(({ id: rule, when, do: effects }, position) => {
+    const mustHave = (known: readonly { readonly id: string }[], name: string, problem: BrokenRule['problem']) => {
+      if (!known.some((one) => one.id === name)) broken.push({ rule, problem, name });
     };
-    if (seen.has(rule)) broken.push({ rule, problem: 'same_id', name: rule });
-    seen.add(rule);
-    for (const condition of when) {
+    if (rules.findIndex((other) => other.id === rule) < position) broken.push({ rule, problem: 'same_id', name: rule });
+    for (const condition of when ?? []) {
       if ('stage' in condition) mustHave(stages, condition.stage, 'no_such_stage');
       if ('var' in condition) mustHave(vars, condition.var, 'no_such_number');
       if ('has' in condition) mustHave(facts, condition.has, 'no_such_fact');
@@ -66,6 +61,6 @@ export function brokenRules(scenario: Scenario): BrokenRule[] {
       if ('goTo' in effect) mustHave(stages, effect.goTo, 'no_such_stage');
       if ('end' in effect) mustHave(endings, effect.end, 'no_such_ending');
     }
-  }
+  });
   return broken;
 }
