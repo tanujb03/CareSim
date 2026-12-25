@@ -381,6 +381,7 @@ export const en = {
     hinglish: 'Hinglish',
     marathi: 'Marathi',
     gujarati: 'Gujarati (Beta)',
+    noName: 'Write a name.',
     oneLanguage: 'Choose at least one.',
     keep: 'Keep visits for',
     months: '{count, plural, one {# month} other {# months}}',
@@ -412,6 +413,7 @@ export const en = {
     noDetails: 'There is nothing more to show.',
     // Somebody or something that this centre has no name for.
     someone: 'Someone',
+    aPerson: 'somebody',
     aBatch: 'a batch',
     yes: 'Yes',
     no: 'No',

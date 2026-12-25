@@ -187,6 +187,74 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.getByRole('dialog', { name: 'Leave without printing?' }).waitFor();
     },
   },
+  '/centre/batches': {
+    'as it opens': async (page) => {
+      await signIn(page, 'manager');
+      await page.goto('/centre/batches');
+      await page.getByRole('button', { name: 'Save' }).waitFor();
+      await page.getByRole('checkbox', { name: 'Kavita Deshmukh' }).waitFor();
+    },
+    'with a new one begun': async (page) => {
+      await signIn(page, 'manager');
+      await page.goto('/centre/batches');
+      await page.getByRole('button', { name: 'New batch' }).click();
+      await page.getByRole('heading', { name: 'New batch' }).waitFor();
+    },
+  },
+  '/centre/settings': {
+    'as it opens': async (page) => {
+      await signIn(page, 'manager');
+      await page.goto('/centre/settings');
+      await page.getByRole('checkbox', { name: 'Gujarati (Beta)' }).waitFor();
+    },
+    'keeping visits for less time': async (page) => {
+      await signIn(page, 'manager');
+      await page.goto('/centre/settings');
+      await page.getByLabel('Keep visits for').selectOption('6');
+      await page.getByText('older than 6 months will be removed').waitFor();
+    },
+  },
+  '/centre/activity': {
+    'with a line open': async (page) => {
+      await invite(page, ['लता साळुंखे']);
+      await page.goto('/centre/activity');
+      await page
+        .getByRole('row', { name: /Invited लता साळुंखे/ })
+        .first()
+        .click();
+      await page.getByText('After').first().waitFor();
+    },
+    'with the calendar open': async (page) => {
+      await signIn(page, 'manager');
+      await page.goto('/centre/activity');
+      await page.getByRole('button', { name: /^From/ }).click();
+      await page.getByRole('grid').first().waitFor();
+    },
+  },
+  '/batches': {
+    'as somebody without a batch': async (page) => {
+      await signIn(page, 'both');
+      await page.goto('/batches');
+      await page.getByText('You have no batch yet').waitFor();
+    },
+  },
+  '/batches/[id]': {
+    'as a trainer': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/batches');
+      await page.waitForURL('**/batches/*');
+      await page
+        .getByRole('button', { name: /^New sign-in code/ })
+        .first()
+        .waitFor();
+    },
+    'with a new code': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/batches');
+      await page.getByRole('button', { name: 'New sign-in code: Nasreen Gaikwad' }).click();
+      await page.getByRole('dialog', { name: 'Nasreen’s new code' }).waitFor();
+    },
+  },
   '/messages': {
     'with nothing in it': async (page) => {
       await signIn(page, 'trainee');

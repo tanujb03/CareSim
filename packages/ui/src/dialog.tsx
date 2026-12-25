@@ -47,8 +47,9 @@ function Box({ title, says, children, acts, once = false, returnTo }: BoxProps) 
         }}
       >
         <RadixDialog.Title className={once ? 'title' : 'heading'}>{title}</RadixDialog.Title>
+        {once && children}
         <RadixDialog.Description>{says}</RadixDialog.Description>
-        {children}
+        {!once && children}
         <div className="acts">{acts}</div>
       </RadixDialog.Content>
     </RadixDialog.Portal>
@@ -80,7 +81,7 @@ export function Dialog({ opener, title, children, confirm, keep }: DialogProps) 
 export interface OpenDialogProps extends BoxProps {
   /** Esc, or a press outside it. */
   onClose: () => void;
-  /** What stands between the sentence and the buttons, such as a choice. */
+  /** What stands between the sentence and the buttons, such as a choice. With "once" it comes before the sentence. */
   children?: ReactNode;
   /** The buttons. They do not close it by themselves, so what went wrong can be said here. */
   acts: ReactNode;

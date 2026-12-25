@@ -19,6 +19,7 @@ test('a list from a phone message or a spreadsheet: numbers, bullets, empty line
 test('the letters of a Marathi name stay as they are, with the joiner that some need', () => {
   expect(names('\u200eसूर्‍याजी म्हात्रे\u200b')).toEqual(['सूर्‍याजी म्हात्रे']);
   // Two ways of writing the same letter become one.
+  expect(names('\u0905\u0945लिस डिसोझा')).toEqual(['\u0972लिस डिसोझा']);
   expect(names('\u0928\u093c')).toEqual(['\u0928\u093c'.normalize('NFC')]);
 });
 

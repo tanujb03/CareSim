@@ -57,6 +57,30 @@
   border-top: var(--rule-4) solid var(--wall-line);
 }
 
+/* The questions above a list, each as wide as the others at least. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.filters > * {
+  min-width: 10rem;
+}
+
+/* What something was before and after: one line for each thing that changed. */
+.details {
+  display: grid;
+  gap: var(--space-2);
+}
+.details-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-6);
+}
+.details-name {
+  font-weight: 650;
+}
+
 /* What is wrong with a list, one line below the other. */
 .lines .wrong {
   white-space: pre-line;

@@ -46,6 +46,8 @@ function read(text: string, staff: boolean): Omit<Line, 'n' | 'text'> {
 export function readLines(text: string, staff: boolean): Line[] {
   const lines = text
     .normalize('NFC')
+    // Many phones write ॲ, as in ॲलिस, in two parts, and fonts then show a gap in it.
+    .replaceAll('\u0905\u0945', '\u0972')
     .replace(UNSEEN, '')
     .split(/\r\n|\r|\n/)
     .map((line, i) => ({ n: i + 1, text: tidy(line) }))

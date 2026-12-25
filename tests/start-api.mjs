@@ -68,6 +68,9 @@ const staff = [
   ['leena@example.org', 'Leena Bapat', ['trainer']],
   ['omkar@example.org', 'Omkar Jadhav', ['trainer']],
   ['tara@example.org', 'Tara Mane', ['reviewer']],
+  ['suresh@example.org', 'Suresh Nene', ['reviewer']],
+  ['geeta@example.org', 'Geeta Sathe', ['reviewer']],
+  ['anil@example.org', 'Anil Pednekar', ['reviewer']],
 ];
 for (const [n, [login, name, roles]] of staff.entries()) {
   const userId = `0193f2a0-1111-7abc-8def-01234567894${n}`;
@@ -78,7 +81,7 @@ for (const [n, [login, name, roles]] of staff.entries()) {
   });
 }
 // Batches that only these tests change. The first is Vikram's alone.
-for (const [n, name] of ['Morning class', 'Evening class', 'Weekend class'].entries())
+for (const [n, name] of ['Morning class', 'Evening class', 'Weekend class', 'Night class', 'Rainy class'].entries())
   await db.collection('batches').insertOne({
     ...{ _id: `0193f2a0-5555-7abc-8def-01234567890${n}`, centreId: centre._id, name, status: 'active', rev: 0 },
     ...{
