@@ -1,5 +1,6 @@
 import type { ScenarioContent } from '@caresim/contracts';
 import { betterEvents, checkScenario, LIBRARY, playTurn, runSwarm, startState, type TurnEvent } from '@caresim/engine';
+import { introduceScenario } from '@caresim/lang';
 import { describe, expect, test } from 'vitest';
 import { CRITERIA, JOSHI_LINES, SCENARIOS, scenario } from './scenarios.ts';
 
@@ -22,7 +23,18 @@ const named = (fact: string): TurnEvent => ({ event: 'named_hidden_fact', from: 
 const endingKind = (content: ScenarioContent, ending: string | undefined) =>
   content.endings.find((one) => one.id === ending)?.kind;
 
-describe.each(SCENARIOS)('%s', (_, { content, goals }) => {
+describe.each(SCENARIOS)('%s', (_, { content, goals, clinicallyReviewed }) => {
+  // No qualified person has reviewed any of them yet. Change this only together with content/README.md, which says who did.
+  test('INV-20 it is not clinically reviewed, and is introduced with the words that say so', async () => {
+    expect(clinicallyReviewed).toBe(false);
+    for (const language of READ_BY_PEOPLE) {
+      const { label, ...words } = await introduceScenario({ clinicallyReviewed, content }, language, 'en');
+      expect(label).toBe('Demonstration content, not clinically reviewed');
+      const { title, briefing, contentNote } = wordsIn(content, language);
+      expect(words).toEqual({ title, briefing, contentNote });
+    }
+  });
+
   test('the checker finds nothing, with every language switched on', () => {
     expect(Object.keys(content.text)).toEqual(READ_BY_PEOPLE);
     expect(checkScenario(content, READ_BY_PEOPLE)).toMatchObject({ ok: true, findings: [] });

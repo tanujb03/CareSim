@@ -643,6 +643,9 @@ importers:
       '@caresim/engine':
         specifier: workspace:*
         version: link:../packages/engine
+      '@caresim/lang':
+        specifier: workspace:*
+        version: link:../packages/lang
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.66.1
