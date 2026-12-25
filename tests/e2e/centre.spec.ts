@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { invite } from './pages.ts';
-import { PIN, signIn } from './people.ts';
+import { PASSWORD, PIN, signIn } from './people.ts';
 
 /** Every call that changes something, or that asks for a confirmation. */
 function changesOf(page: Page): string[] {
@@ -84,6 +84,19 @@ test('the codes are in no address, cookie or storage, and a reload has none', as
   await expect(page.getByText('needs a new one. Make it under People')).toBeVisible();
   await page.getByRole('link', { name: 'Go to People' }).click();
   await page.waitForURL('**/centre/people');
+});
+
+test('somebody else who signs in from another tab never sees the codes of the first', async ({ page }) => {
+  await invite(page, ['संतोष शिंदे']);
+  await expect(page.locator('.sign-in-card')).toHaveCount(1);
+  const data = { login: 'ila@example.org', secret: PASSWORD };
+  const headers = { origin: 'http://localhost:3100' };
+  expect((await page.request.post('/api/v1/auth/sign-in', { data, headers })).status()).toBe(200);
+  // Coming back to this tab asks who is here.
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.locator('.nav-who')).toContainText('Ila Rane');
+  await expect(page.getByRole('heading', { name: 'These codes are gone' })).toBeVisible();
+  await expect(page.locator('.sign-in-card')).toHaveCount(0);
 });
 
 test('leaving without printing asks once; after printing it does not ask', async ({ page }) => {
