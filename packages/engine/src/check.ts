@@ -1,6 +1,6 @@
 import type { CheckReport, ScenarioContent } from '@caresim/contracts';
 import { CHECKS, type Finding, type FindingCode, finding } from './findings.ts';
-import { betterEvents, LIBRARY } from './library.ts';
+import { betterEvents, groupOf, libraryGroup } from './library.ts';
 import {
   createPlayer,
   idsOf,
@@ -14,7 +14,7 @@ import {
   readField,
 } from './packed.ts';
 import { ENGINE_VERSION } from './replay.ts';
-import { AUTO, type BrokenRule, brokenRules, type ReadOnly, type Scenario } from './scenario.ts';
+import { AUTO, type BrokenRule, brokenRules, type ReadOnly } from './scenario.ts';
 import {
   canStillEnd,
   finish,
@@ -30,7 +30,6 @@ import { findLeaks, findSuspects, marksFor, type Suspect } from './wording.ts';
 // The scenario checker: design, section 8. CHK-01 to CHK-19, each under the words of the table there.
 
 type Content = ReadOnly<ScenarioContent>;
-type Group = Scenario['events'][number]['group'];
 
 /** What the contract calls a CheckReport. The time is missing, because nothing in the engine may look at a clock. */
 export type CheckResult = Omit<CheckReport, 'ms'> & {
@@ -96,15 +95,6 @@ export function checkScenario(content: Content, approved?: readonly string[]): C
 
 function hiddenFacts({ facts }: Content): string[] {
   return idsOf(facts.filter((fact) => fact.visibility === 'hidden'));
-}
-
-/** An event with a name of the library is in the group the library gives it, whatever the scenario says. */
-function groupOf(content: Content, event: string): Group | undefined {
-  return libraryGroup(event) ?? content.events.find((one) => one.id === event)?.group;
-}
-function libraryGroup(event: string): Group | undefined {
-  const groups = Object.entries(LIBRARY) as [Group, readonly string[]][];
-  return groups.find(([, events]) => events.includes(event))?.[0];
 }
 
 /** What counts, and trust too if a poor event could raise it (CHK-14), even if no rule ever looks at trust. */

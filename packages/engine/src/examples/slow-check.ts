@@ -215,11 +215,15 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
     for (const line of words.stages?.[id]?.fallback ?? []) say(`stages.${id}.fallback`, line, inStage);
   }
   for (const { id } of events) say(`events.${id}.name`, words.events?.[id]?.name, always);
-  for (const { event } of content.perception) {
+  // The words may be written down under the event, or under the name of the feeling.
+  for (const [id, text] of Object.entries(words.perception ?? {})) {
+    const when = content.perception
+      .filter(({ event, feels }) => event === id || feels === id)
+      .map(({ event }) => event);
     say(
-      `perception.${event}`,
-      words.perception?.[event],
-      inEdge((edge) => edge.event === event),
+      `perception.${id}`,
+      text,
+      inEdge((edge) => when.includes(edge.event)),
     );
   }
   for (const { id, stage } of content.hints) {
@@ -238,6 +242,35 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
       inNode((node) => node.state.ending === id),
     );
   for (const [place, way] of leaks) add('CHK-11', `text.en.${place}`, way);
+
+  // CHK-11 for IDs: each part between "_" is a word. The random scenarios have guard terms of one word only.
+  const leakingIds = new Map<string, string[]>();
+  const names: [place: string, name: string, way: (locked: (node: Node) => boolean) => string[] | undefined][] = [
+    ...events.map(({ id }): (typeof names)[number] => [`events.${id}`, id, always]),
+    ...stages.flatMap(({ id, cue = '', nudge }): typeof names => {
+      const inStage = inNode((node) => node.state.stage === id);
+      return [
+        [`stages.${id}.cue`, cue, inStage],
+        [`stages.${id}.nudge.cue`, nudge?.cue ?? '', inStage],
+      ];
+    }),
+    ...content.perception.map(({ event, feels }): (typeof names)[number] => [
+      `perception.${event}.feels`,
+      feels,
+      inEdge((edge) => edge.event === event),
+    ]),
+  ];
+  for (const [place, name, way] of names) {
+    if ((Object.values(LIBRARY).flat() as string[]).includes(name) && !place.startsWith('stages.')) continue;
+    for (const { id, guardTerms } of facts.filter((fact) => fact.visibility === 'hidden')) {
+      const terms = Object.values(guardTerms).flat();
+      if (!name.split('_').some((part) => terms.includes(part))) continue;
+      const found = way((node) => !node.state.facts.includes(id));
+      const known = leakingIds.get(place);
+      if (found && (!known || found.length < known.length)) leakingIds.set(place, found);
+    }
+  }
+  for (const [place, way] of leakingIds) add('CHK-11', place, way);
 
   // CHK-12
   const tried = new Set(edges.flatMap((edge) => edge.rounds.flat()));

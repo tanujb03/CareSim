@@ -30,12 +30,14 @@ export function randomContent(seed: number, ruleCount: number): ScenarioContent 
   const stages = ['calm', 'upset', 'open'].slice(0, 1 + dice(3));
   const vars = ['trust', 'distress'].slice(0, 1 + dice(2));
   const facts = ['fear', 'grief', 'lives_alone'].slice(0, dice(4));
+  const names = ['looks_away', 'told_of_his_wife', 'fell_asleep', 'rushed'];
   const own = times(1 + dice(2), (i) => ({ id: `own_${i}`, group: oneOf(GROUPS), own: true }));
   const events = [
     ...own.map((event) =>
       chance(30) ? { ...event, better: [oneOf(['greeted', 'own_0', 'own_1', 'nothing'])] } : event,
     ),
     ...GROUPS.flatMap((group) => (chance(50) ? [{ id: oneOf(LIBRARY[group]), group, own: false }] : [])),
+    ...(chance(10) ? [{ id: 'said_he_fell', group: oneOf(GROUPS), own: true }] : []),
     ...(chance(20) ? [{ id: 'called_for_help', group: 'good' as const, own: false }] : []),
     ...(chance(20) ? [{ id: 'named_hidden_fact', group: 'system' as const, own: false }] : []),
   ];
@@ -95,14 +97,18 @@ export function randomContent(seed: number, ruleCount: number): ScenarioContent 
       guardTerms: { en: id === 'fear' ? ['fall', 'fell'] : ['wife'] },
     })),
     vars: vars.map((id) => ({ id, start: dice(11) })),
-    stages: stages.map((id) => ({ id })),
+    stages: stages.map((id) => ({
+      id,
+      ...(chance(30) ? { cue: oneOf(names) } : {}),
+      ...(chance(20) ? { nudge: { afterMs: 9000, cue: oneOf(names) } } : {}),
+    })),
     events,
     rules: [],
     endings,
     rubric: CRITERIA.flatMap((criterionId) =>
       chance(70) ? [{ criterionId, judgedBy: 'rule' as const, shownBy: chance(80) ? [oneOf(events).id] : [] }] : [],
     ),
-    perception: events.map(({ id }) => ({ event: id, feels: id })),
+    perception: events.map(({ id }) => ({ event: id, feels: chance(30) ? oneOf(names) : id })),
     hints: [{ id: 'hint_any' }, { id: 'hint_there', stage: oneOf(stages) }],
     text: { en: texts },
   };

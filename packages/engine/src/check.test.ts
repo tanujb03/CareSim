@@ -375,6 +375,55 @@ describe('INV-01 CHK-11: wording that gives a hidden fact away', () => {
     expect(said(text)).toEqual([]);
   });
 
+  describe('IDs, which reach the Listener and the browser as they are', () => {
+    const own = (id: string) => ({ id, group: 'good' as const, own: true });
+    const bathWith = (more: Partial<ScenarioContent>) => found({ ...complete(bath), ...more });
+    const stagesWith = (stage: string, more: object) =>
+      complete(bath).stages.map((one) => (one.id === stage ? { ...one, ...more } : one));
+
+    test('an event of the author, from the start', () => {
+      const content = complete(bath);
+      expect(bathWith({ events: [...content.events, own('asked_about_fear_of_falling')] })).toEqual([
+        ['CHK-11', 'events.asked_about_fear_of_falling'],
+      ]);
+      const falling = content.facts.map((fact) => ({ ...fact, guardTerms: { en: ['falling'] } }));
+      expect(bathWith({ facts: falling, events: [...content.events, own('asked_about_falling')] })).toEqual([
+        ['CHK-11', 'events.asked_about_falling'],
+      ]);
+    });
+    test('the terms of every language count, also of one that is off', () => {
+      const facts = complete(bath).facts.map((fact) => ({ ...fact, guardTerms: { en: [], 'hi-Latn': ['girna'] } }));
+      expect(bathWith({ facts, events: [...complete(bath).events, own('asked_about_girna')] })).toEqual([
+        ['CHK-11', 'events.asked_about_girna'],
+      ]);
+    });
+    test('a body cue and a nudge, once he is in that stage', () => {
+      const cue = 'shows_fear_of_falling';
+      expect(bathWith({ stages: stagesWith('refusing', { cue }) })).toEqual([['CHK-11', 'stages.refusing.cue']]);
+      expect(bathWith({ stages: stagesWith('refusing', { nudge: { afterMs: 9000, cue } }) })).toEqual([
+        ['CHK-11', 'stages.refusing.nudge.cue'],
+      ]);
+      expect(bathWith({ stages: stagesWith('listening', { cue, nudge: { afterMs: 9000, cue } }) })).toEqual([]);
+      expect(bathWith({ stages: stagesWith('willing', { cue: 'misses_wife' }) })).toEqual([
+        ['CHK-11', 'stages.willing.cue', ['acknowledged_feeling', 'asked_open_question', 'acknowledged_feeling']],
+      ]);
+    });
+    test('the name of a feeling, once its event has happened', () => {
+      expect(bathWith({ perception: [{ event: 'commanded', feels: 'fear_of_falling_again' }] })).toEqual([
+        ['CHK-11', 'perception.commanded.feels', ['commanded']],
+      ]);
+    });
+    test('names of the library are free, and only whole words count', () => {
+      const named = ['rushed', 'commanded', 'gave_time'];
+      const facts = complete(bath).facts.map((fact) => ({ ...fact, guardTerms: { en: ['rushed', 'time', 'fear'] } }));
+      const perception = named.map((event) => ({ event, feels: event }));
+      const { events } = complete(bath);
+      expect(bathWith({ facts, perception, events: [...events, own('fearless')] })).toEqual([]);
+      const claimed = events.map((event) => ({ ...event, own: event.id === 'gave_time' }));
+      expect(bathWith({ facts, events: claimed })).toEqual([]);
+    });
+  });
+
   test('a line that gives two facts away is found once, by the shorter way', () => {
     // Asking first keeps "falling" locked and takes two events. Giving time unlocks it, but not "wife", and takes one.
     const facts = ['falling', 'wife'].map((id) => ({ id, visibility: 'hidden' as const, guardTerms: { en: [id] } }));
