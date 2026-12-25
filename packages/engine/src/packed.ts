@@ -41,6 +41,9 @@ export type Packed = {
   /** How many whole numbers one situation takes. */
   readonly words: number;
   readonly start: Int32Array;
+  /** The stages and endings by the number that stands for them. In a situation, endings count from 1. */
+  readonly stages: readonly string[];
+  readonly endings: readonly string[];
   readonly stage: Field;
   readonly ending: Field;
   readonly numbers: ReadonlyMap<string, Field>;
@@ -50,6 +53,8 @@ export type Packed = {
   readonly moves: readonly Move[];
   /** The rules of each move. */
   readonly rulesOf: readonly RuleList[];
+  /** For each move, the first one with the same rules. Both always do the same, so only that one needs to be played. */
+  readonly twinOf: Int32Array;
   readonly autos: RuleList;
   /** For two places in the scenario's list of rules, 1 if they clash. */
   readonly clash: Int32Array;
@@ -244,6 +249,8 @@ export function pack(scenario: Scenario, kept: Kept, moves: readonly Move[]): Pa
     scenario,
     words,
     start,
+    stages,
+    endings,
     stage,
     ending,
     numbers,
@@ -252,6 +259,7 @@ export function pack(scenario: Scenario, kept: Kept, moves: readonly Move[]): Pa
     flags,
     moves,
     rulesOf,
+    twinOf: Int32Array.from(rulesOf, (list) => rulesOf.indexOf(list)),
     autos: listFor(AUTO),
     clash,
   };

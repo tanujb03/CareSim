@@ -122,11 +122,14 @@ describe('recompute', () => {
 
 test('what other packages can use', () => {
   expect(Object.keys(engine).sort()).toEqual([
+    'CHECKS',
     'COUNTERPARTS',
     'ENGINE_VERSION',
     'LIBRARY',
     'betterEvents',
     'brokenRules',
+    'checkInSteps',
+    'checkScenario',
     'findQuote',
     'keepProven',
     'playEvent',

@@ -172,16 +172,21 @@ test('from which situations an ending can still be reached', () => {
   ]);
 });
 
-test('a fact can be kept locked: the walk never goes where it is known', () => {
-  const all = mapOf(bath);
-  const fear = all.packed.facts.get('fear_of_falling');
-  const locked = mapOf(bath, { without: fear });
-  expect(locked.size).toBeLessThan(all.size);
-  for (let i = 0; i < locked.size; i++) expect(fear && readField(locked.all, i * locked.packed.words, fear)).toBe(0);
-  // "h1" unlocks it, so it never leads to a situation here, though its conditions were true.
-  const h1 = bath.rules.findIndex((one) => one.id === 'h1');
-  expect(locked.triedAt[h1]).toBeGreaterThanOrEqual(0);
-  expect(locked.ranAt[h1]).toBe(-1);
+test('each step remembers the marks of the rules that ran in it', () => {
+  const index = (id: string) => bath.rules.findIndex((one) => one.id === id);
+  const marks = new Int32Array(bath.rules.length);
+  marks[index('g7')] = 1;
+  marks[index('h2')] = 2;
+  const map = mapOf(bath, { marks });
+  const feeling = map.packed.moves.findIndex((move) => move.event === 'acknowledged_feeling');
+  const fear = map.packed.facts.get('fear_of_falling');
+  for (let step = 0; step < map.size * map.packed.moves.length; step++) {
+    const situation = Math.floor(step / map.packed.moves.length);
+    const ended = readField(map.all, situation, map.packed.ending) !== 0;
+    const known = fear && readField(map.all, situation, fear) === 1;
+    const expected = ended || step % map.packed.moves.length !== feeling ? 0 : known ? 3 : 1;
+    if (map.marked[step] !== expected) expect([step, map.marked[step]]).toEqual([step, expected]);
+  }
 });
 
 test('100,000 random moves through scenario 1 never leave the map', () => {

@@ -27,9 +27,12 @@ export function wordsOf(text: string): string[] {
  * once it is cleaned. Only whole words count.
  */
 export function findQuote(text: string, quote: string): number | undefined {
-  const wanted = wordsOf(quote);
+  return findWords(wordsOf(text), wordsOf(quote));
+}
+
+/** The same for words that are cleaned already, for whoever looks for many quotes in many texts. */
+export function findWords(said: readonly string[], wanted: readonly string[]): number | undefined {
   if (wanted.length === 0) return undefined;
-  const said = wordsOf(text);
   const at = said.findIndex((_, start) => wanted.every((word, i) => said[start + i] === word));
   return at === -1 ? undefined : at;
 }

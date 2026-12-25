@@ -34,26 +34,29 @@ export type Situations = {
   readonly faults: readonly { readonly rules: readonly number[]; readonly step: Step }[];
   /** For each move: the first step in which it raised the watched number. */
   readonly raisedAt: Int32Array;
+  /** For each step: the marks of all rules that ran in it. Empty if none were asked for. */
+  readonly marked: Int32Array;
 };
 
 export type WalkOptions = {
   readonly most?: number;
   /** A number to watch, for `raisedAt`. */
   readonly watch?: Field | undefined;
-  /** Never go into a situation where this fact is unlocked. */
-  readonly without?: Field | undefined;
+  /** For each rule: bits to remember for every step in which it runs, for `marked`. */
+  readonly marks?: Int32Array | undefined;
 };
 
 /** Gives the number of situations found so far, now and then, and the whole map at the end. */
 export function* walk(packed: Packed, options: WalkOptions = {}): Generator<number, Situations> {
-  const { most = MOST_SITUATIONS, watch, without } = options;
-  const { words, moves, scenario } = packed;
+  const { most = MOST_SITUATIONS, watch, marks } = options;
+  const { words, moves, scenario, twinOf } = packed;
   const many = moves.length;
   const player = createPlayer(packed);
   const { now, tried, count, clashed } = player;
 
   const found = createStore(words, most);
   let next = new Int32Array(1024 * many);
+  let marked = new Int32Array(marks ? next.length : 0);
   let reachedBy = new Int32Array(1024);
   const triedAt = new Int32Array(scenario.rules.length).fill(NOWHERE);
   const ranAt = new Int32Array(scenario.rules.length).fill(NOWHERE);
@@ -66,17 +69,15 @@ export function* walk(packed: Packed, options: WalkOptions = {}): Generator<numb
   found.add(now);
   reachedBy[0] = NOWHERE;
 
-  // Moves with the same rules lead to the same place, so only the first of them is played.
-  const twinOf = Int32Array.from(packed.rulesOf, (list) => packed.rulesOf.indexOf(list));
   // Where no rule waits for a move, nothing can happen. Only at the start may "auto" rules still have something to do.
   const isEmpty = Int32Array.from(packed.rulesOf, (list) => (list.rules.length === 0 ? 1 : 0));
 
   /** Everything about one step that has to be remembered. */
-  const note = (step: Step, settled: boolean, counts: boolean): void => {
+  const note = (step: Step, settled: boolean): void => {
     for (let i = 0; i < count.tried; i++) {
       const rule = at(tried, i);
       if (triedAt[rule] === NOWHERE) triedAt[rule] = step;
-      if (counts && ranAt[rule] === NOWHERE) ranAt[rule] = step;
+      if (settled && ranAt[rule] === NOWHERE) ranAt[rule] = step;
     }
     for (let i = 0; i < clashed.length; i += 2) {
       const a = clashed[i] as number;
@@ -84,7 +85,13 @@ export function* walk(packed: Packed, options: WalkOptions = {}): Generator<numb
       const name = `${Math.min(a, b)} ${Math.max(a, b)}`;
       if (!clashes.has(name)) clashes.set(name, { rules: [a, b], step });
     }
-    if (settled) return;
+    if (settled) {
+      if (!marks) return;
+      let bits = 0;
+      for (let i = 0; i < count.ran; i++) bits |= at(marks, at(tried, i));
+      marked[step] = bits;
+      return;
+    }
     const rules = [...tried.subarray(count.lastRound, count.tried)];
     // Rules that go round in a circle are met in many situations, and at any point of the circle. It counts as another
     // fault only if its last round has a rule that ran in none of the faults before.
@@ -104,7 +111,9 @@ export function* walk(packed: Packed, options: WalkOptions = {}): Generator<numb
       for (let move = 0; move < many; move++) {
         const step = situation * many + move;
         if (at(twinOf, move) !== move) {
-          next[step] = at(next, situation * many + at(twinOf, move));
+          const twin = situation * many + at(twinOf, move);
+          next[step] = at(next, twin);
+          if (marks) marked[step] = at(marked, twin);
           continue;
         }
         if (situation > 0 && at(isEmpty, move) === 1) {
@@ -114,9 +123,8 @@ export function* walk(packed: Packed, options: WalkOptions = {}): Generator<numb
         const all = found.all();
         for (let w = 0; w < words; w++) now[w] = at(all, offset + w);
         const settled = player.play(move, situation > 0);
-        const counts = settled && !(without && readField(now, 0, without) === 1);
-        if (count.tried > 0) note(step, settled, counts);
-        if (!counts) {
+        if (count.tried > 0) note(step, settled);
+        if (!settled) {
           next[step] = NOWHERE;
           continue;
         }
@@ -136,7 +144,10 @@ export function* walk(packed: Packed, options: WalkOptions = {}): Generator<numb
   let done = 0;
   while (done < found.size() && !found.isFull()) {
     const to = Math.min(done + BATCH, found.size());
-    while (next.length < to * many) next = longer(next);
+    while (next.length < to * many) {
+      next = longer(next);
+      if (marks) marked = longer(marked);
+    }
     expand(done, to);
     done = to;
     yield found.size();
@@ -153,6 +164,7 @@ export function* walk(packed: Packed, options: WalkOptions = {}): Generator<numb
     clashes: [...clashes.values()],
     faults,
     raisedAt,
+    marked,
   };
 }
 
