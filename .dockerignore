@@ -1,0 +1,13 @@
+# Everything stays out of the image's build, except what apps/api/Dockerfile copies.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!apps/api
+!packages
+**/node_modules
+**/dist
+**/.turbo
+**/.env*
+**/*.tsbuildinfo

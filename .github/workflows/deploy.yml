@@ -1,0 +1,60 @@
+name: deploy
+
+# Started by hand only, on GitHub: Actions, deploy, "Run workflow". First every check, then the API, and the web app
+# only when the new API is ready (design, section 22).
+#
+# Settings of the repository, typed by hand under Settings, "Secrets and variables", Actions:
+#   Secrets    RENDER_API_KEY, VERCEL_TOKEN
+#   Variables  RENDER_SERVICE_ID, VERCEL_ORG_ID, VERCEL_PROJECT_ID, API_ORIGIN, WEB_ORIGIN
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, and never cut off in the middle.
+concurrency:
+  group: live
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/check.yml
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TELEMETRY_DISABLED: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+      API_ORIGIN: ${{ vars.API_ORIGIN }}
+      WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: The API, and wait until it is ready
+        run: node tools/deploy-api.mjs
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+
+      # Built here and not at Vercel, so that a build that fails never gets there.
+      - name: The web app
+        run: |
+          pnpm dlx vercel@68.8.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
+          pnpm dlx vercel@68.8.0 build --prod --token="$VERCEL_TOKEN"
+          pnpm dlx vercel@68.8.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+      - name: The web app reaches the API
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 90 "$WEB_ORIGIN/health"
