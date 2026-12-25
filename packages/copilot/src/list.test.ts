@@ -31,8 +31,8 @@ test('INV-10 a risk that is not the one of the route does not compile', () => {
   expect([right, noAddress, otherAddress, tooLow, tooHigh, without, open]).toHaveLength(7);
 });
 
-test('nothing on the signing-in pages is open to the Copilot', () => {
-  const pages = all.filter(([name]) => /^(signIn|activate|security)\./.test(name));
+test('nothing on the pages for signing in, and nothing beside a sign-in code, is open to the Copilot', () => {
+  const pages = all.filter(([name]) => /^(signIn|activate|security|newCode|cards)\./.test(name));
   expect(pages.length).toBeGreaterThan(5);
   for (const [name, { closed }] of pages) expect(closed, name).toBe(true);
 });

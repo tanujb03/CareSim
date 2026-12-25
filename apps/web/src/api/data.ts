@@ -6,7 +6,7 @@ import type { Called } from './addresses.ts';
 import { CallFailed, call, type Extra, type Sends } from './call.ts';
 
 /** While nobody answers, we ask again by ourselves this often. */
-const ASK_AGAIN = 5000;
+export const ASK_AGAIN = 5000;
 /** The screen Notifications: once a minute, only while the page is visible. */
 const NEWS = 60_000;
 /** As many as the API gives at once. */
@@ -52,8 +52,8 @@ export const ALIVE = queryOptions({
   queryFn: ({ signal }) => call('health.live', {}, { signal }),
 });
 
-/** The next two hold one person's things in one centre, and carry both in their names, so nobody else is ever shown them. */
-const of = ({ id, active }: Me) => [id, active?.id ?? 'none'];
+/** Begins the name of whatever belongs to one person in one centre, so that nobody else is ever shown it. */
+export const of = ({ id, active }: Me) => [id, active?.id ?? 'none'];
 export const latest = (me: Me) =>
   queryOptions({
     queryKey: ['messages', ...of(me)],

@@ -17,11 +17,14 @@ export interface MenuProps {
   items: MenuItem[];
   /** The one button that opens it. */
   children: ReactNode;
+  /** Opened by something else too, such as Enter on a row. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
-export function Menu({ label, items, children }: MenuProps) {
+export function Menu({ label, items, children, ...state }: MenuProps) {
   return (
-    <DropdownMenu.Root modal={false}>
+    <DropdownMenu.Root modal={false} {...state}>
       <DropdownMenu.Trigger asChild>{children}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content className="menu" aria-label={label} align="end" collisionPadding={8} sideOffset={4}>

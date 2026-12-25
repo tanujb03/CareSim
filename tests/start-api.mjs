@@ -10,6 +10,7 @@ if (EDGE_SECRET) process.env.EDGE_SECRET = EDGE_SECRET;
 const { signInCodeHash } = await import('../apps/api/dist/modules/identity/codes.js');
 const { hashSecret } = await import('../apps/api/dist/modules/identity/secrets.js');
 const { migrate } = await import('../apps/api/dist/data/migrations.js');
+const { nameKey } = await import('../apps/api/dist/modules/centres/names.js');
 const { addDemo } = await import('../apps/api/dist/data/demo.js');
 const client = new MongoClient(memory.getUri());
 const db = client.db('caresim');
@@ -57,6 +58,35 @@ for (const [n, { _id: centreId }] of (await db.collection('centres').find().sort
   await db.collection('memberships').insertOne({
     ...{ _id: `0193f2a0-3333-7abc-8def-01234567892${n}`, userId: both, centreId, ...person, nameKey: 'mr klkrn' },
     ...{ rev: 0, roles: ['trainer'], status: 'active' },
+  });
+// People of the centre for the tests that change somebody: a second manager, and trainers who may be removed.
+const centreManager = await db.collection('memberships').findOne({ centreId: centre._id, roles: 'manager' });
+const course = await db.collection('frameworks').findOne({ code: 'HSS/Q6002' });
+const staff = [
+  ['ila@example.org', 'Ila Rane', ['manager']],
+  ['vikram@example.org', 'Vikram Shinde', ['trainer']],
+  ['leena@example.org', 'Leena Bapat', ['trainer']],
+  ['omkar@example.org', 'Omkar Jadhav', ['trainer']],
+  ['tara@example.org', 'Tara Mane', ['reviewer']],
+];
+for (const [n, [login, name, roles]] of staff.entries()) {
+  const userId = `0193f2a0-1111-7abc-8def-01234567894${n}`;
+  await db.collection('users').insertOne({ _id: userId, login, name, secretHash });
+  await db.collection('memberships').insertOne({
+    ...{ _id: `0193f2a0-3333-7abc-8def-01234567894${n}`, userId, centreId: centre._id, login, name },
+    ...{ nameKey: nameKey(name), rev: 0, roles, status: 'active' },
+  });
+}
+// Batches that only these tests change. The first is Vikram's alone.
+for (const [n, name] of ['Morning class', 'Evening class', 'Weekend class'].entries())
+  await db.collection('batches').insertOne({
+    ...{ _id: `0193f2a0-5555-7abc-8def-01234567890${n}`, centreId: centre._id, name, status: 'active', rev: 0 },
+    ...{
+      frameworkId: course._id,
+      trainerIds: [`0193f2a0-1111-7abc-8def-01234567894${n === 0 ? 1 : 2}`],
+      memberIds: [],
+    },
+    ...{ changedBy: centreManager.userId, changedAt: new Date('2026-12-03T06:00:00.000Z') },
   });
 // Somebody who chose Marathi while it could still be chosen.
 await db.collection('users').updateOne({ login: 'SHAKTI-0412' }, { $set: { settings: { language: 'mr' } } });

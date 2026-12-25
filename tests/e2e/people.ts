@@ -6,6 +6,8 @@ export const PASSWORD = 'only-on-this-computer';
 const STAFF = {
   trainer: 'kavita@example.org',
   manager: 'sameer@example.org',
+  secondManager: 'ila@example.org',
+  onlyManager: 'smita@example.org',
   reviewer: 'neha@example.org',
   both: 'both@example.org',
 };

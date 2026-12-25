@@ -152,13 +152,15 @@ export interface DatePickerProps extends CalendarProps {
   label: string;
   help?: string;
   wrong?: string | undefined;
+  /** Shown instead of the date, such as "Today". */
+  shown?: string | undefined;
 }
 
 /** A field that shows the day in words, and opens the calendar. */
-export function DatePicker({ label, help, wrong, ...calendar }: DatePickerProps) {
+export function DatePicker({ label, help, wrong, shown, ...calendar }: DatePickerProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const day = calendar.value ? longDay(calendar.value, calendar.locale) : '';
+  const day = shown ?? (calendar.value ? longDay(calendar.value, calendar.locale) : '');
   const registered = useControl(calendar.control, { label, kind: 'date', value: calendar.value });
   return (
     <FieldShell id={id} label={label} help={help} wrong={wrong}>

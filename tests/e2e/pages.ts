@@ -1,6 +1,16 @@
 import type { Page } from '@playwright/test';
 import { signIn, someTrainee } from './people.ts';
 
+/** Two sign-in cards, on the page that shows them. Only an invitation leads there. */
+export async function invite(page: Page, names: string[]) {
+  await signIn(page, 'manager');
+  await page.goto('/centre/people/invite');
+  await page.getByLabel('Batch', { exact: true }).selectOption('Weekend class');
+  await page.getByLabel('Names, one on each line').fill(names.join('\n'));
+  await page.getByRole('button', { name: `Invite ${names.length} trainee` }).click();
+  await page.waitForURL('**/invite/cards');
+}
+
 /**
  * How to open every built page, in each of its states that shows other controls. A test fails when a built page is not
  * here, so a new screen cannot be forgotten.
@@ -103,6 +113,78 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await signIn(page, 'trainer');
       await page.goto('/me/security');
       await page.getByText('This laptop').waitFor();
+    },
+  },
+  '/centre/people': {
+    'as it opens': async (page) => {
+      await signIn(page, 'manager');
+      await page.goto('/centre/people');
+      await page
+        .getByRole('button', { name: /^More for/ })
+        .first()
+        .waitFor();
+    },
+    'staff who were invited, with what to do about a code': async (page) => {
+      await signIn(page, 'manager');
+      await page.goto('/centre/people');
+      await page.getByLabel('Search people').fill('Rajesh');
+      await page.getByText('Code not working? Invite them as a trainee first.').waitFor();
+    },
+    'with the menu of one person': async (page) => {
+      await signIn(page, 'manager');
+      await page.goto('/centre/people');
+      await page.getByRole('button', { name: 'More for Tara Mane' }).click();
+      await page.getByRole('menuitem', { name: 'New sign-in code' }).waitFor();
+    },
+    'asking what somebody should do': async (page) => {
+      await signIn(page, 'manager');
+      await page.goto('/centre/people');
+      await page.getByRole('button', { name: 'More for Tara Mane' }).click();
+      await page.getByRole('menuitem', { name: 'Change what they do' }).click();
+      await page.getByRole('dialog', { name: 'What should Tara do?' }).waitFor();
+    },
+    'asking whether to remove a trainer': async (page) => {
+      await signIn(page, 'manager');
+      await page.goto('/centre/people');
+      await page.getByRole('button', { name: 'More for Meera Kulkarni' }).click();
+      await page.getByRole('menuitem', { name: 'Remove, and hand over their work' }).click();
+      await page.getByLabel('Who takes over their batches?').waitFor();
+    },
+    'as a trainer, who may not': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/centre/people');
+      await page.getByText('This page belongs to centre managers').waitFor();
+    },
+  },
+  '/centre/people/invite': {
+    'as it opens': async (page) => {
+      await signIn(page, 'manager');
+      await page.goto('/centre/people/invite');
+      await page.getByLabel('Names, one on each line').waitFor();
+    },
+    'with a line that is wrong': async (page) => {
+      await signIn(page, 'manager');
+      await page.goto('/centre/people/invite');
+      await page.getByLabel('They will be').selectOption('Trainers');
+      await page.getByLabel('Email addresses, one on each line').fill('Rajesh Kale');
+      await page.getByRole('button', { name: 'Invite 1 trainer' }).click();
+      await page.getByText('this is not an email address').waitFor();
+    },
+  },
+  '/centre/people/invite/cards': {
+    'loaded again': async (page) => {
+      await signIn(page, 'manager');
+      await page.goto('/centre/people/invite/cards');
+      await page.getByRole('heading', { name: 'These codes are gone' }).waitFor();
+    },
+    'with two cards': async (page) => {
+      await invite(page, ['आशा पवार', 'Rohit More']);
+      await page.getByRole('heading', { name: '2 cards to hand out' }).waitFor();
+    },
+    'asking before leaving': async (page) => {
+      await invite(page, ['सना कुरेशी']);
+      await page.getByRole('link', { name: 'Done' }).click();
+      await page.getByRole('dialog', { name: 'Leave without printing?' }).waitFor();
     },
   },
   '/messages': {

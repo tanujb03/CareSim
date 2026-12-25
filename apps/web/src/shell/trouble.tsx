@@ -54,6 +54,6 @@ export function Broken({ code, onTryAgain }: { code?: string | undefined; onTryA
 export function NotFound() {
   return <Trouble title={useTranslations('trouble')('notFound')} home />;
 }
-export function NotAllowed({ belongsTo }: { belongsTo: 'Trainers' | 'Trainees' }) {
+export function NotAllowed({ belongsTo }: { belongsTo: 'Trainers' | 'Trainees' | 'Managers' }) {
   return <Trouble title={useTranslations('trouble')(`notAllowed${belongsTo}`)} home />;
 }

@@ -41,6 +41,13 @@
   .table tbody tr:focus-visible {
     outline-offset: calc(-1 * var(--rule-3));
   }
+  /* What an open row shows is to be read, not pressed. */
+  .table tbody tr.table-below {
+    cursor: auto;
+  }
+  .table tbody tr.table-below:hover td {
+    background: none;
+  }
   @media (max-width: 760px) {
     /* Two lines for each row: name and reason, then visit and time. */
     .table--lines,
@@ -86,6 +93,17 @@
     }
     .on-phone-time {
       grid-area: time;
+    }
+    .table--lines tbody tr:has(.on-phone-act) {
+      grid-template-columns: 1fr auto auto;
+      grid-template-areas: "name reason act" "visit time act";
+    }
+    .on-phone-act {
+      grid-area: act;
+      align-self: center;
+    }
+    .table--lines tbody tr.table-below {
+      display: block;
     }
   }
 
@@ -194,6 +212,13 @@
     gap: var(--door-gap);
     border-bottom: var(--rule-2) solid var(--edge);
     overflow-x: auto;
+  }
+  .tabs-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: center;
+    margin-bottom: var(--door-gap);
   }
   .tabs button {
     appearance: none;

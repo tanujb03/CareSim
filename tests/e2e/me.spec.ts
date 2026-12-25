@@ -180,7 +180,7 @@ test('messages: how many are waiting, one opened, then all read', async ({ page 
 test('staff have their messages in the band at the side', async ({ page }) => {
   await signIn(page, 'manager');
   await page.goto('/');
-  await page.waitForURL('**/me');
+  await page.waitForURL('**/centre/people');
   await page.getByRole('link', { name: 'Messages' }).click();
   await expect(page.getByText('Nothing new')).toBeVisible();
 });
