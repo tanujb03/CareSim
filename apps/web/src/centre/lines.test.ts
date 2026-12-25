@@ -1,7 +1,7 @@
 import { InvitePeople } from '@caresim/contracts';
 import { expect, test } from 'vitest';
 import { newId } from '../api/new-id.ts';
-import { readLines } from './lines.ts';
+import { cleanName, nameProblem, readLines } from './lines.ts';
 
 const names = (text: string) => readLines(text, false).map(({ name }) => name);
 const problems = (text: string, staff = false) =>
@@ -65,4 +65,11 @@ test('what is read fits the API, and the IDs made here sort by time', async () =
   const first = newId();
   await new Promise((done) => setTimeout(done, 5));
   expect(newId() > first).toBe(true);
+});
+
+test('one name, for correcting it: cleaned like a line, and only what is certainly wrong is refused', () => {
+  expect(cleanName(' \u200eAsha   Pawar, ')).toBe('Asha Pawar');
+  expect(cleanName('सूर्\u200dयाजी म्हात्रे')).toBe('सूर्\u200dयाजी म्हात्रे');
+  const problems = ['Asha Pawar', 'आशा', '', '-', 'Asha 2', 'asha@example.org', 'a'.repeat(101)].map(nameProblem);
+  expect(problems).toEqual([undefined, undefined, 'notAName', 'notAName', 'digits', 'emailAsName', 'tooLong']);
 });

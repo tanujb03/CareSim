@@ -29,7 +29,7 @@ type Outcome<K extends Critical> = {
 
 const wait = (ms: number) => new Promise((later) => setTimeout(later, ms));
 /** No answer, or one that does not say whether it was saved. */
-const mayBeDone = (error: unknown) => willPass(error) || codeOf(error) === 'INTERNAL';
+export const mayBeDone = (error: unknown) => willPass(error) || codeOf(error) === 'INTERNAL';
 
 /**
  * One critical act: a press, a code for exactly this, and the call. It is never sent a second time by itself. When the

@@ -11,6 +11,14 @@ export async function invite(page: Page, names: string[], who: Staff = 'anyManag
   await page.waitForURL('**/invite/cards');
 }
 
+/** Finds somebody in People, and chooses what to do with them. */
+export async function menuOf(page: Page, name: string, what: string) {
+  await page.goto('/centre/people');
+  await page.getByLabel('Search people').fill(name);
+  await page.getByRole('button', { name: `More for ${name}` }).click();
+  await page.getByRole('menuitem', { name: what }).click();
+}
+
 /**
  * How to open every built page, in each of its states that shows other controls. A test fails when a built page is not
  * here, so a new screen cannot be forgotten.
@@ -135,6 +143,31 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.goto('/centre/people');
       await page.getByRole('button', { name: 'More for Tara Mane' }).click();
       await page.getByRole('menuitem', { name: 'New sign-in code' }).waitFor();
+    },
+    'correcting a name': async (page) => {
+      await signIn(page, 'anyManager');
+      await menuOf(page, 'Lalita Pol', 'Correct the name');
+      await page.getByRole('button', { name: 'Save' }).waitFor();
+    },
+    'moving a trainee of two batches': async (page) => {
+      await signIn(page, 'anyManager');
+      await menuOf(page, 'Usha Rege', 'Move to another batch');
+      await page.getByLabel('Which batch do they leave?').waitFor();
+    },
+    'after a move that stopped halfway': async (page) => {
+      await signIn(page, 'anyManager');
+      await menuOf(page, 'Lalita Pol', 'Move to another batch');
+      // Nothing is changed: the first answer is made up here, and so is the second.
+      const wrong = { code: 'INVALID_STATE', message: '', retry: 'no', requestId: 'x' };
+      let sent = 0;
+      await page.route('**/api/v1/batches/*', (route) => {
+        if (route.request().method() === 'GET') return route.continue();
+        sent += 1;
+        return sent === 1 ? route.fulfill({ json: {} }) : route.fulfill({ status: 409, json: wrong });
+      });
+      await page.getByRole('dialog').getByLabel('Batch').selectOption('South class');
+      await page.getByRole('button', { name: 'Move Lalita' }).click();
+      await page.getByRole('button', { name: 'Take them out of North class' }).waitFor();
     },
     'asking what somebody should do': async (page) => {
       await signIn(page, 'anyManager');

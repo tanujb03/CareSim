@@ -283,6 +283,31 @@ describe('pnpm operator', () => {
     });
   });
 
+  test('also if they were moved to another batch since. An archived one keeps its list', async () => {
+    const wrong = await left();
+    const [invited, centreId] = [newId(), newId()];
+    const at = { userId: wrong.userId, centreId, membershipId: invited };
+    await joins({ ...at, roles: ['trainee'], status: 'invited' });
+    const batches = db.collection<{ _id: string; memberIds: string[] }>('batches');
+    const make = async (status: string, centre = centreId) => {
+      const batch = { centreId: centre, name: 'Batch', status, rev: 0, trainerIds: [] };
+      const { insertedId } = await batches.insertOne({ _id: newId(), ...batch, memberIds: [wrong.userId] });
+      return insertedId;
+    };
+    const [first, now, old, elsewhere] = [
+      newId(),
+      await make('active'),
+      await make('archived'),
+      await make('active', newId()),
+    ];
+    await db.collection<{ _id: string }>('memberships').updateOne({ _id: invited }, { $set: { invitedTo: first } });
+    await recovery.emailTaken(wrong.login, 'Meera');
+    const owner = await system(db, 'users').findOne({ login: wrong.login });
+    const membersOf = async (id: string) => (await batches.findOne({ _id: id }))?.memberIds;
+    expect(await membersOf(now)).toEqual([owner?._id]);
+    expect([await membersOf(old), await membersOf(elsewhere)]).toEqual([[wrong.userId], [wrong.userId]]);
+  });
+
   test('an invitation that is accepted at this very moment stops both, and nothing is changed', async () => {
     for (const how of ['forgotten', 'emailTaken'] as const) {
       const who = await left();

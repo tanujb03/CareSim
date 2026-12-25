@@ -71,10 +71,13 @@ export function ownMemberships(db: Db) {
       const open = await memberships.find({ userId: from, status: 'invited' }, { session }).toArray();
       for (const { _id, centreId, invitedTo } of open) {
         await memberships.updateOne({ _id }, { $set: { userId: to, code: null } }, { session });
-        if (invitedTo === undefined) continue;
+        // The batch of the invitation, or where the centre has moved them since. Other archived ones are history.
+        const theirs = {
+          $or: [{ status: 'active' as const }, ...(invitedTo === undefined ? [] : [{ _id: invitedTo }])],
+        };
         for (const place of ['trainerIds', 'memberIds'] as const)
-          await batches.updateOne(
-            { _id: invitedTo, centreId, [place]: from },
+          await batches.updateMany(
+            { centreId, [place]: from, ...theirs },
             // Another "rev", so that a page that is open now cannot write the old person back.
             { $set: { [`${place}.$`]: to }, $inc: { rev: 1 } },
             { session },

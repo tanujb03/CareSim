@@ -25,6 +25,7 @@ export const ADDRESSES = {
   'people.list': ['GET', '/api/v1/people'],
   'people.get': ['GET', '/api/v1/people/:id'],
   'people.invite': ['POST', '/api/v1/people'],
+  'people.rename': ['PATCH', '/api/v1/people/:id'],
   'people.setRoles': ['PUT', '/api/v1/people/:id/roles'],
   'people.remove': ['POST', '/api/v1/people/:id/remove'],
   'people.resetSecret': ['POST', '/api/v1/people/:id/reset'],

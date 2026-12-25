@@ -714,6 +714,166 @@ test('two managers change what one person does: the second sees it, chooses, and
   for (const page of [sameer, ila]) await page.context().close();
 });
 
+test('a name is corrected: a mistake is said, the list and the search know it, and Activity shows both', async ({
+  page,
+}) => {
+  await signIn(page, 'anyManager');
+  const changes = changesOf(page);
+  const box = await askAbout(page, 'Savita Kalle', 'Correct the name');
+  await expect(box.getByRole('heading', { name: 'Correct Savita’s name' })).toBeVisible();
+  await expect(box).toContainText('Everyone at this centre sees the new name, also on finished visits.');
+  const name = box.getByLabel('Name');
+  const save = box.getByRole('button', { name: 'Save' });
+  for (const [typed, wrong] of [
+    ['  ', 'Write a name.'],
+    ['Savita 2', 'A name has no numbers in it.'],
+    ['savita@example.org', 'This is an email address, not a name.'],
+  ] as const) {
+    await name.fill(typed);
+    await save.click();
+    await expect(box.locator('.wrong')).toHaveText(wrong);
+  }
+  await box.getByRole('button', { name: 'Leave it as it is' }).click();
+  await expect(page.getByRole('button', { name: 'More for Savita Kalle' })).toBeFocused();
+  expect(changes).toEqual([]);
+
+  await askAbout(page, 'Savita Kalle', 'Correct the name');
+  await name.fill(' सविता  काळे ');
+  await save.dblclick();
+  await expect(page.getByText('The name is now सविता काळे.')).toBeVisible();
+  await expect(box).toBeHidden();
+  expect(changes).toHaveLength(1);
+  await page.getByLabel('Search people').fill('Savita Kale');
+  await expect(page.getByRole('row', { name: /^सविता काळे/ })).toContainText('Trainee, North class');
+  await page.goto('/centre/activity');
+  await page.getByRole('row', { name: /Corrected the name of सविता काळे/ }).click();
+  await expect(page.locator('.table-below')).toHaveText('NameBefore Savita KalleAfter सविता काळे');
+  await expect(page.getByRole('row', { name: /Signed in/ })).toHaveCount(0);
+});
+
+test('two managers correct one name: the second sees both, chooses, and saves again', async ({ browser }) => {
+  const { sameer, ila } = await twoManagers(browser, '/centre/people');
+  const mine = await askAbout(sameer, 'Mohini Gore', 'Correct the name');
+  const hers = await askAbout(ila, 'Mohini Gore', 'Correct the name');
+  await hers.getByLabel('Name').fill('Mohini Ghore');
+  await hers.getByRole('button', { name: 'Save' }).click();
+  await expect(ila.getByText('The name is now Mohini Ghore.')).toBeVisible();
+  await mine.getByLabel('Name').fill('Mohini More');
+  await mine.getByRole('button', { name: 'Save' }).click();
+  await expect(mine.getByRole('heading', { name: 'Ila Rane saved this first' })).toBeVisible();
+  await expect(mine.getByRole('radio', { name: 'Yours: Mohini More' })).toBeChecked();
+  await mine.getByRole('radio', { name: 'Theirs: Mohini Ghore' }).check();
+  await expect(mine.getByLabel('Name', { exact: true })).toHaveValue('Mohini Ghore');
+  await mine.getByRole('radio', { name: 'Yours: Mohini More' }).check();
+  await mine.getByRole('button', { name: 'Save' }).click();
+  await expect(sameer.getByText('The name is now Mohini More.')).toBeVisible();
+  for (const page of [sameer, ila]) await page.context().close();
+});
+
+const MOVE = 'Move to another batch';
+const row = (page: Page, name: string) => page.getByRole('row', { name: new RegExp(`^${name}`) });
+const moves = (changes: string[]) => changes.filter((one) => one.startsWith('PATCH /batches/')).length;
+
+test('a trainee is moved: first into the new batch, then out of the old one. Staff are not moved', async ({ page }) => {
+  await signIn(page, 'anyManager');
+  const changes = changesOf(page);
+  const box = await askAbout(page, 'Nitin Salvi', MOVE);
+  await expect(box.getByRole('heading', { name: 'Move Nitin to another batch' })).toBeVisible();
+  await expect(box).toContainText('Now in North class.');
+  await expect(box).toContainText('Their finished visits stay with them.');
+  await expect(box.getByRole('option', { name: 'North class' })).toHaveCount(0);
+  await box.getByRole('button', { name: 'Move Nitin' }).click();
+  await expect(box.locator('.wrong')).toHaveText('Choose a batch first.');
+  expect(changes).toEqual([]);
+  await box.getByLabel('Batch').selectOption('South class');
+  await box.getByRole('button', { name: 'Move Nitin' }).dblclick();
+  await expect(page.getByText('Nitin is now in South class.')).toBeVisible();
+  await expect(row(page, 'Nitin Salvi')).toContainText('Trainee, South class');
+  await expect(page.getByRole('button', { name: 'More for Nitin Salvi' })).toBeFocused();
+  // South, and then North.
+  expect(changes.map((one) => one.slice(-1))).toEqual(['8', '7']);
+
+  await page.getByLabel('Search people').fill('Tara Mane');
+  await page.getByRole('button', { name: 'More for Tara Mane' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Correct the name' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: MOVE })).toHaveCount(0);
+});
+
+test('the network is cut between the two calls of a move: in both batches, and one press takes them out of the old one', async ({
+  page,
+  context,
+}) => {
+  await signIn(page, 'manager');
+  const changes = changesOf(page);
+  const box = await askAbout(page, 'Vinod Tupe', MOVE);
+  await page.route('**/api/v1/batches/*', async (route) => {
+    if (route.request().method() === 'GET') return route.continue();
+    const response = await route.fetch();
+    await context.setOffline(true);
+    await route.fulfill({ response });
+  });
+  await box.getByLabel('Batch').selectOption('South class');
+  await box.getByRole('button', { name: 'Move Vinod' }).click();
+  await expect(box.getByRole('alert')).toHaveText('Vinod is now in both batches.');
+  await expect(box.getByRole('button', { name: 'Move Vinod' })).toHaveCount(0);
+  expect(moves(changes)).toBe(1);
+  // Still without a connection: nothing else is claimed.
+  const out = box.getByRole('button', { name: 'Take them out of North class' });
+  await out.click();
+  await expect(box.getByRole('alert')).toContainText('Vinod is now in both batches.');
+  await expect(box.getByRole('alert')).toContainText('We can’t reach CareSim.');
+  await context.setOffline(false);
+  await page.unroute('**/api/v1/batches/*');
+  await out.click();
+  await expect(page.getByText('Vinod is now in South class.')).toBeVisible();
+  await expect(row(page, 'Vinod Tupe')).toContainText('Trainee, South class');
+  await expect(row(page, 'Vinod Tupe')).not.toContainText('North class');
+  expect(moves(changes)).toBe(2);
+});
+
+test('the answer of the second call is lost: the page looks what happened, and says that', async ({
+  page,
+  context,
+}) => {
+  await signIn(page, 'manager');
+  const changes = changesOf(page);
+  const box = await askAbout(page, 'Kiran Lad', MOVE);
+  await page.route('**/api/v1/batches/*', async (route) => {
+    if (route.request().method() === 'GET' || moves(changes) < 2) return route.continue();
+    await route.fetch();
+    await context.setOffline(true);
+    await route.abort();
+  });
+  await box.getByLabel('Batch').selectOption('South class');
+  await box.getByRole('button', { name: 'Move Kiran' }).click();
+  await expect(box.getByText('We lost the connection. We are looking whether it was done.')).toBeVisible();
+  await expect(page.getByText('is now in')).toHaveCount(0);
+  await context.setOffline(false);
+  await expect(page.getByText('Kiran is now in South class.')).toBeVisible({ timeout: 15_000 });
+  await expect(row(page, 'Kiran Lad')).toContainText('Trainee, South class');
+  expect(moves(changes)).toBe(2);
+});
+
+test('somebody in two batches: which one they leave is asked. Somebody in none comes into one', async ({ page }) => {
+  await signIn(page, 'manager');
+  let box = await askAbout(page, 'Jyoti Bane', MOVE);
+  await expect(box).toContainText('Now in East class, North class.');
+  await box.getByLabel('Batch', { exact: true }).selectOption('North class');
+  await box.getByRole('button', { name: 'Move Jyoti' }).click();
+  await expect(box.locator('.wrong')).toHaveText('Choose a batch first.');
+  // They are in North already, so they only leave East.
+  await box.getByLabel('Which batch do they leave?').selectOption('East class');
+  await box.getByRole('button', { name: 'Move Jyoti' }).click();
+  await expect(page.getByText('Jyoti is now in North class.')).toBeVisible();
+  await expect(row(page, 'Jyoti Bane')).toContainText('Trainee, North class');
+  await expect(row(page, 'Jyoti Bane')).not.toContainText('East class');
+  box = await askAbout(page, 'Datta Wagh', MOVE);
+  await expect(box).toContainText('Now in no batch.');
+  await box.getByLabel('Batch').selectOption('East class');
+  await box.getByRole('button', { name: 'Move Datta' }).click();
+  await expect(row(page, 'Datta Wagh')).toContainText('Trainee, East class');
+});
+
 test('a manager who removes themselves is told that it is them, and is out of these pages at once', async ({
   page,
 }) => {

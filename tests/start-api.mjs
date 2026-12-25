@@ -88,17 +88,13 @@ for (const [n, [login, name, roles]] of staff.entries()) {
 }
 // Batches that only these tests change. The first is Vikram's alone.
 const classes = [
-  'Morning class',
-  'Evening class',
-  'Weekend class',
-  'Night class',
-  'Rainy class',
-  'Dawn class',
-  'Dusk class',
+  ...['Morning class', 'Evening class', 'Weekend class', 'Night class', 'Rainy class', 'Dawn class', 'Dusk class'],
+  ...['North class', 'South class', 'East class'],
 ];
+const batchId = (n) => `0193f2a0-5555-7abc-8def-01234567890${n}`;
 for (const [n, name] of classes.entries())
   await db.collection('batches').insertOne({
-    ...{ _id: `0193f2a0-5555-7abc-8def-01234567890${n}`, centreId: centre._id, name, status: 'active', rev: 0 },
+    ...{ _id: batchId(n), centreId: centre._id, name, status: 'active', rev: 0 },
     ...{
       frameworkId: course._id,
       trainerIds: [`0193f2a0-1111-7abc-8def-01234567894${n === 0 ? 1 : 2}`],
@@ -106,6 +102,30 @@ for (const [n, name] of classes.entries())
     },
     ...{ changedBy: centreManager.userId, changedAt: new Date('2026-12-03T06:00:00.000Z') },
   });
+// Trainees for the tests that correct a name or move somebody, each with the batches they are in.
+const [NORTH, EAST] = [7, 9];
+const trainees = [
+  // These two are for the tests that change nothing.
+  ['Lalita Pol', [NORTH]],
+  ['Usha Rege', [NORTH, EAST]],
+  ['Savita Kalle', [NORTH]],
+  ['Mohini Gore', [NORTH]],
+  ['Nitin Salvi', [NORTH]],
+  ['Vinod Tupe', [NORTH]],
+  ['Kiran Lad', [NORTH]],
+  ['Jyoti Bane', [NORTH, EAST]],
+  ['Datta Wagh', []],
+];
+for (const [n, [name, places]] of trainees.entries()) {
+  const [userId, login] = [`0193f2a0-1111-7abc-8def-0123456795${nth(n)}`, `SHAKTI-91${nth(n)}`];
+  await db.collection('users').insertOne({ _id: userId, login, name, secretHash });
+  await db.collection('memberships').insertOne({
+    ...{ _id: `0193f2a0-3333-7abc-8def-0123456795${nth(n)}`, userId, centreId: centre._id, login, name },
+    ...{ nameKey: nameKey(name), rev: 0, roles: ['trainee'], status: 'active' },
+  });
+  const theirs = { _id: { $in: places.map(batchId) } };
+  await db.collection('batches').updateMany(theirs, { $push: { memberIds: userId } });
+}
 // Somebody who chose Marathi while it could still be chosen.
 await db.collection('users').updateOne({ login: 'SHAKTI-0412' }, { $set: { settings: { language: 'mr' } } });
 const reader = await db.collection('users').findOne({ login: 'SHAKTI-0417' });

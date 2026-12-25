@@ -5,16 +5,19 @@ import { Button, type Column, EllipsisIcon, MailIcon, Search, Table, Tabs, Tag }
 import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
-import { people, type View } from '../api/centre.ts';
+import { batches, people, type View } from '../api/centre.ts';
 import { useMe } from '../api/data.ts';
 import { useLastSeen } from '../language/day.ts';
 import { Gate } from '../shell/gate.tsx';
+import { canMove } from './move.ts';
 import { useNewCode } from './new-code.tsx';
 import { loginOf, moreButtonOf, useRoles } from './person.ts';
 
 // Each comes when it is needed.
 const PersonMenu = lazy(() => import('./person-menu.tsx'));
+const RenameDialog = lazy(() => import('./rename-dialog.tsx'));
 const RolesDialog = lazy(() => import('./roles-dialog.tsx'));
+const MoveDialog = lazy(() => import('./move-dialog.tsx'));
 const RemoveDialog = lazy(() => import('./remove-dialog.tsx'));
 
 const VIEWS: readonly View[] = ['everyone', 'trainees', 'staff', 'invited'];
@@ -57,7 +60,7 @@ export default function PeopleList() {
   );
 }
 
-type Asked = { what: 'roles' | 'remove'; person: Person };
+type Asked = { what: 'rename' | 'roles' | 'move' | 'remove'; person: Person };
 
 function List({ view, search }: { view: View; search: string }) {
   const t = useTranslations('people');
@@ -69,14 +72,15 @@ function List({ view, search }: { view: View; search: string }) {
   const [shown, setShown] = useState({ about, most: 1 });
   const most = shown.about === about ? shown.most : 1;
   const query = useQuery(people(me, view, search, most));
+  const { data: known = [] } = useQuery(batches(me));
   const [menu, setMenu] = useState<string>();
   const [chosen, setChosen] = useState<string>();
   const [asked, setAsked] = useState<Asked>();
   const [said, setSaid] = useState('');
   const newCode = useNewCode(({ id }) => moreButtonOf(id)());
 
-  const does = ({ roles, batches }: Person) =>
-    [rolesOf(roles), ...(roles.includes('trainee') ? batches.map((batch) => batch.name) : [])].join(', ');
+  const does = ({ roles, batches: own }: Person) =>
+    [rolesOf(roles), ...(roles.includes('trainee') ? own.map((batch) => batch.name) : [])].join(', ');
   const open = (id: string | undefined) => {
     setMenu(id);
     if (id !== undefined) setChosen(id);
@@ -87,6 +91,13 @@ function List({ view, search }: { view: View; search: string }) {
     else setAsked({ what, person });
   };
   const close = () => setAsked(undefined);
+  const ends = {
+    onClose: close,
+    onDone: (words: string) => {
+      setSaid(words);
+      close();
+    },
+  };
 
   const columns: Column<Person>[] = [
     { id: 'name', title: t('name'), phone: 'name', cell: ({ name }) => name },
@@ -122,6 +133,7 @@ function List({ view, search }: { view: View; search: string }) {
             <PersonMenu
               person={person}
               self={id === me.active?.id}
+              canMove={canMove(person, known)}
               open={menu === id}
               onOpenChange={(is) => open(is ? id : undefined)}
               onChoose={(what) => choose(what, person)}
@@ -173,25 +185,10 @@ function List({ view, search }: { view: View; search: string }) {
       </Gate>
       {asked && (
         <Suspense>
-          {asked.what === 'roles' ? (
-            <RolesDialog
-              person={asked.person}
-              onClose={close}
-              onDone={(words) => {
-                setSaid(words);
-                close();
-              }}
-            />
-          ) : (
-            <RemoveDialog
-              person={asked.person}
-              onClose={close}
-              onDone={(words) => {
-                setSaid(words);
-                close();
-              }}
-            />
-          )}
+          {asked.what === 'rename' && <RenameDialog person={asked.person} {...ends} />}
+          {asked.what === 'roles' && <RolesDialog person={asked.person} {...ends} />}
+          {asked.what === 'move' && <MoveDialog person={asked.person} known={known} {...ends} />}
+          {asked.what === 'remove' && <RemoveDialog person={asked.person} {...ends} />}
         </Suspense>
       )}
       {newCode.box}
