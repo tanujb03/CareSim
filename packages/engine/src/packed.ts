@@ -1,5 +1,5 @@
 import { AUTO, type Scenario, type ScenarioRule } from './scenario.ts';
-import type { FlagName } from './state.ts';
+import { type FlagName, numberOf, type State } from './state.ts';
 import { MOST_ROUNDS, orderRules } from './turn.ts';
 
 // A second form of the engine, for the checker only. It plays single events many times faster than playEvent, because
@@ -294,6 +294,21 @@ export function pack(scenario: Scenario, kept: Kept, moves: readonly Move[]): Pa
     autos: listFor(AUTO),
     clash,
   };
+}
+
+/** Writes a state of the engine as whole numbers. What is not kept is left out. */
+export function packState(packed: Packed, state: State): Int32Array {
+  const words = new Int32Array(packed.words);
+  const write = (field: Field | undefined, value: number) => {
+    if (field) put(words, new Int32Array(packed.words), field, value);
+  };
+  write(packed.stage, packed.stages.indexOf(state.stage));
+  write(packed.ending, state.ending === undefined ? 0 : packed.endings.indexOf(state.ending) + 1);
+  for (const [name, field] of packed.numbers) write(field, numberOf(state, name));
+  for (const fact of state.facts) write(packed.facts.get(fact), 1);
+  for (const rule of state.fired) write(packed.fired.get(rule), 1);
+  for (const flag of state.flags) write(packed.flags.get(flag), 1);
+  return words;
 }
 
 /** Each ID once, and in the order of the scenario. */

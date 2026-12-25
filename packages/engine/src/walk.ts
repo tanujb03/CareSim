@@ -16,6 +16,8 @@ type Step = number;
 export type Situations = {
   readonly packed: Packed;
   readonly size: number;
+  /** The numbers of the situations that were given as `also`, in their order. */
+  readonly also: readonly number[];
   /** There are more than the limit. The rest of the map is then not complete. */
   readonly tooMany: boolean;
   /** All situations one after the other, each `packed.words` whole numbers long. */
@@ -40,6 +42,8 @@ export type Situations = {
 
 export type WalkOptions = {
   readonly most?: number;
+  /** More situations to begin from. "auto" rules must have settled in them, as they have after every event. */
+  readonly also?: readonly Int32Array[];
   /** A number to watch, for `raisedAt`. */
   readonly watch?: Field | undefined;
   /** For each rule: bits to remember for every step in which it runs, for `marked`. */
@@ -48,7 +52,7 @@ export type WalkOptions = {
 
 /** Gives the number of situations found so far, now and then, and the whole map at the end. */
 export function* walk(packed: Packed, options: WalkOptions = {}): Generator<number, Situations> {
-  const { most = MOST_SITUATIONS, watch, marks } = options;
+  const { most = MOST_SITUATIONS, also = [], watch, marks } = options;
   const { words, moves, scenario, twinOf } = packed;
   const many = moves.length;
   const player = createPlayer(packed);
@@ -67,7 +71,9 @@ export function* walk(packed: Packed, options: WalkOptions = {}): Generator<numb
 
   now.set(packed.start);
   found.add(now);
-  reachedBy[0] = NOWHERE;
+  const alsoAt = also.map(found.add);
+  while (reachedBy.length < found.size()) reachedBy = longer(reachedBy);
+  reachedBy.fill(NOWHERE, 0, found.size());
 
   // Where no rule waits for a move, nothing can happen. Only at the start may "auto" rules still have something to do.
   const isEmpty = Int32Array.from(packed.rulesOf, (list) => (list.rules.length === 0 ? 1 : 0));
@@ -178,6 +184,7 @@ export function* walk(packed: Packed, options: WalkOptions = {}): Generator<numb
   return {
     packed,
     size: found.size(),
+    also: alsoAt,
     tooMany: found.isFull(),
     all: found.all(),
     next,
@@ -310,7 +317,18 @@ export function waysToEndings(
 }
 
 /** For each situation, 1 if some ending can still be reached from it. */
-export function canStillEnd({ packed, size, next, all }: Situations): Int32Array {
+export function canStillEnd(map: Situations): Int32Array {
+  return stepsToEnding(map, () => true).map((steps) => (steps === NOWHERE ? 0 : 1));
+}
+
+/**
+ * For each situation, the fewest steps to one of the endings that are looked for, by the moves of this map. NOWHERE if
+ * there is no way. `isWanted` gets an ending by its place in the scenario.
+ */
+export function stepsToEnding(
+  { packed, size, next, all }: Situations,
+  isWanted: (ending: number) => boolean,
+): Int32Array {
   const many = packed.moves.length;
   // The steps into each situation, sorted by the situation they lead to.
   const begins = new Int32Array(size + 1);
@@ -328,20 +346,25 @@ export function canStillEnd({ packed, size, next, all }: Situations): Int32Array
     filled[to] = at(filled, to) + 1;
   }
 
-  const can = new Int32Array(size);
+  const steps = new Int32Array(size).fill(NOWHERE);
   const queue = new Int32Array(size);
   let last = 0;
-  const reach = (situation: number) => {
-    if (can[situation] === 1) return;
-    can[situation] = 1;
+  const reach = (situation: number, count: number) => {
+    if (steps[situation] !== NOWHERE) return;
+    steps[situation] = count;
     queue[last++] = situation;
   };
-  for (let i = 0; i < size; i++) if (readField(all, i * packed.words, packed.ending) !== 0) reach(i);
+  for (let i = 0; i < size; i++) {
+    const ending = readField(all, i * packed.words, packed.ending);
+    if (ending !== 0 && isWanted(ending - 1)) reach(i, 0);
+  }
   for (let head = 0; head < last; head++) {
     const situation = at(queue, head);
-    for (let i = at(begins, situation); i < at(begins, situation + 1); i++) reach(at(into, i));
+    for (let i = at(begins, situation); i < at(begins, situation + 1); i++) {
+      reach(at(into, i), at(steps, situation) + 1);
+    }
   }
-  return can;
+  return steps;
 }
 
 /** Runs something that reports its progress to the end, without looking at it. */

@@ -13,6 +13,7 @@ import {
   movesOf,
   type Packed,
   pack,
+  packState,
   readField,
 } from './packed.ts';
 import { brokenRules, type Scenario } from './scenario.ts';
@@ -80,6 +81,7 @@ function comparePlay(scenario: Scenario, keep: Keep, choose: (sides: number) => 
       return { ...seen, faults: 1 };
     }
     same(unpacked(packed, player.now), onlyKept(truth.state, kept));
+    same([...packState(packed, truth.state)], [...player.now]);
     same(
       names(0, player.count.ran),
       truth.ran.map((run) => run.rule),

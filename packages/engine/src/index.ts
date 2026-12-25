@@ -1,6 +1,7 @@
 export { type CheckResult, checkInSteps, checkScenario } from './check.ts';
 export { CHECKS, type Finding, type FindingCode } from './findings.ts';
 export { betterEvents, COUNTERPARTS, LIBRARY, type LibraryEvent } from './library.ts';
+export { findPathNotTaken, type Looked, type Moment, type PathNotTaken } from './path.ts';
 export { findQuote, type HeardEvent, keepProven } from './quotes.ts';
 export { type Difference, ENGINE_VERSION, recompute, replay, type SavedTurn } from './replay.ts';
 export { type BrokenRule, brokenRules, type Scenario } from './scenario.ts';
