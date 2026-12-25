@@ -194,8 +194,9 @@ test('somebody else signs in from another tab: nothing is done in their name, an
   const proof = async () => (await (await page.request.get('/api/v1/me')).json()).antiForgery;
   await comeIn(page, 'SHAKTI-0413');
   await page.getByRole('link', { name: 'Me', exact: true }).click();
-  const first = await page.getByRole('heading', { level: 1 }).textContent();
+  // Only then is it Me, and its heading a name. Until then the visits are still there.
   await expect(page.getByRole('switch', { name: 'Sounds of the house' })).toBeChecked();
+  const first = await page.getByRole('heading', { level: 1 }).textContent();
   const ofFirst = await proof();
   expect((await elsewhere(page, 'SHAKTI-0414')).status()).toBe(200);
   const ofSecond = await proof();
@@ -218,6 +219,37 @@ test('somebody else signs in from another tab: nothing is done in their name, an
     { proof: ofSecond, changes: { motion: 'reduced' } },
   ]);
   await expect(page.getByRole('switch', { name: 'Sounds of the house' })).toBeChecked();
+});
+
+test('two settings pressed quickly, while somebody else signs in: the second is not saved for them either', async ({
+  page,
+}) => {
+  await comeIn(page, 'SHAKTI-0418');
+  await page.getByRole('link', { name: 'Me', exact: true }).click();
+  await expect(page.getByRole('switch', { name: 'Sounds of the house' })).toBeChecked();
+  const first = await page.getByRole('heading', { level: 1 }).textContent();
+  expect((await elsewhere(page, 'SHAKTI-0419')).status()).toBe(200);
+  const sent: unknown[] = [];
+  page.on('request', (request) => request.method() === 'PATCH' && sent.push(request.postDataJSON()));
+  // The first change is held until the second one waits behind it.
+  let letGo = () => {};
+  const held = new Promise<void>((done) => {
+    letGo = done;
+  });
+  await page.route('**/api/v1/me', async (route) => {
+    if (route.request().method() === 'PATCH') await held;
+    await route.continue();
+  });
+  await page.getByText('Sounds of the house').click();
+  await page.getByText('Less movement').click();
+  letGo();
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(first ?? '');
+  // A change of the second person's own leaves after everything that was still waiting.
+  const saved = page.waitForResponse((res) => res.request().method() === 'PATCH' && res.ok());
+  await page.getByText('Send my words without asking').click();
+  await saved;
+  await expect.poll(() => settingsOf(page)).toMatchObject({ autoSend: false, motion: 'full', sound: true });
+  expect(sent).toEqual([{ sound: false }, { autoSend: false }]);
 });
 
 test('messages of one person are never shown to the next one in the same tab', async ({ page }) => {

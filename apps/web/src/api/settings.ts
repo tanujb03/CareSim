@@ -27,6 +27,8 @@ export function useSettings() {
       waiting.current += 1;
       line.current = line.current.then(async () => {
         try {
+          // Somebody else signed in from another tab while this one waited. It is not theirs.
+          if (data.getQueryData(ME.queryKey)?.id !== id) return;
           const { settings: saved } = await send('me.update', { body: changes });
           if (waiting.current === 1) put(saved);
         } catch (problem) {
