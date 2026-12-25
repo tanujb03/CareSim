@@ -52,7 +52,7 @@ export default function PeopleList() {
         />
       }
     >
-      <List key={`${view} ${search}`} view={view} search={search} />
+      <List view={view} search={search} />
     </Tabs>
   );
 }
@@ -64,7 +64,10 @@ function List({ view, search }: { view: View; search: string }) {
   const me = useMe();
   const rolesOf = useRoles();
   const lastSeen = useLastSeen();
-  const [most, setMost] = useState(1);
+  // How many pages, for this question. Another one begins with its first page, and what is open stays open.
+  const about = `${view} ${search}`;
+  const [shown, setShown] = useState({ about, most: 1 });
+  const most = shown.about === about ? shown.most : 1;
   const query = useQuery(people(me, view, search, most));
   const [menu, setMenu] = useState<string>();
   const [chosen, setChosen] = useState<string>();
@@ -161,7 +164,7 @@ function List({ view, search }: { view: View; search: string }) {
                   control={control('people.showMore')}
                   kind="text"
                   label={t('showMore')}
-                  onClick={() => setMost(most + 1)}
+                  onClick={() => setShown({ about, most: most + 1 })}
                 />
               )}
             </>

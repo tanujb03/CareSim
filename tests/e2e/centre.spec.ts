@@ -362,3 +362,175 @@ test('nobody can give themselves a new code: it would sign them out before they 
   await expect(page.getByRole('menuitem', { name: 'Change what they do' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'New sign-in code' })).toHaveCount(0);
 });
+
+/** Opens the question about one person, from the menu of their row. */
+async function askAbout(page: Page, name: string, what: string) {
+  await page.goto('/centre/people');
+  await page.getByLabel('Search people').fill(name);
+  // The head of the list, and this person.
+  await expect(page.getByRole('row')).toHaveCount(2);
+  await page.getByRole('button', { name: `More for ${name}` }).click();
+  await page.getByRole('menuitem', { name: what }).click();
+  return page.getByRole('dialog');
+}
+const REMOVE = 'Remove, and hand over their work';
+/** Calls that a test counts: the critical one itself, not the question for its code. */
+const critical = (changes: string[]) => changes.filter((one) => one !== 'POST /confirmations');
+
+for (const arrives of [false, true])
+  test(`INV-10 the network is cut at the press of Remove, ${arrives ? 'after' : 'before'} it arrived: the page tells the truth, and sends nothing twice`, async ({
+    page,
+    context,
+  }) => {
+    await signIn(page, 'manager');
+    const changes = changesOf(page);
+    const [name, first] = arrives ? ['Suresh Nene', 'Suresh'] : ['Geeta Sathe', 'Geeta'];
+    const box = await askAbout(page, name, 'Remove');
+    await page.route('**/people/*/remove', async (route) => {
+      if (arrives) await route.fetch();
+      await context.setOffline(true);
+      await route.abort();
+    });
+    await box.getByRole('button', { name: `Remove ${first}` }).click();
+    await expect(box.getByText('We lost the connection. We are looking whether it was done.')).toBeVisible();
+    // While nobody can know, nothing is claimed.
+    await expect(page.getByText('is removed.')).toHaveCount(0);
+    await expect(page.getByText('It was not done.')).toHaveCount(0);
+    await context.setOffline(false);
+    if (arrives) {
+      await expect(page.getByText('Suresh Nene is removed.')).toBeVisible({ timeout: 15_000 });
+      await expect(box).toBeHidden();
+      await expect(page.getByText('Nobody found')).toBeVisible();
+    } else {
+      await expect(box.getByText('It was not done. Press the button again if you still want it.')).toBeVisible({
+        timeout: 15_000,
+      });
+      await expect(box).toBeVisible();
+    }
+    expect(critical(changes)).toHaveLength(1);
+    if (arrives) return;
+    // And then it works, with a new press and a new code.
+    await page.unroute('**/people/*/remove');
+    await box.getByRole('button', { name: `Remove ${first}` }).click();
+    await expect(page.getByText('Geeta Sathe is removed.')).toBeVisible();
+    expect(critical(changes)).toHaveLength(2);
+  });
+
+test('INV-10 no code could be had: nothing was sent, and the page says that nothing was changed', async ({ page }) => {
+  await signIn(page, 'manager');
+  const changes = changesOf(page);
+  const box = await askAbout(page, 'Tara Mane', 'Remove');
+  await page.route('**/confirmations', (route) => route.abort());
+  await box.getByRole('button', { name: 'Remove Tara' }).click();
+  await expect(box.getByText('We can’t reach CareSim. Nothing was changed.')).toBeVisible();
+  expect(changes).toEqual(['POST /confirmations']);
+  await box.getByRole('button', { name: 'Keep Tara' }).click();
+  await expect(page.getByRole('row', { name: /^Tara Mane/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'More for Tara Mane' })).toBeFocused();
+});
+
+test('INV-10 one press is enough, two do it once, and a script does not press', async ({ page }) => {
+  await signIn(page, 'manager');
+  const changes = changesOf(page);
+  const box = await askAbout(page, 'Tara Mane', 'Change what they do');
+  const change = box.getByRole('button', { name: 'Change what Tara does' });
+  await box.getByRole('checkbox', { name: 'Care supervisor' }).check();
+  await change.evaluate((button: HTMLButtonElement) => button.click());
+  await expect(box.getByRole('alert')).toContainText('Something broke here');
+  expect(changes).toEqual([]);
+  await change.dblclick();
+  await expect(page.getByText('What Tara does is changed: Content reviewer, Care supervisor.')).toBeVisible();
+  expect(critical(changes)).toHaveLength(1);
+  await expect(page.getByRole('row', { name: /^Tara Mane/ })).toContainText('Content reviewer, Care supervisor');
+});
+
+test('an invitation whose answer is lost: the page says what is true, and nobody is invited twice', async ({
+  page,
+  context,
+}) => {
+  await signIn(page, 'manager');
+  await page.goto('/centre/people/invite');
+  await page.getByLabel('Batch', { exact: true }).selectOption('Rainy class');
+  await names(page).fill('Prakash Lele\nMohan Lele');
+  const sent: { id: string }[][] = [];
+  let arrives = false;
+  await page.route('**/api/v1/people', async (route) => {
+    sent.push(route.request().postDataJSON().people);
+    if (arrives) await route.fetch();
+    await context.setOffline(true);
+    await route.abort();
+  });
+  const send = page.getByRole('button', { name: 'Invite 2 trainees' });
+  await send.click();
+  await expect(page.getByText('We lost the connection.')).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByText('It was not done.')).toBeVisible({ timeout: 15_000 });
+  arrives = true;
+  await send.click();
+  await expect(page.getByText('We lost the connection.')).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByRole('heading', { name: 'They are invited, but their codes did not arrive' })).toBeVisible({
+    timeout: 15_000,
+  });
+  // The same people have the same IDs, so even a first call that arrives late invites nobody twice.
+  expect(sent).toHaveLength(2);
+  expect(sent[1]).toEqual(sent[0]);
+  const { items } = await (await page.request.get('/api/v1/people?q=Lele')).json();
+  expect(items).toHaveLength(2);
+});
+
+test('a trainer who is alone with a batch: first somebody takes it over', async ({ page }) => {
+  await signIn(page, 'manager');
+  const box = await askAbout(page, 'Vikram Shinde', REMOVE);
+  await box.getByRole('button', { name: 'Remove Vikram' }).click();
+  await expect(box.locator('.wrong')).toHaveText('Choose who takes over Morning class.');
+  // Somebody who has not accepted yet cannot.
+  await expect(box.getByRole('option', { name: 'Rajesh Kale' })).toHaveCount(0);
+  await box.getByLabel('Who takes over their batches?').selectOption('Omkar Jadhav');
+  await box.getByRole('button', { name: 'Remove Vikram' }).click();
+  await expect(page.getByText('Vikram Shinde is removed.')).toBeVisible();
+  await page.goto('/centre/batches');
+  await expect(page.getByRole('row', { name: /^Morning class/ })).toContainText('Omkar Jadhav');
+});
+
+test('the last manager stays, and somebody with an ID does not become staff', async ({ page }) => {
+  await signIn(page, 'onlyManager');
+  let box = await askAbout(page, 'Smita Patil', 'Remove');
+  await box.getByRole('button', { name: 'Remove Smita' }).click();
+  await expect(box.getByRole('alert')).toHaveText('Name another manager first');
+  box = await askAbout(page, 'Smita Patil', 'Change what they do');
+  await box.getByRole('checkbox', { name: 'Centre manager' }).uncheck();
+  await box.getByRole('button', { name: 'Change what Smita does' }).click();
+  await expect(box.getByText('Choose at least one.')).toBeVisible();
+  await box.getByRole('checkbox', { name: 'Trainer' }).check();
+  await box.getByRole('button', { name: 'Change what Smita does' }).click();
+  await expect(box.getByText('Name another manager first')).toBeVisible();
+  box = await askAbout(page, 'Rekha Shaikh', 'Change what they do');
+  await box.getByRole('checkbox', { name: 'Trainer' }).check();
+  await box.getByRole('button', { name: 'Change what Rekha does' }).click();
+  await expect(box.getByText('Rekha has an ID, so invite them again with their email.')).toBeVisible();
+});
+
+test('two managers change what one person does: the second sees it, chooses, and presses again', async ({
+  browser,
+}) => {
+  const { sameer, ila } = await twoManagers(browser, '/centre/people');
+  const boxes = [];
+  for (const page of [sameer, ila]) boxes.push(await askAbout(page, 'Anil Pednekar', 'Change what they do'));
+  const [mine, hers] = boxes;
+  if (!mine || !hers) throw new Error('Two boxes were opened');
+  await hers.getByRole('checkbox', { name: 'Trainer' }).check();
+  await hers.getByRole('button', { name: 'Change what Anil does' }).click();
+  await expect(ila.getByText('What Anil does is changed: Content reviewer, Trainer.')).toBeVisible();
+  await mine.getByRole('checkbox', { name: 'Assessor' }).check();
+  await mine.getByRole('button', { name: 'Change what Anil does' }).click();
+  await expect(mine.getByRole('heading', { name: 'Ila Rane saved this first' })).toBeVisible();
+  await expect(mine.getByRole('radio', { name: 'Yours: Content reviewer, Assessor' })).toBeChecked();
+  await mine.getByRole('radio', { name: 'Theirs: Content reviewer, Trainer' }).check();
+  await expect(mine.getByRole('checkbox', { name: 'Trainer' })).toBeChecked();
+  await expect(mine.getByRole('checkbox', { name: 'Assessor' })).not.toBeChecked();
+  await mine.getByRole('radio', { name: 'Yours: Content reviewer, Assessor' }).check();
+  await mine.getByRole('button', { name: 'Change what Anil does' }).click();
+  await expect(sameer.getByText('What Anil does is changed: Content reviewer, Assessor.')).toBeVisible();
+  for (const page of [sameer, ila]) await page.context().close();
+});
