@@ -4,16 +4,19 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-**S1-11**, the first deployment, part A: everything that needs no account. Built, and waiting for the lead. Nothing is deployed yet.
+**S1-13**, what a manager still could not do. In progress.
 
 ## Next
 
-**S1-11**, part B: the accounts, the real deployment and what can only be measured there.
+**S1-11**, part B: the image, the accounts, the real deployment and what can only be measured there. Beside it **S2-03**, the path not taken and the swarm.
 
 ## Done
 
 | Chapter | What works |
 |---|---|
+| S2-02 | The scenario checker: it walks every situation a scenario can reach and names 19 kinds of holes, with the shortest way to each. The largest scenario takes under a second in the browser, while the page still scrolls. A second, slow and simple checker agrees with it, and so does one that the lead wrote. No screens yet; `/dev/checker` in development, and `pnpm --filter @caresim/tests run checker` tests it in a browser |
+| S2-01 | The rules engine: the same words always have the same effect, and it can say why. It plays a turn by the eight steps of the design, finds quotes in every script, knows the shared events and their better ones, and replays a saved visit. No screens yet |
+| S1-11, part A | Everything for the first deployment that needs no account: the API's image, the two workflows, `render.yaml` and the script for Render. A deployment starts by hand only, and a test fails if a paid plan is named. `pnpm operator` makes the platform's operator, and helps somebody whom no centre can. Archiving a batch asks first. Nothing is deployed yet |
 | S1-10 | A centre manager signs in and lands on People. They paste a class, print the cards, make batches, change what people do, remove somebody and hand over their batches, change the settings, and read who changed what. Two managers who change the same thing see both and choose. A trainer gives a trainee a new code. No critical act is ever sent twice by itself |
 | S1-09 | On a phone or a laptop, somebody goes from a printed code to their first page, signs in, changes their settings, PIN or password and centre, sees and ends their other devices, and reads messages. Every control is in one list with its risk, and a critical action needs a real press on the button of that very item. Loading, error and no internet on every page. Only English can be chosen until the others are ready. API contract 1.7. `pnpm test:e2e` runs the browser tests |
 | S1-07 | By calling the API, everyone reads the official course: 130 criteria, word for word, each with its page in the PDF, and all compared with it by the lead. Trainers and managers write goals, always marked as the centre's own. Each of the five consents is given and taken back by itself, and counts from the next call. People read their messages, though no chapter sends one yet. A manager sees who changed what, but not who gave or took back a consent. API contract 1.6. No screens yet |
@@ -30,15 +33,26 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
-| The API's image has never been built: Docker does not start on the laptop. What goes into it was collected and run without Docker | S1-11 | As soon as Docker starts, before part B |
+| A rule cannot tell which hidden fact was named: the event carries its ID, but the contract has no condition for it. Naming one could unlock another | S2-01 | S2-04, with a contract change |
+| `keepProven` checks only the quote. An AI could still raise `quiet`, a body event, `named_hidden_fact`, an event that is not in the scenario, or the same event several times | S2-01 | S3-04 |
+| `playTurn` trusts that events from words went through `keepProven` | S2-01 | S3-02 |
+| `state.turn` counts movements without words too. The limit of 30 must count spoken turns | S2-01 | S3-02 |
+| Rules that lead nowhere, and two things with one ID, come back beside the findings, without a code | S2-02 | CHK-20, S2-04 |
+| An ending that no rule can reach has no code. If a rule leads to it, that rule is CHK-12 | S2-02 | CHK-21, S2-04 |
+| A hidden fact without guard terms in a language is not reported, so CHK-11 cannot protect it there | S2-02 | CHK-22, S2-04 |
+| CHK-11 does not look at the IDs that an author makes, and a hidden fact can be named again after he has told it | S2-02 | S2-03 |
+| The checker's sentences are the design's, and name nothing. The screen shows friendlier ones, but only for three codes | S2-02 | S2-06, words from the lead |
+| `checkInThread` sets no limit on how many run at once | S2-02 | S2-05 |
+| The checker's time on the free server, on a phone and in other browsers is not measured | S2-02 | S1-11, part B, and with each screen's chapter |
+| The API's image has never been built: Docker does not start on the laptop. What goes into it was collected and run without Docker | S1-11 | The first step of part B. Nothing is deployed before it was built and run |
 | The deployment and the weekly run have never run on GitHub. The files fit their published schemas, and the script for Render passes against a stand-in | S1-11 | Part B |
-| The only manager of a centre who forgets the password has no way back: `pnpm operator` sends them to a manager | S1-11 | The lead decides |
-| Ten wrong tries a minute, by anybody, keep the owner of a login from using a code or signing in from a new device for that minute | S1-05 | The lead decides |
-| Node.js 22 gets no more fixes after April 2027 | S1-11 | The lead decides |
-| Nobody can put a trainee into another batch, or change a name: no screen has it, and names have no route | S1-10 | Waits for Tanuj |
+| The only manager of a centre who forgets the password has no way back: `pnpm operator` sends them to a manager | S1-11 | S1-13.3 |
+| Ten wrong tries a minute, by anybody, keep the owner of a login from using a code or signing in from a new device for that minute | S1-05 | It stays. Devices the owner has used before have their own count |
+| Node.js 22 gets no more fixes after April 2027 | S1-11 | S6-07 |
+| Nobody can put a trainee into another batch, or change a name: no screen has it, and names have no route | S1-10 | S1-13 |
 | "Keeping for less time: says how many visits will be removed, and when": the API gives neither. The page says what will be removed, without a number | S1-10 | With the first route that counts visits |
 | "Close 2 assignments first" has no links yet: there are no pages for assignments | S1-10 | S3-01 |
-| Activity shows every sign-in too, because `audit.list` cannot leave them out | S1-10 | Waits for Tanuj |
+| Activity shows every sign-in too, because `audit.list` cannot leave them out | S1-10 | S1-13 |
 | The sign-in cards and the box with a new code must be left out of the page text that the Copilot gets. Their controls are closed already | S1-10 | S4-01 |
 | A chapter that writes a new kind of change to the log adds its sentence under `activity.did` in the language packs | S1-10 | Each chapter |
 | Privacy cannot be shown again when its wording changes: nothing saves which version somebody has read | S1-09 | S6-03, with its own contract change |
