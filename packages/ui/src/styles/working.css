@@ -35,6 +35,10 @@
   .table tbody tr:hover :is(th, td) {
     background: var(--tint-row);
   }
+  /* Under the pointer the ground is darker, and in the evening the blue of a link would be too weak on it. */
+  .table tbody tr:hover .btn--text {
+    color: var(--ink);
+  }
   .table tbody tr.is-on :is(th, td) {
     background: var(--bucket-soft);
   }

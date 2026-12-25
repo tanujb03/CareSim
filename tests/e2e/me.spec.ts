@@ -14,8 +14,9 @@ async function comeIn(page: Page, login: string, { pin = PIN, shared = false } =
   await page.waitForURL('**/visits');
 }
 
+// Whoever changes settings is a person of their own: another test with the same one would find them changed.
 test('Me shows the real settings, and each change counts at once and stays', async ({ page }) => {
-  await signIn(page, 'trainee');
+  await comeIn(page, 'SHAKTI-0420');
   await page.goto('/me');
   // Sending by itself is on at first (design 15.1), whatever the picture draws.
   await expect(page.getByRole('switch', { name: 'Send my words without asking' })).toBeChecked();
@@ -274,7 +275,7 @@ test('messages of one person are never shown to the next one in the same tab', a
 });
 
 test('two settings pressed quickly are both saved', async ({ page }) => {
-  await signIn(page, 'trainee');
+  await comeIn(page, 'SHAKTI-0421');
   await page.goto('/me');
   await page.route('**/api/v1/me', async (route) => {
     if (route.request().method() === 'PATCH') await new Promise((done) => setTimeout(done, 400));
@@ -286,7 +287,7 @@ test('two settings pressed quickly are both saved', async ({ page }) => {
 });
 
 test('a shared phone also forgets the light and the movement', async ({ page }) => {
-  await comeIn(page, someTrainee(), { shared: true });
+  await comeIn(page, 'SHAKTI-0423', { shared: true });
   await page.goto('/me');
   await page.getByRole('button', { name: /^Day or evening/ }).click();
   await page.getByText('Evening', { exact: true }).click();

@@ -592,3 +592,13 @@ test('on a phone, long names and emails break, and the button of each row stays 
     expect((at?.x ?? 999) + (at?.width ?? 0)).toBeLessThanOrEqual(360);
   }
 });
+
+test('the link in a row can be read under the pointer too, in the evening', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await signIn(page, 'anyManager');
+  await page.goto('/centre/batches');
+  const open = page.getByRole('link', { name: 'Open Batch 2' });
+  await open.hover();
+  const [link, text] = await open.evaluate((one) => [one, document.body].map((e) => getComputedStyle(e).color));
+  expect(link).toBe(text);
+});
