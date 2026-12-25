@@ -1,4 +1,4 @@
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, type Route, test } from '@playwright/test';
 import { invite } from './pages.ts';
 import { PASSWORD, PIN, signIn } from './people.ts';
 
@@ -477,6 +477,52 @@ test('INV-10 one press is enough, two do it once, and a script does not press', 
   const change = box.getByRole('button', { name: 'Change what Tara does' });
   await box.getByRole('checkbox', { name: 'Care supervisor' }).check();
   await change.evaluate((button: HTMLButtonElement) => button.click());
+test('INV-10 the network is cut at the press of "Change what Anil does", before it arrived: it is not said to be done', async ({
+  page,
+  context,
+}) => {
+  await signIn(page, 'manager');
+  const changes = changesOf(page);
+  const box = await askAbout(page, 'Anil Pednekar', 'Change what they do');
+  await box.getByRole('checkbox', { name: 'Care supervisor' }).check();
+  await page.route('**/people/*/roles', async (route) => {
+    await context.setOffline(true);
+    await route.abort();
+  });
+  await box.getByRole('button', { name: 'Change what Anil does' }).click();
+  await expect(box.getByText('We lost the connection. We are looking whether it was done.')).toBeVisible();
+  await context.setOffline(false);
+  await expect(box.getByText('It was not done. Press the button again if you still want it.')).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText('What Anil does is changed')).toHaveCount(0);
+  expect(critical(changes)).toHaveLength(1);
+});
+
+test('INV-10 a call that arrives between the two questions: the first "no" is not believed, and it ends as done', async ({
+  page,
+}) => {
+  await signIn(page, 'manager');
+  const box = await askAbout(page, 'Hari Gokhale', 'Remove');
+  let late: Route | undefined;
+  let questions = 0;
+  await page.route('**/people/*/remove', async (route) => {
+    late = route;
+    await route.abort();
+  });
+  await page.route(/\/api\/v1\/people\/[\w-]+$/, async (route) => {
+    questions += 1;
+    const answer = await route.fetch();
+    // The first answer is still "no". The call itself comes through before the page asks again.
+    if (questions === 1) expect((await late?.fetch())?.status()).toBe(200);
+    await route.fulfill({ response: answer });
+  });
+  await box.getByRole('button', { name: 'Remove Hari' }).click();
+  await expect(page.getByText('Hari Gokhale is removed.')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('It was not done.')).toHaveCount(0);
+  expect(questions).toBe(2);
+});
+
   await expect(box.getByRole('alert')).toContainText('Something broke here');
   expect(changes).toEqual([]);
   await change.dblclick();
