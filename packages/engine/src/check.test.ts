@@ -375,6 +375,21 @@ describe('CHK-11: wording that gives a hidden fact away', () => {
     expect(said(text)).toEqual([]);
   });
 
+  test('a line that gives two facts away is found once, by the shorter way', () => {
+    // Asking first keeps "falling" locked and takes two events. Giving time unlocks it, but not "wife", and takes one.
+    const facts = ['falling', 'wife'].map((id) => ({ id, visibility: 'hidden' as const, guardTerms: { en: [id] } }));
+    const content = little({
+      facts,
+      rules: [
+        rule('quick', 'gave_time', { unlock: 'falling' }, { goTo: 'inside' }),
+        { ...rule('tell', 'explained_step', { unlock: 'wife' }), when: [{ stage: 'inside' }] },
+      ],
+    });
+    const lines = { door: { fallback: ['Hmm.'] }, inside: { fallback: ['falling, wife'] } };
+    expect(found(words(content, { stages: lines }))).toEqual([
+      ['CHK-11', 'text.en.stages.inside.fallback', ['gave_time']],
+    ]);
+  });
   test('a known fact may be named anywhere', () => {
     const facts = complete(bath).facts.map((fact) => ({ ...fact, visibility: 'known' as const }));
     expect(said({ title: FEAR }, { facts })).toEqual([]);
@@ -426,6 +441,16 @@ describe('close to a fault, but none', () => {
     const later = calling({ flag: 'repairOffered' });
     later.rules.push({ ...rule('come', 'gave_time', { end: 'safe' }), when: [{ flag: 'repairOffered', is: true }] });
     expect(found(later)).toEqual([]);
+  });
+  test('CHK-02: a stage behind a dead end is not another dead end', () => {
+    const content = little({
+      stages: [...stages, { id: 'stuck' }, { id: 'behind' }],
+      rules: [
+        { ...rule('trap', 'gave_time', { goTo: 'stuck' }), when: [{ stage: 'door' }] },
+        { ...rule('further', 'gave_time', { goTo: 'behind' }), when: [{ stage: 'stuck' }] },
+      ],
+    });
+    expect(found(content)).toEqual([['CHK-02', 'stages.stuck', ['gave_time']]]);
   });
   test('CHK-04: another priority, or never at the same moment', () => {
     const again = { ...littleRules.ask, id: 'again', do: [{ goTo: 'inside' }] };

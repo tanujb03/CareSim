@@ -88,6 +88,7 @@ export function findSuspects(content: Content): Suspect[] {
     .flatMap(({ id: fact, guardTerms }) =>
       Object.entries(guardTerms).map(([language, list]) => ({ fact, language, terms: list.map(wordsOf) })),
     );
+  // A fact's own text is shown only once it is unlocked, so there is no need to look for it.
   return [...wordingOf(content)].flatMap(({ place, language, text, shown }) => {
     const said = wordsOf(text);
     return terms

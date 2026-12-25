@@ -1,4 +1,4 @@
-import type { ScenarioContent } from '@caresim/contracts';
+import { CheckReport, ScenarioContent } from '@caresim/contracts';
 import { checkScenario } from '@caresim/engine';
 import { expect, test } from 'vitest';
 import { checkInThread } from './check.ts';
@@ -31,6 +31,14 @@ test('the answer is that of the engine, with the time it took', async () => {
   expect(ms).toBeGreaterThan(0);
   expect(heard.length).toBeGreaterThan(2);
   expect(heard.at(-1)).toBe(4096);
+});
+
+test('without the rules that lead nowhere, it is a CheckReport of the contract', async () => {
+  const content = visit(3);
+  expect(ScenarioContent.safeParse(content).success).toBe(true);
+  const { broken, ...report } = await checkInThread(content);
+  expect(broken).toEqual([]);
+  expect(CheckReport.parse(report).findings.length).toBeGreaterThan(3);
 });
 
 test('other work goes on while a scenario of the largest size is walked', { timeout: 60_000 }, async () => {
