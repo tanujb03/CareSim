@@ -2,6 +2,7 @@ import { ERRORS, type ErrorAnswer, type ErrorCode } from '@caresim/contracts';
 import { errorText, type Language } from '@caresim/lang';
 import {
   MongoClientClosedError,
+  MongoDriverError,
   MongoNetworkError,
   MongoNotConnectedError,
   MongoOperationTimeoutError,
@@ -39,9 +40,14 @@ const DATABASE_GONE = [
   MongoTopologyClosedError,
 ];
 
+/** No connection became free in time. The driver does not export this one. */
+const isQueueTooLong = (error: unknown) =>
+  error instanceof MongoDriverError && error.name === 'MongoWaitQueueTimeoutError';
+
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
-  if (DATABASE_GONE.some((kind) => error instanceof kind)) return new ApiError('DB_UNAVAILABLE');
+  if (DATABASE_GONE.some((kind) => error instanceof kind) || isQueueTooLong(error))
+    return new ApiError('DB_UNAVAILABLE');
   // Only what Express and its body reader say about the request itself. Another service's 401 is not the caller's fault.
   const type = error instanceof Error && 'type' in error ? String(error.type) : '';
   if (type === 'entity.too.large') return new ApiError('PAYLOAD_TOO_LARGE');

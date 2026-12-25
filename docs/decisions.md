@@ -4,6 +4,9 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-162 | 2 | Scripts at the start have 60 seconds for each call | The same 5 seconds | Making the indexes took up to 3.8 s here with all API tests at once. A free server on a slow day must still start |
+| B-161 | 2 | Saving several things together starts a new try only within the first 5 seconds. Then it says `DB_UNAVAILABLE` | The driver's own 2 minutes | A person waits. The longest took 1.5 s here, with many changes to one centre at once |
+| B-160 | 2 | One wait for the database lasts at most 5 seconds: for its answer, a connection, or a server at all. The driver asks reads and single changes a second time by itself, so "We can't save right now" comes after about 10 seconds. `/ready` has 2.5 seconds in all. Set with `socketTimeoutMS` and the three limits beside it | `timeoutMS`, which driver 7.10 still takes but ignores. A shorter limit | The slowest real call took 0.9 s here, with all API tests at once. Atlas is not measured yet: S1-11 part B. After a silence in the middle of a transaction MongoDB may hold what it touched for 60 to 90 s; 78 s were measured |
 | B-126 | 2 | The random test of the engine allows an ending in the 8th round of `auto` rules | 7 rounds in every case | The engine is right by design 7.3, step 6. The test failed when chance met that case |
 | B-125 | 2 | When the owner of an email gets their invitations back (`pnpm operator`), they take their place in every active batch of that centre, not only in the one of the invitation | The batch of the invitation only | Somebody who was invited can be moved now |
 | B-124 | 2 | Activity still shows "Used a sign-in code" | Leaving it out with signing in | The contract names signing in only, and a first sign-in shows that somebody has come |

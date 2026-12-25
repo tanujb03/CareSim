@@ -281,6 +281,8 @@ test('two managers change the settings; then who changed them last, and what was
 
   await sameer.goto('/centre/activity');
   await sameer.getByLabel('Who').selectOption('Ila Rane');
+  // The old list stays until the new one has come, and its first line is Sameer's.
+  await expect(sameer.getByRole('row', { name: /^Sameer Patil/ })).toHaveCount(0);
   const line = sameer.getByRole('row', { name: /Changed the settings of the centre/ }).first();
   await line.click();
   await expect(line).toHaveAttribute('aria-expanded', 'true');
@@ -897,7 +899,7 @@ test('while a move is on its way its fields stay, and a box that is opened meanw
     await waits;
     await route.fulfill({ json: {} });
   });
-  const [leaves, to] = [box.getByLabel('Which batch do they leave?'), box.getByLabel('Batch', { exact: true })];
+  const [leaves, to] = [box.getByLabel('Which batch do they leave?'), box.getByLabel('Which batch do they join?')];
   await leaves.selectOption('North class');
   await to.selectOption('South class');
   await box.getByRole('button', { name: 'Move Usha' }).click();
@@ -920,7 +922,7 @@ test('somebody in two batches: which one they leave is asked. Somebody in none c
   await signIn(page, 'manager');
   let box = await askAbout(page, 'Jyoti Bane', MOVE);
   await expect(box).toContainText('Now in East class, North class.');
-  await box.getByLabel('Batch', { exact: true }).selectOption('North class');
+  await box.getByLabel('Which batch do they join?').selectOption('North class');
   await box.getByRole('button', { name: 'Move Jyoti' }).click();
   await expect(box.locator('.wrong')).toHaveText('Choose a batch first.');
   // They are in North already, so they only leave East.
@@ -931,7 +933,8 @@ test('somebody in two batches: which one they leave is asked. Somebody in none c
   await expect(row(page, 'Jyoti Bane')).not.toContainText('East class');
   box = await askAbout(page, 'Datta Wagh', MOVE);
   await expect(box).toContainText('Now in no batch.');
-  await box.getByLabel('Batch').selectOption('East class');
+  // Only one field, so it needs no question.
+  await box.getByLabel('Batch', { exact: true }).selectOption('East class');
   await box.getByRole('button', { name: 'Move Datta' }).click();
   await expect(row(page, 'Datta Wagh')).toContainText('Trainee, East class');
 });

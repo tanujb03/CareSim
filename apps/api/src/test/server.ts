@@ -1,8 +1,9 @@
 import type { AddressInfo } from 'node:net';
-import { type Db, MongoClient } from 'mongodb';
+import type { Db, MongoClient } from 'mongodb';
 import { inject } from 'vitest';
 import { createApp } from '../app.ts';
 import type { Audit } from '../data/audit.ts';
+import { connectTo, PATIENCE_AT_START } from '../data/connect.ts';
 import { createLimiter, memoryCounts } from '../http/limits.ts';
 import { createLog } from '../http/log.ts';
 import type { Handlers, RouterParts } from '../http/router.ts';
@@ -21,7 +22,7 @@ export const typed = createTyped();
 
 /** An empty database of its own. Call `close` at the end. */
 export async function testDatabase(): Promise<{ db: Db; client: MongoClient; close: () => Promise<void> }> {
-  const client = await new MongoClient(inject('mongoUri'), { monitorCommands: true }).connect();
+  const client = await connectTo(inject('mongoUri'), PATIENCE_AT_START, { monitorCommands: true }).connect();
   const db = client.db(`test-${newId()}`);
   return {
     db,

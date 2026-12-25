@@ -195,6 +195,13 @@ describe('pnpm operator', () => {
       expect(await statusOf(phone().signIn(login, PASSWORD))).toBe(200);
     });
 
+    test('who manages two centres alone is not "the only manager": those are two centres, and they are helped as such', async () => {
+      const one = await manager();
+      await joins({ userId: one.userId, centreId: newId(), membershipId: newId(), roles: ['manager'] });
+      const known = await recovery.look(one.login);
+      expect([known?.onlyManager, known?.centres.length]).toEqual([false, 2]);
+    });
+
     test('is not helped if at this very moment a second manager starts, or they manage another centre instead', async () => {
       const also = async ({ centreId }: { centreId: string }) => void (await manager(centreId));
       const elsewhere = async ({ userId }: { userId: string }) => {

@@ -6,6 +6,7 @@ import { newId } from '../../ids.ts';
 import { centreTools, email, result, trainee } from '../../test/centre.ts';
 import { PASSWORD, signInServer } from '../../test/people.ts';
 import { testDatabase } from '../../test/server.ts';
+import { createRecovery } from '../identity/recovery.ts';
 
 const database = await testDatabase();
 const { db } = database;
@@ -95,6 +96,19 @@ describe('INV-09: one login, two centres', () => {
       expect([status, answer.name]).toEqual([200, 'Changed by a stranger']);
     }
     expect(await names()).toEqual(['Meera Kulkarni', 'New Operator', 'Tanuj Bhide']);
+  });
+
+  test('INV-09: nor over the own name of somebody whose login "pnpm operator" made, and who has no password yet', async () => {
+    const [before, { phone }] = [await staff(['trainer']), await staff(['manager'])];
+    await raw('memberships').deleteOne({ _id: before.membershipId });
+    await createRecovery(database).emailTaken(before.login, 'Meera Kulkarni');
+    const owner = async () => system(db, 'users').findOne({ login: before.login });
+    expect(await owner()).toMatchObject({ name: 'Meera Kulkarni', recovery: {} });
+    expect(await owner()).not.toHaveProperty('secretHash');
+    const { membershipId } = await invitedBy(phone, trainee({ roles: ['trainer'], email: before.login }));
+    const { status, answer } = await rename(phone, membershipId, 'Changed by a stranger');
+    expect([status, answer.name]).toEqual([200, 'Changed by a stranger']);
+    expect((await owner())?.name).toBe('Meera Kulkarni');
   });
 
   test('INV-09, 1: a code opens the centre that made it, and no other', async () => {

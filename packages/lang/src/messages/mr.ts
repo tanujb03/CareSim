@@ -245,6 +245,7 @@ export const mr: Draft = {
     inBatches: null,
     inNoBatch: null,
     leaves: null,
+    joins: null,
     batch: null,
     chooseBatch: null,
     chooseFirst: null,

@@ -1,5 +1,13 @@
 import { createHash } from 'node:crypto';
-import type { ClientSession, Collection, Db, Document, Filter, MongoClient } from 'mongodb';
+import {
+  type ClientSession,
+  type Collection,
+  type Db,
+  type Document,
+  type Filter,
+  type MongoClient,
+  MongoError,
+} from 'mongodb';
 import { now } from '../clock.ts';
 import { ApiError } from '../http/errors.ts';
 import {
@@ -261,6 +269,28 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
 /** The server's own collections: no person's scope applies. */
 export const system = <N extends keyof SystemDocs>(db: Db, name: N): Collection<SystemDocs[N]> => db.collection(name);
 
-/** All of it is saved, or nothing. No AI call inside (SDD 9.1): it may also run more than once. */
-export const together = <T>(client: MongoClient, work: (session: ClientSession) => Promise<T>): Promise<T> =>
-  client.withSession((session) => session.withTransaction(() => work(session)));
+/**
+ * All of it is saved, or nothing. No AI call inside (SDD 9.1): it may also run more than once.
+ * By itself the driver would go on trying for two minutes. Here a new try starts only while `PATIENCE` lasts.
+ */
+export function together<T>(client: MongoClient, work: (session: ClientSession) => Promise<T>): Promise<T> {
+  const end = performance.now() + client.options.socketTimeoutMS;
+  const isLate = () => performance.now() > end;
+  let tries = 0;
+  return client.withSession((session) =>
+    session.withTransaction(async () => {
+      // An error of the driver's own would only make it try again.
+      if (tries++ > 0 && isLate()) throw new ApiError('DB_UNAVAILABLE');
+      const result = await work(session);
+      for (;;) {
+        try {
+          await session.commitTransaction();
+          return result;
+        } catch (error) {
+          const isUnknown = error instanceof MongoError && error.hasErrorLabel('UnknownTransactionCommitResult');
+          if (!isUnknown || isLate()) throw error;
+        }
+      }
+    }),
+  );
+}

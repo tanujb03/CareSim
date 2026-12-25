@@ -1,7 +1,7 @@
 import { ROUTE_IDS } from '@caresim/contracts';
-import { MongoClient } from 'mongodb';
 import { createApp } from './app.ts';
 import { createAudit } from './data/audit.ts';
+import { connectTo, PATIENCE, PATIENCE_AT_START } from './data/connect.ts';
 import { migrate } from './data/migrations.ts';
 import { system } from './data/repository.ts';
 import { createHandlers } from './handlers.ts';
@@ -26,8 +26,7 @@ const settings = settingsOrStop();
 const log = createLog(settings.LOG_LEVEL);
 const isDevelopment = settings.NODE_ENV === 'development';
 
-// A person waits for the answer, so a missing database is reported after 5 seconds and not after 30.
-const client = new MongoClient(settings.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+const client = connectTo(settings.MONGODB_URI);
 const db = client.db(settings.MONGODB_DB);
 
 const { SESSION_SECRET: session, CSRF_SECRET: csrf, FINGERPRINT_SECRET: fingerprint } = settings;
@@ -55,7 +54,10 @@ const app = createApp({
 });
 
 try {
-  await migrate(db);
+  const preparing = connectTo(settings.MONGODB_URI, PATIENCE, { socketTimeoutMS: PATIENCE_AT_START });
+  await migrate(preparing.db(settings.MONGODB_DB));
+  await preparing.close();
+  await client.connect(); // Now, because the first call would otherwise wait for this too, `/ready` included.
 } catch (error) {
   log.broke({}, error);
   console.error('The API cannot start: the database could not be prepared.');

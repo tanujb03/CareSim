@@ -4,16 +4,17 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-**S1-13**, what a manager still could not do. Built, and waiting for the lead. In People, a manager corrects a name and moves a trainee to another batch. Archiving a batch needs a person's own press. Activity shows only what people changed. `pnpm operator` also helps the only manager of a centre who forgot the password. API contract and system design 1.8, screens 1.2. The rules engine and the scenario checker are joined to `main`.
+**S3-02**, saving a turn, whatever happens. Done: S3-02.0, what S1-13 left over, and a time limit on every call to the database. It waits for the lead. Next: S3-02.1, attempts.
 
 ## Next
 
-**S3-02**, saving a turn, whatever happens. Beside it **S2-04**, the first three scenarios, on a branch of its own. **S1-11**, part B, once the accounts are there: the image, the real deployment and what can only be measured there.
+**S2-04**, the first three scenarios, beside it on a branch of its own. **S1-11**, part B, once the accounts are there: the image, the real deployment and what can only be measured there.
 
 ## Done
 
 | Chapter | What works |
 |---|---|
+| S1-13 | In People, a manager corrects a name and moves a trainee to another batch. Archiving a batch needs a person's own press. Activity shows only what people changed. `pnpm operator` also helps the only manager of a centre who forgot the password. API contract and system design 1.8, screens 1.2. The rules engine and the scenario checker are joined to `main` |
 | S2-02 | The scenario checker: it walks every situation a scenario can reach and names 19 kinds of holes, with the shortest way to each. The largest scenario takes under a second in the browser, while the page still scrolls. A second, slow and simple checker agrees with it, and so does one that the lead wrote. No screens yet; `/dev/checker` in development, and `pnpm --filter @caresim/tests run checker` tests it in a browser |
 | S2-01 | The rules engine: the same words always have the same effect, and it can say why. It plays a turn by the eight steps of the design, finds quotes in every script, knows the shared events and their better ones, and replays a saved visit. No screens yet |
 | S1-11, part A | Everything for the first deployment that needs no account: the API's image, the two workflows, `render.yaml` and the script for Render. A deployment starts by hand only, and a test fails if a paid plan is named. `pnpm operator` makes the platform's operator, and helps somebody whom no centre can. Archiving a batch asks first. Nothing is deployed yet |
@@ -36,6 +37,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | A rule cannot tell which hidden fact was named: the event carries its ID, but the contract has no condition for it. Naming one could unlock another | S2-01 | S2-04, with a contract change |
 | `keepProven` checks only the quote. An AI could still raise `quiet`, a body event, `named_hidden_fact`, an event that is not in the scenario, or the same event several times | S2-01 | S3-04 |
 | `playTurn` trusts that events from words went through `keepProven` | S2-01 | S3-02 |
+| If the database falls silent in the middle of a transaction, it may hold what that touched for 60 to 90 s. The same change sent again is safe, but may hear "We can't save right now" until then. For a turn, the attempt itself could be held | S3-02.0 | S3-02.2 |
 | `state.turn` counts movements without words too. The limit of 30 must count spoken turns | S2-01 | S3-02 |
 | Rules that lead nowhere, and two things with one ID, come back beside the findings, without a code | S2-02 | CHK-20, S2-04 |
 | An ending that no rule can reach has no code. If a rule leads to it, that rule is CHK-12 | S2-02 | CHK-21, S2-04 |

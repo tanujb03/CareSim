@@ -252,6 +252,7 @@ export const en = {
     inBatches: 'Now in {batches}.',
     inNoBatch: 'Now in no batch.',
     leaves: 'Which batch do they leave?',
+    joins: 'Which batch do they join?',
     batch: 'Batch',
     chooseBatch: 'Choose a batch',
     chooseFirst: 'Choose a batch first.',

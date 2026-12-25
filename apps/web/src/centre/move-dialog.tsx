@@ -160,7 +160,7 @@ export default function MoveDialog({ person, known, onClose, onDone }: MoveDialo
           )}
           <SelectField
             control={control('people.to')}
-            label={t('batch')}
+            label={learnsIn.length > 1 ? t('joins') : t('batch')}
             wrong={missing === 'to' ? t('chooseFirst') : undefined}
             options={options(others.filter((one) => one.id !== from))}
             value={to}
