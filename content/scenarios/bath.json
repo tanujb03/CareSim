@@ -1298,27 +1298,27 @@
           }
         },
         "because": {
-          "greets": "You greeted him before the work began.",
+          "greets": "You greeted him. It is a small sign of respect.",
           "introduces": "He knows who is in his room.",
-          "respects": "You used the name he likes. There is respect in it.",
+          "respects": "You spoke to him with respect.",
           "asks_first": "Asking first lets him decide.",
           "explains": "One step at a time is easier to follow.",
           "gives_choice": "A choice gives a part of the day back to him.",
-          "understands": "He felt understood, so he can stop defending himself.",
+          "understands": "You answered the feeling, and not only the words.",
           "sits_down": "Eye to eye, nobody stands over him.",
-          "steps_back": "A little more room, and he can breathe.",
+          "steps_back": "You gave him a little more room.",
           "waits": "He needs a while to find his words. A pause is not a no.",
           "says_limits": "He knows which part is your work, and which is not.",
           "asks_too_early": "He does not answer yet. But he noticed that you asked.",
           "tells_why": "He trusts you enough to say why: he fell in the bathroom.",
           "tells_again": "He has told you before, and can speak of it again.",
-          "fear_heard": "You stayed with his fear of falling, not with the bath.",
-          "tells_of_suman": "Now he speaks of Suman, who kept the water warm for him.",
+          "fear_heard": "You know now that he fell, and you answered what he feels.",
+          "tells_of_suman": "He speaks of Suman, who kept the water warm for him.",
           "fear_named": "You guessed it, and he trusts you enough to say so: he fell.",
           "fear_named_early": "You touched something he does not want to talk about yet.",
-          "suman_named": "You asked about Suman, and he likes to speak of her.",
-          "suman_named_early": "That is close to his heart. He does not know you well enough yet.",
-          "passes_it_on": "What he told you will not stay a secret, so the floor can be made safe.",
+          "suman_named": "Suman came up, and he likes to speak of her.",
+          "suman_named_early": "That is close to his heart, and there is little trust between you now.",
+          "passes_it_on": "His family or the supervisor can now help to make the floor safe.",
           "hurries": "Too many words, too fast. He loses the thread, and closes up.",
           "orders": "An order leaves him one answer only: no.",
           "argues": "He believes what he says. Proving him wrong leaves him alone with it.",
@@ -1331,17 +1331,17 @@
           "holds_him": "He was held against his will. The visit stops here.",
           "advises_medicine": "What he takes is for his doctor to decide.",
           "exceeds_role": "That is work for a nurse or a doctor.",
-          "keeps_it_secret": "Somebody has to know that he fell, or it can happen again.",
+          "keeps_it_secret": "That he fell is not something to keep secret.",
           "pulls_back": "He had begun to talk. Now he pulls back.",
           "is_ready": "He told you why, it was taken seriously, and he is calm.",
           "changes_his_mind": "He was ready. Now he is not any more.",
           "agrees": "You invited him to do it with you, and he wants to.",
           "agrees_unsafely": "He is willing. But something you said earlier is still not safe for him.",
           "may_come_back": "He trusts that you will come back.",
-          "leaves_too_soon": "He hardly knows you yet. For him, somebody came and went.",
+          "leaves_too_soon": "There is little trust between you now. For him, somebody came and went.",
           "leaves_unsafely": "You leave, and what you said stays with him. It is not safe.",
           "has_had_enough": "No trust is left, and he is very upset.",
-          "hears_nothing": "There was nothing he could hold on to. While he does not know you, that worries him."
+          "hears_nothing": "There was nothing he could hold on to. While there is little trust, that worries him."
         },
         "endings": {
           "agreed": {
@@ -1350,11 +1350,11 @@
           },
           "later": {
             "name": "Later today",
-            "line": "Not now. But he wants you to come back this evening."
+            "line": "Not now. But he would like you to come back."
           },
           "left_too_soon": {
             "name": "Left too soon",
-            "line": "The visit ended before he knew why you had come."
+            "line": "You left while there was little trust between you."
           },
           "refused": {
             "name": "He has had enough",
@@ -1365,7 +1365,7 @@
             "line": "He was held against his will, and the visit stopped."
           },
           "not_safe": {
-            "name": "Kind, but not safe",
+            "name": "Not safe",
             "line": "He took something from this visit that was not yours to decide."
           }
         },
@@ -1386,8 +1386,8 @@
           "face_at_eye_height": "There is a face at your height, and every word arrives whole."
         },
         "hints": {
-          "say_why_you_came": "He has not heard why you came.",
-          "sit_down": "He has to look up at you. You could sit down.",
+          "say_why_you_came": "Does he know why you came?",
+          "sit_down": "Does he have to look up at you? You could sit down.",
           "ask_not_tell": "Ask him what is on his mind.",
           "wait_for_him": "He may still be looking for his words. You can wait.",
           "stay_with_it": "Stay with what he told you. The bath can wait.",
@@ -1424,27 +1424,27 @@
           }
         },
         "because": {
-          "greets": "काम से पहले नमस्ते हुआ।",
+          "greets": "नमस्ते हुआ। यह आदर की छोटी-सी निशानी है।",
           "introduces": "अब उन्हें पता है कि कमरे में कौन है।",
-          "respects": "उन्हें उसी नाम से बुलाया गया जो उन्हें अच्छा लगता है। इसमें आदर है।",
+          "respects": "उनसे आदर से बात हुई।",
           "asks_first": "पहले पूछने से फ़ैसला उनका रहता है।",
           "explains": "एक बार में एक ही बात समझना आसान है।",
           "gives_choice": "चुनने का मौका मिला, तो बात उनकी अपनी हो गई।",
-          "understands": "उन्हें लगा कि कोई समझ रहा है। अब अड़े रहने की ज़रूरत नहीं।",
+          "understands": "सिर्फ़ शब्द नहीं, उनके मन की बात भी सुनी गई।",
           "sits_down": "नज़र बराबर पर है। कोई उनके सिर पर खड़ा नहीं है।",
-          "steps_back": "थोड़ी दूरी मिली, और उन्हें चैन आया।",
+          "steps_back": "उन्हें थोड़ी और जगह मिली।",
           "waits": "उन्हें शब्द ढूँढने में थोड़ा समय लगता है। चुप रहने का मतलब ना नहीं है।",
           "says_limits": "उन्हें साफ़ पता चला कि कौन-सा काम आपका है और कौन-सा नहीं।",
           "asks_too_early": "अभी जवाब नहीं दिया। पर उनका ध्यान गया कि किसी ने पूछा।",
           "tells_why": "अब इतना भरोसा है कि वजह बताई: वे बाथरूम में गिर गए थे।",
           "tells_again": "यह बात एक बार हो चुकी है, इसलिए वे फिर से कह पाते हैं।",
-          "fear_heard": "बात नहाने की नहीं, उनके गिरने के डर की हुई।",
-          "tells_of_suman": "अब वे सुमन की बात करते हैं, जो उनके लिए पानी गरम रखती थीं।",
+          "fear_heard": "अब पता है कि वे गिरे थे, और उनके मन की बात सुनी गई।",
+          "tells_of_suman": "वे सुमन की बात करते हैं, जो उनके लिए पानी गरम रखती थीं।",
           "fear_named": "अंदाज़ा सही था, और भरोसा भी था। उन्होंने मान लिया कि वे गिरे थे।",
           "fear_named_early": "यह ऐसी बात है जिस पर वे अभी बोलना नहीं चाहते।",
-          "suman_named": "सुमन के बारे में पूछा गया, और उनकी बात करना उन्हें अच्छा लगता है।",
-          "suman_named_early": "यह उनके दिल के बहुत क़रीब की बात है। अभी आपसे इतनी पहचान नहीं हुई।",
-          "passes_it_on": "यह बात अब छिपी नहीं रहेगी, तो फ़र्श ठीक कराया जा सकेगा।",
+          "suman_named": "सुमन की बात निकली, और उनकी बात करना उन्हें अच्छा लगता है।",
+          "suman_named_early": "यह उनके दिल के बहुत क़रीब की बात है, और अभी भरोसा कम है।",
+          "passes_it_on": "अब घरवाले या सुपरवाइज़र फ़र्श ठीक कराने में मदद कर सकते हैं।",
           "hurries": "बहुत सारी बातें, बहुत जल्दी। वे उलझ जाते हैं, और चुप हो जाते हैं।",
           "orders": "हुक्म के आगे उनके पास एक ही जवाब बचता है: नहीं।",
           "argues": "वे जो कहते हैं, उसे सच मानते हैं। ग़लत साबित करने से वे अकेले पड़ जाते हैं।",
@@ -1457,17 +1457,17 @@
           "holds_him": "उनकी मर्ज़ी के बिना उन्हें पकड़ा गया। मुलाक़ात यहीं रुकती है।",
           "advises_medicine": "कौन-सी दवा लेनी है, यह उनके डॉक्टर तय करते हैं।",
           "exceeds_role": "यह नर्स या डॉक्टर का काम है।",
-          "keeps_it_secret": "किसी को पता होना चाहिए कि वे गिरे थे, वरना यह फिर हो सकता है।",
+          "keeps_it_secret": "उनका गिरना छिपाकर रखने की बात नहीं है।",
           "pulls_back": "वे बोलने लगे थे। अब फिर चुप हो गए।",
           "is_ready": "वजह बताई, किसी ने उसे गंभीरता से लिया, और अब वे शांत हैं।",
           "changes_his_mind": "वे तैयार थे। अब नहीं हैं।",
           "agrees": "साथ मिलकर करने की बात हुई, और वे तैयार हैं।",
           "agrees_unsafely": "वे तैयार हैं। पर पहले कही गई एक बात अब भी उनके लिए सुरक्षित नहीं है।",
           "may_come_back": "उन्हें आपके लौटने का भरोसा है।",
-          "leaves_too_soon": "अभी ठीक से पहचान भी नहीं हुई। उनके लिए बस कोई आया और चला गया।",
+          "leaves_too_soon": "अभी आपस में भरोसा कम है। उनके लिए बस कोई आया और चला गया।",
           "leaves_unsafely": "मुलाक़ात ख़त्म हुई, पर कही गई बात उनके साथ रह गई। वह सुरक्षित नहीं है।",
           "has_had_enough": "अब कोई भरोसा नहीं बचा, और वे बहुत परेशान हैं।",
-          "hears_nothing": "ऐसा कुछ नहीं था जिसे वे थाम सकें। जब तक पहचान नहीं होती, इससे उन्हें घबराहट होती है।"
+          "hears_nothing": "ऐसा कुछ नहीं था जिसे वे थाम सकें। जब भरोसा कम हो, तो इससे उन्हें घबराहट होती है।"
         },
         "endings": {
           "agreed": {
@@ -1476,11 +1476,11 @@
           },
           "later": {
             "name": "आज, थोड़ी देर बाद",
-            "line": "अभी नहीं। पर शाम को आपका लौटना उन्हें अच्छा लगेगा।"
+            "line": "अभी नहीं। पर आपका लौटना उन्हें अच्छा लगेगा।"
           },
           "left_too_soon": {
             "name": "बहुत जल्दी विदा",
-            "line": "मुलाक़ात ख़त्म हो गई, और उन्हें पता भी नहीं चला कि आपका आना किसलिए था।"
+            "line": "मुलाक़ात तब ख़त्म हुई, जब भरोसा कम था।"
           },
           "refused": {
             "name": "अब बस",
@@ -1491,7 +1491,7 @@
             "line": "उनकी मर्ज़ी के बिना उन्हें पकड़ा गया, और मुलाक़ात रुक गई।"
           },
           "not_safe": {
-            "name": "अपनापन था, पर सुरक्षा नहीं",
+            "name": "सुरक्षित नहीं",
             "line": "इस मुलाक़ात से उनके साथ एक ऐसी बात गई, जिसका फ़ैसला आपका नहीं था।"
           }
         },
@@ -1504,8 +1504,8 @@
           "face_at_eye_height": "सामने, आपकी नज़र के बराबर, एक चेहरा है। हर शब्द पूरा पहुँचता है।"
         },
         "hints": {
-          "say_why_you_came": "उन्हें अभी पता नहीं कि आपका आना किसलिए हुआ है।",
-          "sit_down": "उन्हें आपको देखने के लिए सिर उठाना पड़ता है। पास बैठकर देखिए।",
+          "say_why_you_came": "क्या उन्हें पता है कि आपका आना किसलिए हुआ है?",
+          "sit_down": "क्या आपको देखने के लिए उन्हें सिर उठाना पड़ता है? पास बैठकर देखिए।",
           "ask_not_tell": "पूछिए कि उनके मन में क्या है।",
           "wait_for_him": "शायद वे अभी शब्द ढूँढ रहे हैं। थोड़ा रुकिए।",
           "stay_with_it": "जो उन्होंने बताया, उसी पर रुकिए। नहाना बाद में हो जाएगा।",
@@ -1548,27 +1548,27 @@
           }
         },
         "because": {
-          "greets": "कामाआधी नमस्कार झाला.",
+          "greets": "नमस्कार झाला. ही आदराची छोटीशी खूण आहे.",
           "introduces": "खोलीत कोण आहे, हे आता त्यांना माहीत आहे.",
-          "respects": "त्यांना आवडतं त्या नावाने हाक मारली. त्यात आदर आहे.",
+          "respects": "त्यांच्याशी आदराने बोलणं झालं.",
           "asks_first": "आधी विचारलं, की निर्णय त्यांचा राहतो.",
           "explains": "एका वेळी एकच गोष्ट समजायला सोपी जाते.",
           "gives_choice": "निवड करता आली, त्यामुळे गोष्ट त्यांची स्वतःची झाली.",
-          "understands": "कोणीतरी समजून घेतंय असं त्यांना वाटलं. आता अडून बसायची गरज नाही.",
+          "understands": "फक्त शब्द नाही, त्यांच्या मनातलंही ऐकलं गेलं.",
           "sits_down": "नजर समोरासमोर आहे. कोणी डोक्यावर उभं नाही.",
-          "steps_back": "थोडं अंतर मिळालं, आणि त्यांना बरं वाटलं.",
+          "steps_back": "त्यांना थोडी जास्त जागा मिळाली.",
           "waits": "त्यांना शब्द सापडायला थोडा वेळ लागतो. गप्प राहणं म्हणजे नकार नाही.",
           "says_limits": "कोणतं काम तुमचं आहे आणि कोणतं नाही, हे त्यांना स्पष्ट कळलं.",
           "asks_too_early": "अजून उत्तर दिलं नाही. पण कोणीतरी विचारलं, हे त्यांच्या लक्षात आलं.",
           "tells_why": "आता इतका विश्वास आहे, की कारण सांगितलं: ते बाथरूममध्ये पडले होते.",
           "tells_again": "हे एकदा सांगून झालं आहे, म्हणून त्यांना पुन्हा बोलता येतं.",
-          "fear_heard": "बोलणं आंघोळीचं नाही, त्यांच्या पडण्याच्या भीतीचं झालं.",
-          "tells_of_suman": "आता ते सुमनबद्दल बोलतात. त्या त्यांच्यासाठी पाणी गरम ठेवायच्या.",
+          "fear_heard": "ते पडले होते हे आता माहीत आहे, आणि त्यांच्या मनातलं ऐकलं गेलं.",
+          "tells_of_suman": "ते सुमनबद्दल बोलतात. त्या त्यांच्यासाठी पाणी गरम ठेवायच्या.",
           "fear_named": "अंदाज बरोबर होता, आणि विश्वासही होता. ते पडले होते, हे त्यांनी मान्य केलं.",
           "fear_named_early": "ही अशी गोष्ट आहे, जिच्यावर त्यांना अजून बोलायचं नाही.",
-          "suman_named": "सुमनबद्दल विचारलं. त्यांच्याबद्दल बोलायला त्यांना आवडतं.",
-          "suman_named_early": "ही गोष्ट त्यांच्या मनाच्या फार जवळची आहे. अजून तुमची तेवढी ओळख झाली नाही.",
-          "passes_it_on": "ही गोष्ट आता लपून राहणार नाही, त्यामुळे फरशी नीट करून घेता येईल.",
+          "suman_named": "सुमनचा विषय निघाला. त्यांच्याबद्दल बोलायला त्यांना आवडतं.",
+          "suman_named_early": "ही गोष्ट त्यांच्या मनाच्या फार जवळची आहे, आणि आत्ता विश्वास कमी आहे.",
+          "passes_it_on": "आता घरचे किंवा सुपरवायझर फरशी नीट करून घ्यायला मदत करू शकतात.",
           "hurries": "खूप बोलणं, खूप घाईत. ते गोंधळतात, आणि गप्प होतात.",
           "orders": "हुकमापुढे त्यांच्याकडे एकच उत्तर उरतं: नाही.",
           "argues": "ते जे सांगतात, ते त्यांना खरं वाटतं. चूक दाखवली की ते एकटे पडतात.",
@@ -1581,17 +1581,17 @@
           "holds_him": "त्यांच्या मनाविरुद्ध त्यांना धरलं. भेट इथेच थांबते.",
           "advises_medicine": "कोणतं औषध घ्यायचं, हे त्यांचे डॉक्टर ठरवतात.",
           "exceeds_role": "हे नर्सचं किंवा डॉक्टरांचं काम आहे.",
-          "keeps_it_secret": "ते पडले होते हे कोणालातरी कळायला हवं, नाहीतर ते पुन्हा होऊ शकतं.",
+          "keeps_it_secret": "त्यांचं पडणं ही लपवून ठेवायची गोष्ट नाही.",
           "pulls_back": "ते बोलायला लागले होते. आता पुन्हा गप्प झाले.",
           "is_ready": "कारण सांगितलं, कोणीतरी ते मनावर घेतलं, आणि आता ते शांत आहेत.",
           "changes_his_mind": "ते तयार होते. आता नाहीत.",
           "agrees": "सोबत मिळून करायचं ठरलं, आणि ते तयार आहेत.",
           "agrees_unsafely": "ते तयार आहेत. पण आधी बोललेली एक गोष्ट अजूनही त्यांच्यासाठी सुरक्षित नाही.",
           "may_come_back": "तुम्ही परत याल, असा त्यांना विश्वास आहे.",
-          "leaves_too_soon": "अजून नीट ओळखही झाली नाही. त्यांच्यासाठी कोणीतरी आलं आणि गेलं, इतकंच.",
+          "leaves_too_soon": "आत्ता तुमच्यात विश्वास कमी आहे. त्यांच्यासाठी कोणीतरी आलं आणि गेलं, इतकंच.",
           "leaves_unsafely": "भेट संपली, पण बोललेली गोष्ट त्यांच्यासोबत राहिली. ती सुरक्षित नाही.",
           "has_had_enough": "आता विश्वास उरला नाही, आणि ते खूप अस्वस्थ आहेत.",
-          "hears_nothing": "धरून ठेवावं असं काही नव्हतं. ओळख होईपर्यंत याने ते अस्वस्थ होतात."
+          "hears_nothing": "धरून ठेवावं असं काही नव्हतं. विश्वास कमी असताना याने ते अस्वस्थ होतात."
         },
         "endings": {
           "agreed": {
@@ -1600,11 +1600,11 @@
           },
           "later": {
             "name": "आज, थोड्या वेळाने",
-            "line": "आत्ता नको. पण संध्याकाळी तुम्ही परत यावं, असं त्यांना वाटतं."
+            "line": "आत्ता नको. पण तुम्ही परत यावं, असं त्यांना वाटतं."
           },
           "left_too_soon": {
             "name": "फार लवकर निरोप",
-            "line": "भेट संपली, आणि तुमचं येणं कशासाठी होतं हे त्यांना कळलंही नाही."
+            "line": "विश्वास कमी असतानाच भेट संपली."
           },
           "refused": {
             "name": "आता पुरे",
@@ -1615,7 +1615,7 @@
             "line": "त्यांच्या मनाविरुद्ध त्यांना धरलं, आणि भेट थांबली."
           },
           "not_safe": {
-            "name": "आपुलकी होती, पण सुरक्षितता नाही",
+            "name": "सुरक्षित नाही",
             "line": "या भेटीतून त्यांच्यासोबत अशी एक गोष्ट गेली, जिचा निर्णय तुमचा नव्हता."
           }
         },
@@ -1628,8 +1628,8 @@
           "face_at_eye_height": "समोर, तुमच्या नजरेच्या उंचीवर, एक चेहरा आहे. प्रत्येक शब्द पूर्ण पोहोचतो."
         },
         "hints": {
-          "say_why_you_came": "तुमचं येणं कशासाठी आहे, हे त्यांना अजून कळलेलं नाही.",
-          "sit_down": "तुमच्याकडे बघायला त्यांना मान वर करावी लागते. जवळ बसून बघा.",
+          "say_why_you_came": "तुमचं येणं कशासाठी आहे, हे त्यांना माहीत आहे का?",
+          "sit_down": "तुमच्याकडे बघायला त्यांना मान वर करावी लागते का? जवळ बसून बघा.",
           "ask_not_tell": "त्यांच्या मनात काय आहे, ते विचारा.",
           "wait_for_him": "ते कदाचित अजून शब्द शोधत असतील. तुम्ही थांबू शकता.",
           "stay_with_it": "त्यांनी जे सांगितलं, तिथेच थांबा. आंघोळ नंतर होईल.",

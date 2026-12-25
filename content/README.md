@@ -44,7 +44,7 @@ Three kinds of ground:
 | Coming down to his level helps | Source: [the same group's booklet](https://assets.uea.ac.uk/f/185167/x/0f0db82ed5/personal_care_in_dementia_booklet_winter_2023.pdf) |
 | How he speaks, and all his prepared lines | Source: `docs/04c-patient-voice.md`, which also says how strong each finding is |
 | A carer introduces themselves, stays inside the role, and reports what is unusual | Source: Q6002, N6006 PC1 and PC13, N6010 PC4 |
-| A long pause is thinking and not a refusal. Silence worries him only while he does not know the carer | Judgement. The voice document has weak evidence for slower speech |
+| A long pause is thinking and not a refusal. Silence worries him only while he trusts the carer little | Judgement. The voice document has weak evidence for slower speech |
 | Arguing about facts, talking down, threats and false promises cost trust | Judgement |
 | How much each thing changes trust and worry | Judgement, first tried in the prototype |
 | Passing on that he fell calms him a little, although he told nobody | Needs a professional |

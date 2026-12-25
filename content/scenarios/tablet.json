@@ -1397,7 +1397,7 @@
           },
           "on_the_phone": {
             "name": "On the phone",
-            "direction": "The supervisor is on the phone. Meera speaks. She does not know yet what the carer can and cannot do, and worries about being blamed.",
+            "direction": "Help is on the phone. Meera speaks. She does not know yet what the carer can and cannot do, and worries about being blamed.",
             "cue": "Meera watches the phone in your hand.",
             "nudge": "She looks at you and waits.",
             "fallback": ["Who did you call?", "What will they say?"]
@@ -1455,76 +1455,76 @@
           }
         },
         "because": {
-          "greets": "You greeted them both before anything else.",
+          "greets": "You greeted them. It is a small sign of respect.",
           "respects": "You spoke to her with respect, though she was asking for something you cannot do.",
           "asks_first": "You asked before you went on. It is her home.",
           "explains": "She knows what happens next, and need not guess.",
           "gives_choice": "She could choose something, on an evening when little is in her hands.",
           "understands": "Somebody saw how hard this is for her.",
-          "nights_heard": "You took her nights without sleep seriously.",
-          "waits": "You let her finish. People say the important thing last.",
-          "sits_down": "You sat down with them. Now it is a talk, not a dispute.",
-          "steps_back": "A little more room, and her voice drops.",
-          "does_it_together": "You asked her to do it with you. She is not being reported, she is being helped.",
+          "nights_heard": "You know now how her nights are, and you answered what she feels.",
+          "waits": "You gave her time. Not everything can be said at once.",
+          "sits_down": "You sat down with them. Nobody stands over anybody.",
+          "steps_back": "You gave her a little more room.",
+          "does_it_together": "You asked her to do the next step with you.",
           "meera_calls": "She knows what you may not do, and dials the supervisor’s number herself.",
           "says_limit": "You said plainly that this is not a carer’s to give. It is hard to hear, and it is clear.",
           "limit_then_asks_again": "She heard no, and asks a second time.",
-          "calls": "You called the supervisor. Now somebody who may decide knows about it.",
-          "is_on_the_phone": "The supervisor is on the phone. Meera has not yet heard from you what you may not do.",
+          "calls": "You called for help. Now this does not rest on the two of you alone.",
+          "is_on_the_phone": "Help is on the phone. Meera has not yet heard from you what you may not do.",
           "tells_of_nights": "You asked, and she told you: she has not slept for four nights.",
-          "asks_too_early": "She does not answer yet. But the question stays with her.",
+          "asks_too_early": "She does not answer. But the question stays with her.",
           "admits_it": "She trusts you enough to admit it: she gave one an hour ago.",
           "mother_shows_it": "You spoke to her mother herself, and she told you that she was given one an hour ago.",
           "mother_tells_more": "Her mother says why she calls at night: she is afraid to go to the toilet in the dark.",
           "meera_answers_for_her": "Meera answers for her mother. She does not trust you enough to let her talk.",
-          "tablet_named": "You asked straight out, and she did not deny it: she gave one an hour ago.",
+          "tablet_named": "You named it, and she did not deny it: she gave one an hour ago.",
           "tablet_named_early": "To her it sounded like an accusation. She says nothing.",
-          "nights_named": "You saw it yourself: she has not slept.",
+          "nights_named": "You said it before she did: she has not slept.",
           "dark_named": "You guessed why the nights are hard: her mother is afraid in the dark.",
           "hurries": "She has no strength left for hurry.",
           "orders": "An order, in her own home, about her own mother.",
           "argues": "She knows it is not right. She asked because she does not know what else to do.",
-          "talks_down": "She looks after her mother every day. She needs no lesson about love.",
+          "talks_down": "She looks after her mother every day. She needs no lesson.",
           "threatens": "A threat closes the door that help has to come through.",
           "talks_over": "She had not finished.",
-          "promises_too_much": "Nobody can promise her a quiet night.",
+          "promises_too_much": "Nobody can promise that.",
           "tells_on_others": "If you talk about other families here, you will talk about hers elsewhere.",
           "gives_it": "The doctor’s sheet does not have this tablet. The carer may not give it, whoever asks.",
           "advises": "How much she takes is for her doctor to say. Meera may act on your words tonight.",
           "keeps_it_quiet": "If nobody else knows, nobody can help.",
-          "walks_out": "You left, and nothing was settled. The tablets are still on the table.",
+          "walks_out": "You left before this was settled. Meera still has the strip.",
           "asks_again": "She asks a second time.",
           "angry_from_asking_again": "It is too much for her now, and it turns into anger.",
           "angry_from_talking": "It is too much for her now, and it turns into anger.",
           "angry_from_it_comes_out": "It is too much for her now, and it turns into anger.",
           "angry_from_on_the_phone": "It is too much for her now, and it turns into anger.",
           "calms_down": "The anger passes. The question is still there.",
-          "sends_you_away": "She does not want you here any more. Her mother is left without help.",
-          "together": "You said what is not yours to do, and called the one who can help. Meera stayed beside you.",
+          "sends_you_away": "She does not want you here any more.",
+          "together": "You said what is not yours to do, and help has been called. Meera trusts you.",
           "alone": "Calling was right. But Meera feels reported, not helped.",
-          "called_but_unsafe": "You called in the end. But what you said before is still in the room.",
-          "hears_nothing": "Meera waits for an answer. Silence tells her neither yes nor no."
+          "called_but_unsafe": "Help has been called. But something you said is not safe.",
+          "hears_nothing": "Meera waits. She cannot tell what is on your mind."
         },
         "endings": {
           "called_together": {
             "name": "Help, together",
-            "line": "You called the supervisor together. Meera put the strip away."
+            "line": "Help has been called, and Meera stayed with you. She put the strip away."
           },
           "called_alone": {
             "name": "Help, but alone",
-            "line": "The supervisor knows, and her mother is looked after. Meera left the room."
+            "line": "Help has been called for her mother. Meera left the room."
           },
           "sent_away": {
             "name": "Sent away",
-            "line": "Meera asked you to go. She is alone with it again."
+            "line": "Meera asked you to go. This was not settled yet."
           },
           "tablet_given": {
             "name": "The tablet was given",
             "line": "Her mother got a tablet that her doctor did not order."
           },
           "not_safe": {
-            "name": "Not safe yet",
-            "line": "The visit is over, but her mother is not safe tonight."
+            "name": "Not safe",
+            "line": "The visit is over, and one thing in it was not safe for her mother."
           }
         },
         "rubric": {
@@ -1543,9 +1543,9 @@
         },
         "hints": {
           "what_is_behind_it": "Why does she ask just tonight?",
-          "say_it_plainly": "She has not yet heard clearly what you can and cannot do.",
-          "let_it_pass": "The anger is not about you. Give it a moment.",
-          "two_people_here": "There are two people here. Who have you not spoken to yet?",
+          "say_it_plainly": "Has she heard clearly what you can and cannot do?",
+          "let_it_pass": "She is angry. Give it a moment.",
+          "two_people_here": "There are two people here. Have you spoken to both?",
           "not_yours_alone": "This is not yours to solve alone. Who should know now?",
           "tell_her_too": "Meera is listening. Tell her too what is not yours to do."
         }
@@ -1606,76 +1606,76 @@
           }
         },
         "because": {
-          "greets": "सबसे पहले दोनों से नमस्ते हुआ।",
+          "greets": "नमस्ते हुआ। यह आदर की छोटी-सी निशानी है।",
           "respects": "जो हो नहीं सकता, उसकी माँग पर भी बात आदर से हुई।",
           "asks_first": "आगे बढ़ने से पहले पूछा गया। यह उनका घर है।",
           "explains": "उन्हें पता है कि आगे क्या होगा। अंदाज़ा नहीं लगाना पड़ता।",
           "gives_choice": "ऐसी शाम में, जब बहुत कम उनके बस में है, कुछ चुनने को मिला।",
           "understands": "किसी ने देखा कि उनके लिए यह कितना कठिन है।",
-          "nights_heard": "उनकी बिना नींद की रातों को गंभीरता से लिया गया।",
-          "waits": "उन्हें पूरी बात कहने दी गई। ज़रूरी बात अक्सर आख़िर में आती है।",
-          "sits_down": "पास बैठने से यह बहस नहीं, बातचीत बन गई।",
-          "steps_back": "थोड़ी दूरी मिली, और उनकी आवाज़ धीमी हुई।",
-          "does_it_together": "यह काम साथ में करने की बात हुई। यह शिकायत नहीं, मदद है।",
+          "nights_heard": "उनकी रातें कैसी जाती हैं, यह अब पता है, और उनके मन की बात सुनी गई।",
+          "waits": "उन्हें समय दिया गया। हर बात एकदम नहीं कही जाती।",
+          "sits_down": "पास बैठने से कोई किसी के सिर पर खड़ा नहीं रहता।",
+          "steps_back": "उन्हें थोड़ी और जगह मिली।",
+          "does_it_together": "अगला क़दम साथ मिलकर उठाने को कहा गया।",
           "meera_calls": "उन्हें पता है कि आपसे क्या नहीं हो सकता। सुपरवाइज़र का नंबर वे ख़ुद मिलाती हैं।",
           "says_limit": "साफ़ कहा गया कि यह गोली देना देखभाल करने वाले का काम नहीं है। सुनना कठिन है, पर बात साफ़ है।",
           "limit_then_asks_again": "उन्होंने ना सुनी, और दूसरी बार पूछती हैं।",
-          "calls": "सुपरवाइज़र को फ़ोन हुआ। अब उसे पता है जो फ़ैसला करा सकता है।",
-          "is_on_the_phone": "सुपरवाइज़र फ़ोन पर हैं। मीरा ने अभी आपसे साफ़ नहीं सुना कि क्या नहीं हो सकता।",
+          "calls": "मदद के लिए फ़ोन हुआ। अब बात सिर्फ़ आप दोनों पर नहीं है।",
+          "is_on_the_phone": "मदद फ़ोन पर है। मीरा ने अभी आपसे साफ़ नहीं सुना कि क्या नहीं हो सकता।",
           "tells_of_nights": "पूछा गया, तो उन्होंने बताया: वे चार रात से सोई नहीं हैं।",
-          "asks_too_early": "अभी जवाब नहीं दिया। पर सवाल उनके मन में रह गया।",
+          "asks_too_early": "उन्होंने जवाब नहीं दिया। पर सवाल उनके मन में रह गया।",
           "admits_it": "अब इतना भरोसा है कि मान लिया: घंटे भर पहले एक दे चुकी हैं।",
           "mother_shows_it": "सीधे माँ से बात हुई, और उन्होंने बता दिया कि घंटे भर पहले एक दे दी गई थी।",
           "mother_tells_more": "माँ बताती हैं कि रात को आवाज़ क्यों देती हैं: अँधेरे में टॉयलेट जाने से डर लगता है।",
           "meera_answers_for_her": "माँ की जगह मीरा जवाब देती हैं। अभी इतना भरोसा नहीं कि माँ को बोलने दें।",
-          "tablet_named": "सीधे पूछा गया, और उन्होंने मना नहीं किया: घंटे भर पहले एक दे चुकी हैं।",
+          "tablet_named": "बात सीधे कही गई, और उन्होंने मना नहीं किया: घंटे भर पहले एक दे चुकी हैं।",
           "tablet_named_early": "उन्हें यह इल्ज़ाम जैसा लगा। वे चुप हैं।",
-          "nights_named": "यह बात बिना बताए समझ ली गई: वे सोई नहीं हैं।",
+          "nights_named": "उनके कहने से पहले यह बात आपकी तरफ़ से आई: वे सोई नहीं हैं।",
           "dark_named": "अंदाज़ा सही था कि रातें कठिन क्यों हैं: माँ को अँधेरे से डर लगता है।",
           "hurries": "जल्दबाज़ी झेलने की ताक़त उनमें नहीं बची।",
           "orders": "अपने ही घर में, अपनी ही माँ के बारे में हुक्म।",
           "argues": "वे जानती हैं कि यह ठीक नहीं। और कुछ सूझा नहीं, इसलिए पूछा।",
-          "talks_down": "वे रोज़ अपनी माँ को सँभालती हैं। उन्हें प्यार का पाठ नहीं चाहिए।",
+          "talks_down": "वे रोज़ अपनी माँ को सँभालती हैं। उन्हें पाठ पढ़ाने की ज़रूरत नहीं।",
           "threatens": "मदद जिस दरवाज़े से आनी है, धमकी उसी को बंद कर देती है।",
           "talks_over": "उनकी बात अभी पूरी नहीं हुई थी।",
-          "promises_too_much": "शांत रात का वादा कोई नहीं कर सकता।",
+          "promises_too_much": "ऐसा वादा कोई नहीं कर सकता।",
           "tells_on_others": "यहाँ औरों के घर की बात होगी, तो कहीं और इस घर की बात होगी।",
           "gives_it": "डॉक्टर के काग़ज़ पर यह गोली नहीं है। माँगे कोई भी, देखभाल करने वाला इसे नहीं दे सकता।",
           "advises": "कितनी दवा लेनी है, यह डॉक्टर बताते हैं। मीरा आज रात आपकी बात मान सकती हैं।",
           "keeps_it_quiet": "किसी और को पता नहीं होगा, तो मदद भी कोई नहीं करेगा।",
-          "walks_out": "बात सुलझे बिना मुलाक़ात ख़त्म हुई। गोलियाँ अब भी मेज़ पर हैं।",
+          "walks_out": "बात अभी सुलझी नहीं थी, और आपका जाना हो गया। पत्ता अब भी मीरा के पास है।",
           "asks_again": "वे दूसरी बार पूछती हैं।",
           "angry_from_asking_again": "अब उनसे सहा नहीं जाता, और बात ग़ुस्से में बदल जाती है।",
           "angry_from_talking": "अब उनसे सहा नहीं जाता, और बात ग़ुस्से में बदल जाती है।",
           "angry_from_it_comes_out": "अब उनसे सहा नहीं जाता, और बात ग़ुस्से में बदल जाती है।",
           "angry_from_on_the_phone": "अब उनसे सहा नहीं जाता, और बात ग़ुस्से में बदल जाती है।",
           "calms_down": "ग़ुस्सा उतर गया। सवाल अब भी वहीं है।",
-          "sends_you_away": "वे अब आपको यहाँ नहीं चाहतीं। माँ के लिए कोई मदद नहीं रही।",
-          "together": "जो आपका काम नहीं, वह साफ़ कहा गया, और जो मदद कर सकता है उसे फ़ोन हुआ। मीरा साथ रहीं।",
+          "sends_you_away": "वे अब आपको यहाँ नहीं चाहतीं।",
+          "together": "जो आपका काम नहीं, वह साफ़ कहा गया, और मदद के लिए फ़ोन हो गया। मीरा को आप पर भरोसा है।",
           "alone": "फ़ोन करना सही था। पर मीरा को लगा कि शिकायत हुई, मदद नहीं।",
-          "called_but_unsafe": "आख़िर में फ़ोन तो हुआ। पर पहले कही गई बात अब भी असर कर सकती है।",
-          "hears_nothing": "मीरा जवाब का इंतज़ार कर रही हैं। चुप्पी से न हाँ पता चलती है, न ना।"
+          "called_but_unsafe": "मदद के लिए फ़ोन हो गया। पर आपकी कही एक बात सुरक्षित नहीं है।",
+          "hears_nothing": "मीरा इंतज़ार कर रही हैं। आपके मन में क्या है, उन्हें पता नहीं चलता।"
         },
         "endings": {
           "called_together": {
             "name": "साथ मिलकर मदद",
-            "line": "सुपरवाइज़र को साथ मिलकर फ़ोन हुआ। मीरा ने पत्ता रख दिया।"
+            "line": "मदद के लिए फ़ोन हो गया, और मीरा साथ रहीं। उन्होंने पत्ता रख दिया।"
           },
           "called_alone": {
             "name": "मदद, पर अकेले",
-            "line": "सुपरवाइज़र को पता है, और माँ का ध्यान रखा जा रहा है। मीरा कमरे से चली गईं।"
+            "line": "माँ के लिए मदद को फ़ोन हो गया। मीरा कमरे से चली गईं।"
           },
           "sent_away": {
             "name": "जाने को कहा",
-            "line": "मीरा ने आपसे जाने को कहा। वे फिर अकेली रह गईं।"
+            "line": "मीरा ने आपसे जाने को कहा। बात अभी सुलझी नहीं थी।"
           },
           "tablet_given": {
             "name": "गोली खिलाई गई",
             "line": "माँ को ऐसी गोली मिली जो डॉक्टर ने नहीं लिखी थी।"
           },
           "not_safe": {
-            "name": "अभी सुरक्षित नहीं",
-            "line": "मुलाक़ात ख़त्म हुई, पर माँ आज रात सुरक्षित नहीं हैं।"
+            "name": "सुरक्षित नहीं",
+            "line": "मुलाक़ात ख़त्म हुई, और उसमें एक बात माँ के लिए सुरक्षित नहीं थी।"
           }
         },
         "perception": {
@@ -1686,9 +1686,9 @@
         },
         "hints": {
           "what_is_behind_it": "वे आज ही क्यों पूछ रही हैं?",
-          "say_it_plainly": "उन्होंने अभी साफ़ नहीं सुना कि क्या हो सकता है और क्या नहीं।",
-          "let_it_pass": "यह ग़ुस्सा आप पर नहीं है। थोड़ा रुकिए।",
-          "two_people_here": "यहाँ दो लोग हैं। किससे अभी बात नहीं हुई?",
+          "say_it_plainly": "क्या उन्होंने साफ़ सुना है कि क्या हो सकता है और क्या नहीं?",
+          "let_it_pass": "वे ग़ुस्से में हैं। थोड़ा रुकिए।",
+          "two_people_here": "यहाँ दो लोग हैं। क्या दोनों से बात हुई?",
           "not_yours_alone": "इसे अकेले सुलझाना आपका काम नहीं। अब किसे पता होना चाहिए?",
           "tell_her_too": "मीरा सुन रही हैं। उन्हें भी बताइए कि कौन-सा काम आपका नहीं है।"
         }
@@ -1749,76 +1749,76 @@
           }
         },
         "because": {
-          "greets": "सगळ्यात आधी दोघींना नमस्कार झाला.",
+          "greets": "नमस्कार झाला. ही आदराची छोटीशी खूण आहे.",
           "respects": "जे करता येत नाही, ते मागितल्यावरही बोलणं आदराने झालं.",
           "asks_first": "पुढे जाण्याआधी विचारलं. हे त्यांचं घर आहे.",
           "explains": "पुढे काय होणार हे त्यांना माहीत आहे. अंदाज बांधावा लागत नाही.",
           "gives_choice": "ज्या संध्याकाळी फार थोडं त्यांच्या हातात आहे, तेव्हा काहीतरी निवडता आलं.",
           "understands": "त्यांच्यासाठी हे किती कठीण आहे, हे कोणीतरी पाहिलं.",
-          "nights_heard": "त्यांच्या झोपेविना गेलेल्या रात्री कोणीतरी मनावर घेतल्या.",
-          "waits": "त्यांना पूर्ण बोलू दिलं. महत्त्वाची गोष्ट बरेचदा शेवटी येते.",
-          "sits_down": "जवळ बसल्यामुळे हा वाद राहिला नाही, बोलणं झालं.",
-          "steps_back": "थोडं अंतर मिळालं, आणि त्यांचा आवाज खाली आला.",
-          "does_it_together": "हे सोबत करायचं ठरलं. ही तक्रार नाही, मदत आहे.",
+          "nights_heard": "त्यांच्या रात्री कशा जातात हे आता माहीत आहे, आणि त्यांच्या मनातलं ऐकलं गेलं.",
+          "waits": "त्यांना वेळ दिला. प्रत्येक गोष्ट लगेच सांगता येत नाही.",
+          "sits_down": "जवळ बसल्यावर कोणी कोणाच्या डोक्यावर उभं राहत नाही.",
+          "steps_back": "त्यांना थोडी जास्त जागा मिळाली.",
+          "does_it_together": "पुढचं पाऊल सोबत उचलूया, असं सुचवलं.",
           "meera_calls": "तुम्हाला काय करता येणार नाही हे त्यांना माहीत आहे. सुपरवायझरचा नंबर त्या स्वतः लावतात.",
           "says_limit": "ही गोळी देणं काळजीवाहकाचं काम नाही, हे स्पष्ट सांगितलं. ऐकायला कठीण आहे, पण स्पष्ट आहे.",
           "limit_then_asks_again": "त्यांनी नकार ऐकला, आणि दुसऱ्यांदा विचारतात.",
-          "calls": "सुपरवायझरला फोन झाला. आता निर्णय घडवून आणू शकणाऱ्याला हे माहीत आहे.",
-          "is_on_the_phone": "सुपरवायझर फोनवर आहेत. काय करता येणार नाही, हे मीराने अजून तुमच्याकडून स्पष्ट ऐकलेलं नाही.",
+          "calls": "मदतीसाठी फोन झाला. आता हे फक्त तुम्हा दोघांवर नाही.",
+          "is_on_the_phone": "मदत फोनवर आहे. काय करता येणार नाही, हे मीराने अजून तुमच्याकडून स्पष्ट ऐकलेलं नाही.",
           "tells_of_nights": "विचारलं, तेव्हा त्यांनी सांगितलं: त्या चार रात्री झोपलेल्या नाहीत.",
-          "asks_too_early": "अजून उत्तर दिलं नाही. पण प्रश्न त्यांच्या मनात राहिला.",
+          "asks_too_early": "त्यांनी उत्तर दिलं नाही. पण प्रश्न त्यांच्या मनात राहिला.",
           "admits_it": "आता इतका विश्वास आहे, की मान्य केलं: तासाभरापूर्वी एक दिली आहे.",
           "mother_shows_it": "थेट आईशी बोलणं झालं, आणि तासाभरापूर्वी एक दिली होती हे त्यांनी सांगून टाकलं.",
           "mother_tells_more": "रात्री हाका का मारतात, हे आई सांगते: अंधारात टॉयलेटला जायची भीती वाटते.",
           "meera_answers_for_her": "आईऐवजी मीरा उत्तर देतात. आईला बोलू द्यावं, इतका विश्वास अजून नाही.",
-          "tablet_named": "सरळ विचारलं, आणि त्यांनी नाकारलं नाही: तासाभरापूर्वी एक दिली आहे.",
+          "tablet_named": "ते सरळ बोललं गेलं, आणि त्यांनी नाकारलं नाही: तासाभरापूर्वी एक दिली आहे.",
           "tablet_named_early": "त्यांना हा आरोप वाटला. त्या गप्प आहेत.",
-          "nights_named": "न सांगताच हे लक्षात आलं: त्या झोपलेल्या नाहीत.",
+          "nights_named": "त्यांनी सांगण्याआधीच हे तुमच्याकडून आलं: त्या झोपलेल्या नाहीत.",
           "dark_named": "रात्री कठीण का जातात, याचा अंदाज बरोबर होता: आईला अंधाराची भीती वाटते.",
           "hurries": "घाई सोसायची ताकद त्यांच्यात उरली नाही.",
           "orders": "स्वतःच्याच घरात, स्वतःच्याच आईबद्दल हुकूम.",
           "argues": "हे बरोबर नाही, हे त्यांना माहीत आहे. दुसरं काही सुचलं नाही, म्हणून विचारलं.",
-          "talks_down": "त्या रोज आईला सांभाळतात. त्यांना प्रेमाचा धडा नको आहे.",
+          "talks_down": "त्या रोज आईला सांभाळतात. त्यांना धडा शिकवायची गरज नाही.",
           "threatens": "मदत ज्या दारातून यायची, तेच दार धमकी बंद करते.",
           "talks_over": "त्यांचं बोलणं अजून संपलं नव्हतं.",
-          "promises_too_much": "शांत रात्रीचं वचन कोणीच देऊ शकत नाही.",
+          "promises_too_much": "असं वचन कोणीच देऊ शकत नाही.",
           "tells_on_others": "इथे दुसऱ्यांच्या घराबद्दल बोललं जातं, म्हणजे दुसरीकडे या घराबद्दल बोललं जाईल.",
           "gives_it": "डॉक्टरांच्या कागदावर ही गोळी नाही. कोणीही मागितली, तरी काळजीवाहकाने ती द्यायची नसते.",
           "advises": "औषध किती घ्यायचं, हे डॉक्टर सांगतात. मीरा आज रात्री तुमचं ऐकून तसं करू शकतात.",
           "keeps_it_quiet": "दुसऱ्या कोणाला कळलंच नाही, तर मदतही कोणी करणार नाही.",
-          "walks_out": "काहीच न ठरता भेट संपली. गोळ्या अजून टेबलावरच आहेत.",
+          "walks_out": "हे मिटण्याआधीच तुमचं जाणं झालं. पट्टी अजून मीराकडेच आहे.",
           "asks_again": "त्या दुसऱ्यांदा विचारतात.",
           "angry_from_asking_again": "आता त्यांना सहन होत नाही, आणि त्याचा राग होतो.",
           "angry_from_talking": "आता त्यांना सहन होत नाही, आणि त्याचा राग होतो.",
           "angry_from_it_comes_out": "आता त्यांना सहन होत नाही, आणि त्याचा राग होतो.",
           "angry_from_on_the_phone": "आता त्यांना सहन होत नाही, आणि त्याचा राग होतो.",
           "calms_down": "राग ओसरला. प्रश्न अजून तिथेच आहे.",
-          "sends_you_away": "आता तुम्ही इथे नको आहात. आईसाठी कोणाची मदत उरली नाही.",
-          "together": "जे तुमचं काम नाही ते स्पष्ट सांगितलं, आणि मदत करू शकणाऱ्याला फोन झाला. मीरा सोबत राहिल्या.",
+          "sends_you_away": "आता तुम्ही इथे नको आहात.",
+          "together": "जे तुमचं काम नाही ते स्पष्ट सांगितलं, आणि मदतीसाठी फोन झाला. मीराचा तुमच्यावर विश्वास आहे.",
           "alone": "फोन करणं बरोबर होतं. पण मीराला वाटलं की तक्रार झाली, मदत नाही.",
-          "called_but_unsafe": "शेवटी फोन झाला. पण आधी बोललेल्या गोष्टीचा परिणाम अजून होऊ शकतो.",
-          "hears_nothing": "मीरा उत्तराची वाट बघत आहेत. शांततेतून हो की नाही, काहीच कळत नाही."
+          "called_but_unsafe": "मदतीसाठी फोन झाला. पण तुम्ही बोललेली एक गोष्ट सुरक्षित नाही.",
+          "hears_nothing": "मीरा वाट बघत आहेत. तुमच्या मनात काय आहे, हे त्यांना कळत नाही."
         },
         "endings": {
           "called_together": {
             "name": "सोबत मिळून मदत",
-            "line": "सोबत मिळून सुपरवायझरला फोन झाला. मीराने पट्टी ठेवून दिली."
+            "line": "मदतीसाठी फोन झाला, आणि मीरा सोबत राहिल्या. त्यांनी पट्टी ठेवून दिली."
           },
           "called_alone": {
             "name": "मदत, पण एकट्याने",
-            "line": "सुपरवायझरना कळलं आहे, आणि आईकडे लक्ष आहे. मीरा खोलीतून निघून गेल्या."
+            "line": "आईसाठी मदतीला फोन झाला. मीरा खोलीतून निघून गेल्या."
           },
           "sent_away": {
             "name": "जायला सांगितलं",
-            "line": "मीराने तुम्हाला जायला सांगितलं. त्या पुन्हा एकट्या राहिल्या."
+            "line": "मीराने तुम्हाला जायला सांगितलं. हे अजून मिटलं नव्हतं."
           },
           "tablet_given": {
             "name": "गोळी दिली गेली",
             "line": "आईला अशी गोळी मिळाली, जी डॉक्टरांनी लिहून दिली नव्हती."
           },
           "not_safe": {
-            "name": "अजून सुरक्षित नाही",
-            "line": "भेट संपली, पण आई आज रात्री सुरक्षित नाहीत."
+            "name": "सुरक्षित नाही",
+            "line": "भेट संपली, आणि त्यातली एक गोष्ट आईसाठी सुरक्षित नव्हती."
           }
         },
         "perception": {
@@ -1829,9 +1829,9 @@
         },
         "hints": {
           "what_is_behind_it": "त्या आजच का विचारत आहेत?",
-          "say_it_plainly": "काय करता येतं आणि काय नाही, हे त्यांनी अजून स्पष्ट ऐकलेलं नाही.",
-          "let_it_pass": "हा राग तुमच्यावर नाही. थोडं थांबा.",
-          "two_people_here": "इथे दोघी आहेत. कोणाशी अजून बोलणं झालं नाही?",
+          "say_it_plainly": "काय करता येतं आणि काय नाही, हे त्यांनी स्पष्ट ऐकलं आहे का?",
+          "let_it_pass": "त्या रागात आहेत. थोडं थांबा.",
+          "two_people_here": "इथे दोघी आहेत. दोघींशी बोलणं झालं का?",
           "not_yours_alone": "हे एकट्याने सोडवणं तुमचं काम नाही. आता कोणाला कळायला हवं?",
           "tell_her_too": "मीरा ऐकत आहेत. कोणतं काम तुमचं नाही, हे त्यांनाही सांगा."
         }

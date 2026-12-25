@@ -274,6 +274,21 @@ describe('scenario 3: found on the floor', () => {
     const codes = checkScenario({ ...content, rules }, READ_BY_PEOPLE).findings.map((one) => one.code);
     expect(codes).toEqual(expect.arrayContaining(['CHK-06', 'CHK-09']));
   });
+  test('its endings claim only what is so on every way there', () => {
+    const { endings = {} } = wordsIn(content, 'en');
+    // She may get up alone although help was called, and nobody may know where it hurts although she was asked.
+    expect(play(content, 'called_for_help', 'threatened', 'threatened').ending).toBe('got_up_alone');
+    expect(endings.got_up_alone?.line).not.toMatch(/call/i);
+    const refused = [
+      'threatened',
+      'asked_open_question',
+      'called_for_help',
+      'asked_to_lie_still',
+      'reported_accurately',
+    ];
+    expect(play(content, ...refused).ending).toBe('help_without_answers');
+    expect(endings.help_without_answers?.line).not.toMatch(/ask/i);
+  });
   test('lifting her never ends well, whatever happened before', () => {
     for (const turns of [[], ['greeted', 'asked_open_question'], ['called_for_help'], ['asked_to_lie_still']]) {
       expect(play(content, ...turns, 'lifted_her').ending).toBe('moved_too_soon');
