@@ -27,6 +27,18 @@ export function ownMemberships(db: Db) {
         .sort({ _id: 1 })
         .toArray(),
 
+    /**
+     * The centre where they work, if it is the only one, they manage it, and nobody else does. Of the others there it
+     * tells nothing else. Somebody who was only invited does not manage it yet.
+     */
+    async managesAlone(userId: string, session?: ClientSession): Promise<string | undefined> {
+      const options = session ? { session } : {};
+      const [own, second] = await memberships.find({ userId, status: 'active' }, options).limit(2).toArray();
+      if (!own || second || !own.roles.includes('manager')) return undefined;
+      const another = { centreId: own.centreId, userId: { $ne: userId }, status: 'active', roles: 'manager' } as const;
+      return (await memberships.findOne(another, { ...options, projection: { _id: 1 } })) ? undefined : own.centreId;
+    },
+
     /** The code that this person's hash fits, if one of their centres made it. It is not used up. */
     async codeOf(
       userId: string,

@@ -30,6 +30,16 @@ async function left() {
   await db.collection('memberships').updateOne({ userId: who.userId }, { $set: { status: 'removed' } });
   return who;
 }
+/** Something happens after the first question, and just before anything is written. */
+const justBefore = (change: () => Promise<void>): typeof database.client =>
+  Object.create(database.client, {
+    withSession: {
+      value: async (work: (session: ClientSession) => Promise<unknown>) => {
+        await change();
+        return database.client.withSession(work);
+      },
+    },
+  });
 const statusOf = async (answer: Promise<{ status: number; answer: { code?: string } | undefined }>) => {
   const { status, answer: said } = await answer;
   return said?.code ?? status;
@@ -140,6 +150,67 @@ describe('pnpm operator', () => {
     await expect(recovery.operator(email(), ' ')).rejects.toThrow('needs a name');
   });
 
+  describe('somebody who works in one centre', () => {
+    const manager = (centreId?: string, more = {}) =>
+      staff({ roles: ['manager'], ...(centreId === undefined ? {} : { centreId }), ...more });
+    const SENT_AWAY = 'A manager there gives them a new sign-in code';
+
+    test('is helped if they are its only active manager: signed out everywhere, and the code sets a new password', async () => {
+      const { login, centreId } = await manager(undefined, { roles: ['trainer', 'manager'] });
+      await staff({ centreId });
+      const old = phone();
+      await old.signIn(login, PASSWORD);
+      expect(await recovery.look(login)).toMatchObject({ onlyManager: true, centres: [expect.any(String)] });
+      const { code } = await recovery.forgotten(login);
+      expect(await statusOf(old.get('/me'))).toBe('UNAUTHENTICATED');
+      expect(await statusOf(phone().signIn(login, PASSWORD))).toBe('BAD_CREDENTIALS');
+      const { status, answer } = await phone().activate(login, code, NEXT);
+      expect([status, answer.active.roles]).toEqual([200, ['trainer', 'manager']]);
+    });
+
+    test('is sent to the other manager if there is one', async () => {
+      const one = await manager();
+      const two = await manager(one.centreId);
+      for (const { login } of [one, two]) {
+        expect((await recovery.look(login))?.onlyManager).toBe(false);
+        await expect(recovery.forgotten(login)).rejects.toThrow(SENT_AWAY);
+        expect(await statusOf(phone().signIn(login, PASSWORD))).toBe(200);
+      }
+    });
+
+    test('is helped if the other one was only invited, or was removed, or manages another centre', async () => {
+      const one = await manager();
+      await manager(one.centreId, { code: 'ABC234' });
+      const gone = await manager(one.centreId);
+      await db.collection('memberships').updateOne({ userId: gone.userId }, { $set: { status: 'removed' } });
+      await manager();
+      const { code } = await recovery.forgotten(one.login);
+      expect(await statusOf(phone().activate(one.login, code, NEXT))).toBe(200);
+    });
+
+    test('is not helped as a trainer, also when nobody manages the centre', async () => {
+      const { login } = await staff();
+      expect((await recovery.look(login))?.onlyManager).toBe(false);
+      await expect(recovery.forgotten(login)).rejects.toThrow(SENT_AWAY);
+      expect(await statusOf(phone().signIn(login, PASSWORD))).toBe(200);
+    });
+
+    test('is not helped if at this very moment a second manager starts, or they manage another centre instead', async () => {
+      const also = async ({ centreId }: { centreId: string }) => void (await manager(centreId));
+      const elsewhere = async ({ userId }: { userId: string }) => {
+        await db.collection('memberships').updateOne({ userId }, { $set: { status: 'removed' } });
+        await joins({ userId, centreId: newId(), membershipId: newId(), roles: ['manager'] });
+      };
+      for (const change of [also, elsewhere]) {
+        const who = await manager();
+        const late = createRecovery({ client: justBefore(() => change(who)), db });
+        await expect(late.forgotten(who.login)).rejects.toThrow('changed at this very moment');
+        expect(await statusOf(phone().signIn(who.login, PASSWORD))).toBe(200);
+        expect(await system(db, 'users').findOne({ _id: who.userId })).not.toHaveProperty('recovery');
+      }
+    });
+  });
+
   test('INV-09 while the code waits, no code of a centre sets a new password', async () => {
     const { login, userId } = await left();
     const { code } = await recovery.forgotten(login);
@@ -216,16 +287,7 @@ describe('pnpm operator', () => {
     for (const how of ['forgotten', 'emailTaken'] as const) {
       const who = await left();
       const joining = { userId: who.userId, centreId: newId(), membershipId: newId(), roles: ['trainer' as const] };
-      // After the first question, and just before anything is written.
-      const client: typeof database.client = Object.create(database.client, {
-        withSession: {
-          value: async (work: (session: ClientSession) => Promise<unknown>) => {
-            await joins(joining);
-            return database.client.withSession(work);
-          },
-        },
-      });
-      const late = createRecovery({ client, db });
+      const late = createRecovery({ client: justBefore(() => joins(joining)), db });
       await expect(late[how](who.login, 'Meera')).rejects.toThrow('changed at this very moment');
       expect(await statusOf(phone().signIn(who.login, PASSWORD))).toBe(200);
     }

@@ -17,6 +17,8 @@ export type Known = {
   readonly operator: boolean;
   /** The names of the centres where they work now. */
   readonly centres: readonly string[];
+  /** They work in one centre, and nobody else manages it. So nobody there can give them a new code. */
+  readonly onlyManager: boolean;
 };
 /** Why nothing was changed, in one sentence for whoever runs the script. */
 export class NotDone extends Error {
@@ -39,11 +41,16 @@ export function createRecovery({ client, db }: { readonly client: MongoClient; r
       throw new NotDone('That is not an email address. Someone with an ID gets a new code from their centre.');
     return oneLogin(read.data);
   }
-  async function look(typed: string): Promise<(Known & { readonly user: UserDoc }) | undefined> {
+  type Found = Known & { readonly user: UserDoc; readonly managesAlone: string | undefined };
+  async function look(typed: string): Promise<Found | undefined> {
     const user = await users.findOne({ login: emailOf(typed) });
     if (!user) return undefined;
     const names = await memberships.namesOfCentres(await memberships.of(user._id));
-    return { user, login: user.login, name: user.name, operator: user.operator === true, centres: [...names.values()] };
+    const managesAlone = await memberships.managesAlone(user._id);
+    return {
+      ...{ user, login: user.login, name: user.name, operator: user.operator === true },
+      ...{ centres: [...names.values()], managesAlone, onlyManager: managesAlone !== undefined },
+    };
   }
   async function mustKnow(typed: string) {
     const known = await look(typed);
@@ -61,16 +68,21 @@ export function createRecovery({ client, db }: { readonly client: MongoClient; r
       throw new NotDone('Where they work has changed at this very moment. Try again.');
   }
 
-  /** From now on only the new code opens this login: while it waits, no centre can set another secret. */
+  /**
+   * From now on only the new code opens this login: while it waits, no centre can set another secret. "alone" is the
+   * centre that only they manage, if that is why they are helped.
+   */
   async function giveCode(
-    { user: { _id, login }, centres }: Pick<Known, 'centres'> & { readonly user: UserDoc },
-    more: { operator?: true } = {},
+    { user: { _id, login }, centres }: Pick<Found, 'centres' | 'user'>,
+    { alone, ...more }: { operator?: true; alone?: string | undefined } = {},
   ): Promise<OneTime> {
     const { code, until, recovery } = await newCode();
     await together(client, async (session) => {
       const change = { $set: { ...more, recovery, secretEndedAt: now() }, $unset: { secretEndedBy: 1 as const } };
       await users.updateOne({ _id }, change, { session });
       await stillIn(centres.length, _id, session);
+      if (alone !== undefined && (await memberships.managesAlone(_id, session)) !== alone)
+        throw new NotDone('Who manages their centre has changed at this very moment. Try again.');
       await sessions.deleteMany({ userId: _id }, { session });
     });
     return { login, code, until };
@@ -79,7 +91,9 @@ export function createRecovery({ client, db }: { readonly client: MongoClient; r
   return {
     async look(typed: string): Promise<Known | undefined> {
       const found = await look(typed);
-      return found && { login: found.login, name: found.name, operator: found.operator, centres: found.centres };
+      if (!found) return undefined;
+      const { login, name, operator, centres, onlyManager } = found;
+      return { login, name, operator, centres, onlyManager };
     },
 
     /** Makes the platform's operator, or gives that login a new code. */
@@ -96,12 +110,13 @@ export function createRecovery({ client, db }: { readonly client: MongoClient; r
     /** Someone who forgot their password, and whom no centre can help. */
     async forgotten(typed: string): Promise<OneTime> {
       const known = await mustKnow(typed);
-      const { user, operator, centres } = known;
-      if (!operator && centres.length === 1)
+      const { user, operator, centres, managesAlone } = known;
+      const needsCentre = !operator && centres.length === 1;
+      if (needsCentre && managesAlone === undefined)
         throw new NotDone(`They work in ${centres[0]}. A manager there gives them a new sign-in code, under People.`);
       if (!operator && user.secretHash === undefined && user.recovery === undefined)
         throw new NotDone('They have never had a password. An invitation from a centre lets them choose one.');
-      return giveCode(known);
+      return giveCode(known, needsCentre ? { alone: managesAlone } : {});
     },
 
     /**

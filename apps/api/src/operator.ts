@@ -72,7 +72,7 @@ try {
 
   console.log(`
 1  Make the operator of the platform, or give them a new password
-2  Somebody forgot their password, and works in no centre or in two
+2  Somebody forgot their password, and no centre can help: they work in none, in two, or are the only manager of one
 3  Somebody else came in with a person's email, because of a wrong invitation
 4  Look whether a test account has a password that can be guessed`);
   const what = await ask('Which one? ');
@@ -99,6 +99,8 @@ try {
       await mustAgree(known ? 'End their password, and make them the operator?' : 'Make them the operator?');
       show(await recovery.operator(email, name), web);
     } else if (what === '2') {
+      if (known?.onlyManager)
+        console.log(`They are the only manager of ${known.centres[0]}. Make sure that it is really them.`);
       if (known) await mustAgree('End their password, and sign them out everywhere?');
       show(await recovery.forgotten(email), web);
     } else {
