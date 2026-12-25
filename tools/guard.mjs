@@ -64,16 +64,31 @@ export function identityProblems() {
   return out;
 }
 
-export function commitProblems(sha) {
-  const [an, ae, cn, ce, body] = git('show', '-s', '--format=%an%x00%ae%x00%cn%x00%ce%x00%B', sha).split('\0');
-  const short = sha.slice(0, 8);
-  const out = [];
-  if (!isOwner(an, ae)) out.push(`${short}: author is ${an} <${ae}>`);
-  if (!isOwner(cn, ce) && !isGitHubMerge(cn, ce)) out.push(`${short}: committer is ${cn} <${ce}>`);
-  for (const w of messageProblems(body)) out.push(`${short}: message has ${w}`);
-  const files = lines(git('diff-tree', '--root', '--no-commit-id', '--name-only', '-r', '-z', '--diff-filter=ACMR', sha));
-  for (const p of pathProblems(files)) out.push(`${short}: contains ${p}`);
-  return out;
+/** What is wrong with these commits. Two programs for all of them: one for each commit took minutes on a slow day. */
+export function commitProblems(shas) {
+  if (!shas.length) return [];
+  const ask = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28, input: `${shas.join('\n')}\n`, stdio: ['pipe', 'pipe', 'pipe'] });
+  // A commit can hold no NUL, so nothing in a name or a message can pass for the next field.
+  const fields = ask('log', '--stdin', '--no-walk=unsorted', '--no-show-signature', '-z', '--format=%H%x00%an%x00%ae%x00%cn%x00%ce%x00%B').split('\0');
+  const files = new Map(shas.map((sha) => [sha, []]));
+  let at;
+  for (const part of lines(ask('diff-tree', '--stdin', '--root', '-c', '--name-only', '-r', '-z', '--diff-filter=ACMR'))) {
+    if (files.has(part)) at = files.get(part);
+    else if (at) at.push(part);
+    else throw new Error('git named a file without its commit');
+  }
+  if (fields.length !== shas.length * 6 + 1) throw new Error('git did not answer for every commit');
+  return shas.flatMap((sha, i) => {
+    const [hash, an, ae, cn, ce, body] = fields.slice(i * 6, i * 6 + 6);
+    if (hash !== sha) throw new Error('git answered for another commit');
+    const short = sha.slice(0, 8);
+    const out = [];
+    if (!isOwner(an, ae)) out.push(`${short}: author is ${an} <${ae}>`);
+    if (!isOwner(cn, ce) && !isGitHubMerge(cn, ce)) out.push(`${short}: committer is ${cn} <${ce}>`);
+    for (const w of messageProblems(body)) out.push(`${short}: message has ${w}`);
+    for (const p of pathProblems(files.get(sha))) out.push(`${short}: contains ${p}`);
+    return out;
+  });
 }
 
 export function accountProblems() {
@@ -125,13 +140,13 @@ const modes = {
         try { git('merge-base', '--is-ancestor', remoteSha, localSha); } catch { if (/\/main$/.test(remoteRef)) problems.push('rewriting the history of main'); }
         try { list = git('rev-list', `${remoteSha}..${localSha}`); } catch { list = git('rev-list', localSha); }
       }
-      for (const sha of list.split('\n').filter(Boolean)) problems.push(...commitProblems(sha));
+      problems.push(...commitProblems(list.split('\n').filter(Boolean)));
     }
     stop('this push breaks the rules.', problems);
   },
   history() {
     const all = git('rev-list', 'HEAD').split('\n').filter(Boolean);
-    stop('history breaks the rules.', all.flatMap(commitProblems));
+    stop('history breaks the rules.', commitProblems(all));
     console.log(`${all.length} commits: every one by ${OWNER.name}, no AI credits, no private files.`);
   },
 };
