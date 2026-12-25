@@ -4,16 +4,17 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-**S1-10**, the manager's screens, is built and waiting for the lead.
+**S1-11**, the first deployment, part A: everything that needs no account.
 
 ## Next
 
-**S1-11**, the first deployment, once the lead has approved S1-10.
+**S1-11**, part B: the accounts, the real deployment and what can only be measured there.
 
 ## Done
 
 | Chapter | What works |
 |---|---|
+| S1-10 | A centre manager signs in and lands on People. They paste a class, print the cards, make batches, change what people do, remove somebody and hand over their batches, change the settings, and read who changed what. Two managers who change the same thing see both and choose. A trainer gives a trainee a new code. No critical act is ever sent twice by itself |
 | S1-09 | On a phone or a laptop, somebody goes from a printed code to their first page, signs in, changes their settings, PIN or password and centre, sees and ends their other devices, and reads messages. Every control is in one list with its risk, and a critical action needs a real press on the button of that very item. Loading, error and no internet on every page. Only English can be chosen until the others are ready. API contract 1.7. `pnpm test:e2e` runs the browser tests |
 | S1-07 | By calling the API, everyone reads the official course: 130 criteria, word for word, each with its page in the PDF, and all compared with it by the lead. Trainers and managers write goals, always marked as the centre's own. Each of the five consents is given and taken back by itself, and counts from the next call. People read their messages, though no chapter sends one yet. A manager sees who changed what, but not who gave or took back a consent. API contract 1.6. No screens yet |
 | S1-06 | By calling the API, a manager invites up to 60 people at once, changes roles, hands work over, gives new sign-in codes, and looks after batches and settings. A code from one centre never opens another. Searching Joshi finds जोशी. `pnpm seed` adds two demo centres. API contract 1.5. No screens yet |
@@ -29,11 +30,10 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
-| Next.js and React take 131 of the 180 KB of a page. The largest page, Me, is at 179.1. The list of all controls is in every page and grows with each chapter, so the next one with screens will go over | S1-10 | The lead decides. One way: load the sentences for the Copilot apart from the list |
-| Nobody can put a trainee into another batch, or change a name: no screen has it, and names have no route | S1-10 | The lead decides |
+| Nobody can put a trainee into another batch, or change a name: no screen has it, and names have no route | S1-10 | Waits for Tanuj |
 | "Keeping for less time: says how many visits will be removed, and when": the API gives neither. The page says what will be removed, without a number | S1-10 | With the first route that counts visits |
 | "Close 2 assignments first" has no links yet: there are no pages for assignments | S1-10 | S3-01 |
-| Activity shows every sign-in too, because `audit.list` cannot leave them out | S1-10 | The lead decides |
+| Activity shows every sign-in too, because `audit.list` cannot leave them out | S1-10 | Waits for Tanuj |
 | The sign-in cards and the box with a new code must be left out of the page text that the Copilot gets. Their controls are closed already | S1-10 | S4-01 |
 | A chapter that writes a new kind of change to the log adds its sentence under `activity.did` in the language packs | S1-10 | Each chapter |
 | Privacy cannot be shown again when its wording changes: nothing saves which version somebody has read | S1-09 | S6-03, with its own contract change |
