@@ -4,7 +4,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-**S1-11**, the first deployment, part A: everything that needs no account.
+**S1-11**, the first deployment, part A: everything that needs no account. Built, and waiting for the lead. Nothing is deployed yet.
 
 ## Next
 
@@ -30,6 +30,11 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
+| The API's image has never been built: Docker does not start on the laptop. What goes into it was collected and run without Docker | S1-11 | As soon as Docker starts, before part B |
+| The deployment and the weekly run have never run on GitHub. The files fit their published schemas, and the script for Render passes against a stand-in | S1-11 | Part B |
+| The only manager of a centre who forgets the password has no way back: `pnpm operator` sends them to a manager | S1-11 | The lead decides |
+| Ten wrong tries a minute, by anybody, keep the owner of a login from using a code or signing in from a new device for that minute | S1-05 | The lead decides |
+| Node.js 22 gets no more fixes after April 2027 | S1-11 | S6-05 |
 | Nobody can put a trainee into another batch, or change a name: no screen has it, and names have no route | S1-10 | Waits for Tanuj |
 | "Keeping for less time: says how many visits will be removed, and when": the API gives neither. The page says what will be removed, without a number | S1-10 | With the first route that counts visits |
 | "Close 2 assignments first" has no links yet: there are no pages for assignments | S1-10 | S3-01 |
@@ -46,15 +51,12 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | `createMessages` trusts its caller to name only people of the centre. The first chapter that sends a message adds an INV-09 test | S1-07 | S3-01 |
 | A guest cannot mark a prepared message as read: the unread number stays | S1-07 | S3-11 |
 | Audit entries older than 24 months are not removed yet | S1-07 | S6-05 |
-| `pnpm operator` must end the old secret when it makes somebody the operator: a trainer may know it | S1-06 | S1-11 |
 | Archiving a batch looks at open assignments. Opening one at that same moment is not guarded yet, nor are visits still in progress | S1-06 | S3-01, S3-02 |
 | Assessors and care supervisors get a sign-in code like everybody else. Design 17.1 gives them a link | S1-06 | S6-03 |
-| Someone who forgot their password and works in no centre, or whose email was taken by a wrong invitation, needs `pnpm operator` | S1-06 | S1-11 |
 | A centre can give out 9,999 IDs. After that, inviting trainees fails | S1-06 | Not planned |
 | `pnpm dev` usually starts in 7 to 15 s, but sometimes Next.js waits 10 s or more first. Cause not found | S1-01 | Not watched in S1-09: the browser tests use the built app. S1-10 |
 | Signing in needs a control for "this is a shared phone" on SignIn and Activate. No screen draws it; the words are written | S1-05 | S1-09 |
 | An ID closed to unknown devices gives `SIGN_IN_LOCKED` without a time. The page must not send again by itself | S1-05 | S1-09 |
-| Nobody can reset the platform operator, once strangers have closed that login to new devices | S1-05 | S1-11, with a script that Tanuj runs himself |
 | The visitor's address is only right behind Vercel, which overwrites `x-forwarded-for`. The rewrite also shows the API's address in a response header | S1-05 | Look at both live in S1-11 |
 | Two timing tests compare medians and allow 20 ms. A very busy computer could fail them | S1-05 | Watch them |
 | An attempt that became abandoned by time keeps its `openKey` in the database, so a new one is refused until something tidies it | S1-04 | S3-02 |
