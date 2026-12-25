@@ -5,14 +5,12 @@ import { findControl, type NamedControl } from './list.ts';
 
 // No screen of S1-09 has a critical control, so the test brings its own.
 const NAMED: Record<string, NamedControl> = {
-  'people.send': { route: 'people.invite', path: '/api/v1/people', risk: 'critical', describe: 'Invites them.' },
+  'people.send': { route: 'people.invite', path: '/api/v1/people', risk: 'critical' },
   'people.remove': {
     ...{ route: 'people.remove', path: '/api/v1/people/:id/remove', risk: 'critical' },
-    describe: 'Removes them.',
   },
   'versions.publish': {
     ...{ route: 'versions.publish', path: '/api/v1/scenarios/:id/versions/:n/publish', risk: 'critical' },
-    describe: 'Publishes it.',
   },
 };
 const call = { route: 'people.invite', path: '/api/v1/people', body: '{"people":["आशा"]}' } as const;

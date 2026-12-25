@@ -53,7 +53,7 @@ export function Calendar({ control, value, onChange, earliest, locale }: Calenda
   const month = format(at, locale, { month: 'long', year: 'numeric' });
   // 5 January 2026 was a Monday.
   const names = Array.from({ length: 7 }, (_, i) => addDays('2026-01-05', i));
-  const turn = (id: string) => ({ id: `${control.id}.${id}`, risk: 'safe' as const, describe: control.describe });
+  const turn = (id: string) => ({ id: `${control.id}.${id}`, risk: 'safe' as const });
   return (
     <div className="cal work">
       <div className="cal-head">

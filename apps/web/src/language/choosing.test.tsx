@@ -92,12 +92,12 @@ test('choosing a language changes the page at once, and it is there the next tim
 test('Me has a row for the language, and a shared phone forgets it when that sign-in is over', async () => {
   saved = { ...asha, sharedPhone: true };
   await show(<MePage />);
-  fireEvent.click(screen.getByRole('button', { name: 'Language: English' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Language: English' }));
   fireEvent.click(screen.getByText('मराठी'));
   await waitFor(() => expect(lang()).toBe('mr'));
   expect(cookies.every((text) => text.startsWith('cs_look=;'))).toBe(true);
   signedIn = false;
-  fireEvent.click(screen.getByRole('switch', { name: /Less movement/ }));
+  fireEvent.click(await screen.findByRole('switch', { name: /Less movement/ }));
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/sign-in'));
   await waitFor(() => expect(lang()).toBe('en'));
 });
@@ -108,7 +108,7 @@ test('a shared phone forgets the light too, when the refusals come in the very s
   await waitFor(() => expect(document.documentElement.dataset.theme).toBe('evening'));
   signedIn = false;
   wait = 0;
-  fireEvent.click(screen.getByRole('switch', { name: /Less movement/ }));
+  fireEvent.click(await screen.findByRole('switch', { name: /Less movement/ }));
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/sign-in'));
   await waitFor(() => expect(document.documentElement.dataset.theme).toBe('day'));
 });
@@ -119,6 +119,7 @@ test('while only one is ready: no row in Me, no page on the way in, and an older
   expect(firstOf(asha)).toBe('/welcome/privacy');
   saved = { ...asha, settings: { ...asha.settings, language: 'mr' } };
   await show(<MePage />, readLook('mr.day'));
+  await screen.findByRole('switch', { name: /Less movement/ });
   expect(screen.queryByRole('button', { name: /Language/ })).toBeNull();
   expect(lang()).toBe('en');
   expect(document.body.textContent).not.toContain(NOT_TRANSLATED.trim());

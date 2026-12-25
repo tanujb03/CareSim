@@ -67,7 +67,7 @@ import { type ComponentType, type ReactNode, useState } from 'react';
 import { useLocale } from 'use-intl';
 import type { Sample } from './examples.tsx';
 
-const c = (id: string, risk: Control['risk'] = 'safe'): Control => ({ id, risk, describe: 'An example' });
+const c = (id: string, risk: Control['risk'] = 'safe'): Control => ({ id, risk });
 const nothing = () => {};
 /** A place on the example map. */
 const at = (steps: number) => `calc(var(--space-1) * ${steps})`;

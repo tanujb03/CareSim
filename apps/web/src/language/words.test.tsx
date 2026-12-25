@@ -7,7 +7,7 @@ import { Words } from './words.tsx';
 
 afterEach(cleanup);
 
-const control = { id: 'a', risk: 'safe' as const, describe: 'An example' };
+const control = { id: 'a', risk: 'safe' as const };
 // Everything any component puts into a sentence.
 const values = { label: 'PIN', seconds: 1.5, word: 'paani', turn: 5, count: 3, total: 9, reviewed: 2, aiOnly: 1 };
 

@@ -14,7 +14,7 @@ afterEach(() => {
 /** Shows the word's key and its values, so a test sees what was asked for. The real words are tested in apps/web. */
 export const say: Say = (word, values) => [word, ...Object.values(values ?? {})].join(' ');
 
-export const control = (id: string, risk: Control['risk'] = 'safe'): Control => ({ id, risk, describe: `About ${id}` });
+export const control = (id: string, risk: Control['risk'] = 'safe'): Control => ({ id, risk });
 
 /** Renders with words and a control list. "controls" holds what is registered at this moment. */
 export function show(ui: ReactElement): {
