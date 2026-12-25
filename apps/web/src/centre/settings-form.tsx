@@ -15,7 +15,7 @@ import { useProblem } from '../language/problems.ts';
 import { Gate } from '../shell/gate.tsx';
 import { ClashChoice } from './clash.tsx';
 import { type Saved, saveDraft, useDrafts } from './drafts.ts';
-import { OFFERED, useLanguageName } from './languages.ts';
+import { offeredTo, useLanguageName } from './languages.ts';
 
 type Values = Pick<Centre, 'name' | 'languages' | 'keepMonths' | 'independentLimit' | 'trainersPublishDirectly'>;
 const savedOf = ({ rev, name, languages, keepMonths, independentLimit, trainersPublishDirectly }: Centre) =>
@@ -113,7 +113,7 @@ function Settings({ centre: now }: { centre: Centre }) {
       <fieldset className="field">
         <legend>{labels.languages}</legend>
         <div className="flex flex-wrap gap-x-6">
-          {Object.keys(OFFERED).map((code) => (
+          {offeredTo(saved.values.languages).map((code) => (
             <Checkbox
               key={code}
               control={control('settings.language', code)}

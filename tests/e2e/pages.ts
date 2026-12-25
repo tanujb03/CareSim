@@ -212,7 +212,7 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
     'as it opens': async (page) => {
       await signIn(page, 'anyManager');
       await page.goto('/centre/settings');
-      await page.getByRole('checkbox', { name: 'Gujarati (Beta)' }).waitFor();
+      await page.getByRole('checkbox', { name: 'Marathi' }).waitFor();
     },
     'keeping visits for less time': async (page) => {
       await signIn(page, 'anyManager');

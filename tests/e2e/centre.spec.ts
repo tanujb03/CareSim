@@ -304,6 +304,23 @@ test('"New batch" pressed before the list has come: the form opens with the list
   await expect(page.getByRole('heading', { name: 'New batch' })).toBeVisible();
 });
 
+test('Gujarati is not offered until it has passed its test, but a centre that has it still sees it', async ({
+  page,
+}) => {
+  await signIn(page, 'anyManager');
+  await page.goto('/centre/settings');
+  await expect(page.getByRole('checkbox', { name: 'Marathi' })).toBeChecked();
+  const gujarati = page.getByRole('checkbox', { name: 'Gujarati (Beta)' });
+  await expect(gujarati).toHaveCount(0);
+  await page.route('**/api/v1/centre', async (route) => {
+    const response = await route.fetch();
+    const centre = await response.json();
+    await route.fulfill({ response, json: { ...centre, languages: [...centre.languages, 'gu'] } });
+  });
+  await page.reload();
+  await expect(gujarati).toBeChecked();
+});
+
 test('a new batch is made once, keeps a trainer, and can be archived', async ({ page }) => {
   await signIn(page, 'anyManager');
   const changes = changesOf(page);
