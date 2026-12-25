@@ -6,7 +6,7 @@ import {
   type Scenario,
   type ScenarioRule,
 } from './scenario.ts';
-import { type FlagName, isUnchanged, keepInRange, numberOf, type State } from './state.ts';
+import { type FlagName, isSameState, keepInRange, numberOf, type State } from './state.ts';
 
 // How a turn is processed: design, section 7.3. The eight steps below are its eight steps, in the same order,
 // and the sentence in quotation marks above each is the document's own.
@@ -217,7 +217,7 @@ function runAutoRules(scenario: Scenario, before: State, event: string): EventRe
   for (let round = 1; round <= MOST_ROUNDS; round++) {
     rules = orderRules(collectRules(scenario, state, AUTO));
     const next = applyRules(state, rules);
-    if (isUnchanged(state, next)) return { ok: true, state, ran };
+    if (isSameState(state, next)) return { ok: true, state, ran };
     ran.push(...rules.map((rule) => ({ rule: rule.id, event })));
     state = next;
     if (hasEnded(state)) return { ok: true, state, ran };

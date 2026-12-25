@@ -51,14 +51,21 @@ export function numberOf(state: State, name: string): number {
   return value;
 }
 
-/** Whether nothing changed from one state to the next. Facts, rules and flags are only ever added, so counting them is enough. */
-export function isUnchanged(before: State, after: State): boolean {
+/** Whether two states are the same in everything, whatever order their numbers are listed in. */
+export function isSameState(a: State, b: State): boolean {
+  const names = Object.keys(a.vars);
   return (
-    before.stage === after.stage &&
-    before.ending === after.ending &&
-    before.facts.length === after.facts.length &&
-    before.fired.length === after.fired.length &&
-    before.flags.length === after.flags.length &&
-    Object.keys(before.vars).every((name) => before.vars[name] === after.vars[name])
+    a.stage === b.stage &&
+    a.ending === b.ending &&
+    a.turn === b.turn &&
+    isSameList(a.facts, b.facts) &&
+    isSameList(a.fired, b.fired) &&
+    isSameList(a.flags, b.flags) &&
+    names.length === Object.keys(b.vars).length &&
+    names.every((name) => a.vars[name] === b.vars[name])
   );
+}
+
+export function isSameList(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((item, i) => item === b[i]);
 }

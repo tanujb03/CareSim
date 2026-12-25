@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { anyScenario, anyTurn, anyVisit, bodyEvent, uncertainEvent, wordEvent } from './examples/random.ts';
 import type { Scenario } from './scenario.ts';
-import { isUnchanged, type State, startState } from './state.ts';
+import { isSameState, type State, startState } from './state.ts';
 import { playEvent, playTurn, type TurnEvent, type TurnResult } from './turn.ts';
 
 // Tries to break the engine with random scenarios and random visits. A failure prints the smallest case that breaks it.
@@ -99,7 +99,7 @@ describe(`${RUNS.numRuns} random visits`, { timeout: 60_000 }, () => {
           // Settled means settled: one more round changes nothing.
           if (result.state.ending !== undefined || !result.events.some((event) => event.applied)) continue;
           const again = playEvent(onlyAutos, result.state, 'nothing');
-          expect(again.ok && isUnchanged(result.state, again.state)).toBe(true);
+          expect(again.ok && isSameState(result.state, again.state)).toBe(true);
         }
       }),
       RUNS,
