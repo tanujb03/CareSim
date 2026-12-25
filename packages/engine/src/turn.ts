@@ -1,3 +1,4 @@
+import { NAMING } from './library.ts';
 import {
   AUTO,
   brokenRules,
@@ -87,7 +88,7 @@ export function playTurn(scenario: Scenario, before: State, events: readonly Tur
     const applied = !isUncertain(event) && !hasEnded(state);
     played.push({ ...event, applied });
     if (!applied) continue;
-    const result = playEvent(scenario, state, event.event);
+    const result = playEvent(scenario, state, event.event, factOf(event));
     if (!result.ok) return result;
     state = result.state;
     ran.push(...result.ran);
@@ -98,15 +99,21 @@ export function playTurn(scenario: Scenario, before: State, events: readonly Tur
 /**
  * Steps 1 to 6 for one event. The checker, the path finder and the swarm play single events with this.
  * It does not look for broken rules, so that it stays fast: ask `brokenRules` once before.
+ * `fact`: for "named_hidden_fact", which one. For any other event it means nothing.
  */
-export function playEvent(scenario: Scenario, before: State, event: string): EventResult {
+export function playEvent(scenario: Scenario, before: State, event: string, fact?: string): EventResult {
   if (hasEnded(before)) return { ok: true, state: before, ran: [] };
-  const rules = orderRules(collectRules(scenario, before, event));
+  const rules = orderRules(collectRules(scenario, before, event, event === NAMING ? fact : undefined));
   const state = applyRules(before, rules);
   const ran = rules.map((rule) => ({ rule: rule.id, event }));
   if (hasEnded(state)) return { ok: true, state, ran };
   const settled = runAutoRules(scenario, state, event);
   return settled.ok ? { ...settled, ran: [...ran, ...settled.ran] } : settled;
+}
+
+/** The hidden fact an event is about. Only our own code can say so. */
+export function factOf(event: TurnEvent): string | undefined {
+  return event.from === 'system' ? event.fact : undefined;
 }
 
 /**
@@ -125,22 +132,26 @@ function compareIds(a: string, b: string): number {
   return a < b ? -1 : 1;
 }
 
-/** Step 1. "Collect every rule whose `on` matches and whose `when` is true at this moment." */
-function collectRules(scenario: Scenario, state: State, on: string): ScenarioRule[] {
+/**
+ * Step 1. "Collect every rule whose `on` matches and whose `when` is true at this moment."
+ * `named`: the hidden fact that was just named. "auto" rules never get one, because they need no event.
+ */
+function collectRules(scenario: Scenario, state: State, on: string, named?: string): ScenarioRule[] {
   return scenario.rules.filter(
     (rule) =>
       rule.on === on &&
       !(rule.once && state.fired.includes(rule.id)) &&
-      (rule.when ?? []).every((condition) => isTrue(condition, state)),
+      (rule.when ?? []).every((condition) => isTrue(condition, state, named)),
   );
 }
 
-function isTrue(condition: RuleCondition, state: State): boolean {
+function isTrue(condition: RuleCondition, state: State, named: string | undefined): boolean {
   if ('stage' in condition) return state.stage === condition.stage;
   if ('atLeast' in condition) return numberOf(state, condition.var) >= condition.atLeast;
   if ('atMost' in condition) return numberOf(state, condition.var) <= condition.atMost;
   if ('has' in condition) return state.facts.includes(condition.has);
   if ('lacks' in condition) return !state.facts.includes(condition.lacks);
+  if ('names' in condition) return named === condition.names;
   return state.flags.includes(condition.flag) === condition.is;
 }
 

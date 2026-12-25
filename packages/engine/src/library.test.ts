@@ -46,6 +46,8 @@ describe('counterparts', () => {
     expect(betterEvents({ events }, 'shouted')).toEqual(['gave_time']);
     expect(betterEvents({ events }, 'sighed')).toEqual([]);
     expect(betterEvents({ events }, 'commanded')).toEqual(['asked_permission', 'offered_choice']);
+    const claimed = [{ id: 'commanded', group: 'good' as const, own: true, better: ['rushed'] }];
+    expect(betterEvents({ events: claimed }, 'commanded')).toEqual(['asked_permission', 'offered_choice']);
   });
   test('an unknown event has none, whatever it is called', () => {
     expect(betterEvents(bath, 'constructor')).toEqual([]);

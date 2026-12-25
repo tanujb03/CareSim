@@ -61,7 +61,7 @@ export function recompute(scenario: Scenario, turns: readonly SavedTurn[]): Diff
 }
 
 /** By their number. A visit has one history without gaps or doubles (INV-06), so anything else is an error. */
-function inOrder<T extends { readonly n: number }>(turns: readonly T[]): T[] {
+export function inOrder<T extends { readonly n: number }>(turns: readonly T[]): T[] {
   const sorted = turns.toSorted((a, b) => a.n - b.n);
   const wrong = sorted.findIndex((turn, i) => turn.n !== i + 1);
   if (wrong !== -1) throw new Error(`Turn ${wrong + 1} is missing or saved twice`);

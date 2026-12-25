@@ -1,5 +1,6 @@
+import { NAMING } from './library.ts';
 import { AUTO, type Scenario, type ScenarioRule } from './scenario.ts';
-import type { FlagName } from './state.ts';
+import { type FlagName, numberOf, type State } from './state.ts';
 import { MOST_ROUNDS, orderRules } from './turn.ts';
 
 // A second form of the engine, for the checker only. It plays single events many times faster than playEvent, because
@@ -51,9 +52,17 @@ export type Packed = {
   readonly fired: ReadonlyMap<string, Field>;
   readonly flags: ReadonlyMap<FlagName, Field>;
   readonly moves: readonly Move[];
-  /** The rules of each move. */
+  /**
+   * For a move that names a hidden fact some rule listens for: where that fact is. It can be made only while the fact
+   * is locked, "before he has said so" (design, section 6). Whoever plays moves asks `isPossible` first.
+   */
+  readonly lockOf: readonly (Field | undefined)[];
+  /** The rules of each move. For one that names a fact: only those that can run for that fact. */
   readonly rulesOf: readonly RuleList[];
-  /** For each move, the first one with the same rules. Both always do the same, so only that one needs to be played. */
+  /**
+   * For each move, the first one with the same rules. Both always do the same, so only one of them needs to be played.
+   * Two moves with a lock are not always possible together, so for those it is the first possible one that is played.
+   */
   readonly twinOf: Int32Array;
   readonly autos: RuleList;
   /** For two places in the scenario's list of rules, 1 if they clash. */
@@ -83,6 +92,12 @@ export function readField(words: Int32Array, offset: number, { word, shift, mask
   return (at(words, offset + word) >>> shift) & mask;
 }
 
+/** Whether a move can be made in a situation. */
+export function isPossible({ lockOf }: Packed, move: number, words: Int32Array, offset = 0): boolean {
+  const lock = lockOf[move];
+  return lock === undefined || readField(words, offset, lock) === 0;
+}
+
 /** Everything the scenario has. */
 export function keepAll(scenario: Scenario): Kept {
   return {
@@ -96,10 +111,14 @@ export function keepAll(scenario: Scenario): Kept {
  * The first saving of the design, section 8: only what some rule reads can change what happens later.
  *
  * What an "auto" rule changes stays too, even if nobody reads it. "auto" rules run until a round changes nothing, so a
- * number that keeps growing is a fault (CHK-05), and leaving it out would hide that.
+ * number that keeps growing is a fault (CHK-05), and leaving it out would hide that. So does a fact that can be named
+ * in one of the moves, if a rule listens for that fact: whether it is still locked decides whether it can be named.
  */
-export function keepWhatCounts(scenario: Scenario): Kept {
+export function keepWhatCounts(scenario: Scenario, moves: readonly Move[]): Kept {
   const kept = { numbers: new Set<string>(), facts: new Set<string>(), flags: new Set<FlagName>() };
+  for (const move of moves) {
+    if (move.fact !== undefined && isHeard(scenario, move)) kept.facts.add(move.fact);
+  }
   for (const rule of scenario.rules) {
     for (const condition of rule.when ?? []) {
       if ('var' in condition) kept.numbers.add(condition.var);
@@ -119,6 +138,16 @@ export function keepWhatCounts(scenario: Scenario): Kept {
   return kept;
 }
 
+/** Whether some rule listens for this move, whatever else that rule asks for. */
+export function isHeard({ rules }: Scenario, { event, fact }: Move): boolean {
+  return rules.some((rule) => rule.on === event && canBeAbout(rule, fact));
+}
+
+/** Whether what a rule asks about the named fact can be true. `fact`: the one that was named, if any. */
+function canBeAbout({ when = [] }: ScenarioRule, fact: string | undefined): boolean {
+  return when.every((condition) => !('names' in condition) || condition.names === fact);
+}
+
 /**
  * Everything that can happen in one step. "quiet" is always one of them, because step 7 plays it whether the scenario
  * lists it or not. An event called "auto" can never happen: that is the word for rules without an event. Nor can a
@@ -128,7 +157,7 @@ export function movesOf(scenario: Scenario, hidden: readonly string[]): Move[] {
   const events = new Set([...scenario.events.map((one) => one.id), 'quiet']);
   events.delete(AUTO);
   return [...events].flatMap((event): Move[] =>
-    event === 'named_hidden_fact' ? hidden.map((fact) => ({ event, fact })) : [{ event }],
+    event === NAMING ? hidden.map((fact) => ({ event, fact })) : [{ event }],
   );
 }
 
@@ -204,7 +233,8 @@ export function pack(scenario: Scenario, kept: Kept, moves: readonly Move[]): Pa
       else if ('atMost' in condition) mustBeWithin(condition.var, 0, condition.atMost);
       else if ('has' in condition) must(facts.get(condition.has), 1);
       else if ('lacks' in condition) must(facts.get(condition.lacks), 0);
-      else must(flags.get(condition.flag), condition.is ? 1 : 0);
+      else if ('flag' in condition) must(flags.get(condition.flag), condition.is ? 1 : 0);
+      // "names" is settled before: only rules that can be about the named fact come here.
     }
     if (!possible) return undefined;
 
@@ -233,19 +263,28 @@ export function pack(scenario: Scenario, kept: Kept, moves: readonly Move[]): Pa
   };
 
   const clash = findClashes(scenario);
-  const listFor = (on: string): RuleList => {
-    const found = orderRules(scenario.rules.filter((rule) => rule.on === on)).flatMap((rule) => packRule(rule) ?? []);
+  const listFor = (on: string, fact?: string): RuleList => {
+    const about = scenario.rules.filter((rule) => rule.on === on && canBeAbout(rule, fact));
+    const found = orderRules(about).flatMap((rule) => packRule(rule) ?? []);
     const rules = found.map((one) => one.packed);
     const mayClash = rules.some((a) => rules.some((b) => at(clash, a.index * scenario.rules.length + b.index) === 1));
     return { rules, bits: Int32Array.from(found.flatMap((one) => one.bits)), mayClash };
   };
-  // Moves with the same event share one list, because no condition can tell yet which fact was named. Once one can,
-  // give each fact its own list here, with only the rules that fit it. Nothing else has to change.
+  const lockOf = moves.map((move) => {
+    const { fact } = move;
+    if (fact === undefined || !isHeard(scenario, move)) return undefined;
+    const field = facts.get(fact);
+    if (!field) throw new Error(`"${fact}" can be named, so it has to be kept`);
+    return field;
+  });
+  // Each named fact has its own list. Facts that no rule tells apart share one, and then only one of them is played.
   const lists = new Map<string, RuleList>();
-  const rulesOf = moves.map(({ event }) => {
-    const list = lists.get(event) ?? listFor(event);
-    lists.set(event, list);
-    return list;
+  const rulesOf = moves.map(({ event, fact }, move) => {
+    const list = listFor(event, fact);
+    const name = [event, lockOf[move] ? 'locked' : 'free', ...list.rules.map((rule) => rule.index)].join(' ');
+    const same = lists.get(name) ?? list;
+    lists.set(name, same);
+    return same;
   });
   return {
     scenario,
@@ -260,11 +299,27 @@ export function pack(scenario: Scenario, kept: Kept, moves: readonly Move[]): Pa
     fired,
     flags,
     moves,
+    lockOf,
     rulesOf,
     twinOf: Int32Array.from(rulesOf, (list) => rulesOf.indexOf(list)),
     autos: listFor(AUTO),
     clash,
   };
+}
+
+/** Writes a state of the engine as whole numbers. What is not kept is left out. */
+export function packState(packed: Packed, state: State): Int32Array {
+  const words = new Int32Array(packed.words);
+  const write = (field: Field | undefined, value: number) => {
+    if (field) put(words, new Int32Array(packed.words), field, value);
+  };
+  write(packed.stage, packed.stages.indexOf(state.stage));
+  write(packed.ending, state.ending === undefined ? 0 : packed.endings.indexOf(state.ending) + 1);
+  for (const [name, field] of packed.numbers) write(field, numberOf(state, name));
+  for (const fact of state.facts) write(packed.facts.get(fact), 1);
+  for (const rule of state.fired) write(packed.fired.get(rule), 1);
+  for (const flag of state.flags) write(packed.flags.get(flag), 1);
+  return words;
 }
 
 /** Each ID once, and in the order of the scenario. */

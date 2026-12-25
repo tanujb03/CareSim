@@ -13,7 +13,8 @@ export type Scenario = ReadOnly<{
   /** The first one is where the visit starts. */
   stages: Pick<ItemOf<'stages'>, 'id'>[];
   vars: ItemOf<'vars'>[];
-  facts: Pick<ItemOf<'facts'>, 'id'>[];
+  /** One without a visibility, as in small tests, is taken for known. */
+  facts: (Pick<ItemOf<'facts'>, 'id'> & Partial<Pick<ItemOf<'facts'>, 'visibility'>>)[];
   events: ItemOf<'events'>[];
   rules: Rule[];
   endings: ItemOf<'endings'>[];
@@ -27,10 +28,24 @@ export type RuleEffect = ScenarioRule['do'][number];
 /** What rules without an event have as their "on". No event may be called this. */
 export const AUTO = 'auto';
 
+/** A visit closes by itself after this many turns (design, section 5.3). */
+export const MOST_TURNS = 30;
+
+/** The facts a trainee has to find out, each once. */
+export function hiddenFacts({ facts }: Pick<Scenario, 'facts'>): string[] {
+  return [...new Set(facts.filter((fact) => fact.visibility === 'hidden').map((fact) => fact.id))];
+}
+
 /** A rule that names something the scenario does not have, or that has the ID of another rule. */
 export type BrokenRule = {
   readonly rule: string;
-  readonly problem: 'no_such_stage' | 'no_such_number' | 'no_such_fact' | 'no_such_ending' | 'same_id';
+  readonly problem:
+    | 'no_such_stage'
+    | 'no_such_number'
+    | 'no_such_fact'
+    | 'no_such_hidden_fact'
+    | 'no_such_ending'
+    | 'same_id';
   /** The name that leads nowhere, or the ID used twice. */
   readonly name: string;
 };
@@ -41,6 +56,7 @@ export type BrokenRule = {
  */
 export function brokenRules(scenario: Scenario): BrokenRule[] {
   const { stages, vars, facts, endings, rules } = scenario;
+  const hidden = facts.filter((fact) => fact.visibility === 'hidden');
   const broken: BrokenRule[] = [];
 
   rules.forEach(({ id: rule, when, do: effects }, position) => {
@@ -53,6 +69,7 @@ export function brokenRules(scenario: Scenario): BrokenRule[] {
       if ('var' in condition) mustHave(vars, condition.var, 'no_such_number');
       if ('has' in condition) mustHave(facts, condition.has, 'no_such_fact');
       if ('lacks' in condition) mustHave(facts, condition.lacks, 'no_such_fact');
+      if ('names' in condition) mustHave(hidden, condition.names, 'no_such_hidden_fact');
     }
     for (const effect of effects) {
       if ('add' in effect) mustHave(vars, effect.add, 'no_such_number');

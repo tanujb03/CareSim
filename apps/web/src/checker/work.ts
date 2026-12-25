@@ -1,8 +1,5 @@
 import type { CheckReport, ScenarioContent } from '@caresim/contracts';
-import { type CheckResult, checkInSteps } from '@caresim/engine';
-
-/** A CheckReport of the contract, and beside it the rules that lead nowhere, for which it has no place yet. */
-export type Checked = CheckReport & Pick<CheckResult, 'broken'>;
+import { checkInSteps } from '@caresim/engine';
 
 /** Each report makes the page draw again. More of them than an eye can follow would only make it stutter. */
 const REPORTS_A_SECOND = 10;
@@ -13,7 +10,7 @@ export const checkerWork = {
     content: ScenarioContent,
     approved: readonly string[],
     onProgress: (situations: number) => void | Promise<void>,
-  ): Checked {
+  ): CheckReport {
     const start = performance.now();
     const work = checkInSteps(content, approved);
     let step = work.next();

@@ -407,6 +407,47 @@ describe('step 8: return the new state, the rules that ran and their "because" t
   });
 });
 
+describe('which hidden fact was named (design, sections 6 and 7.2)', () => {
+  const NAMED = 'named_hidden_fact';
+  const opens = (fact: string) => ({ id: `open_${fact}`, on: NAMED, when: [{ names: fact }], do: [{ unlock: fact }] });
+  const base = small(opens('secret'), opens('other'));
+  const scenario: Scenario = { ...base, facts: base.facts.map((fact) => ({ ...fact, visibility: 'hidden' })) };
+  const named = (fact?: string): TurnEvent => ({ event: NAMED, from: 'system', at: 0, ...(fact ? { fact } : {}) });
+  const factsAfter = (...events: TurnEvent[]) => play(scenario, at(scenario), ...events).state.facts;
+
+  test('INV-01 naming one never unlocks the other', () => {
+    expect(factsAfter(named('secret'))).toEqual(['secret']);
+    expect(factsAfter(named('other'))).toEqual(['other']);
+    expect([...factsAfter(named('secret'), named('other'))].sort()).toEqual(['other', 'secret']);
+  });
+  test('it stays locked if it is not said which, or if an AI claims it in the words', () => {
+    expect(factsAfter(named())).toEqual([]);
+    expect(factsAfter({ ...said(NAMED), fact: 'secret' } as TurnEvent)).toEqual([]);
+  });
+  test('it is never true for another event, for rules without an event, or in a later turn', () => {
+    const other: Scenario = {
+      ...scenario,
+      rules: [
+        { ...opens('secret'), id: 'greet', on: 'one' },
+        { ...opens('secret'), id: 'auto', on: 'auto' },
+        { ...opens('secret'), id: 'wait', on: 'quiet' },
+      ],
+    };
+    const start = at(other);
+    expect(playEvent(other, start, 'one', 'secret')).toMatchObject({ ok: true, state: { facts: [] }, ran: [] });
+    const after = play(other, start, named('secret')).state;
+    expect(after.facts).toEqual([]);
+    expect(play(other, after).state.facts).toEqual([]);
+  });
+  test('it is joined with the other conditions by AND', () => {
+    const [rule] = scenario.rules;
+    if (!rule) throw new Error('It is there');
+    const shy = { ...scenario, rules: [{ ...rule, when: [...(rule.when ?? []), { var: 'trust', atLeast: 6 }] }] };
+    expect(play(shy, at(shy), named('secret')).state.facts).toEqual([]);
+    expect(play(shy, at(shy, { vars: { trust: 6, distress: 5 } }), named('secret')).state.facts).toEqual(['secret']);
+  });
+});
+
 describe('INV-02 only the rules change the state', () => {
   test('INV-02 whatever else comes with an event is ignored', () => {
     const scenario = small({ id: 'r', on: 'two', do: [{ unlock: 'secret' }] });

@@ -1,5 +1,6 @@
 import type { ScenarioContent } from '@caresim/contracts';
 import { type Finding, finding } from './findings.ts';
+import { libraryGroup } from './library.ts';
 import { at, createPlayer, type Move, readField } from './packed.ts';
 import { findWords, wordsOf } from './quotes.ts';
 import { AUTO, type ReadOnly, type ScenarioRule } from './scenario.ts';
@@ -13,7 +14,13 @@ type Content = ReadOnly<ScenarioContent>;
 type Shown =
   | { readonly when: 'from the start' }
   | { readonly when: 'stage' | 'ending' | 'event' | 'rule' | 'fact'; readonly id: string };
-type Wording = { readonly place: string; readonly language: string; readonly text: string; readonly shown: Shown };
+type Wording = {
+  readonly place: string;
+  /** Missing for an ID, which is the same in every language. */
+  readonly language?: string;
+  readonly text: string;
+  readonly shown: Shown;
+};
 
 const START: Shown = { when: 'from the start' };
 
@@ -81,6 +88,49 @@ function* wordingOf(content: Content): Generator<Wording> {
   }
 }
 
+/**
+ * IDs that an author makes up, and that reach the Listener or a trainee's browser as they are. Their parts between "_"
+ * are read as words. The names of the library are free: nobody can change them, and they are the same everywhere. So is
+ * "trust", which every scenario has.
+ * A trainee can ask for the state after each turn (`attempts.replay`). It holds the stage, the names of all numbers, the
+ * rules marked "once" that have run, and the ending.
+ */
+function* idsShown({
+  meta,
+  characters,
+  vars,
+  events,
+  stages,
+  rules,
+  endings,
+  perception,
+}: Content): Generator<Wording> {
+  if (meta.setting !== undefined) yield { place: 'meta.setting', text: meta.setting, shown: START };
+  for (const { id, figure } of characters) {
+    if (figure !== undefined) yield { place: `characters.${id}.figure`, text: figure, shown: START };
+  }
+  for (const { id } of vars) {
+    if (id !== 'trust') yield { place: `vars.${id}`, text: id, shown: START };
+  }
+  for (const { id } of events) {
+    if (!libraryGroup(id)) yield { place: `events.${id}`, text: id, shown: START };
+  }
+  for (const { id, once } of rules) {
+    if (once) yield { place: `rules.${id}`, text: id, shown: { when: 'rule', id } };
+  }
+  for (const { id } of endings) yield { place: `endings.${id}`, text: id, shown: { when: 'ending', id } };
+  for (const { id, cue, nudge } of stages) {
+    const shown: Shown = { when: 'stage', id };
+    yield { place: `stages.${id}`, text: id, shown };
+    if (cue !== undefined) yield { place: `stages.${id}.cue`, text: cue, shown };
+    if (nudge) yield { place: `stages.${id}.nudge.cue`, text: nudge.cue, shown };
+  }
+  for (const { event, feels } of perception) {
+    if (!libraryGroup(feels))
+      yield { place: `perception.${event}.feels`, text: feels, shown: { when: 'event', id: event } };
+  }
+}
+
 /** Wording with a guard term of a hidden fact in it. That is no fault yet: he may have told it by then. */
 export type Suspect = { readonly fact: string; readonly place: string; readonly shown: Shown };
 
@@ -91,10 +141,14 @@ export function findSuspects(content: Content): Suspect[] {
       Object.entries(guardTerms).map(([language, list]) => ({ fact, language, terms: list.map(wordsOf) })),
     );
   // A fact's own text is shown only once it is unlocked, so there is no need to look for it.
-  return [...wordingOf(content)].flatMap(({ place, language, text, shown }) => {
+  return [...wordingOf(content), ...idsShown(content)].flatMap(({ place, language, text, shown }) => {
     const said = wordsOf(text);
     return terms
-      .filter((guard) => guard.language === language && !(shown.when === 'fact' && shown.id === guard.fact))
+      .filter(
+        (guard) =>
+          (language === undefined || guard.language === language) &&
+          !(shown.when === 'fact' && shown.id === guard.fact),
+      )
       .filter((guard) => guard.terms.some((term) => findWords(said, term) !== undefined))
       .map(({ fact }) => ({ fact, place, shown }));
   });
@@ -209,6 +263,8 @@ function shownWhileLocked(map: Situations, fact: number, suspects: readonly Susp
     suspects.some(({ shown }) => shown.when === 'ending' && shown.id === id) ? 1 : 0,
   );
 
+  // For each move that is the first of its kind: the situation in which one like it was looked at last.
+  const lookedIn = new Int32Array(many).fill(-1);
   const player = createPlayer(packed);
   /** Plays a step again, to see which of the rules that are looked for ran in it. */
   const playAgain = (step: number): void => {
@@ -235,11 +291,15 @@ function shownWhileLocked(map: Situations, fact: number, suspects: readonly Susp
       show((shown) => shown.when === 'ending' && shown.id === packed.endings[ending - 1], cameBy);
     }
     for (let move = 0; move < many; move++) {
-      if (at(packed.twinOf, move) !== move) continue;
       const step = situation * many + move;
       const to = at(next, step);
+      if (to < 0) continue;
+      // Moves with the same rules do the same, so the first possible one is enough.
+      const twin = at(packed.twinOf, move);
+      if (at(lookedIn, twin) === situation) continue;
+      lookedIn[twin] = situation;
       const marks = at(marked, step);
-      if (to < 0 || (marks & unlocked(fact)) !== 0) continue;
+      if ((marks & unlocked(fact)) !== 0) continue;
       if (at(awaitsEvent, move) === 1) {
         show((shown) => shown.when === 'event' && shown.id === packed.moves[move]?.event, step);
       }

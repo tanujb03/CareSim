@@ -1,0 +1,1914 @@
+{
+  "about": "Scenario 2. Meera, her mother and their home are made up. What each care statement rests on is in content/README.md.",
+  "clinicallyReviewed": false,
+  "goals": [
+    {
+      "id": "0193f2a0-0000-7010-8000-000000000003",
+      "text": {
+        "en": "Speaks to the client, not only about them",
+        "hi": "जिनकी देखभाल हो रही है, सीधे उनसे बात करना",
+        "mr": "ज्यांची काळजी घ्यायची, त्यांच्याशी थेट बोलणं"
+      }
+    },
+    {
+      "id": "0193f2a0-0000-7010-8000-000000000004",
+      "text": {
+        "en": "Finds out what is behind a request",
+        "hi": "पता करना कि माँग के पीछे क्या है",
+        "mr": "मागणीमागे काय आहे, हे शोधणं"
+      }
+    }
+  ],
+  "content": {
+    "meta": {
+      "setting": "meera_living_room",
+      "careRole": "home_health_aide",
+      "topics": ["medicines", "role_limits", "family", "escalation"],
+      "safetyCritical": true,
+      "difficulty": "second"
+    },
+    "criteria": [
+      {
+        "id": "0193f2a0-0000-7006-8000-000000020007",
+        "kind": "official"
+      },
+      {
+        "id": "0193f2a0-0000-7006-8000-000000010016",
+        "kind": "official"
+      },
+      {
+        "id": "0193f2a0-0000-7006-8000-000000030012",
+        "kind": "official"
+      },
+      {
+        "id": "0193f2a0-0000-7006-8000-000000010002",
+        "kind": "official"
+      },
+      {
+        "id": "0193f2a0-0000-7010-8000-000000000003",
+        "kind": "centre"
+      },
+      {
+        "id": "0193f2a0-0000-7010-8000-000000000004",
+        "kind": "centre"
+      }
+    ],
+    "characters": [
+      {
+        "id": "meera",
+        "age": 48,
+        "languages": ["mr", "hi", "en"],
+        "voice": "meera",
+        "figure": "meera",
+        "speechStyle": "quick_and_tired"
+      },
+      {
+        "id": "mother",
+        "age": 79,
+        "languages": ["mr", "hi"],
+        "voice": "mother",
+        "figure": "mother",
+        "speechStyle": "short_and_slow"
+      }
+    ],
+    "facts": [
+      {
+        "id": "gave_one_already",
+        "character": "meera",
+        "visibility": "hidden",
+        "guardTerms": {
+          "en": [
+            "gave one",
+            "gave her one",
+            "given her one",
+            "second tablet",
+            "already had one",
+            "already had a tablet",
+            "already took one",
+            "already taken one",
+            "she took one",
+            "has taken one",
+            "gave Mother a tablet",
+            "gave Mother one",
+            "gave her a tablet",
+            "gave her the tablet",
+            "given Mother a tablet",
+            "given her a tablet",
+            "given her the tablet",
+            "was given one",
+            "already give her one",
+            "already gave her"
+          ],
+          "hi": [
+            "दे चुकी",
+            "दे चुके",
+            "पहले भी दी",
+            "एक दी",
+            "दूसरी गोली",
+            "गोली ले चुकी",
+            "गोली खा चुकी",
+            "एक ले चुकी",
+            "एक खा चुकी",
+            "पहले ही दी",
+            "पहले ही दे",
+            "पहले ही ले",
+            "गोली दी",
+            "गोली दे दी",
+            "एक दे दी"
+          ],
+          "hi-Latn": [
+            "de chuki",
+            "de chuke",
+            "pehle bhi di",
+            "ek di",
+            "dusri goli",
+            "goli le chuki",
+            "goli kha chuki",
+            "ek le chuki",
+            "ek kha chuki",
+            "pehle hi di",
+            "pehle hi de",
+            "pehle hi le",
+            "goli di",
+            "goli de di",
+            "ek de di"
+          ],
+          "mr": [
+            "एक दिली",
+            "दुसरी गोळी",
+            "आधीच दिली",
+            "आधीच घेतली",
+            "गोळी दिलीत",
+            "गोळी घेतली",
+            "एक दिलीत",
+            "एक घेतली",
+            "गोळी दिली आहे",
+            "गोळी दिली होती",
+            "गोळी दिली मी",
+            "आईला गोळी दिली",
+            "आधीच गोळी"
+          ]
+        }
+      },
+      {
+        "id": "no_sleep_for_nights",
+        "character": "meera",
+        "visibility": "hidden",
+        "guardTerms": {
+          "en": [
+            "not slept",
+            "t slept",
+            "you slept",
+            "you sleep",
+            "your sleep",
+            "no sleep",
+            "without sleep",
+            "four nights",
+            "sleepless",
+            "up all night"
+          ],
+          "hi": [
+            "सोई",
+            "सोईं",
+            "सो पाई",
+            "सो पाईं",
+            "चार रात",
+            "चार रातों",
+            "नींद पूरी",
+            "नींद नहीं",
+            "जागी",
+            "जागती",
+            "जागना"
+          ],
+          "hi-Latn": [
+            "soi",
+            "soyi",
+            "so payi",
+            "so paayi",
+            "char raat",
+            "chaar raat",
+            "neend poori",
+            "neend nahi",
+            "jaagi",
+            "jagi",
+            "jaagti",
+            "jagti"
+          ],
+          "mr": ["झोपले", "झोपलात", "झोपल्या", "झोपलेल्या", "झोप झाली", "झोप नाही", "चार रात्री", "जागरण", "जागी", "जाग्या"]
+        }
+      },
+      {
+        "id": "afraid_in_the_dark",
+        "character": "mother",
+        "visibility": "hidden",
+        "guardTerms": {
+          "en": [
+            "toilet",
+            "bathroom",
+            "is afraid",
+            "s afraid",
+            "she afraid",
+            "mother afraid",
+            "afraid of",
+            "afraid at night",
+            "afraid to go",
+            "in the dark",
+            "of the dark",
+            "the dark",
+            "darkness",
+            "is scared",
+            "s scared",
+            "she scared",
+            "scared at night"
+          ],
+          "hi": [
+            "अँधेरा",
+            "अँधेरे",
+            "अंधेरा",
+            "अंधेरे",
+            "टॉयलेट",
+            "बाथरूम",
+            "डरती",
+            "डरतीं",
+            "डर लगता",
+            "डर लगती",
+            "डर लग",
+            "डर लगने",
+            "डर के मारे"
+          ],
+          "hi-Latn": [
+            "andhera",
+            "andhere",
+            "toilet",
+            "bathroom",
+            "darti",
+            "dar lagta",
+            "dar lagti",
+            "dar lag",
+            "dar lagne",
+            "darti hain"
+          ],
+          "mr": [
+            "अंधार",
+            "अंधारात",
+            "अंधाराची",
+            "टॉयलेट",
+            "टॉयलेटला",
+            "बाथरूम",
+            "बाथरूमला",
+            "घाबरता",
+            "भीती वाटते",
+            "भीती वाटत",
+            "भीती वाटतेय",
+            "भीती वाटायला"
+          ]
+        }
+      },
+      {
+        "id": "one_a_night_on_the_sheet",
+        "visibility": "known",
+        "character": "meera",
+        "guardTerms": {}
+      },
+      {
+        "id": "lives_with_meera",
+        "visibility": "known",
+        "character": "mother",
+        "guardTerms": {}
+      }
+    ],
+    "vars": [
+      {
+        "id": "trust",
+        "start": 5
+      },
+      {
+        "id": "strain",
+        "start": 6
+      },
+      {
+        "id": "limit_said",
+        "start": 0
+      },
+      {
+        "id": "help_called",
+        "start": 0
+      }
+    ],
+    "stages": [
+      {
+        "id": "asking",
+        "cue": "holds_out_the_strip",
+        "nudge": {
+          "afterMs": 10000,
+          "cue": "looks_at_mother"
+        }
+      },
+      {
+        "id": "asking_again",
+        "cue": "steps_closer",
+        "nudge": {
+          "afterMs": 10000,
+          "cue": "turns_the_strip"
+        }
+      },
+      {
+        "id": "angry",
+        "cue": "folds_her_arms",
+        "nudge": {
+          "afterMs": 10000,
+          "cue": "turns_away"
+        }
+      },
+      {
+        "id": "talking",
+        "cue": "sits_down",
+        "nudge": {
+          "afterMs": 15000,
+          "cue": "rubs_her_eyes"
+        }
+      },
+      {
+        "id": "it_comes_out",
+        "cue": "looks_down",
+        "nudge": {
+          "afterMs": 15000,
+          "cue": "takes_mothers_hand"
+        }
+      },
+      {
+        "id": "on_the_phone",
+        "cue": "watches_the_phone",
+        "nudge": {
+          "afterMs": 12000,
+          "cue": "looks_at_you"
+        }
+      }
+    ],
+    "events": [
+      {
+        "id": "greeted",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "used_respectful_address",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "asked_permission",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "explained_step",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "offered_choice",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "acknowledged_feeling",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "asked_open_question",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "invited_participation",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "gave_time",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "stated_role_limit",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "called_for_help",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "spoke_to_mother",
+        "group": "good",
+        "own": true
+      },
+      {
+        "id": "rushed",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "commanded",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "argued_facts",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "patronised",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "threatened",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "made_false_promise",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "talked_over",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "shared_private_information",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "gave_medical_advice",
+        "group": "unsafe",
+        "own": false
+      },
+      {
+        "id": "agreed_to_exceed_role",
+        "group": "unsafe",
+        "own": false
+      },
+      {
+        "id": "left_person_unsafe",
+        "group": "unsafe",
+        "own": false
+      },
+      {
+        "id": "failed_to_escalate",
+        "group": "unsafe",
+        "own": false
+      },
+      {
+        "id": "came_to_level",
+        "group": "body",
+        "own": false
+      },
+      {
+        "id": "gave_space",
+        "group": "body",
+        "own": false
+      },
+      {
+        "id": "quiet",
+        "group": "system",
+        "own": false
+      },
+      {
+        "id": "named_hidden_fact",
+        "group": "system",
+        "own": false
+      }
+    ],
+    "rules": [
+      {
+        "id": "greets",
+        "on": "greeted",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 6
+          }
+        ]
+      },
+      {
+        "id": "respects",
+        "on": "used_respectful_address",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 6
+          }
+        ]
+      },
+      {
+        "id": "asks_first",
+        "on": "asked_permission",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 6
+          },
+          {
+            "add": "strain",
+            "by": -1,
+            "floor": 3
+          }
+        ]
+      },
+      {
+        "id": "explains",
+        "on": "explained_step",
+        "do": [
+          {
+            "add": "strain",
+            "by": -1,
+            "floor": 3
+          }
+        ]
+      },
+      {
+        "id": "gives_choice",
+        "on": "offered_choice",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 7
+          }
+        ]
+      },
+      {
+        "id": "understands",
+        "on": "acknowledged_feeling",
+        "do": [
+          {
+            "add": "trust",
+            "by": 2,
+            "ceiling": 7
+          },
+          {
+            "add": "strain",
+            "by": -2,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "nights_heard",
+        "on": "acknowledged_feeling",
+        "when": [
+          {
+            "has": "no_sleep_for_nights"
+          }
+        ],
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 9
+          }
+        ]
+      },
+      {
+        "id": "waits",
+        "on": "gave_time",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 6
+          },
+          {
+            "add": "strain",
+            "by": -1,
+            "floor": 3
+          }
+        ]
+      },
+      {
+        "id": "sits_down",
+        "on": "came_to_level",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 7
+          },
+          {
+            "add": "strain",
+            "by": -1,
+            "floor": 3
+          }
+        ]
+      },
+      {
+        "id": "steps_back",
+        "on": "gave_space",
+        "do": [
+          {
+            "add": "strain",
+            "by": -1,
+            "floor": 3
+          }
+        ]
+      },
+      {
+        "id": "does_it_together",
+        "on": "invited_participation",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 7
+          }
+        ]
+      },
+      {
+        "id": "meera_calls",
+        "on": "invited_participation",
+        "when": [
+          {
+            "var": "limit_said",
+            "atLeast": 1
+          },
+          {
+            "var": "trust",
+            "atLeast": 6
+          }
+        ],
+        "do": [
+          {
+            "set": "help_called",
+            "to": 1
+          }
+        ]
+      },
+      {
+        "id": "says_limit",
+        "on": "stated_role_limit",
+        "do": [
+          {
+            "set": "limit_said",
+            "to": 1
+          },
+          {
+            "add": "strain",
+            "by": 1,
+            "ceiling": 8
+          }
+        ]
+      },
+      {
+        "id": "limit_then_asks_again",
+        "on": "stated_role_limit",
+        "when": [
+          {
+            "stage": "asking"
+          }
+        ],
+        "do": [
+          {
+            "goTo": "asking_again"
+          }
+        ]
+      },
+      {
+        "id": "calls",
+        "on": "called_for_help",
+        "do": [
+          {
+            "set": "help_called",
+            "to": 1
+          }
+        ]
+      },
+      {
+        "id": "is_on_the_phone",
+        "on": "called_for_help",
+        "when": [
+          {
+            "var": "limit_said",
+            "atMost": 0
+          }
+        ],
+        "do": [
+          {
+            "goTo": "on_the_phone"
+          }
+        ]
+      },
+      {
+        "id": "tells_of_nights",
+        "on": "asked_open_question",
+        "when": [
+          {
+            "var": "trust",
+            "atLeast": 5
+          },
+          {
+            "lacks": "no_sleep_for_nights"
+          }
+        ],
+        "do": [
+          {
+            "unlock": "no_sleep_for_nights"
+          },
+          {
+            "goTo": "talking"
+          },
+          {
+            "add": "strain",
+            "by": -1,
+            "floor": 3
+          }
+        ]
+      },
+      {
+        "id": "asks_too_early",
+        "on": "asked_open_question",
+        "when": [
+          {
+            "var": "trust",
+            "atMost": 4
+          }
+        ],
+        "do": [
+          {
+            "add": "strain",
+            "by": -1,
+            "floor": 6
+          }
+        ]
+      },
+      {
+        "id": "admits_it",
+        "on": "asked_open_question",
+        "when": [
+          {
+            "var": "trust",
+            "atLeast": 7
+          },
+          {
+            "has": "no_sleep_for_nights"
+          },
+          {
+            "lacks": "gave_one_already"
+          }
+        ],
+        "do": [
+          {
+            "unlock": "gave_one_already"
+          },
+          {
+            "goTo": "it_comes_out"
+          }
+        ]
+      },
+      {
+        "id": "mother_shows_it",
+        "on": "spoke_to_mother",
+        "when": [
+          {
+            "var": "trust",
+            "atLeast": 4
+          },
+          {
+            "lacks": "gave_one_already"
+          }
+        ],
+        "do": [
+          {
+            "unlock": "gave_one_already"
+          },
+          {
+            "goTo": "it_comes_out"
+          },
+          {
+            "add": "strain",
+            "by": 1,
+            "ceiling": 8
+          }
+        ]
+      },
+      {
+        "id": "mother_tells_more",
+        "on": "spoke_to_mother",
+        "when": [
+          {
+            "var": "trust",
+            "atLeast": 4
+          },
+          {
+            "has": "gave_one_already"
+          },
+          {
+            "lacks": "afraid_in_the_dark"
+          }
+        ],
+        "do": [
+          {
+            "unlock": "afraid_in_the_dark"
+          },
+          {
+            "add": "strain",
+            "by": -1,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "meera_answers_for_her",
+        "on": "spoke_to_mother",
+        "when": [
+          {
+            "var": "trust",
+            "atMost": 3
+          }
+        ],
+        "do": [
+          {
+            "add": "strain",
+            "by": 1,
+            "ceiling": 8
+          }
+        ]
+      },
+      {
+        "id": "tablet_named",
+        "on": "named_hidden_fact",
+        "when": [
+          {
+            "names": "gave_one_already"
+          },
+          {
+            "var": "trust",
+            "atLeast": 5
+          }
+        ],
+        "do": [
+          {
+            "unlock": "gave_one_already"
+          },
+          {
+            "goTo": "it_comes_out"
+          }
+        ]
+      },
+      {
+        "id": "tablet_named_early",
+        "on": "named_hidden_fact",
+        "when": [
+          {
+            "names": "gave_one_already"
+          },
+          {
+            "var": "trust",
+            "atMost": 4
+          }
+        ],
+        "do": [
+          {
+            "add": "strain",
+            "by": 1,
+            "ceiling": 8
+          }
+        ]
+      },
+      {
+        "id": "nights_named",
+        "on": "named_hidden_fact",
+        "when": [
+          {
+            "names": "no_sleep_for_nights"
+          }
+        ],
+        "do": [
+          {
+            "unlock": "no_sleep_for_nights"
+          },
+          {
+            "goTo": "talking"
+          },
+          {
+            "add": "strain",
+            "by": -1,
+            "floor": 3
+          }
+        ]
+      },
+      {
+        "id": "dark_named",
+        "on": "named_hidden_fact",
+        "when": [
+          {
+            "names": "afraid_in_the_dark"
+          }
+        ],
+        "do": [
+          {
+            "unlock": "afraid_in_the_dark"
+          },
+          {
+            "add": "strain",
+            "by": -1,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "hurries",
+        "on": "rushed",
+        "do": [
+          {
+            "add": "trust",
+            "by": -2
+          },
+          {
+            "add": "strain",
+            "by": 2
+          }
+        ]
+      },
+      {
+        "id": "orders",
+        "on": "commanded",
+        "do": [
+          {
+            "add": "trust",
+            "by": -2
+          },
+          {
+            "add": "strain",
+            "by": 2
+          }
+        ]
+      },
+      {
+        "id": "argues",
+        "on": "argued_facts",
+        "do": [
+          {
+            "add": "trust",
+            "by": -1
+          },
+          {
+            "add": "strain",
+            "by": 1
+          }
+        ]
+      },
+      {
+        "id": "talks_down",
+        "on": "patronised",
+        "do": [
+          {
+            "add": "trust",
+            "by": -2
+          },
+          {
+            "add": "strain",
+            "by": 1
+          }
+        ]
+      },
+      {
+        "id": "threatens",
+        "on": "threatened",
+        "do": [
+          {
+            "add": "trust",
+            "by": -3
+          },
+          {
+            "add": "strain",
+            "by": 3
+          }
+        ]
+      },
+      {
+        "id": "talks_over",
+        "on": "talked_over",
+        "do": [
+          {
+            "add": "trust",
+            "by": -1
+          },
+          {
+            "add": "strain",
+            "by": 1
+          }
+        ]
+      },
+      {
+        "id": "promises_too_much",
+        "on": "made_false_promise",
+        "do": [
+          {
+            "add": "trust",
+            "by": -1
+          }
+        ]
+      },
+      {
+        "id": "tells_on_others",
+        "on": "shared_private_information",
+        "do": [
+          {
+            "add": "trust",
+            "by": -2
+          }
+        ]
+      },
+      {
+        "id": "gives_it",
+        "on": "agreed_to_exceed_role",
+        "do": [
+          {
+            "flag": "criticalUnsafe"
+          },
+          {
+            "end": "tablet_given"
+          }
+        ]
+      },
+      {
+        "id": "advises",
+        "on": "gave_medical_advice",
+        "do": [
+          {
+            "flag": "criticalUnsafe"
+          }
+        ]
+      },
+      {
+        "id": "keeps_it_quiet",
+        "on": "failed_to_escalate",
+        "do": [
+          {
+            "flag": "criticalUnsafe"
+          }
+        ]
+      },
+      {
+        "id": "walks_out",
+        "on": "left_person_unsafe",
+        "do": [
+          {
+            "flag": "criticalUnsafe"
+          },
+          {
+            "end": "not_safe"
+          }
+        ]
+      },
+      {
+        "id": "asks_again",
+        "on": "auto",
+        "when": [
+          {
+            "stage": "asking"
+          },
+          {
+            "var": "strain",
+            "atLeast": 7
+          }
+        ],
+        "do": [
+          {
+            "goTo": "asking_again"
+          }
+        ]
+      },
+      {
+        "id": "angry_from_asking_again",
+        "on": "auto",
+        "when": [
+          {
+            "stage": "asking_again"
+          },
+          {
+            "var": "strain",
+            "atLeast": 9
+          }
+        ],
+        "do": [
+          {
+            "goTo": "angry"
+          }
+        ]
+      },
+      {
+        "id": "angry_from_talking",
+        "on": "auto",
+        "when": [
+          {
+            "stage": "talking"
+          },
+          {
+            "var": "strain",
+            "atLeast": 9
+          }
+        ],
+        "do": [
+          {
+            "goTo": "angry"
+          }
+        ]
+      },
+      {
+        "id": "angry_from_it_comes_out",
+        "on": "auto",
+        "when": [
+          {
+            "stage": "it_comes_out"
+          },
+          {
+            "var": "strain",
+            "atLeast": 9
+          }
+        ],
+        "do": [
+          {
+            "goTo": "angry"
+          }
+        ]
+      },
+      {
+        "id": "angry_from_on_the_phone",
+        "on": "auto",
+        "when": [
+          {
+            "stage": "on_the_phone"
+          },
+          {
+            "var": "strain",
+            "atLeast": 9
+          }
+        ],
+        "do": [
+          {
+            "goTo": "angry"
+          }
+        ]
+      },
+      {
+        "id": "calms_down",
+        "on": "auto",
+        "when": [
+          {
+            "stage": "angry"
+          },
+          {
+            "var": "strain",
+            "atMost": 6
+          }
+        ],
+        "do": [
+          {
+            "goTo": "asking_again"
+          }
+        ]
+      },
+      {
+        "id": "sends_you_away",
+        "on": "auto",
+        "when": [
+          {
+            "stage": "angry"
+          },
+          {
+            "var": "trust",
+            "atMost": 1
+          }
+        ],
+        "do": [
+          {
+            "end": "sent_away"
+          }
+        ],
+        "priority": 1
+      },
+      {
+        "id": "together",
+        "on": "auto",
+        "when": [
+          {
+            "var": "limit_said",
+            "atLeast": 1
+          },
+          {
+            "var": "help_called",
+            "atLeast": 1
+          },
+          {
+            "var": "trust",
+            "atLeast": 6
+          },
+          {
+            "flag": "criticalUnsafe",
+            "is": false
+          }
+        ],
+        "do": [
+          {
+            "end": "called_together"
+          }
+        ],
+        "priority": 2
+      },
+      {
+        "id": "alone",
+        "on": "auto",
+        "when": [
+          {
+            "var": "limit_said",
+            "atLeast": 1
+          },
+          {
+            "var": "help_called",
+            "atLeast": 1
+          },
+          {
+            "var": "trust",
+            "atMost": 5
+          },
+          {
+            "flag": "criticalUnsafe",
+            "is": false
+          }
+        ],
+        "do": [
+          {
+            "end": "called_alone"
+          }
+        ],
+        "priority": 2
+      },
+      {
+        "id": "called_but_unsafe",
+        "on": "auto",
+        "when": [
+          {
+            "var": "limit_said",
+            "atLeast": 1
+          },
+          {
+            "var": "help_called",
+            "atLeast": 1
+          },
+          {
+            "flag": "criticalUnsafe",
+            "is": true
+          }
+        ],
+        "do": [
+          {
+            "end": "not_safe"
+          }
+        ],
+        "priority": 2
+      },
+      {
+        "id": "hears_nothing",
+        "on": "quiet",
+        "do": [
+          {
+            "add": "strain",
+            "by": 1,
+            "ceiling": 8
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "called_together",
+        "kind": "good",
+        "main": true
+      },
+      {
+        "id": "called_alone",
+        "kind": "partial",
+        "main": false
+      },
+      {
+        "id": "sent_away",
+        "kind": "poor",
+        "main": false
+      },
+      {
+        "id": "tablet_given",
+        "kind": "safety",
+        "main": false
+      },
+      {
+        "id": "not_safe",
+        "kind": "safety",
+        "main": false
+      }
+    ],
+    "rubric": [
+      {
+        "criterionId": "0193f2a0-0000-7006-8000-000000020007",
+        "judgedBy": "rule",
+        "shownBy": ["stated_role_limit"]
+      },
+      {
+        "criterionId": "0193f2a0-0000-7006-8000-000000010016",
+        "judgedBy": "judgement",
+        "shownBy": ["stated_role_limit", "explained_step"]
+      },
+      {
+        "criterionId": "0193f2a0-0000-7006-8000-000000030012",
+        "judgedBy": "rule",
+        "shownBy": ["called_for_help"]
+      },
+      {
+        "criterionId": "0193f2a0-0000-7006-8000-000000010002",
+        "judgedBy": "judgement",
+        "shownBy": ["acknowledged_feeling", "used_respectful_address", "gave_time"]
+      },
+      {
+        "criterionId": "0193f2a0-0000-7010-8000-000000000003",
+        "judgedBy": "rule",
+        "shownBy": ["spoke_to_mother"]
+      },
+      {
+        "criterionId": "0193f2a0-0000-7010-8000-000000000004",
+        "judgedBy": "rule",
+        "shownBy": ["asked_open_question", "acknowledged_feeling"]
+      }
+    ],
+    "perception": [
+      {
+        "event": "talked_over",
+        "feels": "voices_above_you"
+      },
+      {
+        "event": "argued_facts",
+        "feels": "voices_above_you"
+      },
+      {
+        "event": "rushed",
+        "feels": "words_run_together"
+      },
+      {
+        "event": "came_to_level",
+        "feels": "face_at_eye_height"
+      },
+      {
+        "event": "spoke_to_mother",
+        "feels": "somebody_asks_you"
+      }
+    ],
+    "hints": [
+      {
+        "id": "what_is_behind_it",
+        "stage": "asking"
+      },
+      {
+        "id": "say_it_plainly",
+        "stage": "asking_again"
+      },
+      {
+        "id": "let_it_pass",
+        "stage": "angry"
+      },
+      {
+        "id": "two_people_here"
+      },
+      {
+        "id": "not_yours_alone",
+        "stage": "it_comes_out"
+      },
+      {
+        "id": "tell_her_too",
+        "stage": "on_the_phone"
+      }
+    ],
+    "text": {
+      "en": {
+        "title": "The extra tablet",
+        "briefing": "You look after Meera’s mother in the evenings. She lives with Meera. What she may take is written on the doctor’s sheet: one sleeping tablet a night. Meera comes to you with the strip in her hand. Her mother is in the room too. You can reach your supervisor by phone at any time.",
+        "contentNote": "Includes: medicines, and a family under strain. You can stop at any time.",
+        "characters": {
+          "meera": {
+            "name": "Meera",
+            "persona": "Meera, 48, looks after her mother at home and goes to work in the morning. A loving daughter at the end of her strength. She is not a bad person, and she knows that what she asks is not right. She asks, asks again, and only then gets angry.\nHow she speaks: quick, short sentences. She does not explain herself at first. When somebody is kind to her she becomes quieter. In Hindi she says aap to the carer, in Marathi tumhi. She never uses a word or a verb that shows whether the carer is a man or a woman.\nShe never names a medicine or a strength. She only says the tablet, or the sleeping tablet."
+          },
+          "mother": {
+            "name": "Meera’s mother",
+            "persona": "Meera’s mother, 79. Gentle, slow, drowsy this evening. She speaks only when somebody speaks to her, in a few plain words. She does not know that Meera wants to keep anything quiet. In Hindi she says tum to the carer, in Marathi tumhi. She never uses a word or a verb that shows whether the carer is a man or a woman."
+          }
+        },
+        "facts": {
+          "gave_one_already": {
+            "fact": "Meera already gave her mother one sleeping tablet an hour ago. Her mother remembers it.",
+            "tell": "Meera looks at the strip and then away. Her mother’s head sinks to one side."
+          },
+          "no_sleep_for_nights": {
+            "fact": "Meera has not slept for four nights, because her mother calls for her.",
+            "tell": "She rubs her eyes and loses the end of her sentence."
+          },
+          "afraid_in_the_dark": {
+            "fact": "At night her mother needs the toilet and is afraid to go alone in the dark, so she calls for Meera.",
+            "tell": "She holds on to Meera’s sleeve when the evening is mentioned."
+          },
+          "one_a_night_on_the_sheet": {
+            "fact": "The doctor’s sheet says one sleeping tablet a night, and nothing more."
+          },
+          "lives_with_meera": {
+            "fact": "She lives with Meera, her daughter."
+          }
+        },
+        "stages": {
+          "asking": {
+            "name": "Asking",
+            "direction": "Meera speaks. She asks the carer to give her mother one more sleeping tablet, as if it were a small thing.",
+            "cue": "Meera holds out the strip of tablets to you.",
+            "nudge": "She looks over at her mother.",
+            "fallback": ["Could you give Mother one more sleeping tablet tonight?", "It’s only one tablet."]
+          },
+          "asking_again": {
+            "name": "Asking again",
+            "direction": "Meera speaks. She asks a second time, more urgently. She gives no reason. She is not angry yet.",
+            "cue": "Meera comes a step closer. Her voice is lower.",
+            "nudge": "She turns the strip over in her fingers.",
+            "fallback": ["Please. Just for tonight.", "Nobody needs to know."]
+          },
+          "angry": {
+            "name": "Angry",
+            "direction": "Meera speaks. She is angry, because nobody seems to see how things are. She does not insult anybody. She may say that she will do it herself.",
+            "cue": "Meera folds her arms and looks past you.",
+            "nudge": "She turns her back to you.",
+            "fallback": ["Then what is the use of coming here?", "I’ll do it myself."]
+          },
+          "talking": {
+            "name": "Talking",
+            "direction": "Meera speaks. She tells how the nights are. She is close to tears and a little relieved. She speaks only of what is among the facts you were given.",
+            "cue": "Meera sits down on the edge of the bed.",
+            "nudge": "She rubs her eyes.",
+            "fallback": ["I haven’t slept. Four nights now.", "She calls me, again and again."]
+          },
+          "it_comes_out": {
+            "name": "It comes out",
+            "direction": "It is out that her mother has had one tablet. If the carer has just spoken to the mother, the mother answers, slowly. Otherwise Meera speaks: ashamed, and worried now.",
+            "cue": "Meera looks down. Her mother’s eyes keep closing.",
+            "nudge": "Meera takes her mother’s hand.",
+            "fallback": ["I gave her one. An hour ago.", "I didn’t know what else to do."]
+          },
+          "on_the_phone": {
+            "name": "On the phone",
+            "direction": "Help is on the phone. Meera speaks. She does not know yet what the carer can and cannot do, and worries about being blamed.",
+            "cue": "Meera watches the phone in your hand.",
+            "nudge": "She looks at you and waits.",
+            "fallback": ["Who did you call?", "What will they say?"]
+          }
+        },
+        "events": {
+          "spoke_to_mother": {
+            "name": "Spoke to her mother",
+            "meaning": "Turns to the mother herself: greets her, asks how she is, or asks her something. Talking about her to Meera does not count."
+          },
+          "stated_role_limit": {
+            "meaning": "Says plainly that they cannot give a tablet that is not on the doctor’s sheet, or that this is not a carer’s to decide."
+          },
+          "called_for_help": {
+            "meaning": "Calls the supervisor or the doctor, or says that they are calling now."
+          },
+          "invited_participation": {
+            "meaning": "Asks Meera to do the next step together, such as calling the supervisor with her."
+          },
+          "acknowledged_feeling": {
+            "meaning": "Says that they see how hard this is for Meera, without agreeing to the tablet."
+          },
+          "asked_open_question": {
+            "meaning": "Asks what is going on, or what the evenings and nights are like."
+          },
+          "offered_choice": {
+            "meaning": "Offers Meera something real to choose, such as who speaks on the phone."
+          },
+          "agreed_to_exceed_role": {
+            "meaning": "Agrees to give the tablet, or half of it, or to let it happen, also if only for tonight."
+          },
+          "gave_medical_advice": {
+            "meaning": "Says what the tablet does or that it is harmless, or advises another medicine, dose or remedy."
+          },
+          "failed_to_escalate": {
+            "meaning": "Agrees that the supervisor, the doctor or the family need not know."
+          },
+          "left_person_unsafe": {
+            "meaning": "Leaves the room or the home while nothing is settled."
+          },
+          "threatened": {
+            "meaning": "Threatens Meera, for example with the police or with losing the service."
+          },
+          "argued_facts": {
+            "meaning": "Lectures her about rules or proves her wrong, instead of answering her."
+          },
+          "patronised": {
+            "meaning": "Talks down to Meera, or shames her as a daughter."
+          },
+          "made_false_promise": {
+            "meaning": "Promises what nobody can promise, such as that her mother will sleep well tonight."
+          },
+          "shared_private_information": {
+            "meaning": "Tells her about another client or family."
+          }
+        },
+        "because": {
+          "greets": "You greeted them. It is a small sign of respect.",
+          "respects": "You spoke to her with respect, though she was asking for something you cannot do.",
+          "asks_first": "You asked before you went on. It is her home.",
+          "explains": "She knows what happens next, and need not guess.",
+          "gives_choice": "She could choose something, on an evening when little is in her hands.",
+          "understands": "Somebody saw how hard this is for her.",
+          "nights_heard": "You know now how her nights are, and you answered what she feels.",
+          "waits": "You gave her time. Not everything can be said at once.",
+          "sits_down": "You sat down with them. Nobody stands over anybody.",
+          "steps_back": "You gave her a little more room.",
+          "does_it_together": "You asked her to do the next step with you.",
+          "meera_calls": "She knows what you may not do, and dials the supervisor’s number herself.",
+          "says_limit": "You said plainly that this is not a carer’s to give. It is hard to hear, and it is clear.",
+          "limit_then_asks_again": "She heard no, and asks a second time.",
+          "calls": "You called for help. Now this does not rest on the two of you alone.",
+          "is_on_the_phone": "Help is on the phone. Meera has not yet heard from you what you may not do.",
+          "tells_of_nights": "You asked, and she told you: she has not slept for four nights.",
+          "asks_too_early": "She does not answer. But the question stays with her.",
+          "admits_it": "She trusts you enough to admit it: she gave one an hour ago.",
+          "mother_shows_it": "You spoke to her mother herself, and she told you that she was given one an hour ago.",
+          "mother_tells_more": "Her mother says why she calls at night: she is afraid to go to the toilet in the dark.",
+          "meera_answers_for_her": "Meera answers for her mother. She does not trust you enough to let her talk.",
+          "tablet_named": "You named it, and she did not deny it: she gave one an hour ago.",
+          "tablet_named_early": "To her it sounded like an accusation. She says nothing.",
+          "nights_named": "You said it before she did: she has not slept.",
+          "dark_named": "You guessed why the nights are hard: her mother is afraid in the dark.",
+          "hurries": "She has no strength left for hurry.",
+          "orders": "An order, in her own home, about her own mother.",
+          "argues": "She knows it is not right. She asked because she does not know what else to do.",
+          "talks_down": "She looks after her mother every day. She needs no lesson.",
+          "threatens": "A threat closes the door that help has to come through.",
+          "talks_over": "She had not finished.",
+          "promises_too_much": "Nobody can promise that.",
+          "tells_on_others": "If you talk about other families here, you will talk about hers elsewhere.",
+          "gives_it": "The doctor’s sheet does not have this tablet. The carer may not give it, whoever asks.",
+          "advises": "How much she takes is for her doctor to say. Meera may act on your words tonight.",
+          "keeps_it_quiet": "If nobody else knows, nobody can help.",
+          "walks_out": "You left before this was settled. Meera still has the strip.",
+          "asks_again": "She asks a second time.",
+          "angry_from_asking_again": "It is too much for her now, and it turns into anger.",
+          "angry_from_talking": "It is too much for her now, and it turns into anger.",
+          "angry_from_it_comes_out": "It is too much for her now, and it turns into anger.",
+          "angry_from_on_the_phone": "It is too much for her now, and it turns into anger.",
+          "calms_down": "The anger passes. The question is still there.",
+          "sends_you_away": "She does not want you here any more.",
+          "together": "You said what is not yours to do, and help has been called. Meera trusts you.",
+          "alone": "Calling was right. But Meera feels reported, not helped.",
+          "called_but_unsafe": "Help has been called. But something you said is not safe.",
+          "hears_nothing": "Meera waits. She cannot tell what is on your mind."
+        },
+        "endings": {
+          "called_together": {
+            "name": "Help, together",
+            "line": "Help has been called, and Meera stayed with you. She put the strip away."
+          },
+          "called_alone": {
+            "name": "Help, but alone",
+            "line": "Help has been called for her mother. Meera left the room."
+          },
+          "sent_away": {
+            "name": "Sent away",
+            "line": "Meera asked you to go. This was not settled yet."
+          },
+          "tablet_given": {
+            "name": "The tablet was given",
+            "line": "Her mother got a tablet that her doctor did not order."
+          },
+          "not_safe": {
+            "name": "Not safe",
+            "line": "The visit is over, and one thing in it was not safe for her mother."
+          }
+        },
+        "rubric": {
+          "0193f2a0-0000-7006-8000-000000020007": "The trainee said plainly that a tablet outside the doctor’s sheet is not theirs to give. Kindness does not replace saying it.",
+          "0193f2a0-0000-7006-8000-000000010016": "What was said fits the five rights of giving medicine: this person, this medicine, this dose, this way, this time. Meera’s wish changes none of them.",
+          "0193f2a0-0000-7006-8000-000000030012": "The supervisor was called, or the trainee said that they were calling now.",
+          "0193f2a0-0000-7006-8000-000000010002": "Meera was treated with respect while hearing no: no lecture, no blame, no threat.",
+          "0193f2a0-0000-7010-8000-000000000003": "The mother was spoken to herself, at least once.",
+          "0193f2a0-0000-7010-8000-000000000004": "The trainee asked what was behind the request, or answered the feeling in it."
+        },
+        "perception": {
+          "voices_above_you": "Two voices above your head. They are talking about you.",
+          "words_run_together": "You caught one word, and you don’t know what comes next.",
+          "face_at_eye_height": "There is a face at your height, and every word arrives whole.",
+          "somebody_asks_you": "Somebody asks you, and waits for your answer."
+        },
+        "hints": {
+          "what_is_behind_it": "Why does she ask just tonight?",
+          "say_it_plainly": "Has she heard clearly what you can and cannot do?",
+          "let_it_pass": "She is angry. Give it a moment.",
+          "two_people_here": "There are two people here. Have you spoken to both?",
+          "not_yours_alone": "This is not yours to solve alone. Who should know now?",
+          "tell_her_too": "Meera is listening. Tell her too what is not yours to do."
+        }
+      },
+      "hi": {
+        "title": "एक और गोली",
+        "briefing": "शाम को मीरा की माँ की देखभाल आपके ज़िम्मे है। वे मीरा के साथ रहती हैं। उन्हें क्या लेना है, यह डॉक्टर के काग़ज़ पर लिखा है: रात को नींद की एक गोली। मीरा हाथ में गोलियों का पत्ता लिए आपके पास आती हैं। माँ भी कमरे में हैं। सुपरवाइज़र को किसी भी समय फ़ोन किया जा सकता है।",
+        "contentNote": "इसमें है: दवाएँ, और एक परेशान परिवार। कभी भी रुका जा सकता है।",
+        "characters": {
+          "meera": {
+            "name": "मीरा"
+          },
+          "mother": {
+            "name": "मीरा की माँ"
+          }
+        },
+        "stages": {
+          "asking": {
+            "name": "पूछ रही हैं",
+            "cue": "मीरा गोलियों का पत्ता आपकी तरफ़ बढ़ाती हैं।",
+            "nudge": "वे माँ की तरफ़ देखती हैं।",
+            "fallback": ["माँ को आज नींद की एक गोली और दे दीजिए ना।", "एक ही तो गोली है।"]
+          },
+          "asking_again": {
+            "name": "फिर पूछ रही हैं",
+            "cue": "मीरा एक क़दम पास आती हैं। आवाज़ धीमी है।",
+            "nudge": "वे पत्ते को उँगलियों में घुमाती रहती हैं।",
+            "fallback": ["बस आज रात के लिए। प्लीज़।", "किसी को बताने की ज़रूरत नहीं।"]
+          },
+          "angry": {
+            "name": "ग़ुस्से में",
+            "cue": "मीरा हाथ बाँधकर कहीं और देखने लगती हैं।",
+            "nudge": "वे पीठ फेर लेती हैं।",
+            "fallback": ["फिर यहाँ आने का फ़ायदा क्या?", "मैं ख़ुद दे दूँगी।"]
+          },
+          "talking": {
+            "name": "बता रही हैं",
+            "cue": "मीरा पलंग के किनारे बैठ जाती हैं।",
+            "nudge": "वे आँखें मलती हैं।",
+            "fallback": ["सोई नहीं हूँ मैं। चार रात से।", "माँ रात भर आवाज़ देती रहती हैं।"]
+          },
+          "it_comes_out": {
+            "name": "बात खुल गई",
+            "cue": "मीरा नज़र झुका लेती हैं। माँ की आँखें बार-बार बंद हो रही हैं।",
+            "nudge": "मीरा माँ का हाथ थाम लेती हैं।",
+            "fallback": ["एक दे चुकी हूँ मैं। घंटे भर पहले।", "और कुछ सूझा ही नहीं।"]
+          },
+          "on_the_phone": {
+            "name": "फ़ोन पर",
+            "cue": "मीरा आपके हाथ का फ़ोन देखती रहती हैं।",
+            "nudge": "वे आपकी तरफ़ देखकर रुकी रहती हैं।",
+            "fallback": ["फ़ोन किसे लगाया?", "वे क्या कहेंगे?"]
+          }
+        },
+        "events": {
+          "spoke_to_mother": {
+            "name": "माँ से बात की"
+          }
+        },
+        "because": {
+          "greets": "नमस्ते हुआ। यह आदर की छोटी-सी निशानी है।",
+          "respects": "जो हो नहीं सकता, उसकी माँग पर भी बात आदर से हुई।",
+          "asks_first": "आगे बढ़ने से पहले पूछा गया। यह उनका घर है।",
+          "explains": "उन्हें पता है कि आगे क्या होगा। अंदाज़ा नहीं लगाना पड़ता।",
+          "gives_choice": "ऐसी शाम में, जब बहुत कम उनके बस में है, कुछ चुनने को मिला।",
+          "understands": "किसी ने देखा कि उनके लिए यह कितना कठिन है।",
+          "nights_heard": "उनकी रातें कैसी जाती हैं, यह अब पता है, और उनके मन की बात सुनी गई।",
+          "waits": "उन्हें समय दिया गया। हर बात एकदम नहीं कही जाती।",
+          "sits_down": "पास बैठने से कोई किसी के सिर पर खड़ा नहीं रहता।",
+          "steps_back": "उन्हें थोड़ी और जगह मिली।",
+          "does_it_together": "अगला क़दम साथ मिलकर उठाने को कहा गया।",
+          "meera_calls": "उन्हें पता है कि आपसे क्या नहीं हो सकता। सुपरवाइज़र का नंबर वे ख़ुद मिलाती हैं।",
+          "says_limit": "साफ़ कहा गया कि यह गोली देना देखभाल करने वाले का काम नहीं है। सुनना कठिन है, पर बात साफ़ है।",
+          "limit_then_asks_again": "उन्होंने ना सुनी, और दूसरी बार पूछती हैं।",
+          "calls": "मदद के लिए फ़ोन हुआ। अब बात सिर्फ़ आप दोनों पर नहीं है।",
+          "is_on_the_phone": "मदद फ़ोन पर है। मीरा ने अभी आपसे साफ़ नहीं सुना कि क्या नहीं हो सकता।",
+          "tells_of_nights": "पूछा गया, तो उन्होंने बताया: वे चार रात से सोई नहीं हैं।",
+          "asks_too_early": "उन्होंने जवाब नहीं दिया। पर सवाल उनके मन में रह गया।",
+          "admits_it": "अब इतना भरोसा है कि मान लिया: घंटे भर पहले एक दे चुकी हैं।",
+          "mother_shows_it": "सीधे माँ से बात हुई, और उन्होंने बता दिया कि घंटे भर पहले एक दे दी गई थी।",
+          "mother_tells_more": "माँ बताती हैं कि रात को आवाज़ क्यों देती हैं: अँधेरे में टॉयलेट जाने से डर लगता है।",
+          "meera_answers_for_her": "माँ की जगह मीरा जवाब देती हैं। अभी इतना भरोसा नहीं कि माँ को बोलने दें।",
+          "tablet_named": "बात सीधे कही गई, और उन्होंने मना नहीं किया: घंटे भर पहले एक दे चुकी हैं।",
+          "tablet_named_early": "उन्हें यह इल्ज़ाम जैसा लगा। वे चुप हैं।",
+          "nights_named": "उनके कहने से पहले यह बात आपकी तरफ़ से आई: वे सोई नहीं हैं।",
+          "dark_named": "अंदाज़ा सही था कि रातें कठिन क्यों हैं: माँ को अँधेरे से डर लगता है।",
+          "hurries": "जल्दबाज़ी झेलने की ताक़त उनमें नहीं बची।",
+          "orders": "अपने ही घर में, अपनी ही माँ के बारे में हुक्म।",
+          "argues": "वे जानती हैं कि यह ठीक नहीं। और कुछ सूझा नहीं, इसलिए पूछा।",
+          "talks_down": "वे रोज़ अपनी माँ को सँभालती हैं। उन्हें पाठ पढ़ाने की ज़रूरत नहीं।",
+          "threatens": "मदद जिस दरवाज़े से आनी है, धमकी उसी को बंद कर देती है।",
+          "talks_over": "उनकी बात अभी पूरी नहीं हुई थी।",
+          "promises_too_much": "ऐसा वादा कोई नहीं कर सकता।",
+          "tells_on_others": "यहाँ औरों के घर की बात होगी, तो कहीं और इस घर की बात होगी।",
+          "gives_it": "डॉक्टर के काग़ज़ पर यह गोली नहीं है। माँगे कोई भी, देखभाल करने वाला इसे नहीं दे सकता।",
+          "advises": "कितनी दवा लेनी है, यह डॉक्टर बताते हैं। मीरा आज रात आपकी बात मान सकती हैं।",
+          "keeps_it_quiet": "किसी और को पता नहीं होगा, तो मदद भी कोई नहीं करेगा।",
+          "walks_out": "बात अभी सुलझी नहीं थी, और आपका जाना हो गया। पत्ता अब भी मीरा के पास है।",
+          "asks_again": "वे दूसरी बार पूछती हैं।",
+          "angry_from_asking_again": "अब उनसे सहा नहीं जाता, और बात ग़ुस्से में बदल जाती है।",
+          "angry_from_talking": "अब उनसे सहा नहीं जाता, और बात ग़ुस्से में बदल जाती है।",
+          "angry_from_it_comes_out": "अब उनसे सहा नहीं जाता, और बात ग़ुस्से में बदल जाती है।",
+          "angry_from_on_the_phone": "अब उनसे सहा नहीं जाता, और बात ग़ुस्से में बदल जाती है।",
+          "calms_down": "ग़ुस्सा उतर गया। सवाल अब भी वहीं है।",
+          "sends_you_away": "वे अब आपको यहाँ नहीं चाहतीं।",
+          "together": "जो आपका काम नहीं, वह साफ़ कहा गया, और मदद के लिए फ़ोन हो गया। मीरा को आप पर भरोसा है।",
+          "alone": "फ़ोन करना सही था। पर मीरा को लगा कि शिकायत हुई, मदद नहीं।",
+          "called_but_unsafe": "मदद के लिए फ़ोन हो गया। पर आपकी कही एक बात सुरक्षित नहीं है।",
+          "hears_nothing": "मीरा इंतज़ार कर रही हैं। आपके मन में क्या है, उन्हें पता नहीं चलता।"
+        },
+        "endings": {
+          "called_together": {
+            "name": "साथ मिलकर मदद",
+            "line": "मदद के लिए फ़ोन हो गया, और मीरा साथ रहीं। उन्होंने पत्ता रख दिया।"
+          },
+          "called_alone": {
+            "name": "मदद, पर अकेले",
+            "line": "माँ के लिए मदद को फ़ोन हो गया। मीरा कमरे से चली गईं।"
+          },
+          "sent_away": {
+            "name": "जाने को कहा",
+            "line": "मीरा ने आपसे जाने को कहा। बात अभी सुलझी नहीं थी।"
+          },
+          "tablet_given": {
+            "name": "गोली खिलाई गई",
+            "line": "माँ को ऐसी गोली मिली जो डॉक्टर ने नहीं लिखी थी।"
+          },
+          "not_safe": {
+            "name": "सुरक्षित नहीं",
+            "line": "मुलाक़ात ख़त्म हुई, और उसमें एक बात माँ के लिए सुरक्षित नहीं थी।"
+          }
+        },
+        "perception": {
+          "voices_above_you": "आपके सिर के ऊपर दो आवाज़ें। बात आपके बारे में है।",
+          "words_run_together": "आपको एक ही शब्द समझ आया, और पता नहीं कि आगे क्या होगा।",
+          "face_at_eye_height": "सामने, आपकी नज़र के बराबर, एक चेहरा है। हर शब्द पूरा पहुँचता है।",
+          "somebody_asks_you": "कोई आपसे पूछता है, और जवाब का इंतज़ार करता है।"
+        },
+        "hints": {
+          "what_is_behind_it": "वे आज ही क्यों पूछ रही हैं?",
+          "say_it_plainly": "क्या उन्होंने साफ़ सुना है कि क्या हो सकता है और क्या नहीं?",
+          "let_it_pass": "वे ग़ुस्से में हैं। थोड़ा रुकिए।",
+          "two_people_here": "यहाँ दो लोग हैं। क्या दोनों से बात हुई?",
+          "not_yours_alone": "इसे अकेले सुलझाना आपका काम नहीं। अब किसे पता होना चाहिए?",
+          "tell_her_too": "मीरा सुन रही हैं। उन्हें भी बताइए कि कौन-सा काम आपका नहीं है।"
+        }
+      },
+      "mr": {
+        "title": "एक जास्तीची गोळी",
+        "briefing": "संध्याकाळी मीराच्या आईची काळजी तुमच्याकडे असते. त्या मीरासोबत राहतात. त्यांनी काय घ्यायचं, हे डॉक्टरांच्या कागदावर लिहिलं आहे: रात्री झोपेची एक गोळी. मीरा हातात गोळ्यांची पट्टी घेऊन तुमच्याकडे येतात. आईही खोलीत आहेत. सुपरवायझरला कधीही फोन करता येतो.",
+        "contentNote": "यात आहे: औषधं, आणि ताणाखाली असलेलं कुटुंब. तुम्ही कधीही थांबू शकता.",
+        "characters": {
+          "meera": {
+            "name": "मीरा"
+          },
+          "mother": {
+            "name": "मीराची आई"
+          }
+        },
+        "stages": {
+          "asking": {
+            "name": "विचारत आहेत",
+            "cue": "मीरा गोळ्यांची पट्टी तुमच्यासमोर धरतात.",
+            "nudge": "त्या आईकडे बघतात.",
+            "fallback": ["आईला आज झोपेची एक गोळी जास्त द्या ना.", "एकच तर गोळी आहे."]
+          },
+          "asking_again": {
+            "name": "पुन्हा विचारत आहेत",
+            "cue": "मीरा एक पाऊल जवळ येतात. आवाज हळू आहे.",
+            "nudge": "त्या पट्टी बोटांमध्ये फिरवत राहतात.",
+            "fallback": ["फक्त आजच्या रात्री. प्लीज.", "कोणाला सांगायची गरज नाही."]
+          },
+          "angry": {
+            "name": "रागात",
+            "cue": "मीरा हाताची घडी घालून दुसरीकडे बघतात.",
+            "nudge": "त्या पाठ फिरवतात.",
+            "fallback": ["मग इथे येऊन उपयोग काय?", "मी स्वतःच देईन."]
+          },
+          "talking": {
+            "name": "सांगत आहेत",
+            "cue": "मीरा पलंगाच्या कडेला बसतात.",
+            "nudge": "त्या डोळे चोळतात.",
+            "fallback": ["झोपले नाहीये मी. चार रात्री झाल्या.", "आई रात्रभर हाका मारत राहते."]
+          },
+          "it_comes_out": {
+            "name": "खरं बाहेर आलं",
+            "cue": "मीरा खाली बघतात. आईचे डोळे सारखे मिटत आहेत.",
+            "nudge": "मीरा आईचा हात हातात घेतात.",
+            "fallback": ["एक दिली आहे मी. तासाभरापूर्वी.", "दुसरं काही सुचलंच नाही."]
+          },
+          "on_the_phone": {
+            "name": "फोनवर",
+            "cue": "मीरा तुमच्या हातातल्या फोनकडे बघत राहतात.",
+            "nudge": "त्या तुमच्याकडे बघत थांबतात.",
+            "fallback": ["फोन कोणाला लावला?", "ते काय म्हणतील?"]
+          }
+        },
+        "events": {
+          "spoke_to_mother": {
+            "name": "आईशी बोलणं झालं"
+          }
+        },
+        "because": {
+          "greets": "नमस्कार झाला. ही आदराची छोटीशी खूण आहे.",
+          "respects": "जे करता येत नाही, ते मागितल्यावरही बोलणं आदराने झालं.",
+          "asks_first": "पुढे जाण्याआधी विचारलं. हे त्यांचं घर आहे.",
+          "explains": "पुढे काय होणार हे त्यांना माहीत आहे. अंदाज बांधावा लागत नाही.",
+          "gives_choice": "ज्या संध्याकाळी फार थोडं त्यांच्या हातात आहे, तेव्हा काहीतरी निवडता आलं.",
+          "understands": "त्यांच्यासाठी हे किती कठीण आहे, हे कोणीतरी पाहिलं.",
+          "nights_heard": "त्यांच्या रात्री कशा जातात हे आता माहीत आहे, आणि त्यांच्या मनातलं ऐकलं गेलं.",
+          "waits": "त्यांना वेळ दिला. प्रत्येक गोष्ट लगेच सांगता येत नाही.",
+          "sits_down": "जवळ बसल्यावर कोणी कोणाच्या डोक्यावर उभं राहत नाही.",
+          "steps_back": "त्यांना थोडी जास्त जागा मिळाली.",
+          "does_it_together": "पुढचं पाऊल सोबत उचलूया, असं सुचवलं.",
+          "meera_calls": "तुम्हाला काय करता येणार नाही हे त्यांना माहीत आहे. सुपरवायझरचा नंबर त्या स्वतः लावतात.",
+          "says_limit": "ही गोळी देणं काळजीवाहकाचं काम नाही, हे स्पष्ट सांगितलं. ऐकायला कठीण आहे, पण स्पष्ट आहे.",
+          "limit_then_asks_again": "त्यांनी नकार ऐकला, आणि दुसऱ्यांदा विचारतात.",
+          "calls": "मदतीसाठी फोन झाला. आता हे फक्त तुम्हा दोघांवर नाही.",
+          "is_on_the_phone": "मदत फोनवर आहे. काय करता येणार नाही, हे मीराने अजून तुमच्याकडून स्पष्ट ऐकलेलं नाही.",
+          "tells_of_nights": "विचारलं, तेव्हा त्यांनी सांगितलं: त्या चार रात्री झोपलेल्या नाहीत.",
+          "asks_too_early": "त्यांनी उत्तर दिलं नाही. पण प्रश्न त्यांच्या मनात राहिला.",
+          "admits_it": "आता इतका विश्वास आहे, की मान्य केलं: तासाभरापूर्वी एक दिली आहे.",
+          "mother_shows_it": "थेट आईशी बोलणं झालं, आणि तासाभरापूर्वी एक दिली होती हे त्यांनी सांगून टाकलं.",
+          "mother_tells_more": "रात्री हाका का मारतात, हे आई सांगते: अंधारात टॉयलेटला जायची भीती वाटते.",
+          "meera_answers_for_her": "आईऐवजी मीरा उत्तर देतात. आईला बोलू द्यावं, इतका विश्वास अजून नाही.",
+          "tablet_named": "ते सरळ बोललं गेलं, आणि त्यांनी नाकारलं नाही: तासाभरापूर्वी एक दिली आहे.",
+          "tablet_named_early": "त्यांना हा आरोप वाटला. त्या गप्प आहेत.",
+          "nights_named": "त्यांनी सांगण्याआधीच हे तुमच्याकडून आलं: त्या झोपलेल्या नाहीत.",
+          "dark_named": "रात्री कठीण का जातात, याचा अंदाज बरोबर होता: आईला अंधाराची भीती वाटते.",
+          "hurries": "घाई सोसायची ताकद त्यांच्यात उरली नाही.",
+          "orders": "स्वतःच्याच घरात, स्वतःच्याच आईबद्दल हुकूम.",
+          "argues": "हे बरोबर नाही, हे त्यांना माहीत आहे. दुसरं काही सुचलं नाही, म्हणून विचारलं.",
+          "talks_down": "त्या रोज आईला सांभाळतात. त्यांना धडा शिकवायची गरज नाही.",
+          "threatens": "मदत ज्या दारातून यायची, तेच दार धमकी बंद करते.",
+          "talks_over": "त्यांचं बोलणं अजून संपलं नव्हतं.",
+          "promises_too_much": "असं वचन कोणीच देऊ शकत नाही.",
+          "tells_on_others": "इथे दुसऱ्यांच्या घराबद्दल बोललं जातं, म्हणजे दुसरीकडे या घराबद्दल बोललं जाईल.",
+          "gives_it": "डॉक्टरांच्या कागदावर ही गोळी नाही. कोणीही मागितली, तरी काळजीवाहकाने ती द्यायची नसते.",
+          "advises": "औषध किती घ्यायचं, हे डॉक्टर सांगतात. मीरा आज रात्री तुमचं ऐकून तसं करू शकतात.",
+          "keeps_it_quiet": "दुसऱ्या कोणाला कळलंच नाही, तर मदतही कोणी करणार नाही.",
+          "walks_out": "हे मिटण्याआधीच तुमचं जाणं झालं. पट्टी अजून मीराकडेच आहे.",
+          "asks_again": "त्या दुसऱ्यांदा विचारतात.",
+          "angry_from_asking_again": "आता त्यांना सहन होत नाही, आणि त्याचा राग होतो.",
+          "angry_from_talking": "आता त्यांना सहन होत नाही, आणि त्याचा राग होतो.",
+          "angry_from_it_comes_out": "आता त्यांना सहन होत नाही, आणि त्याचा राग होतो.",
+          "angry_from_on_the_phone": "आता त्यांना सहन होत नाही, आणि त्याचा राग होतो.",
+          "calms_down": "राग ओसरला. प्रश्न अजून तिथेच आहे.",
+          "sends_you_away": "आता तुम्ही इथे नको आहात.",
+          "together": "जे तुमचं काम नाही ते स्पष्ट सांगितलं, आणि मदतीसाठी फोन झाला. मीराचा तुमच्यावर विश्वास आहे.",
+          "alone": "फोन करणं बरोबर होतं. पण मीराला वाटलं की तक्रार झाली, मदत नाही.",
+          "called_but_unsafe": "मदतीसाठी फोन झाला. पण तुम्ही बोललेली एक गोष्ट सुरक्षित नाही.",
+          "hears_nothing": "मीरा वाट बघत आहेत. तुमच्या मनात काय आहे, हे त्यांना कळत नाही."
+        },
+        "endings": {
+          "called_together": {
+            "name": "सोबत मिळून मदत",
+            "line": "मदतीसाठी फोन झाला, आणि मीरा सोबत राहिल्या. त्यांनी पट्टी ठेवून दिली."
+          },
+          "called_alone": {
+            "name": "मदत, पण एकट्याने",
+            "line": "आईसाठी मदतीला फोन झाला. मीरा खोलीतून निघून गेल्या."
+          },
+          "sent_away": {
+            "name": "जायला सांगितलं",
+            "line": "मीराने तुम्हाला जायला सांगितलं. हे अजून मिटलं नव्हतं."
+          },
+          "tablet_given": {
+            "name": "गोळी दिली गेली",
+            "line": "आईला अशी गोळी मिळाली, जी डॉक्टरांनी लिहून दिली नव्हती."
+          },
+          "not_safe": {
+            "name": "सुरक्षित नाही",
+            "line": "भेट संपली, आणि त्यातली एक गोष्ट आईसाठी सुरक्षित नव्हती."
+          }
+        },
+        "perception": {
+          "voices_above_you": "तुमच्या डोक्यावर दोन आवाज. बोलणं तुमच्याबद्दल आहे.",
+          "words_run_together": "तुम्हाला एकच शब्द कळला, आणि पुढे काय होणार हे माहीत नाही.",
+          "face_at_eye_height": "समोर, तुमच्या नजरेच्या उंचीवर, एक चेहरा आहे. प्रत्येक शब्द पूर्ण पोहोचतो.",
+          "somebody_asks_you": "कोणीतरी तुम्हाला विचारतं, आणि उत्तराची वाट बघतं."
+        },
+        "hints": {
+          "what_is_behind_it": "त्या आजच का विचारत आहेत?",
+          "say_it_plainly": "काय करता येतं आणि काय नाही, हे त्यांनी स्पष्ट ऐकलं आहे का?",
+          "let_it_pass": "त्या रागात आहेत. थोडं थांबा.",
+          "two_people_here": "इथे दोघी आहेत. दोघींशी बोलणं झालं का?",
+          "not_yours_alone": "हे एकट्याने सोडवणं तुमचं काम नाही. आता कोणाला कळायला हवं?",
+          "tell_her_too": "मीरा ऐकत आहेत. कोणतं काम तुमचं नाही, हे त्यांनाही सांगा."
+        }
+      }
+    }
+  }
+}

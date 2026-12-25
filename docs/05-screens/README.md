@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 05, Screens |
-| Version | **1.2, locked.** Approved by Tanuj. Changes are listed at the end |
+| Version | **1.3, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | Day 0, by Claude |
 | Built from | `../01-product-spec.md`, `../02-system-design.md`, `../03-api-contract.md`, `../04-design-system.md` |
 | Authority | For what is on each screen and its words. For behaviour, `02-system-design.md` wins; for looks, `04-design-system.md` |
@@ -876,6 +876,8 @@
 **Notes**
 
 - The two threads draw together, then part at the turn that mattered (0.7 s).
+- The numbers count good steps, not turns: one turn can hold several.
+- The picture is older than these words. It still says “3 turns away, not 6”.
 
 ## TryAgain
 
@@ -1573,7 +1575,7 @@
 **Notes**
 
 - Runs in the browser while you type; the server repeats it before review.
-- Sentences come from finding codes CHK-01 to CHK-19.
+- Sentences come from finding codes CHK-01 to CHK-23.
 
 ## StudioSwarm
 
@@ -2031,3 +2033,4 @@
 | 1.0 | Day 0 | First version | – | Tanuj |
 | 1.1 | Day 1 | Privacy: a part “Who helps” says that words go, as text, to AI services of other companies | It was true and not said | Tanuj |
 | 1.2 | Day 2 | People: “Correct the name” and “Move to another batch”. A batch, for the manager: Archive is critical. The pictures of both are older | A typing mistake or a wrong batch could not be put right. Nothing brings an archived batch back | The lead, delegated by Tanuj |
+| 1.3 | Day 2 | StudioCheck: sentences come from finding codes up to CHK-23. PathNotTaken: the way to the main ending is counted in good steps, not turns | Design 1.9 has four more codes. One turn can hold several good steps, and the engine counts steps | The lead, delegated by Tanuj |

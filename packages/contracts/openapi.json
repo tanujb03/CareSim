@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.8",
+    "version": "1.9",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -16165,7 +16165,7 @@
               "properties": {
                 "code": {
                   "type": "string",
-                  "pattern": "^(CHK-(0[1-9]|1\\d)|TOO_COMPLEX)$"
+                  "pattern": "^(CHK-(0[1-9]|1\\d|2[0-3])|TOO_COMPLEX)$"
                 },
                 "level": {
                   "type": "string",
@@ -16655,6 +16655,19 @@
                           "is"
                         ],
                         "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "names": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                          }
+                        },
+                        "required": [
+                          "names"
+                        ],
+                        "additionalProperties": false
                       }
                     ]
                   }
@@ -17069,7 +17082,8 @@
                   "type": "object",
                   "propertyNames": {
                     "type": "string",
-                    "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                   },
                   "additionalProperties": {
                     "type": "string",
@@ -17136,7 +17150,7 @@
               "properties": {
                 "code": {
                   "type": "string",
-                  "pattern": "^(CHK-(0[1-9]|1\\d)|TOO_COMPLEX)$"
+                  "pattern": "^(CHK-(0[1-9]|1\\d|2[0-3])|TOO_COMPLEX)$"
                 },
                 "level": {
                   "type": "string",
@@ -17262,7 +17276,7 @@
               "properties": {
                 "code": {
                   "type": "string",
-                  "pattern": "^(CHK-(0[1-9]|1\\d)|TOO_COMPLEX)$"
+                  "pattern": "^(CHK-(0[1-9]|1\\d|2[0-3])|TOO_COMPLEX)$"
                 },
                 "level": {
                   "type": "string",

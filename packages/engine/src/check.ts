@@ -1,9 +1,10 @@
 import type { CheckReport, ScenarioContent } from '@caresim/contracts';
 import { CHECKS, type Finding, type FindingCode, finding } from './findings.ts';
-import { betterEvents, LIBRARY } from './library.ts';
+import { betterEvents, groupOf, libraryGroup } from './library.ts';
 import {
   createPlayer,
   idsOf,
+  isPossible,
   type Kept,
   keepAll,
   keepWhatCounts,
@@ -12,8 +13,10 @@ import {
   pack,
   readField,
 } from './packed.ts';
+import { betterIfItEnds } from './path.ts';
+import { wordsOf } from './quotes.ts';
 import { ENGINE_VERSION } from './replay.ts';
-import { AUTO, type BrokenRule, brokenRules, type ReadOnly, type Scenario } from './scenario.ts';
+import { AUTO, type BrokenRule, brokenRules, hiddenFacts, MOST_TURNS, type ReadOnly } from './scenario.ts';
 import {
   canStillEnd,
   finish,
@@ -26,22 +29,13 @@ import {
 } from './walk.ts';
 import { findLeaks, findSuspects, marksFor, type Suspect } from './wording.ts';
 
-// The scenario checker: design, section 8. CHK-01 to CHK-19, each under the words of the table there.
+// The scenario checker: design, section 8. CHK-01 to CHK-23, each under the words of the table there.
 
 type Content = ReadOnly<ScenarioContent>;
-type Group = Scenario['events'][number]['group'];
 
 /** What the contract calls a CheckReport. The time is missing, because nothing in the engine may look at a clock. */
-export type CheckResult = Omit<CheckReport, 'ms'> & {
-  /**
-   * Rules that name something the scenario does not have, or have the ID of another. The table has no code for them.
-   * With one of these the scenario cannot be walked, so only what can be seen without walking is in `findings`.
-   */
-  readonly broken: readonly BrokenRule[];
-};
+export type CheckResult = Omit<CheckReport, 'ms'>;
 
-/** Rules with more turns than this never matter: a visit is over after 30 (design, section 5.3). */
-const MOST_TURNS = 30;
 const FAR_AWAY = 20;
 const TOO_EASY = 2;
 const FULL_TRUST = 8;
@@ -55,17 +49,19 @@ const ENGLISH = 'en';
  * `approved`: the languages a reviewer has approved. That is not part of the scenario itself.
  */
 export function* checkInSteps(content: Content, approved: readonly string[] = []): Generator<number, CheckResult> {
-  const broken = brokenRules(content);
+  const lost = findLost(content);
   const suspects = findSuspects(content);
-  const kept = keepForChecks(content);
-  const found = findWithoutWalking(content, approved);
+  const moves = movesOf(content, hiddenFacts(content));
+  const kept = keepForChecks(content, moves);
+  const found = [...lost, ...findWithoutWalking(content, approved)];
   let size = 0;
 
-  if (broken.length > 0) {
+  if (lost.length > 0) {
+    // It cannot be walked, so only what can be seen without walking is found.
     found.push(...findLeaks(suspects, undefined));
   } else {
     found.push(...findRepeats(content));
-    const map = content.stages.length > 0 ? yield* walkAll(content, kept, suspects) : undefined;
+    const map = content.stages.length > 0 ? yield* walkAll(content, kept, moves, suspects) : undefined;
     size = map?.size ?? 0;
     if (map?.tooMany) {
       found.push(finding('TOO_COMPLEX', 'rules'), ...findLeaks(suspects, undefined));
@@ -76,9 +72,8 @@ export function* checkInSteps(content: Content, approved: readonly string[] = []
   const order = Object.keys(CHECKS);
   const findings = found.toSorted((a, b) => order.indexOf(a.code) - order.indexOf(b.code));
   return {
-    ok: broken.length === 0 && findings.every((one) => one.level !== 'error'),
+    ok: findings.every((one) => one.level !== 'error'),
     findings,
-    broken,
     size,
     ignored: [
       ...idsOf(content.vars).filter((id) => !kept.numbers.has(id)),
@@ -92,22 +87,9 @@ export function checkScenario(content: Content, approved?: readonly string[]): C
   return finish(checkInSteps(content, approved));
 }
 
-function hiddenFacts({ facts }: Content): string[] {
-  return idsOf(facts.filter((fact) => fact.visibility === 'hidden'));
-}
-
-/** An event with a name of the library is in the group the library gives it, whatever the scenario says. */
-function groupOf(content: Content, event: string): Group | undefined {
-  return libraryGroup(event) ?? content.events.find((one) => one.id === event)?.group;
-}
-function libraryGroup(event: string): Group | undefined {
-  const groups = Object.entries(LIBRARY) as [Group, readonly string[]][];
-  return groups.find(([, events]) => events.includes(event))?.[0];
-}
-
 /** What counts, and trust too if a poor event could raise it (CHK-14), even if no rule ever looks at trust. */
-function keepForChecks(content: Content): Kept {
-  const kept = keepWhatCounts(content);
+function keepForChecks(content: Content, moves: readonly Move[]): Kept {
+  const kept = keepWhatCounts(content, moves);
   const mayRaise = content.rules.some(
     ({ on, do: effects }) =>
       groupOf(content, on) === 'poor' &&
@@ -116,8 +98,13 @@ function keepForChecks(content: Content): Kept {
   return mayRaise ? { ...kept, numbers: new Set([...kept.numbers, TRUST]) } : kept;
 }
 
-function* walkAll(content: Content, kept: Kept, suspects: readonly Suspect[]): Generator<number, Situations> {
-  const packed = pack(content, kept, movesOf(content, hiddenFacts(content)));
+function* walkAll(
+  content: Content,
+  kept: Kept,
+  moves: readonly Move[],
+  suspects: readonly Suspect[],
+): Generator<number, Situations> {
+  const packed = pack(content, kept, moves);
   return yield* walk(packed, {
     most: MOST_SITUATIONS,
     watch: packed.numbers.get(TRUST),
@@ -125,9 +112,32 @@ function* walkAll(content: Content, kept: Kept, suspects: readonly Suspect[]): G
   });
 }
 
+/** Where in the scenario the thing would be that a rule names. */
+const PART_OF: { readonly [problem in BrokenRule['problem']]: string } = {
+  no_such_stage: 'stages',
+  no_such_number: 'vars',
+  no_such_fact: 'facts',
+  no_such_hidden_fact: 'facts',
+  no_such_ending: 'endings',
+  same_id: 'rules',
+};
+
+/** CHK-20: "A rule that names something that is not there, or two things with the same ID". */
+function findLost(content: Content): Finding[] {
+  const places = brokenRules(content).map(({ rule, problem, name }) =>
+    problem === 'same_id' ? `rules.${rule}` : `rules.${rule}, ${PART_OF[problem]}.${name}`,
+  );
+  const { stages, endings, facts, vars, events, characters, hints } = content;
+  for (const [part, list] of Object.entries({ stages, endings, facts, vars, events, characters, hints })) {
+    const ids = list.map((one) => one.id);
+    places.push(...ids.filter((id, i) => ids.indexOf(id) < i).map((id) => `${part}.${id}`));
+  }
+  return [...new Set(places)].map((place) => finding('CHK-20', place));
+}
+
 /** What can be seen in the scenario itself, before anything is played. */
 function findWithoutWalking(content: Content, approved: readonly string[]): Finding[] {
-  const { criteria, rubric, events, stages, endings, text } = content;
+  const { criteria, rubric, events, facts, stages, endings, text } = content;
   const found: Finding[] = [];
   const canHappen = new Set(movesOf(content, hiddenFacts(content)).map((move) => move.event));
 
@@ -143,6 +153,15 @@ function findWithoutWalking(content: Content, approved: readonly string[]): Find
       const lines = words && Object.hasOwn(words, id) ? words[id]?.fallback : undefined;
       if (!lines?.length) found.push(finding('CHK-10', `text.${language}.stages.${id}.fallback`));
     }
+    for (const id of hiddenFacts(content)) {
+      const guards = ({ guardTerms }: (typeof facts)[number]) => {
+        const terms = Object.hasOwn(guardTerms, language) ? guardTerms[language] : undefined;
+        return terms?.some((term) => wordsOf(term).length > 0) ?? false; // A term of signs only is never found.
+      };
+      if (!facts.some((fact) => fact.id === id && guards(fact))) {
+        found.push(finding('CHK-22', `facts.${id}.guardTerms.${language}`));
+      }
+    }
   }
   for (const language of Object.keys(text)) {
     if (!approved.includes(language)) found.push(finding('CHK-15', `text.${language}`));
@@ -157,6 +176,13 @@ function findWithoutWalking(content: Content, approved: readonly string[]): Find
     if ((group !== 'poor' && group !== 'unsafe') || (!own && libraryGroup(id))) continue;
     const isThere = (better: string) => better !== id && (canHappen.has(better) || libraryGroup(better) !== undefined);
     if (!betterEvents(content, id).some(isThere)) found.push(finding('CHK-19', `events.${id}`));
+  }
+
+  // The path not taken would advise it, and whoever goes back and does it is not heard. Silence can always happen.
+  const hasPartial = endings.some((ending) => ending.kind === 'partial');
+  for (const id of canHappen) {
+    const better = [...betterIfItEnds(content, id), ...(hasPartial ? betterIfItEnds(content, id, 'partial') : [])];
+    if (better.some((one) => !canHappen.has(one))) found.push(finding('CHK-23', `events.${id}`));
   }
   return found;
 }
@@ -183,7 +209,7 @@ function findRepeats(content: Content): Finding[] {
     player.now.set(packed.start);
     for (let times = 1; times <= MOST_TURNS; times++) {
       const before = times === 1 ? atStart : levelOf();
-      if (!player.play(i)) return;
+      if (!isPossible(packed, i, player.now) || !player.play(i)) return;
       const ending = content.endings.find(
         (one) => one.id === packed.endings[readField(player.now, 0, packed.ending) - 1],
       );
@@ -205,6 +231,7 @@ function findWithoutStart(content: Content): Finding[] {
     ...hiddenFacts(content).map((id) => finding('CHK-03', `facts.${id}`)),
     finding('CHK-06', 'endings'),
     ...content.rules.map((rule) => finding('CHK-12', `rules.${rule.id}`)),
+    ...content.endings.map((ending) => finding('CHK-21', `endings.${ending.id}`)),
     ...(content.meta.safetyCritical ? [finding('CHK-09', `events.${HELP}`)] : []),
   ];
 }
@@ -226,12 +253,14 @@ function findOnMap(content: Content, map: Situations): Finding[] {
   const placeOf = (indexes: readonly number[]) => [...new Set(indexes)].map((i) => `rules.${rules[i]?.id}`).join(', ');
 
   const seenStages = new Set<number>();
+  const seenEndings = new Set<number>();
   const unsafeEndings = new Set<number>();
   // In the order in which they were reached, so the first one of each kind has the shortest way.
   for (let situation = 0; situation < size; situation++) {
     const stage = stageAt(situation);
     const ending = endingAt(situation);
     seenStages.add(stage);
+    seenEndings.add(ending);
     if (isGood(ending - 1) && unsafe && readField(all, situation * packed.words, unsafe) === 1) {
       if (!unsafeEndings.has(ending)) add('CHK-07', `endings.${packed.endings[ending - 1]}`, wayTo(map, situation));
       unsafeEndings.add(ending);
@@ -239,6 +268,9 @@ function findOnMap(content: Content, map: Situations): Finding[] {
   }
   packed.stages.forEach((id, i) => {
     if (!seenStages.has(i)) add('CHK-01', `stages.${id}`);
+  });
+  packed.endings.forEach((id, i) => {
+    if (!seenEndings.has(i + 1)) add('CHK-21', `endings.${id}`);
   });
   for (const { stage, step } of deadEnds()) {
     add('CHK-02', `stages.${packed.stages[stage]}`, step === undefined ? [] : wayThrough(map, step));

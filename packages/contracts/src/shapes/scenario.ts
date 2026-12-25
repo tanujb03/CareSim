@@ -33,6 +33,8 @@ export const Condition = z.union([
   z.strictObject({ has: key }),
   z.strictObject({ lacks: key }),
   z.strictObject({ flag: Flag, is: z.boolean() }),
+  /** The hidden fact that the trainee has just named. True only for the event "named_hidden_fact" about that fact. */
+  z.strictObject({ names: key }),
 ]);
 export type Condition = z.infer<typeof Condition>;
 
@@ -82,7 +84,8 @@ export const ScenarioWords = z.strictObject({
   events: keyed(z.strictObject({ name: words(LIMITS.name).optional(), meaning: short })),
   because: keyed(words(LIMITS.line)),
   endings: keyed(z.strictObject({ name: words(LIMITS.name).optional(), line: short })),
-  rubric: keyed(words(LIMITS.line)),
+  /** By the ID of the criterion. That is a UUID and not a short name like the others. */
+  rubric: z.record(Id, words(LIMITS.line)).optional(),
   perception: keyed(words(LIMITS.line)),
   hints: keyed(words(LIMITS.line)),
 });
@@ -184,7 +187,7 @@ export const Scenario = z.strictObject({
 export type Scenario = z.infer<typeof Scenario>;
 
 export const Finding = z.strictObject({
-  code: z.string().regex(/^(CHK-(0[1-9]|1\d)|TOO_COMPLEX)$/),
+  code: z.string().regex(/^(CHK-(0[1-9]|1\d|2[0-3])|TOO_COMPLEX)$/),
   level: z.enum(['error', 'warning']),
   place: line,
   message: line,

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.8, locked** |
+| Version | **1.9, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 129 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -24,6 +24,7 @@
 | 1.6 | Day 1 | Section 3: `about` in Notification, because the screen Messages shows whose visit a message is about. Section 4.13: `audit.list` leaves out giving and withdrawing consent. That is the person's own matter, and they see it under Privacy. Section 4.1: `me.share` can answer `CONSENT_REQUIRED` | Tanuj, with the lead |
 | 1.7 | Day 2 | Section 3: `secret` in Me. The page chose between PIN and password by the role, the server by the login, so a trainee whose login is an email could not change their password | Tanuj, with the lead |
 | 1.8 | Day 2 | Section 4.2: new route `people.rename`; `batches.archive` is critical. Section 4.13: `audit.list` leaves out signing in | The lead, delegated by Tanuj |
+| 1.9 | Day 2 | Section 4.4: one more condition in a scenario's rules, `names`. The event carries the fact's ID, but no rule could look at it, so naming one hidden fact could unlock another. Section 3: finding codes up to CHK-23. `people.rename`: an invitation gives no power over a stranger's own name | The lead, delegated by Tanuj |
 
 ---
 
@@ -120,7 +121,7 @@ Only the fields that matter to a caller. Exact limits live in the Zod schemas.
 | **Goal** | `id`, `rev`, `text`, `criterionIds`, `active`, `addedByCentre`: always true |
 | **Scenario** | `id`, `title`, `author`, `safetyCritical`, `versions` (`n`, `status`, `updated`), `live`: published version |
 | **Version** | `id`, `scenarioId`, `n`, `rev`, `status`, `content`, `fingerprint`, `findings`, `decisions`, `languages` with their approval |
-| **CheckReport** | `ok`, `findings` (`code`, `level`, `place`, `message`, `path`: shortest list of events), `size`, `ignored`, `ms`, `engine` |
+| **CheckReport** | `ok`, `findings` (`code`, `level`, `place`, `message`, `path`: shortest list of events), `size`, `ignored`, `ms`, `engine`. Finding codes go up to CHK-23 |
 | **DraftRun** | `id`, `status`: outlining, waiting, writing, repairing, done, stopped or failed; `outline`, `round`: 1 to 4, `findings`, `version` |
 | **LibraryItem** | `scenarioId`, `title`, `briefing`, `contentNote`, `languages`, `open`: yes or no, `whyClosed`, `myBest`: ending kind |
 | **AssignmentSettings** | `batchId`, `recipientIds` or everyone, `mode`: guided or independent, `languages`, `inputs`: text, voice or both, `due`, `limit`, `camera`: off, presence or presence_photo; `supervised`, `hints`, `exceptions` (`traineeId`, `due`, `limit`) |
@@ -225,7 +226,7 @@ Official criteria are never edited or generated here.
 
 ### 4.4 Scenario studio
 
-`:n` is the version number. Content follows section 6 of the design document.
+`:n` is the version number. Content follows section 6 of the design document. One more condition, `names` with the ID of a hidden fact. True only for the event `named_hidden_fact` about that fact.
 
 | Route | Who | Send | Get back | Errors | Marks |
 |---|---|---|---|---|---|
@@ -389,7 +390,7 @@ Two health routes sit outside `/api/v1`: `/health` and `/ready`.
 | `me.delete` | During the 30 days, signing in offers only "cancel" and "export" |
 | `drafting.*` | Writes only into a new draft version. Never into one a person has edited since |
 | `people.invite` | All or nothing. If one entry is wrong, nobody is invited |
-| `people.rename` | Changes what this centre calls somebody. If they belong to no other centre, it is also their own name. Another centre never notices |
+| `people.rename` | Changes what this centre calls somebody. If they belong to no other centre, and have accepted or their login was made by this centre's invitation, it is also their own name. Another centre never notices |
 
 ---
 

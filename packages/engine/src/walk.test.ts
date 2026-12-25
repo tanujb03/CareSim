@@ -22,9 +22,9 @@ import {
 // These take about a second each alone, and more while the whole repository is being tested.
 vi.setConfig({ testTimeout: 60_000 });
 
-const mapOf = (scenario: Scenario, options?: WalkOptions, keep = keepWhatCounts) => {
+const mapOf = (scenario: Scenario, options?: WalkOptions, keep: typeof keepWhatCounts = keepWhatCounts) => {
   expect(brokenRules(scenario)).toEqual([]);
-  return finish(walk(pack(scenario, keep(scenario), movesOf(scenario, [])), options));
+  return finish(walk(pack(scenario, keep(scenario, []), movesOf(scenario, [])), options));
 };
 const rule = (id: string, on: string, when: ScenarioRule['when'], ...effects: ScenarioRule['do']): ScenarioRule => ({
   id,
@@ -87,7 +87,7 @@ test('exactly as many situations as the limit are not too many', () => {
 });
 
 test('it reports how many situations it has found, and ends with the map', () => {
-  const work = walk(pack(bathFirstDraft, keepWhatCounts(bathFirstDraft), movesOf(bathFirstDraft, [])));
+  const work = walk(pack(bathFirstDraft, keepWhatCounts(bathFirstDraft, []), movesOf(bathFirstDraft, [])));
   const heard: number[] = [];
   let step = work.next();
   for (; !step.done; step = work.next()) heard.push(step.value);
@@ -247,7 +247,7 @@ test('what it finds on the way: rules that clash, rules that never settle, and w
     rule('there', 'auto', [{ stage: 'second' }], { set: 'distress', to: 1 }, { goTo: 'third' }),
     rule('back', 'auto', [{ stage: 'third' }, { var: 'trust', atLeast: 6 }], { goTo: 'second' }),
   );
-  const packed = pack(scenario, keepWhatCounts(scenario), movesOf(scenario, []));
+  const packed = pack(scenario, keepWhatCounts(scenario, []), movesOf(scenario, []));
   const map: Situations = finish(walk(packed, { watch: packed.numbers.get('trust') }));
   const found = map.clashes.map(({ rules, step }) => [
     rules.map((i) => scenario.rules[i]?.id),

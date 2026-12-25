@@ -40,6 +40,20 @@ export const LIBRARY = {
 
 export type LibraryEvent = (typeof LIBRARY)[Group][number];
 
+/** Raised by our own code when the trainee uses a guard term first (design, section 6). It carries the fact's ID. */
+export const NAMING = 'named_hidden_fact' satisfies LibraryEvent;
+
+/** The group of an event of the library. Undefined for one that an author made. */
+export function libraryGroup(event: string): Group | undefined {
+  const groups = Object.entries(LIBRARY) as [Group, readonly string[]][];
+  return groups.find(([, events]) => events.includes(event))?.[0];
+}
+
+/** An event with a name of the library is in the group the library gives it, whatever the scenario says. */
+export function groupOf(scenario: Pick<Scenario, 'events'>, event: string): Group | undefined {
+  return libraryGroup(event) ?? scenario.events.find((one) => one.id === event)?.group;
+}
+
 /** The better events that a poor one is compared with (design, section 6, "Counterparts"). */
 export const COUNTERPARTS = {
   rushed: ['gave_time', 'explained_step'],
@@ -67,7 +81,7 @@ const better = new Map<string, readonly string[]>(Object.entries(COUNTERPARTS));
 
 /**
  * What would have been better than this event. Empty if nothing is known to be. An event the author made says so
- * itself; one from the library always goes by the table.
+ * itself; one from the library always goes by the table, also if the author calls it their own.
  */
 export function betterEvents(
   scenario: Pick<Scenario, 'events'>,
@@ -76,7 +90,7 @@ export function betterEvents(
   endedAs?: EndingKind,
 ): readonly string[] {
   const entry = scenario.events.find((one) => one.id === event);
-  if (entry?.own) return entry.better ?? [];
+  if (entry?.own && !libraryGroup(event)) return entry.better ?? [];
   if (event === LEAVING.event) return endedAs === LEAVING.endedAs ? LEAVING.better : [];
   return better.get(event) ?? [];
 }

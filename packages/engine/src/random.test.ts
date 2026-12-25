@@ -27,6 +27,7 @@ const condition: fc.Arbitrary<RuleCondition> = fc.oneof(
   fc.record({ has: oneOf(FACTS) }),
   fc.record({ lacks: oneOf(FACTS) }),
   fc.record({ flag, is: fc.boolean() }),
+  fc.record({ names: oneOf(FACTS) }),
 );
 
 const add = fc.record(
@@ -47,6 +48,7 @@ const rule: fc.Arbitrary<ScenarioRule> = fc.record(
     id: fc.stringMatching(/^[a-z][a-z0-9_]{0,3}$/),
     on: fc.oneof(
       { weight: 5, arbitrary: oneOf(EVENTS) },
+      { weight: 2, arbitrary: fc.constant('named_hidden_fact') },
       { weight: 1, arbitrary: fc.constant('quiet') },
       { weight: 3, arbitrary: fc.constant('auto') },
     ),
@@ -61,7 +63,7 @@ const rule: fc.Arbitrary<ScenarioRule> = fc.record(
 const anyScenario: fc.Arbitrary<Scenario> = fc.record({
   stages: fc.constant(STAGES.map((id) => ({ id }))),
   vars: fc.tuple(...VARS.map((id) => fc.record({ id: fc.constant(id), start: level }))),
-  facts: fc.constant(FACTS.map((id) => ({ id }))),
+  facts: fc.constant(FACTS.map((id) => ({ id, visibility: 'hidden' as const }))),
   events: fc.constant(EVENTS.map((id) => ({ id, group: 'good' as const, own: true }))),
   rules: fc.uniqueArray(rule, { maxLength: 12, selector: (one) => one.id }),
   endings: fc.constant(ENDINGS.map((id, i) => ({ id, kind: 'good' as const, main: i === 0 }))),
@@ -82,11 +84,19 @@ const bodyEvent: fc.Arbitrary<TurnEvent> = fc.record({
   event: oneOf(EVENTS),
   from: fc.constant('body' as const),
 });
+/** Raised by our own code when the trainee names what he hides. */
+const naming: fc.Arbitrary<TurnEvent> = fc.record({
+  event: fc.constant('named_hidden_fact'),
+  from: fc.constant('system' as const),
+  at: fc.nat({ max: 6 }),
+  fact: oneOf(FACTS),
+});
 
 /** The events of one turn, and of a whole visit. */
-const anyTurn = fc.array(fc.oneof({ weight: 4, arbitrary: wordEvent }, { weight: 1, arbitrary: bodyEvent }), {
-  maxLength: 4,
-});
+const anyTurn = fc.array(
+  fc.oneof({ weight: 4, arbitrary: wordEvent }, { weight: 1, arbitrary: bodyEvent }, { weight: 1, arbitrary: naming }),
+  { maxLength: 4 },
+);
 const anyVisit = fc.array(anyTurn, { minLength: 1, maxLength: 5 });
 
 /** Every turn of a visit with the state before it, up to a fault. */

@@ -7,7 +7,7 @@ import { complete } from './examples/complete.ts';
 import { randomContent } from './examples/random.ts';
 import { checkSlowly, type SlowFinding } from './examples/slow-check.ts';
 import { CHECKS } from './findings.ts';
-import { keepWhatCounts } from './packed.ts';
+import { keepWhatCounts, movesOf } from './packed.ts';
 
 const APPROVED = ['en'];
 
@@ -26,7 +26,8 @@ function compare(content: ScenarioContent, most: number): string[] | undefined {
   expect(quick.ok).toBe(slow.found.every(([code]) => CHECKS[code as keyof typeof CHECKS].level === 'warning'));
 
   // Leaving out what does not count only puts together situations that are the same in everything else.
-  const kept = keepWhatCounts(content);
+  const hidden = content.facts.filter((fact) => fact.visibility === 'hidden').map((fact) => fact.id);
+  const kept = keepWhatCounts(content, movesOf(content, hidden));
   const isKept = (name: string) => kept.numbers.has(name) || (name === 'trust' && !quick.ignored.includes(name));
   const situations = slow.states.map(({ stage, vars, facts, fired, flags, ending }) =>
     JSON.stringify([
@@ -43,6 +44,30 @@ function compare(content: ScenarioContent, most: number): string[] | undefined {
 
 test('scenario 1: neither finds anything', () => {
   expect(compare(complete(bath), 5_000)).toEqual([]);
+});
+
+test('500 random tiny scenarios with rules that ask which fact was named: both find the same', {
+  timeout: 120_000,
+}, async () => {
+  let walked = 0;
+  let toldApart = 0;
+  await fc.assert(
+    fc.property(fc.integer(), fc.integer({ min: 3, max: 9 }), (seed, rules) => {
+      const content = randomContent(seed, rules, true);
+      const naming = content.rules.filter((rule) => rule.on === 'named_hidden_fact');
+      const asked = new Set(
+        naming.flatMap(({ when = [] }) => when.flatMap((one) => ('names' in one ? [one.names] : []))),
+      );
+      fc.pre(asked.size > 0);
+      const found = compare(content, 400);
+      fc.pre(found !== undefined && !found.includes('CHK-20'));
+      walked++;
+      if (asked.size > 1) toldApart++;
+    }),
+    { numRuns: 500, maxSkipsPerRun: 20 },
+  );
+  expect(walked).toBeGreaterThanOrEqual(500);
+  expect(toldApart).toBeGreaterThan(50);
 });
 
 test('500 random tiny scenarios: both find the same, in the same places, by equally short ways', {

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.8, locked** |
+| Version | **1.9, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -34,6 +34,7 @@
 | 1.6 | Day 1 | 0, 4.3 | When something is missing, `CLAUDE.md` says when to stop and ask. The route list's path is `packages/contracts/src/routes.ts` | Asking about every small gap did not match how the project is built. The old path does not exist | Tanuj, with the lead |
 | 1.7 | Day 1 | 12.1, 23, 24, 26 | Figures move at the full rate; only blinks, breath and the clay's surface keep 12 steps a second. New triangle budget. SP-1 is answered: phones show him moving | Tanuj compared 12, 24 and the full rate on his phone without knowing which was which, and chose the full rate. The phone had speed to spare | Tanuj, with the lead |
 | 1.8 | Day 2 | 14.5 | Archiving a batch is a critical action | Nothing brings an archived batch back | The lead, delegated by Tanuj |
+| 1.9 | Day 2 | 7.2, 8 | A rule can ask which hidden fact the trainee has just named. New checks CHK-20 to CHK-23 | Section 6 says that the event carries the fact's ID and the rules decide, but no rule could look at it, so naming one fact could unlock another. The checks close holes found while building the checker; CHK-22 because without guard terms nothing protects the fact in that language (INV-01); CHK-23 because the path not taken would advise something that the scenario does not hear | The lead, delegated by Tanuj |
 
 ---
 
@@ -411,7 +412,7 @@ A scenario version is one document. Facts and rules contain no language; wording
 |---|---|
 | `id` | Unique in the scenario |
 | `on` | An event ID, or `auto` for a rule that needs no event |
-| `when` | Optional conditions on stage, vars, facts or flags, joined by AND |
+| `when` | Optional conditions on stage, vars, facts or flags, or on which hidden fact the trainee has just named, joined by AND |
 | `do` | List of effects |
 | `priority` | Whole number; higher runs first. Default 0 |
 | `once` | Runs at most once per attempt. Use rarely: each one doubles the checker's work. A ceiling is nearly always better |
@@ -492,6 +493,10 @@ The check runs in the author's browser while they work. The server repeats it be
 | CHK-17 | Repeating one event reaches a `good` ending, or raises trust to 8 or more | Error |
 | CHK-18 | No ending marked `main`, or more than one | Error |
 | CHK-19 | A poor or unsafe event created by the author has no counterpart | Warning |
+| CHK-20 | A rule that names something that is not there, or two things with the same ID | Error |
+| CHK-21 | An ending that can never be reached | Error |
+| CHK-22 | A hidden fact without guard terms in an enabled language | Error |
+| CHK-23 | A mistake whose better event the scenario does not list | Warning |
 
 Each finding gives the code, the place, a plain sentence and, where possible, **the shortest list of events that causes it**, so the author can watch it happen.
 

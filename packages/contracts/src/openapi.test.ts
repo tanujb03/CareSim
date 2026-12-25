@@ -12,6 +12,11 @@ test('openapi.json is current. If not, run "pnpm openapi"', () => {
   expect(saved === `${JSON.stringify(made, null, 2)}\n`).toBe(true);
 });
 
+test('has the version of the API contract', () => {
+  const contract = readFileSync(new URL('../../../docs/03-api-contract.md', import.meta.url), 'utf8');
+  expect(made.info.version).toBe(/\| Version \| \*\*([\d.]+), locked\*\* \|/.exec(contract)?.[1]);
+});
+
 test('holds the 129 routes in 13 groups', () => {
   expect(operations.map((o) => o.operationId).sort()).toEqual([...ROUTE_IDS].sort());
   expect(made.tags).toHaveLength(13);

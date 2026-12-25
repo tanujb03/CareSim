@@ -1,15 +1,9 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { complete } from '../../packages/engine/src/examples/complete.ts';
 import { largest } from '../../packages/engine/src/examples/largest.ts';
 
 // The largest scenario the contract allows, with close to 100,000 situations.
 const content = complete(largest);
-
-async function start(page: Page) {
-  await page.goto('/dev/checker');
-  await page.getByLabel('A scenario, as JSON').fill(JSON.stringify(content));
-  await page.getByRole('button', { name: 'Check' }).click();
-}
 
 test('the largest scenario is checked in 2 seconds, and the page still scrolls', async ({ page }) => {
   await page.goto('/dev/checker');
@@ -57,16 +51,30 @@ test('the largest scenario is checked in 2 seconds, and the page still scrolls',
   expect(took).toBeLessThan(2_000);
   // Walked by the page itself, the longest pause would be as long as the whole walk.
   expect(Math.max(0, ...pauses.map((one) => one.ms))).toBeLessThan(inside / 4);
-  expect(moved).toBeGreaterThan(10);
+  // How often it could move depends on how long the check takes: with 0.35 s, 10 times in 24 pictures.
+  expect(moved).toBeGreaterThan(pictures / 4);
 });
 
 test('it shows how far it is, and can be stopped', async ({ page }) => {
-  await start(page);
+  await page.goto('/dev/checker');
+  await page.getByLabel('A scenario, as JSON').fill(JSON.stringify(content));
+  // The whole check may take less than half a second, so the page itself presses Stop: a click from here can come too late.
+  await page.evaluate(() => {
+    const press = (name: string) =>
+      [...document.querySelectorAll('button')].find((one) => one.textContent === name)?.click();
+    const shown = document.querySelector('output');
+    if (!shown) throw new Error('The page does not say how far it is');
+    new MutationObserver((_, watch) => {
+      if (Number(shown.getAttribute('data-situations')) <= 1_000) return;
+      watch.disconnect();
+      press('Stop');
+    }).observe(shown, { attributes: true });
+    press('Check');
+  });
   const progress = page.locator('[data-situations]');
-  await expect.poll(async () => Number(await progress.getAttribute('data-situations'))).toBeGreaterThan(1_000);
-  await page.getByRole('button', { name: 'Stop' }).click();
   await expect(page.locator('main').getByRole('alert')).toHaveText('Stopped');
   const at = await progress.getAttribute('data-situations');
+  expect(Number(at)).toBeGreaterThan(1_000);
   expect(Number(at)).toBeLessThan(95_838);
   await page.waitForTimeout(500);
   expect(await progress.getAttribute('data-situations')).toBe(at);
