@@ -815,6 +815,7 @@ test('the network is cut between the two calls of a move: in both batches, and o
   await box.getByLabel('Batch').selectOption('South class');
   await box.getByRole('button', { name: 'Move Vinod' }).click();
   await expect(box.getByRole('alert')).toHaveText('Vinod is now in both batches.');
+  await expect(box).toContainText('Now in North class, South class.');
   await expect(box.getByRole('button', { name: 'Move Vinod' })).toHaveCount(0);
   expect(moves(changes)).toBe(1);
   // Still without a connection: nothing else is claimed.

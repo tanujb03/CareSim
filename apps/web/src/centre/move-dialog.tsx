@@ -92,6 +92,7 @@ export default function MoveDialog({ person, known, onClose, onDone }: MoveDialo
     onClose();
   };
 
+  const areIn = end === 'both' ? [nameOf(from), nameOf(to)] : learnsIn.map((one) => one.name);
   const options = (some: readonly Batch[]) => [
     { value: '', label: t('chooseBatch') },
     ...some.map((one) => ({ value: one.id, label: one.name })),
@@ -110,9 +111,7 @@ export default function MoveDialog({ person, known, onClose, onDone }: MoveDialo
   return (
     <OpenDialog
       title={t('moveTitle', { name })}
-      says={
-        learnsIn.length === 0 ? t('inNoBatch') : t('inBatches', { batches: learnsIn.map((one) => one.name).join(', ') })
-      }
+      says={areIn.length === 0 ? t('inNoBatch') : t('inBatches', { batches: areIn.join(', ') })}
       returnTo={moreButtonOf(id)}
       onClose={close}
       acts={
