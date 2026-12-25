@@ -4,5 +4,5 @@
     "lib": ["ES2024", "DOM"],
     "types": ["node"]
   },
-  "include": ["src", "e2e", "playwright.config.ts"]
+  "include": ["src", "e2e", "checker", "playwright.config.ts", "playwright.checker.config.ts"]
 }

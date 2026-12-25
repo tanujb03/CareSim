@@ -7,7 +7,8 @@
     "build": "tsc -p tsconfig.build.json",
     "types": "tsc -p tsconfig.json",
     "test": "vitest run --dir src",
-    "e2e": "node run.mjs"
+    "e2e": "node run.mjs",
+    "checker": "playwright test --config playwright.checker.config.ts"
   },
   "devDependencies": {
     "@caresim/contracts": "workspace:*",

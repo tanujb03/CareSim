@@ -15,10 +15,12 @@
   "dependencies": {
     "@caresim/contracts": "workspace:*",
     "@caresim/copilot": "workspace:*",
+    "@caresim/engine": "workspace:*",
     "@caresim/lang": "workspace:*",
     "@caresim/scene": "workspace:*",
     "@caresim/ui": "workspace:*",
     "@tanstack/react-query": "catalog:",
+    "comlink": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

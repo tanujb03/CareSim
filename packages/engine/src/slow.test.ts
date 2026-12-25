@@ -1,0 +1,67 @@
+import type { ScenarioContent } from '@caresim/contracts';
+import * as fc from 'fast-check';
+import { expect, test } from 'vitest';
+import { checkScenario } from './check.ts';
+import { bath } from './examples/bath.ts';
+import { complete } from './examples/complete.ts';
+import { randomContent } from './examples/random.ts';
+import { checkSlowly, type SlowFinding } from './examples/slow-check.ts';
+import { CHECKS } from './findings.ts';
+import { keepWhatCounts } from './packed.ts';
+
+const APPROVED = ['en'];
+
+/** Checks a scenario both ways. Gives the codes found, or nothing if it is too large to look at slowly. */
+function compare(content: ScenarioContent, most: number): string[] | undefined {
+  const slow = checkSlowly(content, APPROVED, most);
+  if (!slow) return undefined;
+  const quick = checkScenario(content, APPROVED);
+
+  // If one place gives two facts away by ways of the same length, either way is right. All others must be the same.
+  const sorted = (list: readonly SlowFinding[]) =>
+    list.map(([code, place, path]) => [code, place, code === 'CHK-11' ? path?.length : path].join(' ')).sort();
+  expect(sorted(quick.findings.map(({ code, place, path }) => (path ? [code, place, path] : [code, place])))).toEqual(
+    sorted(slow.found),
+  );
+  expect(quick.ok).toBe(slow.found.every(([code]) => CHECKS[code as keyof typeof CHECKS].level === 'warning'));
+
+  // Leaving out what does not count only puts together situations that are the same in everything else.
+  const kept = keepWhatCounts(content);
+  const isKept = (name: string) => kept.numbers.has(name) || (name === 'trust' && !quick.ignored.includes(name));
+  const situations = slow.states.map(({ stage, vars, facts, fired, flags, ending }) =>
+    JSON.stringify([
+      [stage, ending],
+      Object.entries(vars).filter(([name]) => isKept(name)),
+      facts.filter((fact) => kept.facts.has(fact)).sort(),
+      fired.toSorted(),
+      flags.filter((flag) => kept.flags.has(flag)).sort(),
+    ]),
+  );
+  expect(quick.size).toBe(new Set(situations).size);
+  return quick.findings.map((one) => one.code);
+}
+
+test('scenario 1: neither finds anything', () => {
+  expect(compare(complete(bath), 5_000)).toEqual([]);
+});
+
+test('500 random tiny scenarios: both find the same, in the same places, by equally short ways', {
+  timeout: 120_000,
+}, async () => {
+  const codes = new Set<string>();
+  let compared = 0;
+  await fc.assert(
+    fc.property(fc.integer(), fc.integer({ min: 1, max: 9 }), (seed, rules) => {
+      const found = compare(randomContent(seed, rules), 400);
+      fc.pre(found !== undefined); // Too large to look at slowly. Another one is tried instead.
+      compared++;
+      for (const code of found) codes.add(code);
+    }),
+    { numRuns: 500, maxSkipsPerRun: 20 },
+  );
+  expect(compared).toBeGreaterThanOrEqual(500);
+  // The random scenarios must really have these holes, or they would prove nothing. The other three need a scenario
+  // that is larger, or has a second language, and have tests of their own.
+  const rare = ['TOO_COMPLEX', 'CHK-13', 'CHK-15'];
+  expect([...codes]).toEqual(expect.arrayContaining(Object.keys(CHECKS).filter((code) => !rare.includes(code))));
+});
