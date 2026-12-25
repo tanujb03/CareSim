@@ -26,8 +26,9 @@ export function SignedIn({ children }: { children: (me: Me) => ReactNode }) {
     router.replace('/sign-in');
   }, [signedOut, data, router, look]);
   useEffect(() => {
-    if (me) look({ ...me.settings, keep: !me.sharedPhone });
-  }, [me, look]);
+    // Not once they are signed out, or a shared phone would keep the light of the last person.
+    if (me && !signedOut) look({ ...me.settings, keep: !me.sharedPhone });
+  }, [me, signedOut, look]);
   if (signedOut) return <Bare />;
   // Another person, signed in from another tab, begins with a fresh page.
   if (me) return <Fragment key={me.id}>{children(me)}</Fragment>;

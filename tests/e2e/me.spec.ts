@@ -136,6 +136,8 @@ test('staff read about their password, not about a PIN', async ({ page }) => {
 test("on a shared phone, “Someone else's turn” leaves nothing behind", async ({ page, context }) => {
   await comeIn(page, someTrainee(), { shared: true });
   await page.getByRole('link', { name: 'Me', exact: true }).click();
+  // Only then is it Me, and its heading a name. Until then the visits are still there.
+  await page.getByRole('switch', { name: 'Sounds of the house' }).waitFor();
   const name = (await page.getByRole('heading', { level: 1 }).textContent()) ?? '';
   expect(name.length).toBeGreaterThan(3);
   await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toHaveCount(0);

@@ -4,16 +4,17 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-S1-09 is corrected after the lead's review, and is waiting for the lead.
+**S1-10**, the manager's screens, is being built.
 
 ## Next
 
-**S1-10**, the manager's screens, once the lead has approved S1-09.
+**S1-11**, the first deployment, once the lead has approved S1-10.
 
 ## Done
 
 | Chapter | What works |
 |---|---|
+| S1-09 | On a phone or a laptop, somebody goes from a printed code to their first page, signs in, changes their settings, PIN or password and centre, sees and ends their other devices, and reads messages. Every control is in one list with its risk, and a critical action needs a real press on the button of that very item. Loading, error and no internet on every page. Only English can be chosen until the others are ready. API contract 1.7. `pnpm test:e2e` runs the browser tests |
 | S1-07 | By calling the API, everyone reads the official course: 130 criteria, word for word, each with its page in the PDF, and all compared with it by the lead. Trainers and managers write goals, always marked as the centre's own. Each of the five consents is given and taken back by itself, and counts from the next call. People read their messages, though no chapter sends one yet. A manager sees who changed what, but not who gave or took back a consent. API contract 1.6. No screens yet |
 | S1-06 | By calling the API, a manager invites up to 60 people at once, changes roles, hands work over, gives new sign-in codes, and looks after batches and settings. A code from one centre never opens another. Searching Joshi finds जोशी. `pnpm seed` adds two demo centres. API contract 1.5. No screens yet |
 | S1-12 | Mr. Joshi and his room in 3D at `/dev/room`, in development only, with a still version when 3D is missing or lost. On a Motorola G77 Power: 89 frames a second over 3 minutes. **S3-05 builds the moving room for phones**; stills are its Low level. `pnpm --filter @caresim/web run room` tests it in a browser, `… run phone` serves it to a phone. System design 1.7, design system 1.4 |
@@ -29,7 +30,6 @@ S1-09 is corrected after the lead's review, and is waiting for the lead.
 | Item | Since | Plan |
 |---|---|---|
 | Privacy cannot be shown again when its wording changes: nothing saves which version somebody has read | S1-09 | S6-03, with its own contract change |
-| If a sign-in ends elsewhere and two answers reach a shared phone in the very same moment, it may keep the last person's light until the page is loaded again. Seen only in a test with answers that take no time | S1-09 | The lead decides |
 | Names of people and IDs of messages and centres are in the control list. AI services may not get them | S1-09 | S4-01 |
 | Enter in a text field counts as a press on the form's button. A critical button must not send a form | S1-09 | S1-10 |
 | Without internet, going to another page can show the browser's own page | S1-09 | S6-05 |
