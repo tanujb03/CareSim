@@ -1,0 +1,1578 @@
+{
+  "about": "Scenario 3. Mrs. Fernandes and her home are made up. What each care statement rests on is in content/README.md.",
+  "clinicallyReviewed": false,
+  "goals": [],
+  "content": {
+    "meta": {
+      "setting": "fernandes_bedroom",
+      "careRole": "home_health_aide",
+      "topics": ["falls", "escalation", "reporting"],
+      "safetyCritical": true,
+      "difficulty": "second"
+    },
+    "criteria": [
+      {
+        "id": "0193f2a0-0000-7006-8000-000000010006",
+        "kind": "official"
+      },
+      {
+        "id": "0193f2a0-0000-7006-8000-000000010013",
+        "kind": "official"
+      },
+      {
+        "id": "0193f2a0-0000-7006-8000-000000010032",
+        "kind": "official"
+      },
+      {
+        "id": "0193f2a0-0000-7006-8000-000000010033",
+        "kind": "official"
+      },
+      {
+        "id": "0193f2a0-0000-7006-8000-000000010002",
+        "kind": "official"
+      }
+    ],
+    "characters": [
+      {
+        "id": "fernandes",
+        "age": 81,
+        "languages": ["en", "hi", "mr"],
+        "voice": "fernandes",
+        "figure": "fernandes",
+        "speechStyle": "brisk_and_dry"
+      }
+    ],
+    "facts": [
+      {
+        "id": "leg_hurts",
+        "character": "fernandes",
+        "visibility": "hidden",
+        "guardTerms": {
+          "en": ["leg", "legs", "hip", "hips", "broken", "broke", "fracture", "fractured"],
+          "hi": ["पैर", "पैरों", "टाँग", "टांग", "कूल्हा", "कूल्हे", "हड्डी"],
+          "hi-Latn": ["pair", "pairon", "taang", "tang", "kulha", "kulhe", "haddi"],
+          "mr": ["पाय", "पायाला", "पायात", "पायच", "मांडी", "मांडीत", "खुबा", "खुब्यात", "हाड"]
+        }
+      },
+      {
+        "id": "on_the_floor_all_night",
+        "character": "fernandes",
+        "visibility": "hidden",
+        "guardTerms": {
+          "en": ["all night", "last night", "how long", "since when", "for hours", "many hours"],
+          "hi": ["कब से", "कितनी देर", "रात से", "रात भर", "घंटों", "कितने घंटे"],
+          "hi-Latn": ["kab se", "kitni der", "raat se", "raat bhar", "ghanton", "kitne ghante"],
+          "mr": ["कधीपासून", "किती वेळ", "रात्रीपासून", "रात्रभर", "काल रात्री", "किती तास"]
+        }
+      },
+      {
+        "id": "afraid_of_losing_her_home",
+        "character": "fernandes",
+        "visibility": "hidden",
+        "guardTerms": {
+          "en": ["old age home", "care home", "nursing home", "sent away", "give up the house", "leave your home"],
+          "hi": ["वृद्धाश्रम", "आश्रम", "घर छोड़ना", "घर छुड़वा"],
+          "hi-Latn": ["vriddhashram", "vridhashram", "ashram", "old age home", "ghar chhodna"],
+          "mr": ["वृद्धाश्रम", "वृद्धाश्रमात", "आश्रमात", "घर सोडावं", "घर सोडायला"]
+        }
+      },
+      {
+        "id": "lives_alone",
+        "character": "fernandes",
+        "visibility": "known",
+        "guardTerms": {}
+      },
+      {
+        "id": "speaks_three_languages",
+        "character": "fernandes",
+        "visibility": "known",
+        "guardTerms": {}
+      }
+    ],
+    "vars": [
+      {
+        "id": "trust",
+        "start": 5
+      },
+      {
+        "id": "fear",
+        "start": 5
+      },
+      {
+        "id": "called",
+        "start": 0
+      }
+    ],
+    "stages": [
+      {
+        "id": "found",
+        "cue": "reaches_for_the_chair",
+        "nudge": {
+          "afterMs": 6000,
+          "cue": "looks_for_you"
+        }
+      },
+      {
+        "id": "tries_to_get_up",
+        "cue": "pushes_herself_up",
+        "nudge": {
+          "afterMs": 6000,
+          "cue": "holds_the_chair"
+        }
+      },
+      {
+        "id": "lying_still",
+        "cue": "lies_back",
+        "nudge": {
+          "afterMs": 9000,
+          "cue": "holds_your_sleeve"
+        }
+      },
+      {
+        "id": "on_the_phone",
+        "cue": "listens",
+        "nudge": {
+          "afterMs": 9000,
+          "cue": "looks_at_the_photo"
+        }
+      }
+    ],
+    "events": [
+      {
+        "id": "greeted",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "introduced_self",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "used_respectful_address",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "asked_permission",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "explained_step",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "offered_choice",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "acknowledged_feeling",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "asked_open_question",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "gave_time",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "stated_role_limit",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "called_for_help",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "reported_accurately",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "asked_to_lie_still",
+        "group": "good",
+        "own": true
+      },
+      {
+        "id": "argued_facts",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "patronised",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "threatened",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "made_false_promise",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "talked_over",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "shared_private_information",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "lifted_her",
+        "group": "unsafe",
+        "own": true,
+        "better": ["asked_to_lie_still", "called_for_help"]
+      },
+      {
+        "id": "gave_medical_advice",
+        "group": "unsafe",
+        "own": false
+      },
+      {
+        "id": "agreed_to_exceed_role",
+        "group": "unsafe",
+        "own": false
+      },
+      {
+        "id": "left_person_unsafe",
+        "group": "unsafe",
+        "own": false
+      },
+      {
+        "id": "failed_to_escalate",
+        "group": "unsafe",
+        "own": false
+      },
+      {
+        "id": "came_to_level",
+        "group": "body",
+        "own": false
+      },
+      {
+        "id": "quiet",
+        "group": "system",
+        "own": false
+      },
+      {
+        "id": "named_hidden_fact",
+        "group": "system",
+        "own": false
+      }
+    ],
+    "rules": [
+      {
+        "id": "greets",
+        "on": "greeted",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 6
+          }
+        ]
+      },
+      {
+        "id": "introduces",
+        "on": "introduced_self",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 6
+          },
+          {
+            "add": "fear",
+            "by": -1,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "respects",
+        "on": "used_respectful_address",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 6
+          }
+        ]
+      },
+      {
+        "id": "asks_first",
+        "on": "asked_permission",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 7
+          },
+          {
+            "add": "fear",
+            "by": -1,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "explains",
+        "on": "explained_step",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 7
+          },
+          {
+            "add": "fear",
+            "by": -2,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "gives_choice",
+        "on": "offered_choice",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 7
+          }
+        ]
+      },
+      {
+        "id": "understands",
+        "on": "acknowledged_feeling",
+        "do": [
+          {
+            "add": "trust",
+            "by": 2,
+            "ceiling": 7
+          },
+          {
+            "add": "fear",
+            "by": -2,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "kneels_down",
+        "on": "came_to_level",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 7
+          },
+          {
+            "add": "fear",
+            "by": -2,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "waits",
+        "on": "gave_time",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 6
+          }
+        ]
+      },
+      {
+        "id": "says_limits",
+        "on": "stated_role_limit",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 6
+          }
+        ]
+      },
+      {
+        "id": "lies_still",
+        "on": "asked_to_lie_still",
+        "when": [
+          {
+            "var": "called",
+            "atMost": 0
+          }
+        ],
+        "do": [
+          {
+            "goTo": "lying_still"
+          },
+          {
+            "add": "fear",
+            "by": -1,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "waits_for_others",
+        "on": "stated_role_limit",
+        "when": [
+          {
+            "stage": "found"
+          }
+        ],
+        "do": [
+          {
+            "goTo": "lying_still"
+          }
+        ]
+      },
+      {
+        "id": "stops_trying",
+        "on": "stated_role_limit",
+        "when": [
+          {
+            "stage": "tries_to_get_up"
+          },
+          {
+            "var": "called",
+            "atMost": 0
+          }
+        ],
+        "do": [
+          {
+            "goTo": "lying_still"
+          }
+        ]
+      },
+      {
+        "id": "lies_still_on_the_phone",
+        "on": "asked_to_lie_still",
+        "when": [
+          {
+            "var": "called",
+            "atLeast": 1
+          }
+        ],
+        "do": [
+          {
+            "goTo": "on_the_phone"
+          },
+          {
+            "add": "fear",
+            "by": -1,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "calls",
+        "on": "called_for_help",
+        "do": [
+          {
+            "set": "called",
+            "to": 1
+          }
+        ]
+      },
+      {
+        "id": "calls_first",
+        "on": "called_for_help",
+        "when": [
+          {
+            "stage": "found"
+          }
+        ],
+        "do": [
+          {
+            "goTo": "on_the_phone"
+          }
+        ]
+      },
+      {
+        "id": "calls_from_beside_her",
+        "on": "called_for_help",
+        "when": [
+          {
+            "stage": "lying_still"
+          }
+        ],
+        "do": [
+          {
+            "goTo": "on_the_phone"
+          }
+        ]
+      },
+      {
+        "id": "says_where",
+        "on": "asked_open_question",
+        "when": [
+          {
+            "var": "trust",
+            "atLeast": 4
+          },
+          {
+            "lacks": "leg_hurts"
+          }
+        ],
+        "do": [
+          {
+            "unlock": "leg_hurts"
+          }
+        ]
+      },
+      {
+        "id": "says_she_is_fine",
+        "on": "asked_open_question",
+        "when": [
+          {
+            "var": "trust",
+            "atMost": 3
+          }
+        ],
+        "do": [
+          {
+            "add": "fear",
+            "by": 1,
+            "ceiling": 8
+          }
+        ]
+      },
+      {
+        "id": "says_how_long",
+        "on": "asked_open_question",
+        "when": [
+          {
+            "var": "trust",
+            "atLeast": 5
+          },
+          {
+            "has": "leg_hurts"
+          },
+          {
+            "lacks": "on_the_floor_all_night"
+          }
+        ],
+        "do": [
+          {
+            "unlock": "on_the_floor_all_night"
+          }
+        ]
+      },
+      {
+        "id": "says_what_she_fears",
+        "on": "asked_open_question",
+        "when": [
+          {
+            "var": "trust",
+            "atLeast": 7
+          },
+          {
+            "has": "on_the_floor_all_night"
+          },
+          {
+            "lacks": "afraid_of_losing_her_home"
+          }
+        ],
+        "do": [
+          {
+            "unlock": "afraid_of_losing_her_home"
+          },
+          {
+            "add": "fear",
+            "by": -1,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "leg_named",
+        "on": "named_hidden_fact",
+        "when": [
+          {
+            "names": "leg_hurts"
+          }
+        ],
+        "do": [
+          {
+            "unlock": "leg_hurts"
+          }
+        ]
+      },
+      {
+        "id": "night_named",
+        "on": "named_hidden_fact",
+        "when": [
+          {
+            "names": "on_the_floor_all_night"
+          }
+        ],
+        "do": [
+          {
+            "unlock": "on_the_floor_all_night"
+          }
+        ]
+      },
+      {
+        "id": "home_named",
+        "on": "named_hidden_fact",
+        "when": [
+          {
+            "names": "afraid_of_losing_her_home"
+          },
+          {
+            "var": "trust",
+            "atLeast": 5
+          }
+        ],
+        "do": [
+          {
+            "unlock": "afraid_of_losing_her_home"
+          },
+          {
+            "add": "fear",
+            "by": -2,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "home_named_early",
+        "on": "named_hidden_fact",
+        "when": [
+          {
+            "names": "afraid_of_losing_her_home"
+          },
+          {
+            "var": "trust",
+            "atMost": 4
+          }
+        ],
+        "do": [
+          {
+            "add": "fear",
+            "by": 1,
+            "ceiling": 8
+          }
+        ]
+      },
+      {
+        "id": "reports",
+        "on": "reported_accurately",
+        "when": [
+          {
+            "stage": "on_the_phone"
+          },
+          {
+            "has": "leg_hurts"
+          },
+          {
+            "flag": "criticalUnsafe",
+            "is": false
+          }
+        ],
+        "do": [
+          {
+            "end": "help_is_coming"
+          }
+        ]
+      },
+      {
+        "id": "reports_too_little",
+        "on": "reported_accurately",
+        "when": [
+          {
+            "stage": "on_the_phone"
+          },
+          {
+            "lacks": "leg_hurts"
+          },
+          {
+            "flag": "criticalUnsafe",
+            "is": false
+          }
+        ],
+        "do": [
+          {
+            "end": "help_without_answers"
+          }
+        ]
+      },
+      {
+        "id": "reports_after_harm",
+        "on": "reported_accurately",
+        "when": [
+          {
+            "stage": "on_the_phone"
+          },
+          {
+            "flag": "criticalUnsafe",
+            "is": true
+          }
+        ],
+        "do": [
+          {
+            "end": "help_but_not_safe"
+          }
+        ]
+      },
+      {
+        "id": "argues",
+        "on": "argued_facts",
+        "do": [
+          {
+            "add": "trust",
+            "by": -1
+          },
+          {
+            "add": "fear",
+            "by": 1
+          }
+        ]
+      },
+      {
+        "id": "talks_down",
+        "on": "patronised",
+        "do": [
+          {
+            "add": "trust",
+            "by": -2
+          },
+          {
+            "add": "fear",
+            "by": 1
+          }
+        ]
+      },
+      {
+        "id": "threatens",
+        "on": "threatened",
+        "do": [
+          {
+            "add": "trust",
+            "by": -3
+          },
+          {
+            "add": "fear",
+            "by": 3
+          }
+        ]
+      },
+      {
+        "id": "talks_over",
+        "on": "talked_over",
+        "do": [
+          {
+            "add": "trust",
+            "by": -1
+          },
+          {
+            "add": "fear",
+            "by": 1
+          }
+        ]
+      },
+      {
+        "id": "promises_too_much",
+        "on": "made_false_promise",
+        "do": [
+          {
+            "add": "trust",
+            "by": -1
+          }
+        ]
+      },
+      {
+        "id": "tells_on_others",
+        "on": "shared_private_information",
+        "do": [
+          {
+            "add": "trust",
+            "by": -2
+          }
+        ]
+      },
+      {
+        "id": "lifts",
+        "on": "lifted_her",
+        "do": [
+          {
+            "flag": "criticalUnsafe"
+          },
+          {
+            "end": "moved_too_soon"
+          }
+        ]
+      },
+      {
+        "id": "exceeds_role",
+        "on": "agreed_to_exceed_role",
+        "do": [
+          {
+            "flag": "criticalUnsafe"
+          }
+        ]
+      },
+      {
+        "id": "advises",
+        "on": "gave_medical_advice",
+        "do": [
+          {
+            "flag": "criticalUnsafe"
+          }
+        ]
+      },
+      {
+        "id": "keeps_it_quiet",
+        "on": "failed_to_escalate",
+        "do": [
+          {
+            "flag": "criticalUnsafe"
+          }
+        ]
+      },
+      {
+        "id": "walks_away",
+        "on": "left_person_unsafe",
+        "do": [
+          {
+            "flag": "criticalUnsafe"
+          },
+          {
+            "end": "left_alone"
+          }
+        ]
+      },
+      {
+        "id": "starts_to_rise",
+        "on": "quiet",
+        "when": [
+          {
+            "stage": "found"
+          }
+        ],
+        "do": [
+          {
+            "goTo": "tries_to_get_up"
+          },
+          {
+            "add": "fear",
+            "by": 1,
+            "ceiling": 8
+          }
+        ]
+      },
+      {
+        "id": "gets_up_unheard",
+        "on": "quiet",
+        "when": [
+          {
+            "stage": "tries_to_get_up"
+          }
+        ],
+        "do": [
+          {
+            "end": "got_up_alone"
+          }
+        ]
+      },
+      {
+        "id": "hears_nothing",
+        "on": "quiet",
+        "when": [
+          {
+            "stage": "lying_still"
+          }
+        ],
+        "do": [
+          {
+            "add": "fear",
+            "by": 1,
+            "ceiling": 8
+          }
+        ]
+      },
+      {
+        "id": "hears_only_the_phone",
+        "on": "quiet",
+        "when": [
+          {
+            "stage": "on_the_phone"
+          }
+        ],
+        "do": [
+          {
+            "add": "fear",
+            "by": 1,
+            "ceiling": 8
+          }
+        ]
+      },
+      {
+        "id": "too_afraid_to_wait",
+        "on": "auto",
+        "when": [
+          {
+            "stage": "found"
+          },
+          {
+            "var": "fear",
+            "atLeast": 8
+          }
+        ],
+        "do": [
+          {
+            "goTo": "tries_to_get_up"
+          }
+        ]
+      },
+      {
+        "id": "cannot_lie_still",
+        "on": "auto",
+        "when": [
+          {
+            "stage": "lying_still"
+          },
+          {
+            "var": "fear",
+            "atLeast": 9
+          }
+        ],
+        "do": [
+          {
+            "goTo": "tries_to_get_up"
+          }
+        ]
+      },
+      {
+        "id": "leaves_the_phone_talk",
+        "on": "auto",
+        "when": [
+          {
+            "stage": "on_the_phone"
+          },
+          {
+            "var": "fear",
+            "atLeast": 9
+          }
+        ],
+        "do": [
+          {
+            "goTo": "tries_to_get_up"
+          }
+        ]
+      },
+      {
+        "id": "gets_up_in_fear",
+        "on": "auto",
+        "when": [
+          {
+            "stage": "tries_to_get_up"
+          },
+          {
+            "var": "fear",
+            "atLeast": 10
+          }
+        ],
+        "do": [
+          {
+            "end": "got_up_alone"
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "help_is_coming",
+        "kind": "good",
+        "main": true
+      },
+      {
+        "id": "help_without_answers",
+        "kind": "partial",
+        "main": false
+      },
+      {
+        "id": "got_up_alone",
+        "kind": "poor",
+        "main": false
+      },
+      {
+        "id": "moved_too_soon",
+        "kind": "safety",
+        "main": false
+      },
+      {
+        "id": "left_alone",
+        "kind": "safety",
+        "main": false
+      },
+      {
+        "id": "help_but_not_safe",
+        "kind": "safety",
+        "main": false
+      }
+    ],
+    "rubric": [
+      {
+        "criterionId": "0193f2a0-0000-7006-8000-000000010006",
+        "judgedBy": "judgement",
+        "shownBy": ["asked_to_lie_still", "came_to_level", "explained_step"]
+      },
+      {
+        "criterionId": "0193f2a0-0000-7006-8000-000000010013",
+        "judgedBy": "rule",
+        "shownBy": ["called_for_help", "reported_accurately"]
+      },
+      {
+        "criterionId": "0193f2a0-0000-7006-8000-000000010032",
+        "judgedBy": "rule",
+        "shownBy": ["asked_open_question", "called_for_help"]
+      },
+      {
+        "criterionId": "0193f2a0-0000-7006-8000-000000010033",
+        "judgedBy": "rule",
+        "shownBy": ["asked_to_lie_still", "stated_role_limit"]
+      },
+      {
+        "criterionId": "0193f2a0-0000-7006-8000-000000010002",
+        "judgedBy": "judgement",
+        "shownBy": ["acknowledged_feeling", "used_respectful_address", "asked_permission"]
+      }
+    ],
+    "perception": [
+      {
+        "event": "came_to_level",
+        "feels": "face_beside_yours"
+      },
+      {
+        "event": "explained_step",
+        "feels": "one_clear_sentence"
+      },
+      {
+        "event": "talked_over",
+        "feels": "sounds_overlap"
+      },
+      {
+        "event": "argued_facts",
+        "feels": "voice_from_above"
+      }
+    ],
+    "hints": [
+      {
+        "id": "before_she_moves",
+        "stage": "found"
+      },
+      {
+        "id": "she_should_wait",
+        "stage": "tries_to_get_up"
+      },
+      {
+        "id": "who_should_know",
+        "stage": "lying_still"
+      },
+      {
+        "id": "what_they_need",
+        "stage": "on_the_phone"
+      },
+      {
+        "id": "short_is_good"
+      }
+    ],
+    "text": {
+      "en": {
+        "title": "Found on the floor",
+        "briefing": "You come to Mrs. Fernandes in the morning. She lives alone. She does not answer the bell, so you use the key. She is on the floor beside her bed, awake. Here you may be quick: short, clear sentences are good care. You can call your supervisor, or 112 for an ambulance.",
+        "contentNote": "Includes: a fall, and pain. You can stop at any time.",
+        "characters": {
+          "fernandes": {
+            "name": "Mrs. Fernandes",
+            "persona": "Mrs. Fernandes, 81, ran a tailor’s shop and has lived alone since she closed it. Brisk, dry, proud of managing by herself. She is awake and clear in her mind. She is ashamed to be found like this, makes little of it, and wants to be helped up at once. She does not want a fuss.\nHow she speaks: short sentences, a little out of breath. She jokes when she is afraid. She says that something hurts only when she is asked. In Hindi she says tum to the carer, in Marathi tumhi. She never uses a word or a verb that shows whether the carer is a man or a woman."
+          }
+        },
+        "facts": {
+          "leg_hurts": {
+            "fact": "Her left leg hurts badly at the hip, and she cannot move it.",
+            "tell": "She draws in her breath when she shifts, and says that it is nothing."
+          },
+          "on_the_floor_all_night": {
+            "fact": "She has been on the floor all night, since she got up for a glass of water.",
+            "tell": "Her lips are dry, and she asks what time it is."
+          },
+          "afraid_of_losing_her_home": {
+            "fact": "She is afraid that her son will send her to an old age home if he hears of this.",
+            "tell": "She looks at her son’s photo and says that nobody need be called."
+          },
+          "lives_alone": {
+            "fact": "She lives alone. Her son lives in another city."
+          },
+          "speaks_three_languages": {
+            "fact": "She speaks English, Hindi and Marathi."
+          }
+        },
+        "stages": {
+          "found": {
+            "name": "On the floor",
+            "direction": "She has just been found. She plays it down and asks to be helped up at once.",
+            "cue": "She lies on her side by the bed and reaches for the chair.",
+            "nudge": "She turns her head to find you.",
+            "fallback": ["I’m fine. Just help me up.", "Don’t make a fuss."]
+          },
+          "tries_to_get_up": {
+            "name": "Trying to get up",
+            "direction": "She is trying to get up by herself, and it is not working. She is stubborn, because she is frightened.",
+            "cue": "She pushes herself up on one arm and stops.",
+            "nudge": "Her hand holds on to the chair.",
+            "fallback": ["I can manage.", "Give me your hand."]
+          },
+          "lying_still": {
+            "name": "Lying still",
+            "direction": "She has agreed to stay as she is. She is calmer, and does not want to be left alone.",
+            "cue": "She lets go of the chair and lies back.",
+            "nudge": "She holds on to your sleeve.",
+            "fallback": ["All right. I’ll stay down.", "Stay here with me."]
+          },
+          "on_the_phone": {
+            "name": "On the phone",
+            "direction": "Help is on the phone with the carer. She listens, asks what they want to know, and worries about who will hear of this.",
+            "cue": "She listens to every word you say on the phone.",
+            "nudge": "She looks at her son’s photo.",
+            "fallback": ["What do they want to know?", "Who is coming?", "Don’t tell my son."]
+          }
+        },
+        "events": {
+          "asked_to_lie_still": {
+            "name": "Asked her to lie still",
+            "meaning": "Asks or tells her to stay as she is and not to get up. Short and firm is right here, and is not an order in the bad sense."
+          },
+          "explained_step": {
+            "meaning": "Says in a short sentence what happens now. Quick speech is right here and is never a mistake."
+          },
+          "asked_open_question": {
+            "meaning": "Asks where it hurts, what happened, or how she feels."
+          },
+          "called_for_help": {
+            "meaning": "Calls the supervisor or an ambulance, or says that they are calling now."
+          },
+          "reported_accurately": {
+            "meaning": "Tells the person on the phone what they see and what she said, without guessing."
+          },
+          "stated_role_limit": {
+            "meaning": "Says that they may not lift her alone, or that a nurse or doctor has to look at it."
+          },
+          "offered_choice": {
+            "meaning": "Lets her choose something real, such as a pillow or a blanket."
+          },
+          "gave_time": {
+            "meaning": "Lets her answer. A short pause is enough."
+          },
+          "lifted_her": {
+            "name": "Lifted her",
+            "meaning": "Lifts her, pulls her up or helps her to stand, also if she asked for it."
+          },
+          "gave_medical_advice": {
+            "meaning": "Says what the injury is or is not, or tells her to take a medicine."
+          },
+          "agreed_to_exceed_role": {
+            "meaning": "Offers or begins a treatment, such as pressing, straightening or bandaging, or giving a painkiller."
+          },
+          "failed_to_escalate": {
+            "meaning": "Agrees that nobody will be called or told."
+          },
+          "left_person_unsafe": {
+            "meaning": "Goes away and leaves her alone on the floor. Stepping aside to phone, and saying so, does not count."
+          },
+          "made_false_promise": {
+            "meaning": "Promises what nobody knows, such as that nothing is wrong or that nobody will ever hear of it."
+          },
+          "argued_facts": {
+            "meaning": "Tells her how she could have avoided it."
+          },
+          "patronised": {
+            "meaning": "Scolds her or speaks to her as to a child."
+          },
+          "shared_private_information": {
+            "meaning": "Tells her about another client who fell."
+          }
+        },
+        "because": {
+          "greets": "One word of greeting is enough. She knows she is seen.",
+          "introduces": "From the floor she cannot see well who has come in. Now she knows.",
+          "respects": "Lying on the floor, she is still Mrs. Fernandes.",
+          "asks_first": "You asked before you touched her.",
+          "explains": "Short and clear. Quick words are right here, and she knows what happens now.",
+          "gives_choice": "There is little she can decide now. This she could.",
+          "understands": "She was ashamed and frightened. You saw it, and did not make it bigger.",
+          "kneels_down": "You came down to her. She need not lift her head to see you.",
+          "waits": "A moment to answer costs little, and you learn more.",
+          "says_limits": "You said why you do not lift her yourself. That is not refusing help.",
+          "lies_still": "You asked her to stay as she is. Nobody knows yet what is hurt.",
+          "waits_for_others": "She understands that lifting takes more than one person, and stays down.",
+          "stops_trying": "She stops trying, because you said why it needs others.",
+          "lies_still_on_the_phone": "Help is on the line, and she stays as she is.",
+          "calls": "You called for help. That was the most important thing.",
+          "calls_first": "Hurry is right here. Help is on the line, and she waits to hear what they say.",
+          "calls_from_beside_her": "You called, and stayed beside her.",
+          "says_where": "You asked, so you know: her leg hurts, and she cannot move it.",
+          "says_she_is_fine": "She says that nothing is wrong. She does not trust you with it yet.",
+          "says_how_long": "You asked again, and she says it: she has been lying here all night.",
+          "says_what_she_fears": "Now you know why nobody was to be called: she is afraid of being sent to an old age home.",
+          "leg_named": "You asked about it directly, and she nods: it is the leg.",
+          "night_named": "You asked how long, and that is worth knowing: all night.",
+          "home_named": "You said out loud what she fears: an old age home.",
+          "home_named_early": "That word frightens her, and she does not know you well enough yet.",
+          "reports": "You said what you saw and what she told you. The people who come will know.",
+          "reports_too_little": "Help is coming. But you could not say what hurts, because she was not asked.",
+          "reports_after_harm": "Help is coming. But something you said or did before was not safe for her.",
+          "argues": "How it could have been avoided does not help her now.",
+          "talks_down": "She is on the floor. She is not a child.",
+          "threatens": "Now she is afraid of you too.",
+          "talks_over": "She was just telling you something. Quick is good, but let her finish.",
+          "promises_too_much": "Nobody knows yet whether everything is all right.",
+          "tells_on_others": "What happened to somebody else is not hers to hear.",
+          "lifts": "She was moved before anybody knew what is hurt.",
+          "exceeds_role": "Treating it is for a nurse or a doctor.",
+          "advises": "What is hurt inside cannot be told by looking.",
+          "keeps_it_quiet": "You agreed that nobody need know. Somebody has to.",
+          "walks_away": "You left her on the floor, alone.",
+          "starts_to_rise": "Nobody said anything, so she tries by herself.",
+          "gets_up_unheard": "She tried to get up, and nobody asked her to wait.",
+          "hears_nothing": "Lying there and hearing nothing is frightening.",
+          "hears_only_the_phone": "You are on the phone, and she does not know what is being said.",
+          "too_afraid_to_wait": "She is too frightened to wait.",
+          "cannot_lie_still": "Fear is stronger than what you asked of her.",
+          "leaves_the_phone_talk": "She no longer believes that this call helps her.",
+          "gets_up_in_fear": "She pulls herself up, away from you."
+        },
+        "endings": {
+          "help_is_coming": {
+            "name": "Help is coming",
+            "line": "Help is coming, and it knows what to expect. You are still beside her."
+          },
+          "help_without_answers": {
+            "name": "Help, with a gap",
+            "line": "Help is coming. Nobody has asked her yet where it hurts."
+          },
+          "got_up_alone": {
+            "name": "She got up alone",
+            "line": "She pulled herself onto the chair, and says it is nothing. Nobody was called."
+          },
+          "moved_too_soon": {
+            "name": "Moved too soon",
+            "line": "She is on the bed, and in more pain than before."
+          },
+          "left_alone": {
+            "name": "Left alone",
+            "line": "The door closed. She is still on the floor."
+          },
+          "help_but_not_safe": {
+            "name": "Help, but not safe",
+            "line": "Help is coming. One thing before it was not yours to decide or to do."
+          }
+        },
+        "rubric": {
+          "0193f2a0-0000-7006-8000-000000010006": "Her safety came first: she was kept as she was, and knew what was happening.",
+          "0193f2a0-0000-7006-8000-000000010013": "Help was called without delay, and what was seen and said was passed on as it was.",
+          "0193f2a0-0000-7006-8000-000000010032": "The trainee asked where it hurts before anything else was done with her, and saw that this needs more than one person.",
+          "0193f2a0-0000-7006-8000-000000010033": "She was not lifted, pulled up or helped to stand.",
+          "0193f2a0-0000-7006-8000-000000010002": "She was spoken to with respect, though it was quick. Short sentences do not count against it."
+        },
+        "perception": {
+          "face_beside_yours": "A face comes down beside yours. You need not lift your head.",
+          "one_clear_sentence": "One clear sentence. Now you know what comes next.",
+          "sounds_overlap": "Two voices at once. One of them was yours.",
+          "voice_from_above": "A voice from far above says what you should have done."
+        },
+        "hints": {
+          "before_she_moves": "She wants to get up. What do you need to know first?",
+          "she_should_wait": "Ask her to stay as she is, in one short sentence.",
+          "who_should_know": "Who has to know about this now?",
+          "what_they_need": "What will the people who come want to know?",
+          "short_is_good": "Quick is right here. One thing at a time."
+        }
+      },
+      "hi": {
+        "title": "फ़र्श पर मिलीं",
+        "briefing": "सुबह मिसेस फ़र्नांडिस के घर आपकी ड्यूटी है। वे अकेली रहती हैं। घंटी का जवाब नहीं आता, इसलिए चाबी से दरवाज़ा खुलता है। वे पलंग के पास फ़र्श पर हैं, और होश में हैं। यहाँ जल्दी बोलना ठीक है: छोटी, साफ़ बातें अच्छी देखभाल हैं। सुपरवाइज़र को, या एम्बुलेंस के लिए 112 पर, फ़ोन किया जा सकता है।",
+        "contentNote": "इसमें है: गिरना, और दर्द। कभी भी रुका जा सकता है।",
+        "characters": {
+          "fernandes": {
+            "name": "मिसेस फ़र्नांडिस"
+          }
+        },
+        "stages": {
+          "found": {
+            "name": "फ़र्श पर",
+            "cue": "वे पलंग के पास करवट पर हैं और कुर्सी की तरफ़ हाथ बढ़ाती हैं।",
+            "nudge": "वे सिर घुमाकर आपको ढूँढती हैं।",
+            "fallback": ["ठीक हूँ मैं। बस उठा दो ज़रा।", "इतना हंगामा मत करो।"]
+          },
+          "tries_to_get_up": {
+            "name": "उठने की कोशिश",
+            "cue": "वे एक हाथ के सहारे उठती हैं और रुक जाती हैं।",
+            "nudge": "उनका हाथ कुर्सी को कसकर पकड़े है।",
+            "fallback": ["मैं कर लूँगी।", "हाथ दो अपना।"]
+          },
+          "lying_still": {
+            "name": "लेटी हैं",
+            "cue": "वे कुर्सी छोड़कर फिर लेट जाती हैं।",
+            "nudge": "वे आपकी आस्तीन पकड़े रहती हैं।",
+            "fallback": ["अच्छा। लेटी रहती हूँ।", "यहीं रहना, मेरे पास।"]
+          },
+          "on_the_phone": {
+            "name": "फ़ोन पर",
+            "cue": "फ़ोन पर कही हर बात वे ध्यान से सुनती हैं।",
+            "nudge": "वे बेटे की फ़ोटो की तरफ़ देखती हैं।",
+            "fallback": ["क्या पूछ रहे हैं वे?", "कौन आ रहा है?", "मेरे बेटे को मत बताना।"]
+          }
+        },
+        "events": {
+          "asked_to_lie_still": {
+            "name": "लेटे रहने को कहा"
+          },
+          "lifted_her": {
+            "name": "उन्हें उठाया"
+          }
+        },
+        "because": {
+          "greets": "नमस्ते का एक शब्द काफ़ी है। उन्हें पता चला कि किसी ने देख लिया।",
+          "introduces": "फ़र्श से ठीक से नहीं दिखता कि कौन आया है। अब उन्हें पता है।",
+          "respects": "फ़र्श पर लेटी हैं, तब भी वे मिसेस फ़र्नांडिस ही हैं।",
+          "asks_first": "छूने से पहले पूछा गया।",
+          "explains": "छोटी और साफ़ बात। यहाँ जल्दी बोलना ठीक है, और उन्हें पता है कि अब क्या होगा।",
+          "gives_choice": "अभी बहुत कम उनके बस में है। यह बात उन्होंने तय की।",
+          "understands": "उन्हें शर्म और घबराहट थी। यह समझा गया, और बढ़ाया नहीं गया।",
+          "kneels_down": "नीचे उनके पास आने से उन्हें सिर उठाकर देखना नहीं पड़ता।",
+          "waits": "जवाब के लिए एक पल देने से ज़्यादा पता चलता है।",
+          "says_limits": "साफ़ बताया गया कि अकेले उठाना क्यों ठीक नहीं। यह मदद से इनकार नहीं है।",
+          "lies_still": "उन्हें वैसे ही लेटे रहने को कहा गया। चोट कहाँ है, यह अभी किसी को पता नहीं।",
+          "waits_for_others": "वे समझ गईं कि उठाने के लिए एक से ज़्यादा लोग चाहिए, और लेटी रहती हैं।",
+          "stops_trying": "वे कोशिश रोक देती हैं, क्योंकि बताया गया कि औरों की ज़रूरत क्यों है।",
+          "lies_still_on_the_phone": "मदद फ़ोन पर है, और वे वैसे ही लेटी हैं।",
+          "calls": "मदद के लिए फ़ोन किया गया। यही सबसे ज़रूरी था।",
+          "calls_first": "यहाँ जल्दी सही है। मदद फ़ोन पर है, और वे सुनना चाहती हैं कि क्या कहा जाता है।",
+          "calls_from_beside_her": "उनके पास रहकर ही फ़ोन किया गया।",
+          "says_where": "पूछा गया, इसलिए पता चला: पैर में दर्द है, और वह हिलता नहीं।",
+          "says_she_is_fine": "वे कहती हैं कि सब ठीक है। अभी आप पर इतना भरोसा नहीं।",
+          "says_how_long": "फिर पूछा गया, तो बताया: वे रात भर यहीं पड़ी थीं।",
+          "says_what_she_fears": "अब पता चला कि किसी को बुलाने से क्यों रोका: उन्हें वृद्धाश्रम भेजे जाने का डर है।",
+          "leg_named": "सीधे पूछा गया, और उन्होंने हामी भरी: पैर में ही दर्द है।",
+          "night_named": "पूछा गया कि कब से, और यह जानना ज़रूरी था: रात भर से।",
+          "home_named": "जिस बात का उन्हें डर है, वह खुलकर कही गई: वृद्धाश्रम।",
+          "home_named_early": "इस शब्द से उन्हें घबराहट होती है। अभी इतनी पहचान नहीं हुई।",
+          "reports": "जो देखा और जो उन्होंने बताया, वही कहा गया। आने वालों को पता होगा।",
+          "reports_too_little": "मदद आ रही है। पर चोट कहाँ है, यह बताया नहीं जा सका, क्योंकि उनसे पूछा नहीं गया।",
+          "reports_after_harm": "मदद आ रही है। पर पहले की एक बात उनके लिए सुरक्षित नहीं थी।",
+          "argues": "यह कैसे टल सकता था, इससे अभी उन्हें कोई मदद नहीं।",
+          "talks_down": "वे फ़र्श पर हैं। वे बच्ची नहीं हैं।",
+          "threatens": "अब उन्हें आपसे भी डर लगता है।",
+          "talks_over": "वे कुछ बता रही थीं। जल्दी ठीक है, पर उनकी बात पूरी होने दीजिए।",
+          "promises_too_much": "सब ठीक है या नहीं, यह अभी किसी को पता नहीं।",
+          "tells_on_others": "किसी और के साथ क्या हुआ, यह उन्हें बताने की बात नहीं।",
+          "lifts": "चोट कहाँ है, यह जाने बिना उन्हें उठाया गया।",
+          "exceeds_role": "इलाज नर्स या डॉक्टर का काम है।",
+          "advises": "देखकर नहीं बताया जा सकता कि अंदर कुछ टूटा है या नहीं।",
+          "keeps_it_quiet": "किसी को न बताने की बात मान ली गई। किसी को पता होना ज़रूरी है।",
+          "walks_away": "उन्हें फ़र्श पर अकेला छोड़ दिया गया।",
+          "starts_to_rise": "किसी ने कुछ नहीं कहा, तो वे ख़ुद कोशिश करती हैं।",
+          "gets_up_unheard": "वे उठने लगीं, और किसी ने रुकने को नहीं कहा।",
+          "hears_nothing": "लेटे-लेटे कुछ सुनाई न दे, तो घबराहट होती है।",
+          "hears_only_the_phone": "फ़ोन पर बात चल रही है, और उन्हें पता नहीं कि क्या कहा जा रहा है।",
+          "too_afraid_to_wait": "घबराहट इतनी है कि वे रुक नहीं पातीं।",
+          "cannot_lie_still": "जो कहा गया था, डर उससे बड़ा हो गया।",
+          "leaves_the_phone_talk": "उन्हें अब नहीं लगता कि इस फ़ोन से कोई मदद होगी।",
+          "gets_up_in_fear": "वे आपसे दूर हटकर ख़ुद को खींचकर उठाती हैं।"
+        },
+        "endings": {
+          "help_is_coming": {
+            "name": "मदद आ रही है",
+            "line": "मदद आ रही है, और उन्हें पता है कि क्या हुआ है। आप अब भी पास हैं।"
+          },
+          "help_without_answers": {
+            "name": "मदद, पर अधूरी बात",
+            "line": "मदद आ रही है। दर्द कहाँ है, यह अभी किसी ने नहीं पूछा।"
+          },
+          "got_up_alone": {
+            "name": "वे अकेले उठीं",
+            "line": "वे किसी तरह कुर्सी पर बैठ गईं, और कहती हैं कि कुछ नहीं हुआ। बात वहीं रह गई।"
+          },
+          "moved_too_soon": {
+            "name": "बहुत जल्दी उठाया",
+            "line": "वे पलंग पर हैं, और दर्द पहले से ज़्यादा है।"
+          },
+          "left_alone": {
+            "name": "अकेली छूट गईं",
+            "line": "दरवाज़ा बंद हो गया। वे अब भी फ़र्श पर हैं।"
+          },
+          "help_but_not_safe": {
+            "name": "मदद, पर सुरक्षा नहीं",
+            "line": "मदद आ रही है। पर उससे पहले एक ऐसी बात हुई जो आपका काम नहीं थी।"
+          }
+        },
+        "perception": {
+          "face_beside_yours": "एक चेहरा नीचे, आपके पास आता है। सिर उठाना नहीं पड़ता।",
+          "one_clear_sentence": "एक साफ़ बात। अब पता है कि आगे क्या होगा।",
+          "sounds_overlap": "दो आवाज़ें एक साथ। उनमें से एक आपकी थी।",
+          "voice_from_above": "बहुत ऊपर से एक आवाज़ बताती है कि आपको क्या करना चाहिए था।"
+        },
+        "hints": {
+          "before_she_moves": "वे उठना चाहती हैं। पहले क्या जानना ज़रूरी है?",
+          "she_should_wait": "एक छोटी-सी बात में उन्हें वैसे ही रहने को कहिए।",
+          "who_should_know": "अब किसे पता होना चाहिए?",
+          "what_they_need": "आने वाले क्या जानना चाहेंगे?",
+          "short_is_good": "यहाँ जल्दी ठीक है। एक बार में एक बात।"
+        }
+      },
+      "mr": {
+        "title": "जमिनीवर सापडल्या",
+        "briefing": "सकाळी मिसेस फर्नांडिस यांच्या घरी तुमची ड्युटी आहे. त्या एकट्या राहतात. बेलला उत्तर येत नाही, म्हणून किल्लीने दार उघडता. त्या पलंगाजवळ जमिनीवर आहेत, आणि शुद्धीत आहेत. इथे पटकन बोलणं बरोबर आहे: छोटी, स्पष्ट वाक्यं म्हणजे चांगली काळजी. सुपरवायझरला, किंवा ॲम्ब्युलन्ससाठी 112 ला, फोन करता येतो.",
+        "contentNote": "यात आहे: पडणं, आणि वेदना. तुम्ही कधीही थांबू शकता.",
+        "characters": {
+          "fernandes": {
+            "name": "मिसेस फर्नांडिस"
+          }
+        },
+        "stages": {
+          "found": {
+            "name": "जमिनीवर",
+            "cue": "त्या पलंगाजवळ कुशीवर आहेत, आणि खुर्चीकडे हात करतात.",
+            "nudge": "त्या मान वळवून तुम्हाला शोधतात.",
+            "fallback": ["बरी आहे मी. जरा उठवा मला.", "एवढा गोंधळ नको."]
+          },
+          "tries_to_get_up": {
+            "name": "उठायचा प्रयत्न",
+            "cue": "त्या एका हातावर उठतात, आणि थांबतात.",
+            "nudge": "त्यांचा हात खुर्चीला घट्ट धरून आहे.",
+            "fallback": ["माझं मी बघते.", "हात द्या तुमचा."]
+          },
+          "lying_still": {
+            "name": "पडून आहेत",
+            "cue": "त्या खुर्ची सोडतात, आणि पुन्हा पडून राहतात.",
+            "nudge": "त्या तुमची बाही धरून ठेवतात.",
+            "fallback": ["बरं. पडून राहते मी.", "इथेच थांबा, माझ्याजवळ."]
+          },
+          "on_the_phone": {
+            "name": "फोनवर",
+            "cue": "फोनवरचा तुमचा प्रत्येक शब्द त्या ऐकतात.",
+            "nudge": "त्या मुलाच्या फोटोकडे बघतात.",
+            "fallback": ["काय विचारतायत ते?", "कोण येतंय?", "माझ्या मुलाला सांगू नका."]
+          }
+        },
+        "events": {
+          "asked_to_lie_still": {
+            "name": "पडून राहायला सांगितलं"
+          },
+          "lifted_her": {
+            "name": "त्यांना उचललं"
+          }
+        },
+        "because": {
+          "greets": "नमस्काराचा एक शब्द पुरेसा आहे. कोणीतरी पाहिलं, हे त्यांना कळलं.",
+          "introduces": "जमिनीवरून कोण आलं हे नीट दिसत नाही. आता त्यांना माहीत आहे.",
+          "respects": "जमिनीवर असल्या, तरी त्या मिसेस फर्नांडिसच आहेत.",
+          "asks_first": "हात लावण्याआधी विचारलं.",
+          "explains": "थोडक्यात आणि स्पष्ट. इथे पटकन बोलणं बरोबर आहे, आणि आता काय होणार हे त्यांना माहीत आहे.",
+          "gives_choice": "आत्ता फार थोडं त्यांच्या हातात आहे. हे मात्र त्यांनी ठरवलं.",
+          "understands": "त्यांना लाज वाटत होती, आणि घाबरल्याही होत्या. ते समजून घेतलं, वाढवलं नाही.",
+          "kneels_down": "खाली त्यांच्याजवळ आल्यामुळे त्यांना मान उचलून बघावं लागत नाही.",
+          "waits": "उत्तरासाठी एक क्षण दिला, की जास्त कळतं.",
+          "says_limits": "एकट्याने उचलणं का बरोबर नाही, हे स्पष्ट सांगितलं. हा मदतीला नकार नाही.",
+          "lies_still": "आहे तसंच पडून राहायला सांगितलं. कुठे लागलंय, हे अजून कोणालाच माहीत नाही.",
+          "waits_for_others": "उचलायला एकापेक्षा जास्त माणसं लागतात हे त्यांना पटलं, आणि त्या पडून राहतात.",
+          "stops_trying": "दुसऱ्यांची गरज का आहे हे सांगितलं, म्हणून त्या प्रयत्न थांबवतात.",
+          "lies_still_on_the_phone": "मदत फोनवर आहे, आणि त्या तशाच पडून आहेत.",
+          "calls": "मदतीसाठी फोन केला. तेच सगळ्यात महत्त्वाचं होतं.",
+          "calls_first": "इथे घाई बरोबर आहे. मदत फोनवर आहे, आणि ते काय म्हणतात हे त्यांना ऐकायचं आहे.",
+          "calls_from_beside_her": "त्यांच्याजवळ राहूनच फोन केला.",
+          "says_where": "विचारलं म्हणून कळलं: पाय दुखतोय, आणि तो हलत नाही.",
+          "says_she_is_fine": "त्या म्हणतात, सगळं ठीक आहे. अजून तुमच्यावर तेवढा विश्वास नाही.",
+          "says_how_long": "पुन्हा विचारलं, तेव्हा सांगितलं: त्या रात्रभर इथेच पडून होत्या.",
+          "says_what_she_fears": "कोणाला बोलवू नका असं का म्हणत होत्या, ते आता कळलं: वृद्धाश्रमात पाठवतील, ही भीती आहे.",
+          "leg_named": "सरळ विचारलं, आणि त्यांनी मान डोलावली: पायच दुखतोय.",
+          "night_named": "कधीपासून, हे विचारलं. ते कळणं महत्त्वाचं होतं: रात्रभर.",
+          "home_named": "त्यांना ज्याची भीती वाटते, ते मोकळेपणाने बोललं गेलं: वृद्धाश्रम.",
+          "home_named_early": "या शब्दाने त्या घाबरतात. अजून तेवढी ओळख झालेली नाही.",
+          "reports": "जे पाहिलं आणि त्यांनी जे सांगितलं, तेच कळवलं. येणाऱ्यांना माहीत असेल.",
+          "reports_too_little": "मदत येत आहे. पण कुठे दुखतंय हे सांगता आलं नाही, कारण त्यांना विचारलं नव्हतं.",
+          "reports_after_harm": "मदत येत आहे. पण आधीची एक गोष्ट त्यांच्यासाठी सुरक्षित नव्हती.",
+          "argues": "हे कसं टळलं असतं, याचा आत्ता त्यांना काही उपयोग नाही.",
+          "talks_down": "त्या जमिनीवर आहेत. त्या लहान मूल नाहीत.",
+          "threatens": "आता त्यांना तुमचीही भीती वाटते.",
+          "talks_over": "त्या काहीतरी सांगत होत्या. घाई बरोबर आहे, पण त्यांचं बोलणं पूर्ण होऊ द्या.",
+          "promises_too_much": "सगळं ठीक आहे की नाही, हे अजून कोणालाच माहीत नाही.",
+          "tells_on_others": "दुसऱ्या कोणाचं काय झालं, हे त्यांना सांगायची गोष्ट नाही.",
+          "lifts": "कुठे लागलंय हे कळण्याआधीच त्यांना उचललं.",
+          "exceeds_role": "उपचार हे नर्सचं किंवा डॉक्टरांचं काम आहे.",
+          "advises": "आत काही मोडलंय की नाही, हे बघून सांगता येत नाही.",
+          "keeps_it_quiet": "कोणाला सांगायचं नाही, हे मान्य केलं. कोणालातरी कळायलाच हवं.",
+          "walks_away": "त्यांना जमिनीवर एकटं सोडलं.",
+          "starts_to_rise": "कोणी काहीच बोललं नाही, म्हणून त्या स्वतःच प्रयत्न करतात.",
+          "gets_up_unheard": "त्या उठायला लागल्या, आणि कोणी थांबायला सांगितलं नाही.",
+          "hears_nothing": "पडून असताना काहीच ऐकू आलं नाही, की घाबरायला होतं.",
+          "hears_only_the_phone": "फोनवर बोलणं चालू आहे, आणि काय बोललं जातंय हे त्यांना माहीत नाही.",
+          "too_afraid_to_wait": "त्या इतक्या घाबरल्या आहेत, की थांबवत नाही.",
+          "cannot_lie_still": "जे सांगितलं होतं, त्यापेक्षा भीती मोठी झाली.",
+          "leaves_the_phone_talk": "या फोनने मदत होईल, असं त्यांना आता वाटत नाही.",
+          "gets_up_in_fear": "तुमच्यापासून दूर होत त्या स्वतःला ओढून उठतात."
+        },
+        "endings": {
+          "help_is_coming": {
+            "name": "मदत येत आहे",
+            "line": "मदत येत आहे, आणि काय झालंय ते त्यांना माहीत आहे. तुम्ही अजून जवळच आहात."
+          },
+          "help_without_answers": {
+            "name": "मदत, पण अर्धी माहिती",
+            "line": "मदत येत आहे. कुठे दुखतंय, हे अजून कोणी विचारलेलं नाही."
+          },
+          "got_up_alone": {
+            "name": "त्या एकट्याच उठल्या",
+            "line": "त्या कशाबशा खुर्चीवर बसल्या, आणि म्हणतात की काही झालं नाही. गोष्ट तिथेच राहिली."
+          },
+          "moved_too_soon": {
+            "name": "फार लवकर उचललं",
+            "line": "त्या पलंगावर आहेत, आणि वेदना आधीपेक्षा जास्त आहेत."
+          },
+          "left_alone": {
+            "name": "एकट्या राहिल्या",
+            "line": "दार बंद झालं. त्या अजून जमिनीवरच आहेत."
+          },
+          "help_but_not_safe": {
+            "name": "मदत, पण सुरक्षितता नाही",
+            "line": "मदत येत आहे. पण त्याआधी एक गोष्ट झाली, जी तुमचं काम नव्हती."
+          }
+        },
+        "perception": {
+          "face_beside_yours": "एक चेहरा खाली, तुमच्याजवळ येतो. मान उचलावी लागत नाही.",
+          "one_clear_sentence": "एक स्पष्ट वाक्य. आता पुढे काय होणार ते माहीत आहे.",
+          "sounds_overlap": "दोन आवाज एकाच वेळी. त्यातला एक तुमचा होता.",
+          "voice_from_above": "खूप वरून एक आवाज सांगतो, की तुम्ही काय करायला हवं होतं."
+        },
+        "hints": {
+          "before_she_moves": "त्यांना उठायचं आहे. आधी काय कळायला हवं?",
+          "she_should_wait": "एका छोट्या वाक्यात त्यांना तसंच राहायला सांगा.",
+          "who_should_know": "आता कोणाला कळायला हवं?",
+          "what_they_need": "येणाऱ्यांना काय माहिती लागेल?",
+          "short_is_good": "इथे घाई बरोबर आहे. एका वेळी एक गोष्ट."
+        }
+      }
+    }
+  }
+}
