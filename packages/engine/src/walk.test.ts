@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { bath } from './examples/bath.ts';
 import { bathFirstDraft } from './examples/bath-first-draft.ts';
 import { diceFrom } from './examples/random.ts';
@@ -18,6 +18,9 @@ import {
   wayThrough,
   wayTo,
 } from './walk.ts';
+
+// These take about a second each alone, and more while the whole repository is being tested.
+vi.setConfig({ testTimeout: 60_000 });
 
 const mapOf = (scenario: Scenario, options?: WalkOptions, keep = keepWhatCounts) => {
   expect(brokenRules(scenario)).toEqual([]);
@@ -72,7 +75,7 @@ describe('the sizes in the table of the design, section 8', () => {
   test('3 numbers and 8 facts, all read', () => {
     expect(mapOf(bigger(1, 6, true)).size).toBe(64_077);
   });
-  test('4 numbers and 5 facts, all read, are too many. Without the limit: 368,865', { timeout: 60_000 }, () => {
+  test('4 numbers and 5 facts, all read, are too many. Without the limit: 368,865', () => {
     expect(mapOf(bigger(2, 3, true))).toMatchObject({ size: MOST_SITUATIONS, tooMany: true });
     expect(mapOf(bigger(2, 3, true), { most: 1_000_000 })).toMatchObject({ size: 368_865, tooMany: false });
   });

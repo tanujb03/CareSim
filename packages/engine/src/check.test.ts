@@ -1,10 +1,13 @@
 import type { Rule, ScenarioContent } from '@caresim/contracts';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { checkInSteps, checkScenario } from './check.ts';
 import { bath } from './examples/bath.ts';
 import { CRITERION, complete, copy, little, littleRules } from './examples/complete.ts';
 import { largest } from './examples/largest.ts';
 import { CHECKS } from './findings.ts';
+
+// These take about a second each alone, and more while the whole repository is being tested.
+vi.setConfig({ testTimeout: 60_000 });
 
 const ENGLISH = ['en'];
 /** Everything found, short: code, place, path. */
@@ -520,7 +523,7 @@ describe('scenarios that cannot be walked', () => {
   });
 });
 
-test('the largest scenario stays under the limit, with everything there is to look at', { timeout: 60_000 }, () => {
+test('the largest scenario stays under the limit, with everything there is to look at', () => {
   const content = complete(largest);
   const secret = Object.fromEntries(largest.rules.map(({ id }) => [id, 'What fact 9, fact 8 and fact 0 are about']));
   const result = checkScenario(words(content, { because: secret }), ENGLISH);

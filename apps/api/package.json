@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@caresim/contracts": "workspace:*",
+    "@caresim/engine": "workspace:*",
     "@caresim/lang": "workspace:*",
     "argon2": "catalog:",
     "express": "catalog:",
