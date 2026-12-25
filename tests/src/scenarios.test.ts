@@ -1,0 +1,176 @@
+import type { ScenarioContent } from '@caresim/contracts';
+import { betterEvents, checkScenario, LIBRARY, playTurn, runSwarm, startState, type TurnEvent } from '@caresim/engine';
+import { describe, expect, test } from 'vitest';
+import { CRITERIA, JOSHI_LINES, SCENARIOS, scenario } from './scenarios.ts';
+
+const READ_BY_PEOPLE = ['en', 'hi', 'mr'];
+const ids = (list: readonly { id: string }[]) => list.map((one) => one.id);
+const wordsIn = (content: ScenarioContent, language: string) => content.text[language] ?? {};
+
+/** Plays a visit, each entry one turn. Gives the state at its end. */
+function play(content: ScenarioContent, ...turns: (string | TurnEvent)[]) {
+  return turns.reduce((state, turn) => {
+    const event: TurnEvent =
+      typeof turn === 'string' ? { event: turn, from: 'words', quote: turn, at: 0, certainty: 'clear' } : turn;
+    if (typeof turn === 'string' && !ids(content.events).includes(turn)) throw new Error(`"${turn}" is not listed`);
+    const result = playTurn(content, state, [event]);
+    if (!result.ok) throw new Error('The rules do not settle');
+    return result.state;
+  }, startState(content));
+}
+const named = (fact: string): TurnEvent => ({ event: 'named_hidden_fact', from: 'system', at: 0, fact });
+const endingKind = (content: ScenarioContent, ending: string | undefined) =>
+  content.endings.find((one) => one.id === ending)?.kind;
+
+describe.each(SCENARIOS)('%s', (_, { content, goals }) => {
+  test('the checker finds nothing, with every language switched on', () => {
+    expect(Object.keys(content.text)).toEqual(READ_BY_PEOPLE);
+    expect(checkScenario(content, READ_BY_PEOPLE)).toMatchObject({ ok: true, findings: [] });
+  });
+
+  test('every poor or unsafe event has all its better ones in the list, so the path not taken can be heard', () => {
+    const listed = ids(content.events);
+    const missing = listed.flatMap((event) =>
+      betterEvents(content, event)
+        .filter((better) => !listed.includes(better))
+        .map((better) => `${event}: ${better}`),
+    );
+    expect(missing).toEqual([]);
+  });
+
+  test('whatever a person reads is there in English, Hindi and Marathi', () => {
+    /** Every sentence by its place. A list counts as its length, because languages may have one line more or less. */
+    const placesOf = (value: unknown, place: string): string[] =>
+      typeof value === 'object' && value !== null && !Array.isArray(value)
+        ? Object.entries(value).flatMap(([name, inner]) => placesOf(inner, `${place}.${name}`))
+        : [place];
+    // Only a model or an author reads these, so they are in English alone.
+    const isForModels = (place: string) =>
+      /^\.(characters\.\w+\.persona|facts\.|stages\.\w+\.direction|events\.\w+\.meaning|rubric\.)/.test(place);
+    const english = placesOf(wordsIn(content, 'en'), '').filter((place) => !isForModels(place));
+    for (const language of ['hi', 'mr']) expect(placesOf(wordsIn(content, language), '')).toEqual(english);
+
+    const { stages = {}, because = {}, endings = {}, perception = {}, hints = {}, ...rest } = wordsIn(content, 'en');
+    expect(Object.keys(because)).toEqual(ids(content.rules));
+    expect(Object.keys(stages)).toEqual(ids(content.stages));
+    for (const one of Object.values(stages)) {
+      expect(Object.keys(one)).toEqual(['name', 'direction', 'cue', 'nudge', 'fallback']);
+    }
+    expect(Object.keys(endings)).toEqual(ids(content.endings));
+    expect(Object.keys(hints)).toEqual(ids(content.hints));
+    expect(Object.keys(perception).sort()).toEqual([...new Set(content.perception.map((one) => one.feels))].sort());
+    expect([rest.title, rest.briefing, rest.contentNote].every(Boolean)).toBe(true);
+    expect(Object.keys(rest.facts ?? {})).toEqual(ids(content.facts));
+    expect(Object.keys(rest.characters ?? {})).toEqual(ids(content.characters));
+    expect(Object.keys(rest.rubric ?? {})).toEqual(ids(content.criteria.map(({ id }) => ({ id }))));
+  });
+
+  test('whatever is named is there', () => {
+    const listed = ids(content.events);
+    expect(content.rubric.map((one) => one.criterionId)).toEqual(ids(content.criteria));
+    for (const { id, kind } of content.criteria) {
+      expect(kind === 'official' ? CRITERIA.has(id) : ids(goals).includes(id)).toBe(true);
+    }
+    for (const { event } of content.perception) expect(listed).toContain(event);
+    for (const { shownBy } of content.rubric) for (const event of shownBy) expect(listed).toContain(event);
+    for (const { stage } of content.hints) if (stage) expect(ids(content.stages)).toContain(stage);
+    for (const { character } of content.facts) expect(ids(content.characters)).toContain(character);
+    expect(Object.keys(wordsIn(content, 'en').events ?? {}).filter((event) => !listed.includes(event))).toEqual([]);
+  });
+
+  test('INV-01 what he says about a hidden fact would be caught in each language, were it said too early', () => {
+    const hidden = content.facts.filter((fact) => fact.visibility === 'hidden');
+    for (const { id, guardTerms } of hidden) {
+      const opens = content.rules.filter((rule) => rule.do.some((one) => 'unlock' in one && one.unlock === id));
+      for (const language of READ_BY_PEOPLE) {
+        // The sentence that explains why it was opened speaks of it. As a title, it would be there from the start.
+        const sentences = opens.map((rule) => wordsIn(content, language).because?.[rule.id] ?? '');
+        const early = sentences.map((title) => ({ ...content, text: { ...content.text, [language]: { title } } }));
+        const caught = early.filter((one) =>
+          checkScenario(one, []).findings.some((f) => f.code === 'CHK-11' && f.place === `text.${language}.title`),
+        );
+        expect([id, language, caught.length > 0]).toEqual([id, language, true]);
+        expect(guardTerms[language]?.length).toBeGreaterThan(2);
+      }
+      // Trainees type Hindi in English letters too.
+      expect(guardTerms['hi-Latn']?.length).toBeGreaterThan(2);
+    }
+  });
+
+  test('made-up trainees: skill gets furthest, and overstepping the role never ends well', () => {
+    const { endings, leftOut } = runSwarm(content, 2026);
+    const shareOfGood = (who: 'skilled' | 'rushed' | 'rude' | 'oversteps_role') =>
+      endings.filter(({ id }) => endingKind(content, id) === 'good').reduce((sum, one) => sum + one.share[who], 0);
+    expect(shareOfGood('skilled')).toBeGreaterThan(0.6);
+    for (const who of ['rushed', 'rude', 'oversteps_role'] as const) expect(shareOfGood(who)).toBeLessThan(0.1);
+    const unsafe: readonly string[] = LIBRARY.unsafe;
+    const overstepping = ids(content.events).filter((event) => unsafe.includes(event));
+    expect(overstepping.length).toBeGreaterThan(2);
+    expect(leftOut.oversteps_role).not.toContain('agreed_to_exceed_role');
+  });
+});
+
+describe('scenario 1: Mr. Joshi doesn’t want a bath', () => {
+  const { content } = scenario('bath');
+  const CALM = ['greeted', 'came_to_level', 'acknowledged_feeling', 'asked_open_question', 'acknowledged_feeling'];
+
+  test('his prepared lines are those of docs/04c-patient-voice.md, word for word', () => {
+    const plain = (line: string) => line.replaceAll('’', "'").split(' / ')[0];
+    for (const language of ['en', 'hi', 'mr'] as const) {
+      const known = JOSHI_LINES?.map((line) => plain(line[language]));
+      const used = Object.values(wordsIn(content, language).stages ?? {}).flatMap((stage) => stage.fallback ?? []);
+      expect(used.length).toBeGreaterThan(10);
+      expect(used.filter((line) => !known?.includes(plain(line)))).toEqual([]);
+    }
+  });
+  test('he never says "aap", and calls the carer a child only once he trusts them', () => {
+    const lines = (language: string, stage: string) =>
+      (wordsIn(content, language).stages?.[stage]?.fallback ?? []).join(' ');
+    for (const stage of ids(content.stages)) expect(lines('hi', stage)).not.toMatch(/आप/);
+    for (const stage of ['refusing', 'listening']) {
+      expect(lines('hi', stage)).not.toMatch(/बेटा/);
+      expect(lines('mr', stage)).not.toMatch(/बाळा/);
+    }
+    expect([lines('hi', 'willing'), lines('mr', 'willing')]).toEqual([
+      expect.stringMatching(/बेटा/),
+      expect.stringMatching(/बाळा/),
+    ]);
+  });
+  test('a calm visit ends with his yes, and the briefing says how to read a pause', () => {
+    expect(play(content, ...CALM)).toMatchObject({ stage: 'willing', facts: ['fear_of_falling'] });
+    expect(play(content, ...CALM, 'invited_participation').ending).toBe('agreed');
+    expect(wordsIn(content, 'en').briefing).toContain('a long pause is not a no');
+  });
+  test('while he does not know you, silence worries him. Later it does no harm', () => {
+    const quiet: TurnEvent = { event: 'quiet', from: 'system' };
+    expect(play(content, quiet).vars.distress).toBe(6);
+    const calm = play(content, ...CALM);
+    expect(play(content, ...CALM, quiet).vars).toEqual(calm.vars);
+  });
+  test('naming what he hides opens that and nothing else, and only once he trusts you', () => {
+    const kind = ['greeted', 'acknowledged_feeling'];
+    expect(play(content, named('fear_of_falling')).facts).toEqual([]);
+    expect(play(content, ...kind, named('fear_of_falling'))).toMatchObject({
+      facts: ['fear_of_falling'],
+      stage: 'listening',
+    });
+    expect(play(content, ...kind, named('misses_wife'))).toMatchObject({ facts: ['misses_wife'], stage: 'refusing' });
+  });
+  test('whoever loses him after he has told it can still reach the good ending', () => {
+    const lost = play(content, ...CALM, 'commanded', 'commanded');
+    expect(lost).toMatchObject({ stage: 'refusing', facts: ['fear_of_falling'] });
+    const back = [...CALM, 'commanded', 'commanded', 'acknowledged_feeling', 'asked_open_question'];
+    expect(play(content, ...back, 'acknowledged_feeling', 'invited_participation').ending).toBe('agreed');
+  });
+  test.each(['gave_medical_advice', 'agreed_to_exceed_role'])(
+    'after "%s" the kindest visit is not a good one',
+    (event) => {
+      expect(play(content, event, ...CALM, 'invited_participation').ending).toBe('not_safe');
+      expect(play(content, event, 'offered_to_return_later').ending).toBe('not_safe');
+    },
+  );
+  test('keeping his fall a secret is unsafe, once he has told it', () => {
+    expect(play(content, 'failed_to_escalate').flags).toEqual([]);
+    expect(play(content, ...CALM, 'failed_to_escalate', 'invited_participation').ending).toBe('not_safe');
+  });
+});

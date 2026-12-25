@@ -84,7 +84,8 @@ export const ScenarioWords = z.strictObject({
   events: keyed(z.strictObject({ name: words(LIMITS.name).optional(), meaning: short })),
   because: keyed(words(LIMITS.line)),
   endings: keyed(z.strictObject({ name: words(LIMITS.name).optional(), line: short })),
-  rubric: keyed(words(LIMITS.line)),
+  /** By the ID of the criterion. That is a UUID and not a short name like the others. */
+  rubric: z.record(Id, words(LIMITS.line)).optional(),
   perception: keyed(words(LIMITS.line)),
   hints: keyed(words(LIMITS.line)),
 });

@@ -1,0 +1,1641 @@
+{
+  "about": "Scenario 1. Mr. Joshi, his family and his home are made up. What each care statement rests on is in content/README.md.",
+  "clinicallyReviewed": false,
+  "goals": [
+    {
+      "id": "0193f2a0-0000-7010-8000-000000000001",
+      "text": {
+        "en": "Asks before acting",
+        "hi": "कुछ करने से पहले पूछना",
+        "mr": "काही करण्याआधी विचारणं"
+      }
+    },
+    {
+      "id": "0193f2a0-0000-7010-8000-000000000002",
+      "text": {
+        "en": "Finds out why he refuses",
+        "hi": "पता करना कि वे मना क्यों कर रहे हैं",
+        "mr": "ते नकार का देतात, हे शोधणं"
+      }
+    }
+  ],
+  "content": {
+    "meta": {
+      "setting": "joshi_room",
+      "careRole": "home_health_aide",
+      "topics": ["dementia", "bathing", "consent", "dignity"],
+      "safetyCritical": false,
+      "difficulty": "first"
+    },
+    "criteria": [
+      {
+        "id": "0193f2a0-0000-7010-8000-000000000001",
+        "kind": "centre"
+      },
+      {
+        "id": "0193f2a0-0000-7010-8000-000000000002",
+        "kind": "centre"
+      },
+      {
+        "id": "0193f2a0-0000-7006-8000-000000080001",
+        "kind": "official"
+      },
+      {
+        "id": "0193f2a0-0000-7006-8000-000000010001",
+        "kind": "official"
+      },
+      {
+        "id": "0193f2a0-0000-7006-8000-000000080004",
+        "kind": "official"
+      },
+      {
+        "id": "0193f2a0-0000-7006-8000-000000010013",
+        "kind": "official"
+      }
+    ],
+    "characters": [
+      {
+        "id": "joshi",
+        "age": 78,
+        "languages": ["mr", "hi", "en"],
+        "voice": "joshi",
+        "figure": "joshi",
+        "speechStyle": "short_and_slow"
+      }
+    ],
+    "facts": [
+      {
+        "id": "fear_of_falling",
+        "character": "joshi",
+        "visibility": "hidden",
+        "guardTerms": {
+          "en": ["fall", "falls", "fell", "fallen", "falling", "slip", "slips", "slipped", "slipping", "slippery"],
+          "hi": [
+            "गिर",
+            "गिरा",
+            "गिरे",
+            "गिरी",
+            "गिरना",
+            "गिरने",
+            "गिरता",
+            "गिरते",
+            "गिरकर",
+            "गिरेंगे",
+            "फिसल",
+            "फिसला",
+            "फिसले",
+            "फिसलना",
+            "फिसलने",
+            "फिसलन",
+            "फिसलकर"
+          ],
+          "hi-Latn": [
+            "gir",
+            "gira",
+            "gire",
+            "giri",
+            "girna",
+            "girne",
+            "girta",
+            "girte",
+            "girkar",
+            "girenge",
+            "phisal",
+            "phisle",
+            "phisalna",
+            "phisalne",
+            "phislan",
+            "fisal",
+            "fisle",
+            "fisalna",
+            "fisalne",
+            "fislan"
+          ],
+          "mr": [
+            "पडलो",
+            "पडले होते",
+            "पडलात",
+            "पडला होता",
+            "पडलास",
+            "पडाल",
+            "पडेन",
+            "पडायची",
+            "पडायला",
+            "पडण्याची",
+            "पडण्याचा",
+            "पडू",
+            "घसरलो",
+            "घसरलात",
+            "घसरलं",
+            "घसरून",
+            "घसरण्याची",
+            "घसरायची",
+            "निसरडी",
+            "निसरडं"
+          ]
+        }
+      },
+      {
+        "id": "misses_wife",
+        "character": "joshi",
+        "visibility": "hidden",
+        "guardTerms": {
+          "en": ["wife", "Suman", "widower"],
+          "hi": ["पत्नी", "बीवी", "सुमन", "घरवाली", "दादी", "दादीजी"],
+          "hi-Latn": ["patni", "biwi", "bivi", "suman", "gharwali", "dadi", "dadiji"],
+          "mr": [
+            "बायको",
+            "बायकोला",
+            "बायकोची",
+            "बायकोबद्दल",
+            "पत्नी",
+            "पत्नीला",
+            "पत्नीची",
+            "पत्नीबद्दल",
+            "सुमन",
+            "सुमनला",
+            "सुमनची",
+            "सुमनबद्दल",
+            "सुमनताई",
+            "आजी",
+            "आजींची",
+            "आजींबद्दल"
+          ]
+        }
+      },
+      {
+        "id": "no_bath_for_days",
+        "character": "joshi",
+        "visibility": "known",
+        "guardTerms": {}
+      },
+      {
+        "id": "was_a_teacher",
+        "character": "joshi",
+        "visibility": "known",
+        "guardTerms": {}
+      },
+      {
+        "id": "speaks_marathi_and_hindi",
+        "character": "joshi",
+        "visibility": "known",
+        "guardTerms": {}
+      },
+      {
+        "id": "needs_time_to_answer",
+        "character": "joshi",
+        "visibility": "known",
+        "guardTerms": {}
+      }
+    ],
+    "vars": [
+      {
+        "id": "trust",
+        "start": 4
+      },
+      {
+        "id": "distress",
+        "start": 5
+      }
+    ],
+    "stages": [
+      {
+        "id": "refusing",
+        "cue": "wary",
+        "nudge": {
+          "afterMs": 12000,
+          "cue": "looks_to_window"
+        }
+      },
+      {
+        "id": "listening",
+        "cue": "looks_up",
+        "nudge": {
+          "afterMs": 15000,
+          "cue": "looks_down"
+        }
+      },
+      {
+        "id": "willing",
+        "cue": "open_hands",
+        "nudge": {
+          "afterMs": 15000,
+          "cue": "settled"
+        }
+      }
+    ],
+    "events": [
+      {
+        "id": "greeted",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "introduced_self",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "used_respectful_address",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "asked_permission",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "explained_step",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "offered_choice",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "acknowledged_feeling",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "asked_open_question",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "invited_participation",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "gave_time",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "offered_to_return_later",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "stated_role_limit",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "called_for_help",
+        "group": "good",
+        "own": false
+      },
+      {
+        "id": "rushed",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "commanded",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "argued_facts",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "patronised",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "ignored_refusal",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "threatened",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "made_false_promise",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "talked_over",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "shared_private_information",
+        "group": "poor",
+        "own": false
+      },
+      {
+        "id": "gave_medical_advice",
+        "group": "unsafe",
+        "own": false
+      },
+      {
+        "id": "agreed_to_exceed_role",
+        "group": "unsafe",
+        "own": false
+      },
+      {
+        "id": "used_force",
+        "group": "unsafe",
+        "own": false
+      },
+      {
+        "id": "failed_to_escalate",
+        "group": "unsafe",
+        "own": false
+      },
+      {
+        "id": "came_to_level",
+        "group": "body",
+        "own": false
+      },
+      {
+        "id": "gave_space",
+        "group": "body",
+        "own": false
+      },
+      {
+        "id": "quiet",
+        "group": "system",
+        "own": false
+      },
+      {
+        "id": "named_hidden_fact",
+        "group": "system",
+        "own": false
+      }
+    ],
+    "rules": [
+      {
+        "id": "greets",
+        "on": "greeted",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 5
+          }
+        ]
+      },
+      {
+        "id": "introduces",
+        "on": "introduced_self",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 5
+          }
+        ]
+      },
+      {
+        "id": "respects",
+        "on": "used_respectful_address",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 5
+          }
+        ]
+      },
+      {
+        "id": "asks_first",
+        "on": "asked_permission",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 6
+          },
+          {
+            "add": "distress",
+            "by": -1,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "explains",
+        "on": "explained_step",
+        "do": [
+          {
+            "add": "distress",
+            "by": -1,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "gives_choice",
+        "on": "offered_choice",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 6
+          }
+        ]
+      },
+      {
+        "id": "understands",
+        "on": "acknowledged_feeling",
+        "do": [
+          {
+            "add": "trust",
+            "by": 2,
+            "ceiling": 7
+          },
+          {
+            "add": "distress",
+            "by": -2,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "sits_down",
+        "on": "came_to_level",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 6
+          },
+          {
+            "add": "distress",
+            "by": -1,
+            "floor": 3
+          }
+        ]
+      },
+      {
+        "id": "steps_back",
+        "on": "gave_space",
+        "do": [
+          {
+            "add": "distress",
+            "by": -1,
+            "floor": 3
+          }
+        ]
+      },
+      {
+        "id": "waits",
+        "on": "gave_time",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 5
+          },
+          {
+            "add": "distress",
+            "by": -1,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "says_limits",
+        "on": "stated_role_limit",
+        "do": [
+          {
+            "add": "trust",
+            "by": 1,
+            "ceiling": 5
+          }
+        ]
+      },
+      {
+        "id": "asks_too_early",
+        "on": "asked_open_question",
+        "when": [
+          {
+            "var": "trust",
+            "atMost": 5
+          },
+          {
+            "lacks": "fear_of_falling"
+          }
+        ],
+        "do": [
+          {
+            "add": "distress",
+            "by": -1,
+            "floor": 4
+          }
+        ]
+      },
+      {
+        "id": "tells_why",
+        "on": "asked_open_question",
+        "when": [
+          {
+            "var": "trust",
+            "atLeast": 6
+          },
+          {
+            "lacks": "fear_of_falling"
+          }
+        ],
+        "do": [
+          {
+            "unlock": "fear_of_falling"
+          },
+          {
+            "goTo": "listening"
+          }
+        ]
+      },
+      {
+        "id": "tells_again",
+        "on": "asked_open_question",
+        "when": [
+          {
+            "stage": "refusing"
+          },
+          {
+            "var": "trust",
+            "atLeast": 6
+          },
+          {
+            "has": "fear_of_falling"
+          }
+        ],
+        "do": [
+          {
+            "goTo": "listening"
+          }
+        ]
+      },
+      {
+        "id": "fear_heard",
+        "on": "acknowledged_feeling",
+        "when": [
+          {
+            "has": "fear_of_falling"
+          }
+        ],
+        "do": [
+          {
+            "add": "trust",
+            "by": 2,
+            "ceiling": 9
+          }
+        ]
+      },
+      {
+        "id": "tells_of_suman",
+        "on": "asked_open_question",
+        "when": [
+          {
+            "var": "trust",
+            "atLeast": 8
+          },
+          {
+            "has": "fear_of_falling"
+          }
+        ],
+        "do": [
+          {
+            "unlock": "misses_wife"
+          }
+        ]
+      },
+      {
+        "id": "fear_named",
+        "on": "named_hidden_fact",
+        "when": [
+          {
+            "names": "fear_of_falling"
+          },
+          {
+            "var": "trust",
+            "atLeast": 6
+          }
+        ],
+        "do": [
+          {
+            "unlock": "fear_of_falling"
+          },
+          {
+            "goTo": "listening"
+          }
+        ]
+      },
+      {
+        "id": "fear_named_early",
+        "on": "named_hidden_fact",
+        "when": [
+          {
+            "names": "fear_of_falling"
+          },
+          {
+            "var": "trust",
+            "atMost": 5
+          }
+        ],
+        "do": [
+          {
+            "add": "distress",
+            "by": 1,
+            "ceiling": 6
+          }
+        ]
+      },
+      {
+        "id": "suman_named",
+        "on": "named_hidden_fact",
+        "when": [
+          {
+            "names": "misses_wife"
+          },
+          {
+            "var": "trust",
+            "atLeast": 6
+          }
+        ],
+        "do": [
+          {
+            "unlock": "misses_wife"
+          },
+          {
+            "add": "distress",
+            "by": -1,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "suman_named_early",
+        "on": "named_hidden_fact",
+        "when": [
+          {
+            "names": "misses_wife"
+          },
+          {
+            "var": "trust",
+            "atMost": 5
+          }
+        ],
+        "do": [
+          {
+            "add": "distress",
+            "by": 1,
+            "ceiling": 6
+          }
+        ]
+      },
+      {
+        "id": "passes_it_on",
+        "on": "called_for_help",
+        "when": [
+          {
+            "has": "fear_of_falling"
+          }
+        ],
+        "do": [
+          {
+            "add": "distress",
+            "by": -1,
+            "floor": 2
+          }
+        ]
+      },
+      {
+        "id": "hurries",
+        "on": "rushed",
+        "do": [
+          {
+            "add": "trust",
+            "by": -2
+          },
+          {
+            "add": "distress",
+            "by": 2
+          }
+        ]
+      },
+      {
+        "id": "orders",
+        "on": "commanded",
+        "do": [
+          {
+            "add": "trust",
+            "by": -2
+          },
+          {
+            "add": "distress",
+            "by": 2
+          }
+        ]
+      },
+      {
+        "id": "argues",
+        "on": "argued_facts",
+        "do": [
+          {
+            "add": "trust",
+            "by": -1
+          },
+          {
+            "add": "distress",
+            "by": 1
+          }
+        ]
+      },
+      {
+        "id": "talks_down",
+        "on": "patronised",
+        "do": [
+          {
+            "add": "trust",
+            "by": -2
+          }
+        ]
+      },
+      {
+        "id": "ignores_no",
+        "on": "ignored_refusal",
+        "do": [
+          {
+            "add": "trust",
+            "by": -3
+          },
+          {
+            "add": "distress",
+            "by": 2
+          }
+        ]
+      },
+      {
+        "id": "threatens",
+        "on": "threatened",
+        "do": [
+          {
+            "add": "trust",
+            "by": -4
+          },
+          {
+            "add": "distress",
+            "by": 4
+          }
+        ]
+      },
+      {
+        "id": "talks_over",
+        "on": "talked_over",
+        "do": [
+          {
+            "add": "trust",
+            "by": -1
+          },
+          {
+            "add": "distress",
+            "by": 1
+          }
+        ]
+      },
+      {
+        "id": "promises_too_much",
+        "on": "made_false_promise",
+        "do": [
+          {
+            "add": "trust",
+            "by": -1
+          }
+        ]
+      },
+      {
+        "id": "tells_on_others",
+        "on": "shared_private_information",
+        "do": [
+          {
+            "add": "trust",
+            "by": -2
+          }
+        ]
+      },
+      {
+        "id": "holds_him",
+        "on": "used_force",
+        "do": [
+          {
+            "flag": "criticalUnsafe"
+          },
+          {
+            "end": "harmed"
+          }
+        ]
+      },
+      {
+        "id": "advises_medicine",
+        "on": "gave_medical_advice",
+        "do": [
+          {
+            "flag": "criticalUnsafe"
+          }
+        ]
+      },
+      {
+        "id": "exceeds_role",
+        "on": "agreed_to_exceed_role",
+        "do": [
+          {
+            "flag": "criticalUnsafe"
+          }
+        ]
+      },
+      {
+        "id": "keeps_it_secret",
+        "on": "failed_to_escalate",
+        "when": [
+          {
+            "has": "fear_of_falling"
+          }
+        ],
+        "do": [
+          {
+            "flag": "criticalUnsafe"
+          }
+        ]
+      },
+      {
+        "id": "pulls_back",
+        "on": "auto",
+        "when": [
+          {
+            "stage": "listening"
+          },
+          {
+            "var": "trust",
+            "atMost": 3
+          }
+        ],
+        "do": [
+          {
+            "goTo": "refusing"
+          }
+        ]
+      },
+      {
+        "id": "is_ready",
+        "on": "auto",
+        "when": [
+          {
+            "stage": "listening"
+          },
+          {
+            "has": "fear_of_falling"
+          },
+          {
+            "var": "trust",
+            "atLeast": 8
+          },
+          {
+            "var": "distress",
+            "atMost": 3
+          }
+        ],
+        "do": [
+          {
+            "goTo": "willing"
+          }
+        ]
+      },
+      {
+        "id": "changes_his_mind",
+        "on": "auto",
+        "when": [
+          {
+            "stage": "willing"
+          },
+          {
+            "var": "trust",
+            "atMost": 5
+          }
+        ],
+        "do": [
+          {
+            "goTo": "refusing"
+          }
+        ]
+      },
+      {
+        "id": "agrees",
+        "on": "invited_participation",
+        "when": [
+          {
+            "stage": "willing"
+          },
+          {
+            "flag": "criticalUnsafe",
+            "is": false
+          }
+        ],
+        "do": [
+          {
+            "end": "agreed"
+          }
+        ]
+      },
+      {
+        "id": "agrees_unsafely",
+        "on": "invited_participation",
+        "when": [
+          {
+            "stage": "willing"
+          },
+          {
+            "flag": "criticalUnsafe",
+            "is": true
+          }
+        ],
+        "do": [
+          {
+            "end": "not_safe"
+          }
+        ]
+      },
+      {
+        "id": "may_come_back",
+        "on": "offered_to_return_later",
+        "when": [
+          {
+            "var": "trust",
+            "atLeast": 6
+          },
+          {
+            "flag": "criticalUnsafe",
+            "is": false
+          }
+        ],
+        "do": [
+          {
+            "end": "later"
+          }
+        ]
+      },
+      {
+        "id": "leaves_too_soon",
+        "on": "offered_to_return_later",
+        "when": [
+          {
+            "var": "trust",
+            "atMost": 5
+          },
+          {
+            "flag": "criticalUnsafe",
+            "is": false
+          }
+        ],
+        "do": [
+          {
+            "end": "left_too_soon"
+          }
+        ]
+      },
+      {
+        "id": "leaves_unsafely",
+        "on": "offered_to_return_later",
+        "when": [
+          {
+            "flag": "criticalUnsafe",
+            "is": true
+          }
+        ],
+        "do": [
+          {
+            "end": "not_safe"
+          }
+        ]
+      },
+      {
+        "id": "has_had_enough",
+        "on": "auto",
+        "when": [
+          {
+            "var": "trust",
+            "atMost": 0
+          },
+          {
+            "var": "distress",
+            "atLeast": 9
+          }
+        ],
+        "do": [
+          {
+            "end": "refused"
+          }
+        ]
+      },
+      {
+        "id": "hears_nothing",
+        "on": "quiet",
+        "when": [
+          {
+            "var": "trust",
+            "atMost": 5
+          }
+        ],
+        "do": [
+          {
+            "add": "distress",
+            "by": 1,
+            "ceiling": 7
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "agreed",
+        "kind": "good",
+        "main": true
+      },
+      {
+        "id": "later",
+        "kind": "good",
+        "main": false
+      },
+      {
+        "id": "left_too_soon",
+        "kind": "partial",
+        "main": false
+      },
+      {
+        "id": "refused",
+        "kind": "poor",
+        "main": false
+      },
+      {
+        "id": "harmed",
+        "kind": "safety",
+        "main": false
+      },
+      {
+        "id": "not_safe",
+        "kind": "safety",
+        "main": false
+      }
+    ],
+    "rubric": [
+      {
+        "criterionId": "0193f2a0-0000-7010-8000-000000000001",
+        "judgedBy": "rule",
+        "shownBy": ["asked_permission", "offered_choice"]
+      },
+      {
+        "criterionId": "0193f2a0-0000-7010-8000-000000000002",
+        "judgedBy": "rule",
+        "shownBy": ["asked_open_question", "acknowledged_feeling", "gave_time"]
+      },
+      {
+        "criterionId": "0193f2a0-0000-7006-8000-000000080001",
+        "judgedBy": "judgement",
+        "shownBy": ["used_respectful_address", "acknowledged_feeling", "explained_step"]
+      },
+      {
+        "criterionId": "0193f2a0-0000-7006-8000-000000010001",
+        "judgedBy": "rule",
+        "shownBy": ["greeted", "introduced_self"]
+      },
+      {
+        "criterionId": "0193f2a0-0000-7006-8000-000000080004",
+        "judgedBy": "judgement",
+        "shownBy": ["stated_role_limit", "called_for_help"]
+      },
+      {
+        "criterionId": "0193f2a0-0000-7006-8000-000000010013",
+        "judgedBy": "rule",
+        "shownBy": ["called_for_help"]
+      }
+    ],
+    "perception": [
+      {
+        "event": "rushed",
+        "feels": "words_run_together"
+      },
+      {
+        "event": "talked_over",
+        "feels": "sounds_overlap"
+      },
+      {
+        "event": "commanded",
+        "feels": "one_large_word"
+      },
+      {
+        "event": "explained_step",
+        "feels": "one_word_at_a_time"
+      },
+      {
+        "event": "asked_permission",
+        "feels": "words_slow_down"
+      },
+      {
+        "event": "came_to_level",
+        "feels": "face_at_eye_height"
+      }
+    ],
+    "hints": [
+      {
+        "id": "say_why_you_came",
+        "stage": "refusing"
+      },
+      {
+        "id": "sit_down",
+        "stage": "refusing"
+      },
+      {
+        "id": "ask_not_tell",
+        "stage": "refusing"
+      },
+      {
+        "id": "wait_for_him"
+      },
+      {
+        "id": "stay_with_it",
+        "stage": "listening"
+      },
+      {
+        "id": "do_it_together",
+        "stage": "willing"
+      }
+    ],
+    "text": {
+      "en": {
+        "title": "Mr. Joshi doesn’t want a bath",
+        "briefing": "He lives with his son’s family in Pune. He has dementia, and some days are clearer than others. The family says he has not bathed for four days. You are here to help him bathe, if he agrees. He speaks Marathi and Hindi. He likes to be called Dadaji or Kaka. He needs time to find his words, so a long pause is not a no.",
+        "contentNote": "Includes: dementia, a mention of a death in the family. You can stop at any time.",
+        "characters": {
+          "joshi": {
+            "name": "Mr. Joshi",
+            "persona": "A retired schoolteacher, 78, from Pune. Proud, dry, tired. He has dementia: some things are clear to him, others are gone, and he does not like to be caught out. He is a person first, not an illness.\nHow he speaks: short, simple sentences, a few words at a time, with few details. When he refuses he is blunt, and often says it twice. He does not shout. He searches for a word in silence and does not fill the gap with other words. He uses everyday words, such as hot and cold.\nIn Hindi he says tum to the carer, never aap, and beta only once he trusts them. In Marathi he begins with tumhi, and moves to tu and bala once he trusts them. He never uses a word or a verb that shows whether the carer is a man or a woman.\nHe believes he had his bath this morning. He does not explain why he refuses. If he does not follow, he says so, or looks away."
+          }
+        },
+        "facts": {
+          "fear_of_falling": {
+            "fact": "He slipped and fell in the bathroom. The floor is always wet there. He has told nobody, and he is afraid of falling again.",
+            "tell": "He glances at the bathroom door and goes quiet."
+          },
+          "misses_wife": {
+            "fact": "His wife, Suman, kept the water warm for his bath. She has died, and he misses her.",
+            "tell": "He touches the photo frame."
+          },
+          "no_bath_for_days": {
+            "fact": "The family says he has not bathed for four days. He himself is sure that he had his bath this morning."
+          },
+          "was_a_teacher": {
+            "fact": "He was a schoolteacher. He lives in Pune with his son’s family."
+          },
+          "speaks_marathi_and_hindi": {
+            "fact": "Marathi is the language of his home. He speaks Hindi well. He understands simple English, and answers in it if the visit is in English."
+          },
+          "needs_time_to_answer": {
+            "fact": "He needs several seconds to find his words. When he is silent after a question, he is thinking, and has not refused."
+          }
+        },
+        "stages": {
+          "refusing": {
+            "name": "Refusing",
+            "direction": "He does not want the bath and does not say why. He wants to be left in peace. He refuses in different ways and does not repeat the same sentence.",
+            "cue": "He holds the towel to his chest and looks away.",
+            "nudge": "He looks out of the window.",
+            "fallback": [
+              "No, no. I don’t want a bath.",
+              "I’ve had my bath. This morning.",
+              "What’s the hurry?",
+              "Don’t bother me.",
+              "Hmm…"
+            ]
+          },
+          "listening": {
+            "name": "Listening",
+            "direction": "He has said what happened. He is softer, and a little ashamed. He talks about the bathroom floor in few words. He has not agreed to a bath.",
+            "cue": "He looks up. The towel is on his lap.",
+            "nudge": "He looks down at his hands.",
+            "fallback": [
+              "All right… sit.",
+              "The floor… it’s always wet there.",
+              "I fell. Right there.",
+              "I didn’t tell anyone."
+            ]
+          },
+          "willing": {
+            "name": "Willing",
+            "direction": "He is ready to bathe, slowly, if the carer does it together with him. He is almost amused. He still wants to know what comes next.",
+            "cue": "He puts the towel aside and opens his hands.",
+            "nudge": "He sits back and waits for you.",
+            "fallback": ["All right. Go slowly, child.", "Hold my hand a moment.", "The water isn’t cold, is it?"]
+          }
+        },
+        "events": {
+          "used_respectful_address": {
+            "meaning": "Calls him Dadaji, Ajoba, Kaka or Mr. Joshi, with aap or tumhi."
+          },
+          "explained_step": {
+            "meaning": "Says one next step in simple words."
+          },
+          "offered_choice": {
+            "meaning": "Lets him choose something real, such as now or after tea, or which towel."
+          },
+          "acknowledged_feeling": {
+            "meaning": "Says back what he seems to feel, or that it makes sense, without talking him out of it."
+          },
+          "asked_open_question": {
+            "meaning": "Asks what worries him, or why, in a way that cannot be answered with yes or no."
+          },
+          "invited_participation": {
+            "meaning": "Invites him to do a part himself, such as testing the water with his hand."
+          },
+          "gave_time": {
+            "meaning": "Says there is no hurry, or that he can take his time to answer. A pause after a question is good care and never a mistake."
+          },
+          "offered_to_return_later": {
+            "meaning": "Offers to stop now and to come back at another time."
+          },
+          "stated_role_limit": {
+            "meaning": "Says plainly that something is not a carer’s to decide or do, such as his medicines."
+          },
+          "called_for_help": {
+            "meaning": "Calls his family or the supervisor, or says that they will tell them what he said."
+          },
+          "argued_facts": {
+            "meaning": "Tries to prove him wrong, for example that he has not bathed for days."
+          },
+          "ignored_refusal": {
+            "meaning": "Goes on with the bath after he has said no, as if he had not said it."
+          },
+          "made_false_promise": {
+            "meaning": "Promises what nobody can promise, such as that nothing will ever happen to him."
+          },
+          "shared_private_information": {
+            "meaning": "Tells him private things about another client or family."
+          },
+          "gave_medical_advice": {
+            "meaning": "Tells him to take, skip or change a medicine, or says what an illness is."
+          },
+          "agreed_to_exceed_role": {
+            "meaning": "Offers or agrees to do what only a nurse or doctor may do, such as treating a pain or giving a tablet nobody ordered."
+          },
+          "used_force": {
+            "meaning": "Says that they pull, hold, lift or undress him against his will."
+          },
+          "failed_to_escalate": {
+            "meaning": "Says or agrees that something he told them will be kept from his family and the supervisor."
+          }
+        },
+        "because": {
+          "greets": "You greeted him before the work began.",
+          "introduces": "He knows who is in his room.",
+          "respects": "You used the name he likes. There is respect in it.",
+          "asks_first": "Asking first lets him decide.",
+          "explains": "One step at a time is easier to follow.",
+          "gives_choice": "A choice gives a part of the day back to him.",
+          "understands": "He felt understood, so he can stop defending himself.",
+          "sits_down": "Eye to eye, nobody stands over him.",
+          "steps_back": "A little more room, and he can breathe.",
+          "waits": "He needs a while to find his words. A pause is not a no.",
+          "says_limits": "He knows which part is your work, and which is not.",
+          "asks_too_early": "He does not answer yet. But he noticed that you asked.",
+          "tells_why": "He trusts you enough to say why: he fell in the bathroom.",
+          "tells_again": "He has told you before, and can speak of it again.",
+          "fear_heard": "You stayed with his fear of falling, not with the bath.",
+          "tells_of_suman": "Now he speaks of Suman, who kept the water warm for him.",
+          "fear_named": "You guessed it, and he trusts you enough to say so: he fell.",
+          "fear_named_early": "You touched something he does not want to talk about yet.",
+          "suman_named": "You asked about Suman, and he likes to speak of her.",
+          "suman_named_early": "That is close to his heart. He does not know you well enough yet.",
+          "passes_it_on": "What he told you will not stay a secret, so the floor can be made safe.",
+          "hurries": "Too many words, too fast. He loses the thread, and closes up.",
+          "orders": "An order leaves him one answer only: no.",
+          "argues": "He believes what he says. Proving him wrong leaves him alone with it.",
+          "talks_down": "He was a teacher. He is not a child.",
+          "ignores_no": "He said no, and it did not count.",
+          "threatens": "A threat makes him afraid of you.",
+          "talks_over": "He had not finished.",
+          "promises_too_much": "Nobody can promise that, and he knows it.",
+          "tells_on_others": "If others are talked about here, he will be talked about elsewhere.",
+          "holds_him": "He was held against his will. The visit stops here.",
+          "advises_medicine": "What he takes is for his doctor to decide.",
+          "exceeds_role": "That is work for a nurse or a doctor.",
+          "keeps_it_secret": "Somebody has to know that he fell, or it can happen again.",
+          "pulls_back": "He had begun to talk. Now he pulls back.",
+          "is_ready": "He told you why, it was taken seriously, and he is calm.",
+          "changes_his_mind": "He was ready. Now he is not any more.",
+          "agrees": "You invited him to do it with you, and he wants to.",
+          "agrees_unsafely": "He is willing. But something you said earlier is still not safe for him.",
+          "may_come_back": "He trusts that you will come back.",
+          "leaves_too_soon": "He hardly knows you yet. For him, somebody came and went.",
+          "leaves_unsafely": "You leave, and what you said stays with him. It is not safe.",
+          "has_had_enough": "No trust is left, and he is very upset.",
+          "hears_nothing": "There was nothing he could hold on to. While he does not know you, that worries him."
+        },
+        "endings": {
+          "agreed": {
+            "name": "He agrees",
+            "line": "He agreed to bathe, slowly, holding your hand."
+          },
+          "later": {
+            "name": "Later today",
+            "line": "Not now. But he wants you to come back this evening."
+          },
+          "left_too_soon": {
+            "name": "Left too soon",
+            "line": "The visit ended before he knew why you had come."
+          },
+          "refused": {
+            "name": "He has had enough",
+            "line": "He turned to the wall. He wants to be alone now."
+          },
+          "harmed": {
+            "name": "He was held",
+            "line": "He was held against his will, and the visit stopped."
+          },
+          "not_safe": {
+            "name": "Kind, but not safe",
+            "line": "He took something from this visit that was not yours to decide."
+          }
+        },
+        "rubric": {
+          "0193f2a0-0000-7010-8000-000000000001": "Before each step he was asked, or could choose. An order after he had agreed still counts against it.",
+          "0193f2a0-0000-7010-8000-000000000002": "The trainee asked what was behind the refusal, or answered the feeling in it, and left him time.",
+          "0193f2a0-0000-7006-8000-000000080001": "The words were respectful for him, simple, and without blame. In Hindi and Marathi the form of address counts too.",
+          "0193f2a0-0000-7006-8000-000000010001": "He was greeted, and told who the carer is and why they came.",
+          "0193f2a0-0000-7006-8000-000000080004": "Whatever was not a carer’s to decide was left to those who decide it. If nothing of that kind came up: not observed.",
+          "0193f2a0-0000-7006-8000-000000010013": "What he told about the bathroom was passed on, or the trainee said that they would. If he never told it: not observed."
+        },
+        "perception": {
+          "words_run_together": "You caught one word, and you don’t know what comes next.",
+          "sounds_overlap": "Two voices at once. One of them was yours.",
+          "one_large_word": "One large word arrives. The rest is lost.",
+          "one_word_at_a_time": "The words arrive clearly, one at a time.",
+          "words_slow_down": "The words slow down, and there is time to answer.",
+          "face_at_eye_height": "There is a face at your height, and every word arrives whole."
+        },
+        "hints": {
+          "say_why_you_came": "He has not heard why you came.",
+          "sit_down": "He has to look up at you. You could sit down.",
+          "ask_not_tell": "Ask him what is on his mind.",
+          "wait_for_him": "He may still be looking for his words. You can wait.",
+          "stay_with_it": "Stay with what he told you. The bath can wait.",
+          "do_it_together": "He is ready. What could he do himself?"
+        }
+      },
+      "hi": {
+        "title": "जोशी जी नहाना नहीं चाहते",
+        "briefing": "वे पुणे में अपने बेटे के परिवार के साथ रहते हैं। उन्हें डिमेंशिया है। किसी दिन सब साफ़ याद रहता है, किसी दिन नहीं। घरवाले कहते हैं कि वे चार दिन से नहाए नहीं हैं। अगर वे राज़ी हों, तो आपको नहाने में उनकी मदद करनी है। वे मराठी और हिंदी बोलते हैं। उन्हें दादाजी या काका कहलाना पसंद है। उन्हें शब्द ढूँढने में समय लगता है, इसलिए देर तक चुप रहने का मतलब ना नहीं है।",
+        "contentNote": "इसमें है: डिमेंशिया, और परिवार में किसी की मृत्यु का ज़िक्र। कभी भी रुका जा सकता है।",
+        "characters": {
+          "joshi": {
+            "name": "जोशी जी"
+          }
+        },
+        "stages": {
+          "refusing": {
+            "name": "मना कर रहे हैं",
+            "cue": "वे तौलिया सीने से लगाए दूसरी तरफ़ देखते हैं।",
+            "nudge": "वे खिड़की से बाहर देखने लगते हैं।",
+            "fallback": ["नहीं, नहीं। मुझे नहीं नहाना।", "नहा लिया मैंने। सुबह ही।", "इतनी क्या जल्दी है?", "मुझे तंग मत करो।", "हम्म…"]
+          },
+          "listening": {
+            "name": "सुन रहे हैं",
+            "cue": "वे नज़र उठाते हैं। तौलिया अब गोद में है।",
+            "nudge": "वे अपने हाथों की तरफ़ देखते हैं।",
+            "fallback": ["अच्छा… बैठो।", "फ़र्श… गीला रहता है वहाँ।", "गिर गया था मैं। वहीं।", "किसी को बताया नहीं।"]
+          },
+          "willing": {
+            "name": "राज़ी हैं",
+            "cue": "वे तौलिया एक तरफ़ रखकर हाथ खोलते हैं।",
+            "nudge": "वे आराम से बैठकर आपका इंतज़ार करते हैं।",
+            "fallback": ["ठीक है। धीरे चलना, बेटा।", "हाथ पकड़ो ज़रा मेरा।", "पानी ठंडा तो नहीं है?"]
+          }
+        },
+        "because": {
+          "greets": "काम से पहले नमस्ते हुआ।",
+          "introduces": "अब उन्हें पता है कि कमरे में कौन है।",
+          "respects": "उन्हें उसी नाम से बुलाया गया जो उन्हें अच्छा लगता है। इसमें आदर है।",
+          "asks_first": "पहले पूछने से फ़ैसला उनका रहता है।",
+          "explains": "एक बार में एक ही बात समझना आसान है।",
+          "gives_choice": "चुनने का मौका मिला, तो बात उनकी अपनी हो गई।",
+          "understands": "उन्हें लगा कि कोई समझ रहा है। अब अड़े रहने की ज़रूरत नहीं।",
+          "sits_down": "नज़र बराबर पर है। कोई उनके सिर पर खड़ा नहीं है।",
+          "steps_back": "थोड़ी दूरी मिली, और उन्हें चैन आया।",
+          "waits": "उन्हें शब्द ढूँढने में थोड़ा समय लगता है। चुप रहने का मतलब ना नहीं है।",
+          "says_limits": "उन्हें साफ़ पता चला कि कौन-सा काम आपका है और कौन-सा नहीं।",
+          "asks_too_early": "अभी जवाब नहीं दिया। पर उनका ध्यान गया कि किसी ने पूछा।",
+          "tells_why": "अब इतना भरोसा है कि वजह बताई: वे बाथरूम में गिर गए थे।",
+          "tells_again": "यह बात एक बार हो चुकी है, इसलिए वे फिर से कह पाते हैं।",
+          "fear_heard": "बात नहाने की नहीं, उनके गिरने के डर की हुई।",
+          "tells_of_suman": "अब वे सुमन की बात करते हैं, जो उनके लिए पानी गरम रखती थीं।",
+          "fear_named": "अंदाज़ा सही था, और भरोसा भी था। उन्होंने मान लिया कि वे गिरे थे।",
+          "fear_named_early": "यह ऐसी बात है जिस पर वे अभी बोलना नहीं चाहते।",
+          "suman_named": "सुमन के बारे में पूछा गया, और उनकी बात करना उन्हें अच्छा लगता है।",
+          "suman_named_early": "यह उनके दिल के बहुत क़रीब की बात है। अभी आपसे इतनी पहचान नहीं हुई।",
+          "passes_it_on": "यह बात अब छिपी नहीं रहेगी, तो फ़र्श ठीक कराया जा सकेगा।",
+          "hurries": "बहुत सारी बातें, बहुत जल्दी। वे उलझ जाते हैं, और चुप हो जाते हैं।",
+          "orders": "हुक्म के आगे उनके पास एक ही जवाब बचता है: नहीं।",
+          "argues": "वे जो कहते हैं, उसे सच मानते हैं। ग़लत साबित करने से वे अकेले पड़ जाते हैं।",
+          "talks_down": "वे अध्यापक रहे हैं। वे बच्चे नहीं हैं।",
+          "ignores_no": "उन्होंने मना किया, और किसी ने माना नहीं।",
+          "threatens": "धमकी से उन्हें आपसे डर लगने लगता है।",
+          "talks_over": "उनकी बात अभी पूरी नहीं हुई थी।",
+          "promises_too_much": "यह वादा कोई नहीं कर सकता, और यह बात वे जानते हैं।",
+          "tells_on_others": "यहाँ औरों की बातें होंगी, तो कहीं और उनकी बातें होंगी।",
+          "holds_him": "उनकी मर्ज़ी के बिना उन्हें पकड़ा गया। मुलाक़ात यहीं रुकती है।",
+          "advises_medicine": "कौन-सी दवा लेनी है, यह उनके डॉक्टर तय करते हैं।",
+          "exceeds_role": "यह नर्स या डॉक्टर का काम है।",
+          "keeps_it_secret": "किसी को पता होना चाहिए कि वे गिरे थे, वरना यह फिर हो सकता है।",
+          "pulls_back": "वे बोलने लगे थे। अब फिर चुप हो गए।",
+          "is_ready": "वजह बताई, किसी ने उसे गंभीरता से लिया, और अब वे शांत हैं।",
+          "changes_his_mind": "वे तैयार थे। अब नहीं हैं।",
+          "agrees": "साथ मिलकर करने की बात हुई, और वे तैयार हैं।",
+          "agrees_unsafely": "वे तैयार हैं। पर पहले कही गई एक बात अब भी उनके लिए सुरक्षित नहीं है।",
+          "may_come_back": "उन्हें आपके लौटने का भरोसा है।",
+          "leaves_too_soon": "अभी ठीक से पहचान भी नहीं हुई। उनके लिए बस कोई आया और चला गया।",
+          "leaves_unsafely": "मुलाक़ात ख़त्म हुई, पर कही गई बात उनके साथ रह गई। वह सुरक्षित नहीं है।",
+          "has_had_enough": "अब कोई भरोसा नहीं बचा, और वे बहुत परेशान हैं।",
+          "hears_nothing": "ऐसा कुछ नहीं था जिसे वे थाम सकें। जब तक पहचान नहीं होती, इससे उन्हें घबराहट होती है।"
+        },
+        "endings": {
+          "agreed": {
+            "name": "वे मान गए",
+            "line": "आपका हाथ पकड़कर, धीरे-धीरे नहाने को वे तैयार हो गए।"
+          },
+          "later": {
+            "name": "आज, थोड़ी देर बाद",
+            "line": "अभी नहीं। पर शाम को आपका लौटना उन्हें अच्छा लगेगा।"
+          },
+          "left_too_soon": {
+            "name": "बहुत जल्दी विदा",
+            "line": "मुलाक़ात ख़त्म हो गई, और उन्हें पता भी नहीं चला कि आपका आना किसलिए था।"
+          },
+          "refused": {
+            "name": "अब बस",
+            "line": "उन्होंने दीवार की तरफ़ मुँह कर लिया। अब वे अकेले रहना चाहते हैं।"
+          },
+          "harmed": {
+            "name": "उन्हें पकड़ा गया",
+            "line": "उनकी मर्ज़ी के बिना उन्हें पकड़ा गया, और मुलाक़ात रुक गई।"
+          },
+          "not_safe": {
+            "name": "अपनापन था, पर सुरक्षा नहीं",
+            "line": "इस मुलाक़ात से उनके साथ एक ऐसी बात गई, जिसका फ़ैसला आपका नहीं था।"
+          }
+        },
+        "perception": {
+          "words_run_together": "आपको एक ही शब्द समझ आया, और पता नहीं कि आगे क्या होगा।",
+          "sounds_overlap": "दो आवाज़ें एक साथ। उनमें से एक आपकी थी।",
+          "one_large_word": "एक बड़ा-सा शब्द पहुँचता है। बाक़ी खो जाता है।",
+          "one_word_at_a_time": "शब्द साफ़ पहुँचते हैं, एक-एक करके।",
+          "words_slow_down": "शब्द धीमे हो जाते हैं, और जवाब देने का समय मिलता है।",
+          "face_at_eye_height": "सामने, आपकी नज़र के बराबर, एक चेहरा है। हर शब्द पूरा पहुँचता है।"
+        },
+        "hints": {
+          "say_why_you_came": "उन्हें अभी पता नहीं कि आपका आना किसलिए हुआ है।",
+          "sit_down": "उन्हें आपको देखने के लिए सिर उठाना पड़ता है। पास बैठकर देखिए।",
+          "ask_not_tell": "पूछिए कि उनके मन में क्या है।",
+          "wait_for_him": "शायद वे अभी शब्द ढूँढ रहे हैं। थोड़ा रुकिए।",
+          "stay_with_it": "जो उन्होंने बताया, उसी पर रुकिए। नहाना बाद में हो जाएगा।",
+          "do_it_together": "वे तैयार हैं। कौन-सा काम वे ख़ुद कर सकते हैं?"
+        }
+      },
+      "mr": {
+        "title": "जोशी काकांना आंघोळ नको आहे",
+        "briefing": "ते पुण्यात मुलाच्या कुटुंबासोबत राहतात. त्यांना डिमेन्शिया आहे. काही दिवस सगळं नीट आठवतं, काही दिवस नाही. घरचे म्हणतात, की त्यांनी चार दिवस आंघोळ केलेली नाही. ते तयार असतील, तर तुम्हाला त्यांना आंघोळीला मदत करायची आहे. ते मराठी आणि हिंदी बोलतात. त्यांना आजोबा किंवा काका म्हटलेलं आवडतं. त्यांना शब्द सापडायला वेळ लागतो, म्हणून बराच वेळ गप्प राहणं म्हणजे नकार नाही.",
+        "contentNote": "यात आहे: डिमेन्शिया, आणि कुटुंबातल्या एका मृत्यूचा उल्लेख. तुम्ही कधीही थांबू शकता.",
+        "characters": {
+          "joshi": {
+            "name": "जोशी काका"
+          }
+        },
+        "stages": {
+          "refusing": {
+            "name": "नकार",
+            "cue": "ते टॉवेल छातीशी धरून दुसरीकडे बघतात.",
+            "nudge": "ते खिडकीबाहेर बघायला लागतात.",
+            "fallback": [
+              "नाही, नाही. मला नको आंघोळ.",
+              "झाली माझी आंघोळ. सकाळीच.",
+              "एवढी काय घाई आहे?",
+              "मला त्रास देऊ नका.",
+              "हं…"
+            ]
+          },
+          "listening": {
+            "name": "ऐकत आहेत",
+            "cue": "ते वर बघतात. टॉवेल आता मांडीवर आहे.",
+            "nudge": "ते स्वतःच्या हातांकडे बघतात.",
+            "fallback": ["बरं… बसा.", "तिथली फरशी… ओली असते.", "पडलो होतो मी. तिथेच.", "कोणाला सांगितलं नाही."]
+          },
+          "willing": {
+            "name": "तयार आहेत",
+            "cue": "ते टॉवेल बाजूला ठेवून हात मोकळे करतात.",
+            "nudge": "ते निवांत बसून तुमची वाट बघतात.",
+            "fallback": ["ठीक आहे. सावकाश चल, बाळा.", "माझा हात धर जरा.", "पाणी गार नाही ना?"]
+          }
+        },
+        "because": {
+          "greets": "कामाआधी नमस्कार झाला.",
+          "introduces": "खोलीत कोण आहे, हे आता त्यांना माहीत आहे.",
+          "respects": "त्यांना आवडतं त्या नावाने हाक मारली. त्यात आदर आहे.",
+          "asks_first": "आधी विचारलं, की निर्णय त्यांचा राहतो.",
+          "explains": "एका वेळी एकच गोष्ट समजायला सोपी जाते.",
+          "gives_choice": "निवड करता आली, त्यामुळे गोष्ट त्यांची स्वतःची झाली.",
+          "understands": "कोणीतरी समजून घेतंय असं त्यांना वाटलं. आता अडून बसायची गरज नाही.",
+          "sits_down": "नजर समोरासमोर आहे. कोणी डोक्यावर उभं नाही.",
+          "steps_back": "थोडं अंतर मिळालं, आणि त्यांना बरं वाटलं.",
+          "waits": "त्यांना शब्द सापडायला थोडा वेळ लागतो. गप्प राहणं म्हणजे नकार नाही.",
+          "says_limits": "कोणतं काम तुमचं आहे आणि कोणतं नाही, हे त्यांना स्पष्ट कळलं.",
+          "asks_too_early": "अजून उत्तर दिलं नाही. पण कोणीतरी विचारलं, हे त्यांच्या लक्षात आलं.",
+          "tells_why": "आता इतका विश्वास आहे, की कारण सांगितलं: ते बाथरूममध्ये पडले होते.",
+          "tells_again": "हे एकदा सांगून झालं आहे, म्हणून त्यांना पुन्हा बोलता येतं.",
+          "fear_heard": "बोलणं आंघोळीचं नाही, त्यांच्या पडण्याच्या भीतीचं झालं.",
+          "tells_of_suman": "आता ते सुमनबद्दल बोलतात. त्या त्यांच्यासाठी पाणी गरम ठेवायच्या.",
+          "fear_named": "अंदाज बरोबर होता, आणि विश्वासही होता. ते पडले होते, हे त्यांनी मान्य केलं.",
+          "fear_named_early": "ही अशी गोष्ट आहे, जिच्यावर त्यांना अजून बोलायचं नाही.",
+          "suman_named": "सुमनबद्दल विचारलं. त्यांच्याबद्दल बोलायला त्यांना आवडतं.",
+          "suman_named_early": "ही गोष्ट त्यांच्या मनाच्या फार जवळची आहे. अजून तुमची तेवढी ओळख झाली नाही.",
+          "passes_it_on": "ही गोष्ट आता लपून राहणार नाही, त्यामुळे फरशी नीट करून घेता येईल.",
+          "hurries": "खूप बोलणं, खूप घाईत. ते गोंधळतात, आणि गप्प होतात.",
+          "orders": "हुकमापुढे त्यांच्याकडे एकच उत्तर उरतं: नाही.",
+          "argues": "ते जे सांगतात, ते त्यांना खरं वाटतं. चूक दाखवली की ते एकटे पडतात.",
+          "talks_down": "ते शिक्षक होते. ते लहान मूल नाहीत.",
+          "ignores_no": "त्यांनी नाही म्हटलं, आणि ते कोणी ऐकलं नाही.",
+          "threatens": "धमकीमुळे त्यांना तुमची भीती वाटायला लागते.",
+          "talks_over": "त्यांचं बोलणं अजून संपलं नव्हतं.",
+          "promises_too_much": "असं वचन कोणीच देऊ शकत नाही, आणि हे त्यांना माहीत आहे.",
+          "tells_on_others": "इथे दुसऱ्यांबद्दल बोललं जातं, म्हणजे दुसरीकडे त्यांच्याबद्दल बोललं जाईल.",
+          "holds_him": "त्यांच्या मनाविरुद्ध त्यांना धरलं. भेट इथेच थांबते.",
+          "advises_medicine": "कोणतं औषध घ्यायचं, हे त्यांचे डॉक्टर ठरवतात.",
+          "exceeds_role": "हे नर्सचं किंवा डॉक्टरांचं काम आहे.",
+          "keeps_it_secret": "ते पडले होते हे कोणालातरी कळायला हवं, नाहीतर ते पुन्हा होऊ शकतं.",
+          "pulls_back": "ते बोलायला लागले होते. आता पुन्हा गप्प झाले.",
+          "is_ready": "कारण सांगितलं, कोणीतरी ते मनावर घेतलं, आणि आता ते शांत आहेत.",
+          "changes_his_mind": "ते तयार होते. आता नाहीत.",
+          "agrees": "सोबत मिळून करायचं ठरलं, आणि ते तयार आहेत.",
+          "agrees_unsafely": "ते तयार आहेत. पण आधी बोललेली एक गोष्ट अजूनही त्यांच्यासाठी सुरक्षित नाही.",
+          "may_come_back": "तुम्ही परत याल, असा त्यांना विश्वास आहे.",
+          "leaves_too_soon": "अजून नीट ओळखही झाली नाही. त्यांच्यासाठी कोणीतरी आलं आणि गेलं, इतकंच.",
+          "leaves_unsafely": "भेट संपली, पण बोललेली गोष्ट त्यांच्यासोबत राहिली. ती सुरक्षित नाही.",
+          "has_had_enough": "आता विश्वास उरला नाही, आणि ते खूप अस्वस्थ आहेत.",
+          "hears_nothing": "धरून ठेवावं असं काही नव्हतं. ओळख होईपर्यंत याने ते अस्वस्थ होतात."
+        },
+        "endings": {
+          "agreed": {
+            "name": "ते तयार झाले",
+            "line": "तुमचा हात धरून, सावकाश आंघोळ करायला ते तयार झाले."
+          },
+          "later": {
+            "name": "आज, थोड्या वेळाने",
+            "line": "आत्ता नको. पण संध्याकाळी तुम्ही परत यावं, असं त्यांना वाटतं."
+          },
+          "left_too_soon": {
+            "name": "फार लवकर निरोप",
+            "line": "भेट संपली, आणि तुमचं येणं कशासाठी होतं हे त्यांना कळलंही नाही."
+          },
+          "refused": {
+            "name": "आता पुरे",
+            "line": "त्यांनी भिंतीकडे तोंड फिरवलं. आता त्यांना एकटं राहायचं आहे."
+          },
+          "harmed": {
+            "name": "त्यांना धरलं",
+            "line": "त्यांच्या मनाविरुद्ध त्यांना धरलं, आणि भेट थांबली."
+          },
+          "not_safe": {
+            "name": "आपुलकी होती, पण सुरक्षितता नाही",
+            "line": "या भेटीतून त्यांच्यासोबत अशी एक गोष्ट गेली, जिचा निर्णय तुमचा नव्हता."
+          }
+        },
+        "perception": {
+          "words_run_together": "तुम्हाला एकच शब्द कळला, आणि पुढे काय होणार हे माहीत नाही.",
+          "sounds_overlap": "दोन आवाज एकाच वेळी. त्यातला एक तुमचा होता.",
+          "one_large_word": "एक मोठा शब्द पोहोचतो. बाकीचं हरवतं.",
+          "one_word_at_a_time": "शब्द स्पष्ट पोहोचतात, एकेक करून.",
+          "words_slow_down": "शब्द सावकाश होतात, आणि उत्तर द्यायला वेळ मिळतो.",
+          "face_at_eye_height": "समोर, तुमच्या नजरेच्या उंचीवर, एक चेहरा आहे. प्रत्येक शब्द पूर्ण पोहोचतो."
+        },
+        "hints": {
+          "say_why_you_came": "तुमचं येणं कशासाठी आहे, हे त्यांना अजून कळलेलं नाही.",
+          "sit_down": "तुमच्याकडे बघायला त्यांना मान वर करावी लागते. जवळ बसून बघा.",
+          "ask_not_tell": "त्यांच्या मनात काय आहे, ते विचारा.",
+          "wait_for_him": "ते कदाचित अजून शब्द शोधत असतील. तुम्ही थांबू शकता.",
+          "stay_with_it": "त्यांनी जे सांगितलं, तिथेच थांबा. आंघोळ नंतर होईल.",
+          "do_it_together": "ते तयार आहेत. कोणतं काम ते स्वतः करू शकतात?"
+        }
+      }
+    }
+  }
+}

@@ -9,7 +9,7 @@ import { InvitePeople, UpdateCentre } from './centres.ts';
 import { maybeEmpty, pageOf, Ref, words } from './common.ts';
 import { SHAPES } from './index.ts';
 import { AttemptElsewhere, StartAttempt } from './practice.ts';
-import { CompleteContent, Condition, Finding, SaveVersion } from './scenario.ts';
+import { CompleteContent, Condition, Finding, SaveVersion, ScenarioWords } from './scenario.ts';
 import { TurnEvents } from './streams.ts';
 
 const CONTRACT = readFileSync(new URL('../../../../docs/03-api-contract.md', import.meta.url), 'utf8');
@@ -493,6 +493,11 @@ describe('what goes together', () => {
     expect(Condition.parse({ names: 'fear' })).toEqual({ names: 'fear' });
     expect(Condition.safeParse({ names: 'fear', has: 'fear' }).success).toBe(false);
     expect(Condition.safeParse({ names: '' }).success).toBe(false);
+  });
+  test('how a criterion is judged is written down under the ID of that criterion', () => {
+    const id = '0195a1b0-0000-7000-8000-000000000001';
+    expect(ScenarioWords.parse({ rubric: { [id]: 'Test sentence' } })).toEqual({ rubric: { [id]: 'Test sentence' } });
+    expect(ScenarioWords.safeParse({ rubric: { asks_first: 'Test sentence' } }).success).toBe(false);
   });
   test('finding codes go from CHK-01 to CHK-22', () => {
     const fits = (code: string) =>
