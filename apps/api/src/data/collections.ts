@@ -88,6 +88,11 @@ export type UserDoc = Doc & {
   consentChange?: string;
   /** Belongs to the platform, not to a centre. */
   operator?: boolean;
+  /**
+   * A one-time code from "pnpm operator", for people whom no centre can help. Only its Argon2id hash, because the script
+   * does not know the keys of the server. It sets a new secret, and stops after a few wrong tries.
+   */
+  recovery?: { hash: string; until: Date; tries: number };
 };
 export type SessionDoc = Doc & {
   tokenHash: string;

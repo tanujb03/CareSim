@@ -271,7 +271,18 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       const codeHash = signInCodeHash(keys.fingerprint, login, code);
       const user = await repo.userByLogin(login);
       const found = user && (await memberships.codeOf(user._id, codeHash));
-      if (!user || !found) throw new ApiError('CODE_INVALID');
+      if (!found) {
+        // It may be a code of "pnpm operator". A login without one takes as long, so the time tells nothing.
+        const recovery = await repo.tryRecovery(login);
+        if (!(await isSecret(recovery, code)) || !user || recovery === undefined) throw new ApiError('CODE_INVALID');
+        return letIn({ browser, sharedPhone }, audit, async (device, session) => {
+          const ready = await repo.recover(user._id, recovery, newHash, device, { session });
+          if (!ready) throw new ApiError('CODE_INVALID');
+          await repo.endAll(user._id, { session });
+          await locks.open(login, session);
+          return { user: ready };
+        });
+      }
       const use = async (session: ClientSession) => {
         const opened = await memberships.useCode(user._id, codeHash, session);
         if (opened === undefined) throw new ApiError('CODE_INVALID');

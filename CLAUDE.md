@@ -87,6 +87,7 @@ Versions are in section 3.1. Do not move to a new major version without an entry
 |---|---|
 | `pnpm dev` | Web, API and a local database |
 | `pnpm seed` | Two demo centres for the database of `pnpm dev`, and who can sign in |
+| `pnpm operator` | Makes the platform's operator, gives a one-time code to people no centre can help, and looks for test accounts that can be guessed. For Tanuj: it asks for the database's address |
 | `pnpm check` | Everything the pipeline runs: format, lint, imports, types, tests, build, sizes, history, secrets |
 | `pnpm test <part>` | Tests for one part |
 | `pnpm test:e2e` | Browser tests |

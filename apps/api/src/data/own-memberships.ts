@@ -44,6 +44,11 @@ export function ownMemberships(db: Db) {
       return (await memberships.findOneAndUpdate(opens(userId, hash), opened, { session }))?._id;
     },
 
+    /** Invitations that nobody has accepted yet, given to the person they were meant for (identity/recovery.ts). */
+    async giveInvitations(from: string, to: string, session: ClientSession): Promise<void> {
+      await memberships.updateMany({ userId: from, status: 'invited' }, { $set: { userId: to } }, { session });
+    },
+
     /** Only the day, and only for the centre where they are working. Saved once a day. */
     async seen(id: string, session?: ClientSession): Promise<void> {
       const lastSeenOn = dayInIndia(now());

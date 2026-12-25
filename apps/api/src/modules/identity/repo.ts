@@ -6,6 +6,8 @@ import { newId } from '../../ids.ts';
 
 /** How many of a person's browsers are remembered. */
 const DEVICES = 20;
+/** The code has a thousand million values. After this many wrong ones it is worth nothing, whoever tries. */
+const RECOVERY_TRIES = 20;
 type In = { readonly session: ClientSession };
 
 /** Users and their sessions. No other module may use these collections. */
@@ -58,7 +60,24 @@ export function identityRepo(db: Db) {
         { _id: id, operator: { $ne: true }, ...ready },
         {
           $set: { secretHash, trainerMayKnowSecret, adultConfirmedAt: now(), devices: [device] },
-          $unset: { secretEndedAt: 1, secretEndedBy: 1 },
+          $unset: { secretEndedAt: 1, secretEndedBy: 1, recovery: 1 },
+        },
+        { session, returnDocument: 'after' },
+      );
+    },
+
+    /** The hash of the code of "pnpm operator", if it may still be tried. Each question counts as one try. */
+    async tryRecovery(login: string): Promise<string | undefined> {
+      const open = { login, 'recovery.until': { $gt: now() }, 'recovery.tries': { $lt: RECOVERY_TRIES } };
+      return (await users.findOneAndUpdate(open, { $inc: { 'recovery.tries': 1 } }))?.recovery?.hash;
+    },
+    /** Uses that code up, for the operator too. Of two calls at once, one gets nothing. */
+    recover(id: string, recoveryHash: string, secretHash: string, device: string, { session }: In) {
+      return users.findOneAndUpdate(
+        { _id: id, 'recovery.hash': recoveryHash },
+        {
+          $set: { secretHash, trainerMayKnowSecret: false, adultConfirmedAt: now(), devices: [device] },
+          $unset: { secretEndedAt: 1, secretEndedBy: 1, recovery: 1 },
         },
         { session, returnDocument: 'after' },
       );
