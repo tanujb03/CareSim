@@ -4,7 +4,7 @@ import { setNow } from '../../clock.ts';
 import { migrate } from '../../data/migrations.ts';
 import { system, together } from '../../data/repository.ts';
 import { newId } from '../../ids.ts';
-import { newPhone, PIN, signInServer } from '../../test/people.ts';
+import { newPhone, PASSWORD, PIN, signInServer } from '../../test/people.ts';
 import { ORIGIN, testDatabase } from '../../test/server.ts';
 import { identityRepo } from './repo.ts';
 
@@ -44,6 +44,22 @@ describe('signing in', () => {
       for (const part of ['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/']) expect(line).toContain(part);
     }
     expect((await mine.get('/me')).answer).toEqual(answer);
+  });
+
+  test('Me says which secret somebody has: it goes with the login, not with the role', async () => {
+    const given = [
+      [{}, 'pin'],
+      [{ roles: ['trainer'] }, 'pin'],
+      [{ login: 'me-trainee@example.org', secret: PASSWORD }, 'password'],
+      [{ login: 'me-trainer@example.org', secret: PASSWORD, roles: ['trainer'] }, 'password'],
+    ] as const;
+    for (const [who, secret] of given) {
+      const roles = 'roles' in who ? [...who.roles] : undefined;
+      const { login } = await person({ ...who, ...(roles ? { roles } : { roles: ['trainee'] }) });
+      const mine = phone();
+      expect((await mine.signIn(login, 'secret' in who ? who.secret : PIN)).answer.secret, login).toBe(secret);
+      expect((await mine.get('/me')).answer.secret, login).toBe(secret);
+    }
   });
 
   test('neither the token, the device nor the PIN is in the database', async () => {

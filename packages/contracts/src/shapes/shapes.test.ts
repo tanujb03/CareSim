@@ -144,7 +144,7 @@ const screen = {
 const EXAMPLES: Record<keyof typeof SHAPES, [good: object, bad: object]> = {
   Text: [{ en: 'Bath', hi: 'स्नान', mr: 'आंघोळ' }, { en: undefined }],
   Session: [me, { kind: 'robot' }],
-  Me: [me, { memberships: [{ id, centre: 'Shakti', roles: [] }] }],
+  Me: [{ ...me, secret: 'pin' }, { memberships: [{ id, centre: 'Shakti', roles: [] }] }],
   Settings: [settings, { language: 'Hindi' }],
   Consent: [{ purpose: 'voice', wordingVersion: 1, text: 'आवाज़', given: at }, { purpose: 'cookies' }],
   Centre: [

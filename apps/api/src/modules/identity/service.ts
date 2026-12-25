@@ -116,6 +116,7 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       antiForgery,
       unread,
       sharedPhone: signedIn.sharedPhone,
+      secret: isEmail(user.login) ? 'password' : 'pin',
     } satisfies Me;
   }
 

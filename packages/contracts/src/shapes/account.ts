@@ -66,6 +66,8 @@ export const Me = z.strictObject({
   unread: count,
   /** Chosen when signing in. The session is then short, and the page keeps nothing (API 2.1). */
   sharedPhone: z.boolean(),
+  /** What they sign in with. It goes with the login, not with the role. A guest has none. */
+  secret: z.enum(['pin', 'password']).optional(),
   deletesOn: Day.optional(),
   demoScenarioId: Id.optional(),
 });

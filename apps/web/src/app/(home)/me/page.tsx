@@ -22,7 +22,6 @@ import { useSettings } from '../../../api/settings.ts';
 import { useSignOut } from '../../../api/sign-out.ts';
 import { LanguageChoice } from '../../../language/choice.tsx';
 import { useProblem } from '../../../language/problems.ts';
-import { isTrainee } from '../../../shell/roles.ts';
 
 const THEMES = { auto: 'themeAuto', day: 'themeDay', evening: 'themeEvening' } as const;
 const ROOMS = { auto: 'roomAuto', high: 'roomHigh', medium: 'roomMedium', low: 'roomLow' } as const;
@@ -103,7 +102,7 @@ export default function Page() {
         <Button
           control={control('me.security')}
           kind="paper"
-          label={t(isTrainee(me) ? 'changePin' : 'changePassword')}
+          label={t(me.secret === 'password' ? 'changePassword' : 'changePin')}
           href="/me/security"
         />
         <Button

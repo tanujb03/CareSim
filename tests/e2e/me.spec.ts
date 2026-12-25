@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { PIN, signIn, someTrainee } from './people.ts';
+import { PASSWORD, PIN, signIn, someTrainee } from './people.ts';
 
 const WEB = { baseURL: 'http://localhost:3100' };
 const settingsOf = async (page: Page) => (await (await page.request.get('/api/v1/me')).json()).settings;
@@ -102,6 +102,26 @@ test('changing the PIN: the old one must be right, the new one not easy; then ot
   await expect(now).toHaveValue('');
   await here.close();
   await there.close();
+});
+
+test('a trainee whose login is an email has a password, and can change it', async ({ page }) => {
+  await page.goto('/sign-in');
+  await page.getByLabel('Your ID').fill('asha@example.org');
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Open the door' }).click();
+  await page.waitForURL('**/visits');
+  await page.goto('/me');
+  await page.getByRole('link', { name: 'Change password' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Password and devices');
+  const [now, next] = [page.getByLabel('Your password now'), page.getByLabel('New password')];
+  const change = page.getByRole('button', { name: 'Change password' });
+  await now.fill('not-the-password');
+  await next.fill('another-long-one');
+  await change.click();
+  await expect(page.locator('.field .wrong')).toHaveText('This is not your password. Check it and try again.');
+  await now.fill(PASSWORD);
+  await change.click();
+  await expect(page.getByText('Your password is changed. All other devices are signed out.')).toBeVisible();
 });
 
 test('staff read about their password, not about a PIN', async ({ page }) => {

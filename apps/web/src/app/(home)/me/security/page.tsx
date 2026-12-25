@@ -12,12 +12,11 @@ import { useAgo } from '../../../../language/ago.ts';
 import { useProblem } from '../../../../language/problems.ts';
 import { Gate } from '../../../../shell/gate.tsx';
 import { PageHead } from '../../../../shell/page-head.tsx';
-import { isTrainee } from '../../../../shell/roles.ts';
 
 /** The screen MeSecurity. */
 export default function Page() {
   const t = useTranslations('security');
-  const password = !isTrainee(useMe());
+  const password = useMe().secret === 'password';
   return (
     <div className="grid content-start gap-4">
       <PageHead back="security.back" backLabel={t('back')} href="/me" title={t(password ? 'titlePassword' : 'title')} />

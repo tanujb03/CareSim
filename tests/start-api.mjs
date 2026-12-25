@@ -31,6 +31,23 @@ for (const n of [1, 2, 3]) {
   });
 }
 
+// A trainee whose login is an email, and so has a password.
+const withEmail = '0193f2a0-1111-7abc-8def-012345678911';
+const email = { login: 'asha@example.org', name: 'आशा पवार' };
+await db
+  .collection('users')
+  .insertOne({ _id: withEmail, ...email, secretHash: await hashSecret('only-on-this-computer') });
+await db.collection('memberships').insertOne({
+  ...{
+    _id: '0193f2a0-3333-7abc-8def-012345678930',
+    userId: withEmail,
+    centreId: centre._id,
+    ...email,
+    nameKey: 'as pvr',
+  },
+  ...{ rev: 0, roles: ['trainee'], status: 'active' },
+});
+
 // Somebody who trains in both centres, and a trainee with two messages.
 const both = '0193f2a0-1111-7abc-8def-012345678910';
 const secretHash = await hashSecret('only-on-this-computer');

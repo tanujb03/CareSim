@@ -4,7 +4,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-S1-09 is built, and is waiting for the lead.
+S1-09 is corrected after the lead's review, and is waiting for the lead.
 
 ## Next
 
@@ -28,8 +28,8 @@ S1-09 is built, and is waiting for the lead.
 
 | Item | Since | Plan |
 |---|---|---|
-| A trainee whose login is an email cannot change their password: Me does not say whether somebody has a PIN or a password | S1-09 | The lead decides about the contract |
-| Privacy cannot be shown again when its wording changes: nothing saves which version somebody has read | S1-09 | The lead decides |
+| Privacy cannot be shown again when its wording changes: nothing saves which version somebody has read | S1-09 | S6-03, with its own contract change |
+| If a sign-in ends elsewhere and two answers reach a shared phone in the very same moment, it may keep the last person's light until the page is loaded again. Seen only in a test with answers that take no time | S1-09 | The lead decides |
 | Names of people and IDs of messages and centres are in the control list. AI services may not get them | S1-09 | S4-01 |
 | Enter in a text field counts as a press on the form's button. A critical button must not send a form | S1-09 | S1-10 |
 | Without internet, going to another page can show the browser's own page | S1-09 | S6-05 |
@@ -56,7 +56,7 @@ S1-09 is built, and is waiting for the lead.
 | An attempt that became abandoned by time keeps its `openKey` in the database, so a new one is refused until something tidies it | S1-04 | S3-02 |
 | The build step of `pnpm check` sometimes takes about 100 s instead of 4 to 9. Next.js alone takes 6 s, Turborepo alone 14 s. Cause not found | S1-08 | Watch it in S1-09 |
 | Marathi headlines on two lines nearly touch on phones, at a line height of 42 px | S1-08 | S5-03 |
-| No Hindi, Hinglish or Marathi words yet. A gap shows as "[EN] …" | S1-08 | S5-03 |
+| No Hindi, Hinglish or Marathi words yet, so only English can be chosen | S1-08 | S5-03 |
 | The components have not been tried in Firefox, Safari or with Hindi as the page language | S1-08 | With each screen's chapter |
 | The error sentences in `packages/lang` are outside the language packs, in English only | S1-08 | S1-09 |
 | No stand-in for AI in `pnpm dev` yet | S1-01 | S3-04 |

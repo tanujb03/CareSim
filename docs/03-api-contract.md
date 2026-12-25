@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.6, locked** |
+| Version | **1.7, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 128 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -22,6 +22,7 @@
 | 1.4 | Day 1 | Section 1: a day without a time is the day in India. In UTC, somebody who practises before 5:30 in the morning would be shown as last here the day before. The path of the route list, which is in `src` | Tanuj, with the lead |
 | 1.5 | Day 1 | Section 4.1: what someone who holds an invitation can learn, and what `newSecret` is for someone who has a secret already. One login can belong to two centres, and a code from one must not open the other | Tanuj, with the lead |
 | 1.6 | Day 1 | Section 3: `about` in Notification, because the screen Messages shows whose visit a message is about. Section 4.13: `audit.list` leaves out giving and withdrawing consent. That is the person's own matter, and they see it under Privacy. Section 4.1: `me.share` can answer `CONSENT_REQUIRED` | Tanuj, with the lead |
+| 1.7 | Day 2 | Section 3: `secret` in Me. The page chose between PIN and password by the role, the server by the login, so a trainee whose login is an email could not change their password | Tanuj, with the lead |
 
 ---
 
@@ -107,7 +108,7 @@ Only the fields that matter to a caller. Exact limits live in the Zod schemas.
 | **Page of X** | `items`, `next` (empty at the end) |
 | **Text** | Wording by language, for example `{ "en": "…", "hi": "…" }`. English is always present |
 | **Session** | Me, and the cookie is set |
-| **Me** | `id`, `name`, `kind`: person or guest, `memberships` (`id`, centre name, `roles`), `active` membership, `settings`, `allowed` (route IDs this role may call), `needsConsent`, `antiForgery`, `unread`, `sharedPhone`: yes or no, `deletesOn` if leaving. For a guest also `demoScenarioId` |
+| **Me** | `id`, `name`, `kind`: person or guest, `memberships` (`id`, centre name, `roles`), `active` membership, `settings`, `allowed` (route IDs this role may call), `needsConsent`, `antiForgery`, `unread`, `sharedPhone`: yes or no, `secret`: pin or password, absent for a guest, `deletesOn` if leaving. For a guest also `demoScenarioId` |
 | **Settings** | `language`, `sceneLevel`: auto, high, medium or low; `theme`: auto, day or evening; `motion`: full or reduced; `sound`, `autoSend`, `voiceTips`, `copilotSpeed` |
 | **Consent** | `purpose`: voice, movement_camera, presence_check, start_photo or share_strengths; `wordingVersion`, `text`, `given`, `withdrawn` |
 | **Centre** | `id`, `rev`, `name`, `code`, `languages`, `keepMonths`: 3 to 24, `trainersPublishDirectly`, `independentLimit` |
