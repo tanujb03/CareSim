@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
 
-/** The built code of packages/copilot, in a page of its own with one critical button. Only a real browser marks clicks. */
+/** The built code of packages/copilot, in a page of its own with critical buttons. Only a real browser marks clicks. */
 async function open(page: Page) {
   await page.route('**/try-confirm/**', async (route) => {
     const name = new URL(route.request().url()).pathname.split('/').at(-1);
@@ -9,15 +9,20 @@ async function open(page: Page) {
       const body = `<!doctype html><title>Try</title><main>
         <label id="label">Send <button id="inLabel" data-control="people.send" data-risk="critical">Send</button></label>
         <form onsubmit="return false"><input id="field">
-          <button id="send" data-control="people.send" data-risk="critical">Send</button></form></main>
+          <button id="send" data-control="people.send" data-risk="critical">Send</button></form>
+        <button id="removeA" data-control="people.remove.A" data-risk="critical">Remove A</button></main>
         <script type="module">
           import { createConfirm } from './confirm.js';
-          const named = (id) => (id === 'people.send' ? { route: 'people.invite', risk: 'critical' } : undefined);
+          import { findControl } from './list.js';
+          const list = {
+            'people.send': { route: 'people.invite', path: '/api/v1/people', risk: 'critical' },
+            'people.remove': { route: 'people.remove', path: '/api/v1/people/:id/remove', risk: 'critical' },
+          };
           window.codes = [];
           window.refused = [];
-          const confirm = createConfirm(async (about) => (window.codes.push(about), 'code'), named);
-          const call = { route: 'people.invite', path: '/api/v1/people', body: '{}' };
-          const go = (event) => confirm(event, call).catch((error) => window.refused.push(error.name));
+          const confirm = createConfirm(async (about) => (window.codes.push(about), 'code'), (id) => findControl(id, list));
+          window.call = { route: 'people.invite', path: '/api/v1/people', body: '{}' };
+          const go = (event) => confirm(event, window.call).catch((error) => window.refused.push(error.name));
           for (const button of document.querySelectorAll('button')) button.addEventListener('click', go);
           document.forms[0].addEventListener('submit', go);
           window.go = go;
@@ -83,4 +88,18 @@ test('INV-10 a press made by a script gets none, in any way we know', async ({ p
         element.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
   });
   expect(await result(page)).toEqual({ codes: 0, hash: undefined, refused: ['NotAPersonsClick'] });
+});
+
+test('INV-10 a real press on the button of A never confirms a call about B', async ({ page }) => {
+  await open(page);
+  const about = (id: string) =>
+    page.evaluate((path) => {
+      Object.assign(window, { call: { route: 'people.remove', path } });
+    }, `/api/v1/people/${id}/remove`);
+  await about('B');
+  await page.locator('#removeA').click();
+  expect(await result(page)).toEqual({ codes: 0, hash: undefined, refused: ['NotAPersonsClick'] });
+  await about('A');
+  await page.locator('#removeA').click();
+  expect(await result(page)).toMatchObject({ codes: 1 });
 });

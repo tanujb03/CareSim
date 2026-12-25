@@ -10,11 +10,17 @@ type RiskOf<K extends RouteId> = Of<K>['critical'] extends true ? 'critical' : '
 /** Where the Copilot may never use the route, it may not see the control either. */
 type ClosedOf<K extends RouteId> = Of<K>['copilot'] extends 'never' ? { closed: true } : { closed?: true };
 
+/** A critical control says the address of its route, so that confirm.ts can compare what is pressed with what is sent. */
+type PathOf<K extends RouteId> = Of<K>['critical'] extends true ? { path: Of<K>['path'] } : { path?: undefined };
+
 type WithRoute = {
-  [K in RouteId]: { readonly route: K; readonly risk: RiskOf<K>; readonly describe: string } & Readonly<ClosedOf<K>>;
+  [K in RouteId]: { readonly route: K; readonly risk: RiskOf<K>; readonly describe: string } & Readonly<
+    ClosedOf<K> & PathOf<K>
+  >;
 }[RouteId];
 type WithoutRoute = {
   readonly route?: undefined;
+  readonly path?: undefined;
   readonly risk: 'safe' | 'change';
   readonly describe: string;
   /** On pages marked "never" for the Copilot, such as signing in. */
@@ -79,16 +85,27 @@ export const CONTROLS = {
 
 export type ControlName = keyof typeof CONTROLS;
 
-/** What a component needs to register it. An item of a list adds what makes it its own: control('messages.open', id). */
+/**
+ * What a component needs to register it. An item of a list adds what makes it its own: control('messages.open', id).
+ * For a critical route it is what stands in the address, in that order: "id", or "id.n" for a version of a scenario.
+ */
 export function control(name: ControlName, item?: string): Control {
   const { risk, describe } = CONTROLS[name];
   return { id: item === undefined ? name : `${name}.${item}`, risk, describe };
 }
 
-/** Finds the entry of a control on the page. An item, such as "messages.open.7", has the entry of its list. */
-export function namedControl(id: string): NamedControl | undefined {
-  const known: Readonly<Record<string, NamedControl>> = CONTROLS;
-  for (let name = id; name; name = name.slice(0, Math.max(0, name.lastIndexOf('.'))))
-    if (Object.hasOwn(known, name)) return known[name];
+/** An entry of the list, and which item it was, if the control on the page named one. */
+export type FoundControl = { readonly entry: NamedControl; readonly item: string | undefined };
+
+/** Finds a control on the page. An item, such as "messages.open.7", has the entry of its list. */
+export function findControl(
+  id: string,
+  known: Readonly<Record<string, NamedControl>> = CONTROLS,
+): FoundControl | undefined {
+  for (let name = id; name; name = name.slice(0, Math.max(0, name.lastIndexOf('.')))) {
+    const entry = Object.hasOwn(known, name) ? known[name] : undefined;
+    if (entry) return { entry, item: name === id ? undefined : id.slice(name.length + 1) };
+  }
   return undefined;
 }
+export const namedControl = (id: string): NamedControl | undefined => findControl(id)?.entry;
