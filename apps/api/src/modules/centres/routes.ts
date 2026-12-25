@@ -8,6 +8,8 @@ export const centresRoutes = ({ settings, people, batches }: Centres) =>
     'people.list': ({ session, query }) => people.list(session, query),
     'people.get': ({ session, params }) => people.get(session, params.id),
     'people.invite': ({ session, body, audit }) => people.invite(session, body.people, audit),
+    'people.rename': ({ session, params, body, audit }) =>
+      people.rename(session, params.id, body.rev, body.name, audit),
     'people.setRoles': ({ session, params, body, audit }) =>
       people.setRoles(session, params.id, body.rev, body.roles, audit),
     'people.remove': ({ session, params, body, audit }) => people.remove(session, params.id, body.handOverTo, audit),

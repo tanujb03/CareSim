@@ -13,7 +13,7 @@ import { type Language, READY_LANGUAGES } from '@caresim/lang';
 import type { ClientSession, Db, MongoClient } from 'mongodb';
 import type { z } from 'zod';
 import { now } from '../../clock.ts';
-import type { SessionDoc, SignInCode, UserDoc } from '../../data/collections.ts';
+import type { MembershipDoc, SessionDoc, SignInCode, UserDoc } from '../../data/collections.ts';
 import { type OwnMembership, ownMemberships } from '../../data/own-memberships.ts';
 import { scoped, together } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
@@ -231,6 +231,21 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       return new Map([...known, ...made.map(({ _id, login }) => [login, _id] as const)]);
     },
 
+    /**
+     * A centre has corrected what it calls somebody. It is their own name too, unless they belong to another centre as
+     * well (API 4). Whoever has not accepted its invitation belongs to it only if that invitation made their login:
+     * otherwise anybody could rename a stranger by inviting them. Say nothing about which of these it was: it would
+     * tell something about elsewhere (INV-09).
+     */
+    async rename(
+      { userId, centreId, status }: Pick<MembershipDoc, 'userId' | 'centreId' | 'status'>,
+      name: string,
+      session: ClientSession,
+    ): Promise<void> {
+      if (await memberships.belongsElsewhere(userId, centreId, session)) return;
+      await repo.rename(userId, name, { session, onlyIfNew: status !== 'active' });
+    },
+
     /** If so, it may open no staff role: that trainer would have it too. */
     mayTrainerKnowSecret: (userId: string, session: ClientSession): Promise<boolean> =>
       repo.mayTrainerKnowSecret(userId, { session }),
@@ -270,8 +285,21 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       const newHash = await hashSecret(newSecret);
       const codeHash = signInCodeHash(keys.fingerprint, login, code);
       const user = await repo.userByLogin(login);
-      const found = user && (await memberships.codeOf(user._id, codeHash));
-      if (!user || !found) throw new ApiError('CODE_INVALID');
+      // Asked for a login that does not exist too, so that the time tells nothing (API 4.1).
+      const found = await memberships.codeOf(user?._id ?? newId(), codeHash);
+      if (!user || !found) {
+        // It may be a code of "pnpm operator". A login without one takes as long. Wrong ones are held back by the limit
+        // of ten a minute for one login: in the day it lasts, that is one chance in 75,000.
+        const recovery = user?.recovery && user.recovery.until > now() ? user.recovery.hash : undefined;
+        if (!(await isSecret(recovery, code)) || !user || recovery === undefined) throw new ApiError('CODE_INVALID');
+        return letIn({ browser, sharedPhone }, audit, async (device, session) => {
+          const ready = await repo.recover(user._id, recovery, newHash, device, { session });
+          if (!ready) throw new ApiError('CODE_INVALID');
+          await repo.endAll(user._id, { session });
+          await locks.open(login, session);
+          return { user: ready };
+        });
+      }
       const use = async (session: ClientSession) => {
         const opened = await memberships.useCode(user._id, codeHash, session);
         if (opened === undefined) throw new ApiError('CODE_INVALID');

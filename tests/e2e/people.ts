@@ -6,8 +6,15 @@ export const PASSWORD = 'only-on-this-computer';
 const STAFF = {
   trainer: 'kavita@example.org',
   manager: 'sameer@example.org',
+  secondManager: 'ila@example.org',
+  leavingManager: 'gauri@example.org',
+  // For the one test that ends this manager's sign-in. The others are used again and again.
+  signedOutManager: 'manager15@example.org',
+  onlyManager: 'smita@example.org',
   reviewer: 'neha@example.org',
   both: 'both@example.org',
+  // Another one for each worker: one person may sign in ten times and read 300 times a minute.
+  anyManager: `manager${Number(process.env.TEST_PARALLEL_INDEX ?? 0) % 15}@example.org`,
 };
 
 /** One ID may be tried ten times a minute, so each test takes another trainee: SHAKTI-0359 to SHAKTI-0408.
@@ -17,8 +24,9 @@ export const someTrainee = (): string => `SHAKTI-0${359 + (next++ % 50)}`;
 
 const kept = new Map<string, Cookie[]>();
 
+export type Staff = keyof typeof STAFF;
 /** Signs in without the page, for tests about something else. */
-export async function signIn(page: Page, who: 'trainee' | keyof typeof STAFF, sharedPhone = false): Promise<void> {
+export async function signIn(page: Page, who: 'trainee' | Staff, sharedPhone = false): Promise<void> {
   const known = kept.get(who);
   if (known) return page.context().addCookies(known);
   const origin = 'http://localhost:3100';

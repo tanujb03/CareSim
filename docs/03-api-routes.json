@@ -527,6 +527,25 @@
   "module": "Centres, people and batches"
  },
  {
+  "id": "people.rename",
+  "method": "PATCH",
+  "path": "/api/v1/people/:id",
+  "roles": [
+   "manager"
+  ],
+  "scope": "centre",
+  "errors": [
+   "EDIT_CONFLICT"
+  ],
+  "critical": false,
+  "copilot": "never",
+  "device": false,
+  "guests": false,
+  "audit": true,
+  "limit": "write",
+  "module": "Centres, people and batches"
+ },
+ {
   "id": "people.remove",
   "method": "POST",
   "path": "/api/v1/people/:id/remove",
@@ -651,10 +670,10 @@
   "errors": [
    "HAS_OPEN_WORK"
   ],
-  "critical": false,
-  "copilot": "allowed",
+  "critical": true,
+  "copilot": "prepare-only",
   "device": false,
-  "guests": true,
+  "guests": false,
   "audit": true,
   "limit": "write",
   "module": "Centres, people and batches"

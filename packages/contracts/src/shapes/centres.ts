@@ -61,6 +61,7 @@ export const InvitedPeople = z.strictObject({
   people: z.array(z.strictObject({ person: Person, code: OneTimeCode.optional(), link: link.optional() })),
 });
 export const SetRoles = z.strictObject({ rev, roles });
+export const RenamePerson = z.strictObject({ rev, name });
 export const RemovePerson = z.strictObject({ handOverTo: Id.optional() });
 export const NewCode = z.strictObject({ code: OneTimeCode });
 

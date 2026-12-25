@@ -11,11 +11,9 @@ const database = await testDatabase();
 const { db } = database;
 await migrate(db);
 const { server, person, joins } = await signInServer(database);
-const { newVisitor, saved, membership, staff, batch, invite, setRoles, remove, reset, page, invitedBy } = centreTools({
-  db,
-  server,
-  person,
-});
+const tools = centreTools({ db, server, person });
+const { newVisitor, raw, saved, membership, staff, batch, page, invitedBy } = tools;
+const { invite, rename, setRoles, remove, reset } = tools;
 afterEach(() => setNow());
 afterAll(async () => {
   await server.close();
@@ -37,6 +35,67 @@ describe('INV-09: one login, two centres', () => {
     expect(answer.memberships.map((m: { id: string }) => m.id)).toEqual([victim.membershipId]);
     expect((await newVisitor().signIn(victim.login, PASSWORD)).status).toBe(200);
   }
+
+  test('INV-09: a corrected name is this centre’s alone, and nobody can tell that they work elsewhere too', async () => {
+    const [here, there] = [await staff(['manager']), await staff(['manager'])];
+    const joined = async (status: string) => {
+      const who = await staff(['trainer'], { centreId: here.centreId, name: 'Asha Pawr' });
+      const second = { userId: who.userId, centreId: there.centreId, membershipId: newId() };
+      await joins({ ...second, roles: ['trainer'], status }, 'Asha P.');
+      return { ...who, second };
+    };
+    const [works, invited, left] = [await joined('active'), await joined('invited'), await joined('removed')];
+    const onlyHere = await staff(['trainer'], { centreId: here.centreId, name: 'Asha Pawr' });
+    const nameOf = async (who: typeof onlyHere) => (await who.phone.get('/me')).answer.name;
+    const logOf = async () => (await there.phone.get('/audit')).answer;
+
+    for (const who of [works, invited, left]) {
+      const [before, log] = [await membership(who.second), await logOf()];
+      const { status, answer } = await rename(here.phone, who.membershipId, 'Asha Pawar');
+      expect([status, answer.name]).toEqual([200, 'Asha Pawar']);
+      // The other centre has everything as it was, and reads nothing about it.
+      expect(await membership(who.second)).toEqual(before);
+      expect(await logOf()).toEqual(log);
+    }
+    // Where they work or are invited too, their own name stays theirs. Elsewhere it is over.
+    expect([await nameOf(works), await nameOf(invited), await nameOf(left)]).toEqual([
+      ...['Asha Pawr', 'Asha Pawr', 'Asha Pawar'],
+    ]);
+
+    // What this manager gets back, and what is in the log, is the same for somebody who works only here.
+    const { answer } = await rename(here.phone, onlyHere.membershipId, 'Asha Pawar');
+    expect(await nameOf(onlyHere)).toBe('Asha Pawar');
+    const shapeOf = ({ id: _, email: __, ...rest }: Record<string, unknown>) => rest;
+    expect(shapeOf(answer)).toEqual(shapeOf((await here.phone.get(`/people/${works.membershipId}`)).answer));
+    const entries = (await here.phone.get('/audit?action=people.rename')).answer.items;
+    const about = (id: string) => {
+      const { before, after } = entries.find(({ target }: { target: { id: string } }) => target.id === id);
+      return { before, after };
+    };
+    expect(about(works.membershipId)).toEqual(about(onlyHere.membershipId));
+
+    // Somebody of another centre does not exist here, by the ID that they have there.
+    expect(result(await rename(here.phone, works.second.membershipId, 'Mine now'))).toEqual([404, 'NOT_FOUND']);
+    expect((await membership(works.second))?.name).toBe('Asha P.');
+  });
+
+  test('INV-09: inviting a stranger gives no power over their own name, and the manager cannot tell', async () => {
+    const { phone } = await staff(['manager']);
+    const nobody = await staff(['trainer'], { name: 'Meera Kulkarni' });
+    await raw('memberships').deleteOne({ _id: nobody.membershipId });
+    const operator = await person({ login: email(), secret: PASSWORD, operator: true, name: 'Tanuj Bhide' });
+    const fresh = await person({ login: email(), operator: true, code: 'ABC234', name: 'New Operator' });
+    const names = async () => {
+      const saved = await raw('users').find({ _id: { $in: [nobody, operator, fresh].map(({ userId }) => userId) } });
+      return (await saved.toArray()).map(({ name }) => name).sort();
+    };
+    for (const { login } of [nobody, operator, fresh]) {
+      const { membershipId } = await invitedBy(phone, trainee({ name: 'Asha', roles: ['trainer'], email: login }));
+      const { status, answer } = await rename(phone, membershipId, 'Changed by a stranger');
+      expect([status, answer.name]).toEqual([200, 'Changed by a stranger']);
+    }
+    expect(await names()).toEqual(['Meera Kulkarni', 'New Operator', 'Tanuj Bhide']);
+  });
 
   test('INV-09, 1: a code opens the centre that made it, and no other', async () => {
     const [a, b] = [await staff(['manager']), await staff(['manager'])];

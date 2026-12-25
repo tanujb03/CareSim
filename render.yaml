@@ -1,0 +1,32 @@
+# The API on Render's free plan (design, section 22). Render reads this once, when the service is made.
+# It never deploys by itself: .github/workflows/deploy.yml does, API first and then the web app.
+services:
+  - type: web
+    name: caresim-api
+    runtime: docker
+    plan: free
+    region: singapore # The nearest one to India that Render has.
+    branch: main
+    autoDeployTrigger: "off"
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    # Not /ready: while the database is away, the API must stay reachable to say so.
+    healthCheckPath: /health
+    envVars:
+      # Made by Render, once. Nobody needs to know them.
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CSRF_SECRET
+        generateValue: true
+      - key: FINGERPRINT_SECRET
+        generateValue: true
+      # Typed by hand into the page of Render.
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      # The same value as in Vercel.
+      - key: EDGE_SECRET
+        sync: false

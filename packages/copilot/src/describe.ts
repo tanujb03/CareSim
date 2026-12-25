@@ -1,0 +1,143 @@
+import type { CopilotScreen } from '@caresim/contracts';
+import { LIMITS, RAW_LENGTH_FACTOR } from '@caresim/contracts';
+import type { ControlEntry } from '@caresim/ui';
+import { type CONTROLS, type ControlName, findControl } from './list.ts';
+import type { ControlRegistry } from './registry.ts';
+
+// What only the Copilot needs. Load it together with the Copilot, by its own address, "@caresim/copilot/describe":
+// a page must stay under the limit of design section 20, and it needs none of this.
+
+/** The controls that the Copilot may see. */
+export type OpenControlName = {
+  [K in ControlName]: (typeof CONTROLS)[K] extends { readonly closed: true } ? never : K;
+}[ControlName];
+
+/** What each control does, in one sentence (SDD 14.2). People see the label instead. One without a sentence does not compile. */
+export const DESCRIBE = {
+  'welcome.language': 'Changes the language of the whole app.',
+  'welcome.continue': 'Goes on to what CareSim keeps.',
+
+  'privacy.understood': 'Goes on to the visits.',
+
+  'visits.practise': 'Opens free practice.',
+  'visits.messages': 'Goes to the messages.',
+
+  'messages.back': 'Goes back to the first page.',
+  'messages.readAll': 'Marks every message as read.',
+  'messages.open': 'Opens what a message is about.',
+
+  'me.openLanguage': 'Shows the languages to choose from.',
+  'me.language': 'Changes the language of the whole app.',
+  'me.openTheme': 'Shows the choice between day and evening.',
+  'me.theme': 'Chooses day, evening, or the same as the phone.',
+  'me.sound': 'Turns sounds on or off.',
+  'me.motion': 'Turns movement down.',
+  'me.openRoom': 'Shows how detailed the room can be.',
+  'me.room': 'Chooses how detailed the room is drawn.',
+  'me.centre': 'Switches to another centre of this person.',
+  'me.security': 'Opens the page for the PIN and the devices.',
+  'me.autoSend': 'Sends spoken words without asking first.',
+
+  'people.invite': 'Opens the page to invite people.',
+  'people.search': 'Finds people by name, ID or email.',
+  'people.view': 'Shows everyone, trainees, staff or those invited.',
+  'people.row': 'One person. Opens what can be done with them.',
+  'people.more': 'Opens what can be done with this person.',
+  'people.showMore': 'Shows more people below.',
+  'people.openRoles': 'Asks what this person should do here.',
+  'people.role': 'Ticks one thing this person does here. Nothing is saved yet.',
+  'people.setRoles': 'Changes what this person does here.',
+  'people.keepRoles': 'Leaves what this person does as it is.',
+  'people.openMove': 'Asks which batch this trainee should be in.',
+  'people.from': 'Chooses the batch this trainee leaves. Nothing is saved yet.',
+  'people.to': 'Chooses the batch this trainee comes into. Nothing is saved yet.',
+  'people.move': 'Moves this trainee to the chosen batch.',
+  'people.leaveBatch': 'Takes this trainee out of their old batch.',
+  'people.keepBatch': 'Closes the question. Nothing more is changed.',
+  'people.openRemove': 'Asks whether to remove this person.',
+  'people.heir': 'Chooses who takes over their batches. Nothing is saved yet.',
+  'people.remove': 'Removes this person from the centre.',
+  'people.keep': 'Closes the question. Nobody is removed.',
+  'people.settle': 'Chooses between what two managers saved. Nothing is saved yet.',
+
+  'invite.back': 'Goes back to People.',
+  'invite.kind': 'What the invited people will be.',
+  'invite.batch': 'The batch they will belong to.',
+  'invite.names': 'The names or email addresses, one on each line.',
+  'invite.send': 'Invites everybody on the list.',
+  'invite.toBatches': 'Goes to the batches, to make one first.',
+
+  'batches.row': 'One batch. Shows it at the side.',
+  'batches.open': 'Opens the page of this batch.',
+  'batches.new': 'Starts a new batch. Nothing is saved yet.',
+  'batches.name': 'The name of the batch.',
+  'batches.course': 'The course of the batch.',
+  'batches.trainer': 'Ticks one trainer of the batch.',
+  'batches.create': 'Saves the new batch.',
+  'batches.save': 'Saves the changes of this batch.',
+  'batches.openArchive': 'Asks whether to archive this batch.',
+  'batches.archive': 'Archives this batch. It cannot be brought back.',
+  'batches.keep': 'Closes the question. The batch is not archived.',
+  'batches.settle': 'Chooses between what two managers saved. Nothing is saved yet.',
+
+  'batch.choose': 'Goes to another batch of this person.',
+
+  'settings.name': 'The name of the centre.',
+  'settings.language': 'Ticks one language of the centre.',
+  'settings.keep': 'For how many months visits are kept.',
+  'settings.tries': 'How many tries an independent visit has.',
+  'settings.publish': 'Lets trainers publish ordinary scenarios without a reviewer.',
+  'settings.save': 'Saves the settings of the centre.',
+  'settings.settle': 'Chooses between what two managers saved. Nothing is saved yet.',
+
+  'activity.who': 'Shows what one person changed.',
+  'activity.from': 'The first day to show.',
+  'activity.to': 'The last day to show.',
+  'activity.row': 'One change. Shows what it was before and after.',
+  'activity.showMore': 'Shows earlier changes below.',
+
+  'nav.visits': 'Goes to the visits.',
+  'nav.messages': 'Goes to the messages.',
+  'nav.people': 'Goes to the people of the centre.',
+  'nav.batches': 'Goes to the batches.',
+  'nav.activity': 'Goes to what people changed.',
+  'nav.settings': 'Goes to the settings of the centre.',
+  'nav.me': 'Goes to the settings, PIN and devices of this person.',
+
+  'trouble.tryAgain': 'Tries again to load this page.',
+  'trouble.home': 'Goes back to the first page.',
+} as const satisfies Record<OpenControlName, string>;
+
+/** One control as the Copilot is shown it (API 3). */
+export type ShownControl = CopilotScreen['controls'][number];
+
+const letters = new Intl.Segmenter();
+/** Counts letters as a person sees them, like the limits do. */
+function shorten(text: string, limit: number): string {
+  if (text.length <= limit) return text;
+  const seen = Array.from(letters.segment(text.slice(0, limit * RAW_LENGTH_FACTOR)), ({ segment }) => segment);
+  return seen.slice(0, limit).join('');
+}
+
+const show = ({ id, label, kind, risk, value, disabledWhy }: ControlEntry, describe: string): ShownControl => ({
+  id,
+  label: shorten(label, LIMITS.controlLabel),
+  kind: kind === 'list item' ? 'list_item' : kind,
+  risk,
+  state: {
+    ...(value === undefined ? {} : { value: shorten(value, LIMITS.controlValue) }),
+    disabled: Boolean(disabledWhy),
+    ...(disabledWhy ? { why: shorten(disabledWhy, LIMITS.controlValue) } : {}),
+  },
+  describe: shorten(describe, LIMITS.controlValue),
+});
+
+/** Everything on the page now, for the Copilot. What is closed to it is left out, and so is what the list does not name. */
+export const shownControls = (registry: ControlRegistry): ShownControl[] =>
+  registry.entries().flatMap((entry) => {
+    const found = findControl(entry.id);
+    if (!found || found.entry.closed) return [];
+    // An open control always has its sentence, by the type above. Without one it is not shown.
+    const sentence: string | undefined = Reflect.get(DESCRIBE, found.name);
+    return sentence === undefined ? [] : [show(entry, sentence)];
+  });

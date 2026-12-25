@@ -30,9 +30,9 @@ function differences(ours: readonly RouteEntry[], theirs: readonly Listed[]): st
 }
 
 describe('routes.ts and 03-api-routes.json', () => {
-  test('are the same 128 routes, in 13 groups', () => {
+  test('are the same 129 routes, in 13 groups', () => {
     expect(differences(list, LISTED)).toEqual([]);
-    expect(list).toHaveLength(128);
+    expect(list).toHaveLength(129);
     expect(new Set(list.map((r) => r.module)).size).toBe(13);
     expect(ROUTE_IDS.filter((id) => ROUTES[id].id !== id)).toEqual([]);
   });
@@ -131,7 +131,7 @@ describe('every route', () => {
     }
   });
   test('has its own method and path', () =>
-    expect(new Set(list.map((r) => `${r.method} ${r.path.replace(/:\w+/g, ':')}`)).size).toBe(128));
+    expect(new Set(list.map((r) => `${r.method} ${r.path.replace(/:\w+/g, ':')}`)).size).toBe(129));
   test('refuses unknown fields', () => {
     for (const r of list)
       for (const input of [r.query, r.body])
@@ -174,6 +174,7 @@ describe('rules that must never be broken', () => {
       ...['versions.publish', 'versions.suspend', 'versions.restore', 'versions.retire', 'versions.decide'],
       ...['review.override', 'review.complete', 'review.completeGroup', 'attempts.finish', 'attempts.abandon'],
       ...['people.invite', 'centres.create', 'centres.managerLink', 'people.remove', 'people.setRoles'],
+      'batches.archive',
       ...['me.share', 'attempts.share', 'grants.create', 'export.records', 'me.export'],
       ...['me.delete', 'attempts.delete', 'versions.discard', 'me.giveConsent', 'me.withdrawConsent'],
     ];

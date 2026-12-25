@@ -238,6 +238,21 @@ export function createPeople({ client, db, identity }: CentresParts) {
         };
       }),
 
+    /** What this centre calls somebody. Another centre never notices, and nothing here tells that there is one (INV-09). */
+    rename: (caller: Session, id: string, rev: number, given: string, audit: AuditOfCall) =>
+      together(client, async (session) => {
+        await oneAtATime(caller, session);
+        const scope = scopes.centre(caller);
+        const name = given.trim();
+        const before = await memberships.get(scope, id, { session });
+        if (before.status === 'removed') throw new ApiError('NOT_FOUND');
+        const saved = await memberships.edit(scope, id, rev, { name, nameKey: nameKey(name) }, { session });
+        await identity.rename(saved, name, session);
+        const target = { kind: 'person', id };
+        await audit.record({ target, before: { name: before.name }, after: { name } }, { session });
+        return one(caller, saved, session);
+      }),
+
     setRoles: (caller: Session, id: string, rev: number, given: readonly CentreRole[], audit: AuditOfCall) =>
       together(client, async (session) => {
         await oneAtATime(caller, session);

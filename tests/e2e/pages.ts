@@ -1,5 +1,23 @@
 import type { Page } from '@playwright/test';
-import { signIn, someTrainee } from './people.ts';
+import { type Staff, signIn, someTrainee } from './people.ts';
+
+/** Two sign-in cards, on the page that shows them. Only an invitation leads there. */
+export async function invite(page: Page, names: string[], who: Staff = 'anyManager') {
+  await signIn(page, who);
+  await page.goto('/centre/people/invite');
+  await page.getByLabel('Batch', { exact: true }).selectOption('Weekend class');
+  await page.getByLabel('Names, one on each line').fill(names.join('\n'));
+  await page.getByRole('button', { name: `Invite ${names.length} trainee` }).click();
+  await page.waitForURL('**/invite/cards');
+}
+
+/** Finds somebody in People, and chooses what to do with them. */
+export async function menuOf(page: Page, name: string, what: string) {
+  await page.goto('/centre/people');
+  await page.getByLabel('Search people').fill(name);
+  await page.getByRole('button', { name: `More for ${name}` }).click();
+  await page.getByRole('menuitem', { name: what }).click();
+}
 
 /**
  * How to open every built page, in each of its states that shows other controls. A test fails when a built page is not
@@ -103,6 +121,178 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await signIn(page, 'trainer');
       await page.goto('/me/security');
       await page.getByText('This laptop').waitFor();
+    },
+  },
+  '/centre/people': {
+    'as it opens': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/people');
+      await page
+        .getByRole('button', { name: /^More for/ })
+        .first()
+        .waitFor();
+    },
+    'staff who were invited, with what to do about a code': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/people');
+      await page.getByLabel('Search people').fill('Rajesh');
+      await page.getByText('Code not working? Invite them as a trainee first.').waitFor();
+    },
+    'with the menu of one person': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/people');
+      await page.getByRole('button', { name: 'More for Tara Mane' }).click();
+      await page.getByRole('menuitem', { name: 'New sign-in code' }).waitFor();
+    },
+    'correcting a name': async (page) => {
+      await signIn(page, 'anyManager');
+      await menuOf(page, 'Lalita Pol', 'Correct the name');
+      await page.getByRole('button', { name: 'Save' }).waitFor();
+    },
+    'moving a trainee of two batches': async (page) => {
+      await signIn(page, 'anyManager');
+      await menuOf(page, 'Usha Rege', 'Move to another batch');
+      await page.getByLabel('Which batch do they leave?').waitFor();
+    },
+    'after a move that stopped halfway': async (page) => {
+      await signIn(page, 'anyManager');
+      await menuOf(page, 'Lalita Pol', 'Move to another batch');
+      // Nothing is changed: the first answer is made up here, and so is the second.
+      const wrong = { code: 'INVALID_STATE', message: '', retry: 'no', requestId: 'x' };
+      let sent = 0;
+      await page.route('**/api/v1/batches/*', (route) => {
+        if (route.request().method() === 'GET') return route.continue();
+        sent += 1;
+        return sent === 1 ? route.fulfill({ json: {} }) : route.fulfill({ status: 409, json: wrong });
+      });
+      await page.getByRole('dialog').getByLabel('Batch').selectOption('South class');
+      await page.getByRole('button', { name: 'Move Lalita' }).click();
+      await page.getByRole('button', { name: 'Take them out of North class' }).waitFor();
+    },
+    'asking what somebody should do': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/people');
+      await page.getByRole('button', { name: 'More for Tara Mane' }).click();
+      await page.getByRole('menuitem', { name: 'Change what they do' }).click();
+      await page.getByRole('dialog', { name: 'What should Tara do?' }).waitFor();
+    },
+    'asking whether to remove a trainer': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/people');
+      await page.getByRole('button', { name: 'More for Meera Kulkarni' }).click();
+      await page.getByRole('menuitem', { name: 'Remove, and hand over their work' }).click();
+      await page.getByLabel('Who takes over their batches?').waitFor();
+    },
+    'as a trainer, who may not': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/centre/people');
+      await page.getByText('This page belongs to centre managers').waitFor();
+    },
+  },
+  '/centre/people/invite': {
+    'as it opens': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/people/invite');
+      await page.getByLabel('Names, one on each line').waitFor();
+    },
+    'with a line that is wrong': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/people/invite');
+      await page.getByLabel('They will be').selectOption('Trainers');
+      await page.getByLabel('Email addresses, one on each line').fill('Rajesh Kale');
+      await page.getByRole('button', { name: 'Invite 1 trainer' }).click();
+      await page.getByText('this is not an email address').waitFor();
+    },
+  },
+  '/centre/people/invite/cards': {
+    'loaded again': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/people/invite/cards');
+      await page.getByRole('heading', { name: 'These codes are gone' }).waitFor();
+    },
+    'with two cards': async (page) => {
+      await invite(page, ['आशा पवार', 'Rohit More']);
+      await page.getByRole('heading', { name: '2 cards to hand out' }).waitFor();
+    },
+    'asking before leaving': async (page) => {
+      await invite(page, ['सना कुरेशी']);
+      await page.getByRole('link', { name: 'Done' }).click();
+      await page.getByRole('dialog', { name: 'Leave without printing?' }).waitFor();
+    },
+  },
+  '/centre/batches': {
+    'as it opens': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/batches');
+      await page.getByRole('button', { name: 'Save' }).waitFor();
+      await page.getByRole('checkbox', { name: 'Kavita Deshmukh' }).waitFor();
+    },
+    'with a new one begun': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/batches');
+      await page.getByRole('button', { name: 'New batch' }).click();
+      await page.getByRole('heading', { name: 'New batch' }).waitFor();
+    },
+    'asking whether to archive one': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/batches');
+      await page.getByRole('row', { name: /^Rainy class/ }).click();
+      await page.getByRole('button', { name: 'Archive Rainy class' }).click();
+      await page.getByRole('dialog', { name: 'Archive Rainy class?' }).waitFor();
+    },
+  },
+  '/centre/settings': {
+    'as it opens': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/settings');
+      await page.getByRole('checkbox', { name: 'Marathi' }).waitFor();
+    },
+    'keeping visits for less time': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/settings');
+      await page.getByLabel('Keep visits for').selectOption('6');
+      await page.getByText('older than 6 months will be removed').waitFor();
+    },
+  },
+  '/centre/activity': {
+    'with a line open': async (page) => {
+      await invite(page, ['लता साळुंखे']);
+      await page.goto('/centre/activity');
+      await page
+        .getByRole('row', { name: /Invited लता साळुंखे/ })
+        .first()
+        .click();
+      await page.getByText('After').first().waitFor();
+    },
+    'with the calendar open': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/activity');
+      await page.getByRole('button', { name: /^From/ }).click();
+      await page.getByRole('grid').first().waitFor();
+    },
+  },
+  '/batches': {
+    'as somebody without a batch': async (page) => {
+      await signIn(page, 'both');
+      await page.goto('/batches');
+      await page.getByText('You have no batch yet').waitFor();
+    },
+  },
+  '/batches/[id]': {
+    'as a trainer': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/batches');
+      await page.waitForURL('**/batches/*');
+      await page
+        .getByRole('button', { name: /^New sign-in code/ })
+        .first()
+        .waitFor();
+    },
+    'with a new code': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/batches');
+      await page.getByRole('button', { name: 'New sign-in code: Nasreen Gaikwad' }).click();
+      await page.getByRole('dialog', { name: 'Nasreen’s new code' }).waitFor();
     },
   },
   '/messages': {

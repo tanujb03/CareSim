@@ -6,6 +6,7 @@ import { type Control, useControl } from './controls.tsx';
 import { addDays, addMonths, format, longDay, weekday, weeksOf } from './dates.ts';
 import { FieldShell } from './field.tsx';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons.ts';
+import { insideMain } from './place.ts';
 import { useWords } from './words.tsx';
 
 export interface CalendarProps {
@@ -52,7 +53,7 @@ export function Calendar({ control, value, onChange, earliest, locale }: Calenda
   const month = format(at, locale, { month: 'long', year: 'numeric' });
   // 5 January 2026 was a Monday.
   const names = Array.from({ length: 7 }, (_, i) => addDays('2026-01-05', i));
-  const turn = (id: string) => ({ id: `${control.id}.${id}`, risk: 'safe' as const, describe: control.describe });
+  const turn = (id: string) => ({ id: `${control.id}.${id}`, risk: 'safe' as const });
   return (
     <div className="cal work">
       <div className="cal-head">
@@ -152,13 +153,15 @@ export interface DatePickerProps extends CalendarProps {
   label: string;
   help?: string;
   wrong?: string | undefined;
+  /** Shown instead of the date, such as "Today". */
+  shown?: string | undefined;
 }
 
 /** A field that shows the day in words, and opens the calendar. */
-export function DatePicker({ label, help, wrong, ...calendar }: DatePickerProps) {
+export function DatePicker({ label, help, wrong, shown, ...calendar }: DatePickerProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const day = calendar.value ? longDay(calendar.value, calendar.locale) : '';
+  const day = shown ?? (calendar.value ? longDay(calendar.value, calendar.locale) : '');
   const registered = useControl(calendar.control, { label, kind: 'date', value: calendar.value });
   return (
     <FieldShell id={id} label={label} help={help} wrong={wrong}>
@@ -173,7 +176,7 @@ export function DatePicker({ label, help, wrong, ...calendar }: DatePickerProps)
           >
             {day}
           </Popover.Trigger>
-          <Popover.Portal>
+          <Popover.Portal container={insideMain()}>
             <Popover.Content
               className="cal-popover"
               aria-label={label}

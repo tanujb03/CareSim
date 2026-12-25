@@ -182,8 +182,10 @@ describe(`${RUNS.numRuns} random visits`, { timeout: 60_000 }, () => {
             continue;
           }
           settled++;
-          // Each event brings at most 7 rounds that change something, and a round runs a rule at most once.
-          const most = 7 * result.events.filter((event) => event.applied).length;
+          // Each event brings at most 7 rounds that change something, and a round runs a rule at most once. An ending may
+          // still be reached in the 8th, because it stops the visit at once (SDD 7.3, step 6).
+          const last = result.state.ending === undefined ? 0 : 1;
+          const most = 7 * result.events.filter((event) => event.applied).length + last;
           const often = autos.filter(({ id }) => result.ran.filter((run) => run.rule === id).length > most);
           expect(often).toEqual([]);
           // Settled means settled: one more round changes nothing.

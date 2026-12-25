@@ -6,7 +6,7 @@
 | Version | **1.9, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
-| As data | `03-api-routes.json` lists the same 128 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
+| As data | `03-api-routes.json` lists the same 129 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
 
 **For AI agents.** Never invent a route, field or error code. If something is missing, stop and ask.
 
@@ -23,7 +23,8 @@
 | 1.5 | Day 1 | Section 4.1: what someone who holds an invitation can learn, and what `newSecret` is for someone who has a secret already. One login can belong to two centres, and a code from one must not open the other | Tanuj, with the lead |
 | 1.6 | Day 1 | Section 3: `about` in Notification, because the screen Messages shows whose visit a message is about. Section 4.13: `audit.list` leaves out giving and withdrawing consent. That is the person's own matter, and they see it under Privacy. Section 4.1: `me.share` can answer `CONSENT_REQUIRED` | Tanuj, with the lead |
 | 1.7 | Day 2 | Section 3: `secret` in Me. The page chose between PIN and password by the role, the server by the login, so a trainee whose login is an email could not change their password | Tanuj, with the lead |
-| 1.9 | Day 2 | Section 4.4: one more condition in a scenario's rules, `names`. The event carries the fact's ID, but no rule could look at it, so naming one hidden fact could unlock another. Section 3: finding codes up to CHK-23 | The lead, delegated by Tanuj |
+| 1.8 | Day 2 | Section 4.2: new route `people.rename`; `batches.archive` is critical. Section 4.13: `audit.list` leaves out signing in | The lead, delegated by Tanuj |
+| 1.9 | Day 2 | Section 4.4: one more condition in a scenario's rules, `names`. The event carries the fact's ID, but no rule could look at it, so naming one hidden fact could unlock another. Section 3: finding codes up to CHK-23. | The lead, delegated by Tanuj |
 
 ---
 
@@ -197,13 +198,14 @@ In `auth.activate`, `newSecret` is the **existing** secret for someone who has o
 | **people.get**<br>`GET /people/:id` | trainer, manager | – | Person | – | – |
 | **people.invite**<br>`POST /people` | manager | `people`: 1 to 60 of `id`, `name`, `roles`, `email` (staff), `batchId` | For each: Person, one-time code or link, shown once | `ID_IN_USE`, `EMAIL_IN_USE` | **C** **A** **G** |
 | **people.setRoles**<br>`PUT /people/:id/roles` | manager | `rev`, `roles` | Person | `EDIT_CONFLICT`, `LAST_MANAGER` | **C** **A** **G** |
+| **people.rename**<br>`PATCH /people/:id` | manager | `rev`, `name` | Person | `EDIT_CONFLICT` | **N** **A** **G** |
 | **people.remove**<br>`POST /people/:id/remove` | manager | `handOverTo` for a trainer | Person | `HAS_OPEN_WORK`, `LAST_MANAGER` | **C** **A** **G** |
 | **people.resetSecret**<br>`POST /people/:id/reset` | trainer, manager | – | One-time code, shown once. Signs out all devices | `INVALID_STATE` | **N** **A** **G** |
 | **batches.list**<br>`GET /batches` | trainer, manager | `status` | Page of Batch | – | – |
 | **batches.create**<br>`POST /batches` | manager | `id`, `name`, `frameworkId`, `trainerIds`, `memberIds` | Batch | `ID_IN_USE` | **A** |
 | **batches.get**<br>`GET /batches/:id` | trainer, manager | – | Batch with its people | – | – |
 | **batches.update**<br>`PATCH /batches/:id` | manager | `rev`, any of the fields above | Batch | `EDIT_CONFLICT` | **A** |
-| **batches.archive**<br>`POST /batches/:id/archive` | manager | – | Batch | `HAS_OPEN_WORK` | **A** |
+| **batches.archive**<br>`POST /batches/:id/archive` | manager | – | Batch | `HAS_OPEN_WORK` | **C** **A** **G** |
 | **grants.list**<br>`GET /grants` | manager | – | Page of Grant | – | – |
 | **grants.create**<br>`POST /grants` | manager | `id`, `assessorId`, `attemptIds` (1 to 50), `until` (at most 90 days) | Grant | `SEPARATION_OF_DUTY` | **C** **A** **G** |
 | **grants.end**<br>`POST /grants/:id/end` | manager | – | Grant | – | **A** **G** |
@@ -361,7 +363,7 @@ AI-only and trainer-reviewed results are always separate fields.
 |---|---|---|---|---|---|
 | **notifications.list**<br>`GET /notifications` | signed in | `unread` | Page of Notification | – | – |
 | **notifications.read**<br>`POST /notifications/read` | signed in | `ids`, or `all` | Number still unread | – | – |
-| **audit.list**<br>`GET /audit` | manager | `actorId`, `action`, `from`, `to` | Page of AuditEntry, without giving and withdrawing consent | – | – |
+| **audit.list**<br>`GET /audit` | manager | `actorId`, `action`, `from`, `to` | Page of AuditEntry, without signing in, and without giving and withdrawing consent | – | – |
 | **platform.usage**<br>`GET /platform/usage` | operator | `day` | Calls to each AI and speech service against its limit | – | – |
 | **health.live**<br>`GET /health` | public | – | `ok` | – | **N** |
 | **health.ready**<br>`GET /ready` | public | – | `ok`, or 503 | `DB_UNAVAILABLE` | **N** |
@@ -388,6 +390,7 @@ Two health routes sit outside `/api/v1`: `/health` and `/ready`.
 | `me.delete` | During the 30 days, signing in offers only "cancel" and "export" |
 | `drafting.*` | Writes only into a new draft version. Never into one a person has edited since |
 | `people.invite` | All or nothing. If one entry is wrong, nobody is invited |
+| `people.rename` | Changes what this centre calls somebody. If they belong to no other centre, it is also their own name. Another centre never notices |
 
 ---
 

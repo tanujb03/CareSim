@@ -6,14 +6,18 @@ import {
   BottomNavigation,
   DoorOpenIcon,
   type FewPlaces,
+  GraduationCapIcon,
+  HistoryIcon,
   type Place,
+  SettingsIcon,
   SideNavigation,
   UserRoundIcon,
+  UsersIcon,
 } from '@caresim/ui';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
-import { isTrainee } from './roles.ts';
+import { isManager, isTrainee, isTrainer } from './roles.ts';
 import { SignedIn } from './signed-in.tsx';
 
 /** The frame of every page for people who are signed in. */
@@ -29,15 +33,23 @@ function usePlaces(me: Me): Place[] {
   const t = useTranslations('shell');
   const path = usePathname();
   const isAt = (href: string) => path === href || path.startsWith(`${href}/`);
+  type Name = 'visits' | 'people' | 'batches' | 'activity' | 'settings' | 'messages' | 'me';
   // Only pages that exist. The others join with the chapters that build them.
-  const place = (name: 'visits' | 'messages' | 'me', icon: Place['icon'], also?: string): Place => ({
-    ...{ control: control(`nav.${name}`), label: t(name), href: `/${name}`, icon },
-    current: isAt(`/${name}`) || (also !== undefined && isAt(also)),
+  const place = (name: Name, icon: Place['icon'], href = `/${name}`, also = href): Place => ({
+    ...{ control: control(`nav.${name}`), label: t(name), href, icon },
+    current: isAt(href) || isAt(also),
   });
   const own = place('me', UserRoundIcon);
   // A trainee's messages hang beside the visits.
-  if (isTrainee(me)) return [place('visits', DoorOpenIcon, '/messages'), own];
-  return [{ ...place('messages', BellIcon), count: me.unread }, own];
+  if (isTrainee(me)) return [place('visits', DoorOpenIcon, '/visits', '/messages'), own];
+  const centre = [
+    place('people', UsersIcon, '/centre/people'),
+    place('batches', GraduationCapIcon, '/centre/batches', '/batches'),
+    place('activity', HistoryIcon, '/centre/activity'),
+    place('settings', SettingsIcon, '/centre/settings'),
+  ];
+  const work = isManager(me) ? centre : isTrainer(me) ? [place('batches', UsersIcon)] : [];
+  return [...work, { ...place('messages', BellIcon), count: me.unread }, own];
 }
 
 /** The wall, and the dado as a bar in reach of the thumb. */
@@ -73,7 +85,7 @@ function Laptop({ me, children }: { me: Me; children: ReactNode }) {
     <div className="wall-soft work frame-work">
       <SideNavigation brand={t('shell.brand')} places={usePlaces(me)} who={who} />
       <main>
-        <div className="max-w-[var(--width-text)]">{children}</div>
+        <div>{children}</div>
       </main>
     </div>
   );

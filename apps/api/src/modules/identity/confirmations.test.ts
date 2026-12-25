@@ -180,7 +180,7 @@ describe('INV-10: a critical action needs the click of a person', () => {
     const { antiForgery } = (await phone.get('/me')).answer;
     const cookie = `cs_session=${phone.jar.get('cs_session')}`;
     const critical = ROUTE_IDS.filter((id) => ROUTES[id].critical);
-    expect(critical).toHaveLength(25);
+    expect(critical).toHaveLength(26);
     for (const id of ROUTE_IDS.filter((id) => ROUTES[id].copilot !== 'allowed')) {
       const { method, path } = ROUTES[id];
       const call = (headers: Record<string, string>) => {

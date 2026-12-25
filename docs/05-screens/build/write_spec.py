@@ -77,6 +77,7 @@ w('''
 |---|---|---|---|---|
 | 1.0 | Day 0 | First version | – | Tanuj |
 | 1.1 | Day 1 | Privacy: a part “Who helps” says that words go, as text, to AI services of other companies | It was true and not said | Tanuj |
+| 1.2 | Day 2 | People: “Correct the name” and “Move to another batch”. A batch, for the manager: Archive is critical. The pictures of both are older | A typing mistake or a wrong batch could not be put right. Nothing brings an archived batch back | The lead, delegated by Tanuj |
 | 1.3 | Day 2 | StudioCheck: sentences come from finding codes up to CHK-23. PathNotTaken: the way to the main ending is counted in good steps, not turns | Design 1.9 has four more codes. One turn can hold several good steps, and the engine counts steps | The lead, delegated by Tanuj |
 ''')
 open('../README.md','w').write('\n'.join(o))

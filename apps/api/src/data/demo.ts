@@ -36,6 +36,18 @@ type Demo = z.infer<typeof Demo>;
 const read = (name: string): Demo =>
   Demo.parse(JSON.parse(readFileSync(new URL(`../../../../content/demo/${name}.json`, import.meta.url), 'utf8')));
 
+const CENTRES = ['shakti', 'second-centre'];
+/** Everybody can read these here, so they are used on this computer only. */
+export const KNOWN_HERE = { pin: '482915', password: 'only-on-this-computer' };
+
+const loginOf = (code: string, number: number) => `${code}-${String(number).padStart(4, '0')}`;
+/** Everybody whom addDemo() puts in the database: the test accounts. */
+export const demoLogins = (): string[] =>
+  CENTRES.map(read).flatMap(({ centre, staff, trainees }) => [
+    ...staff.map(({ email }) => email),
+    ...trainees.map(({ number }) => loginOf(centre.code, number)),
+  ]);
+
 const DAY = 86_400_000;
 const KINDS = { centre: 0, user: 1, membership: 2, batch: 3 } as const;
 /** The same ID at every run, in the form of all others (UUID version 7). */
@@ -53,7 +65,7 @@ function docsOf({ centre, staff, batches, trainees }: Demo, at: number, courseId
   const everyone = [
     ...staff.map((one, i) => ({ ...one, n: i + 1, login: one.email, hash: hashes.password })),
     ...trainees.map((one) => ({
-      ...{ ...one, n: 1000 + one.number, login: `${centre.code}-${String(one.number).padStart(4, '0')}` },
+      ...{ ...one, n: 1000 + one.number, login: loginOf(centre.code, one.number) },
       ...{ roles: ['trainee' as const], invited: undefined, hash: hashes.pin },
     })),
   ];
@@ -89,7 +101,7 @@ function docsOf({ centre, staff, batches, trainees }: Demo, at: number, courseId
  */
 export async function addDemo(db: Db, hashes: DemoHashes): Promise<number> {
   let added = await addCourse(db);
-  for (const [i, name] of ['shakti', 'second-centre'].entries()) {
+  for (const [i, name] of CENTRES.entries()) {
     const demo = read(name);
     // It may have been there already, under another ID.
     const courseId = (await db.collection<Doc>('frameworks').findOne(demo.course))?._id;

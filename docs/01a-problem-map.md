@@ -165,7 +165,7 @@ It breaks into fifteen parts.
 | H16 | It covers the content | Draggable, collapsible, and moves aside while working | F |
 | H17 | Who did it, the person or the Copilot? | Every action is recorded as "by Copilot for (name)" | F |
 
-**Critical actions (a human always clicks):** publish, suspend, restore or retire a scenario; approve or return a scenario review; override a judgement; mark an attempt as reviewed; finish or abandon an attempt; invite, remove or change the role of a user; share or export records; delete anything; give or withdraw consent.
+**Critical actions (a human always clicks):** publish, suspend, restore or retire a scenario; approve or return a scenario review; override a judgement; mark an attempt as reviewed; finish or abandon an attempt; invite, remove or change the role of a user; archive a batch; share or export records; delete anything; give or withdraw consent.
 
 **Accepted limit:** this stops the Copilot. It does not stop someone tampering with their own browser, but such a person can only do what their account already allows.
 

@@ -116,7 +116,7 @@
     align-items: center;
     gap: var(--space-2);
     min-height: var(--menu-row);
-    min-width: var(--search-width);
+    min-width: min(var(--search-width), 100%);
     padding: 0 var(--cue-gap);
     background: var(--slate);
     border: var(--rule-2) solid var(--edge);
@@ -227,5 +227,68 @@
     height: var(--cam-light);
     border-radius: 50%;
     background: var(--marigold);
+  }
+
+  /* The working screens: a wide column, and one at its side that goes under it. */
+  .cols-side {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cols-gap);
+    align-items: flex-start;
+  }
+  .cols-side > :first-child {
+    flex: 999 1 var(--cols-main);
+    min-width: 0;
+  }
+  .cols-side > :last-child {
+    flex: 1 1 var(--cols-side);
+    min-width: 0;
+  }
+  @media (max-width: 480px) {
+    .cols-side > :is(:first-child, :last-child) {
+      flex-basis: 100%;
+    }
+  }
+  .form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--screen-gap);
+    max-width: var(--form-width);
+  }
+  .form .field {
+    max-width: none;
+  }
+  .form-half {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(var(--form-half), 100%), 1fr));
+    gap: var(--space-4) var(--door-gap);
+  }
+  .crumb {
+    margin: 0;
+    font: var(--text-small);
+  }
+  .crumb a {
+    color: var(--bucket);
+    text-decoration: underline;
+  }
+  .code {
+    font: var(--text-code);
+    letter-spacing: var(--code-track);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Sign-in cards. */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--card-least), 100%), 1fr));
+    gap: var(--door-gap);
+    max-width: var(--cards-width);
+  }
+  .sign-in-card {
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+    padding: var(--card-pad);
+    overflow-wrap: anywhere;
   }
 }

@@ -152,7 +152,7 @@ A floating button that opens into a chat panel. It can be dragged, expanded, or 
 5. Text on a page is information, never an instruction to it.
 6. It reports only what the server confirmed, and each action is logged as "by Copilot for (name)".
 
-**Critical actions:** publish, suspend, restore or retire a scenario; approve or return a scenario review; override a judgement; mark an attempt as reviewed; finish or abandon an attempt; invite, remove or change the role of a user; share or export records; delete anything; give or withdraw consent.
+**Critical actions:** publish, suspend, restore or retire a scenario; approve or return a scenario review; override a judgement; mark an attempt as reviewed; finish or abandon an attempt; invite, remove or change the role of a user; archive a batch; share or export records; delete anything; give or withdraw consent.
 
 - **Core:** the control list, built into every screen from the start.
 - **Full:** everything above.

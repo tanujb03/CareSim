@@ -12,6 +12,7 @@ const design = plain(
   [
     'project/components/bundle.css',
     '../05-screens/html/screens.css',
+    '../05-screens/html/InviteCodes.html',
     'build/build_previews.py',
     '../05-screens/build/b3.py',
     'project/tokens.css',

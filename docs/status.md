@@ -4,16 +4,21 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-S1-09 is corrected after the lead's review, and is waiting for the lead.
+**S1-13**, what a manager still could not do. Built, and waiting for the lead. In People, a manager corrects a name and moves a trainee to another batch. Archiving a batch needs a person's own press. Activity shows only what people changed. `pnpm operator` also helps the only manager of a centre who forgot the password. API contract and system design 1.8, screens 1.2. The rules engine and the scenario checker are joined to `main`.
 
 ## Next
 
-**S1-10**, the manager's screens, once the lead has approved S1-09.
+**S3-02**, saving a turn, whatever happens. Beside it **S2-04**, the first three scenarios, on a branch of its own. **S1-11**, part B, once the accounts are there: the image, the real deployment and what can only be measured there.
 
 ## Done
 
 | Chapter | What works |
 |---|---|
+| S2-02 | The scenario checker: it walks every situation a scenario can reach and names 19 kinds of holes, with the shortest way to each. The largest scenario takes under a second in the browser, while the page still scrolls. A second, slow and simple checker agrees with it, and so does one that the lead wrote. No screens yet; `/dev/checker` in development, and `pnpm --filter @caresim/tests run checker` tests it in a browser |
+| S2-01 | The rules engine: the same words always have the same effect, and it can say why. It plays a turn by the eight steps of the design, finds quotes in every script, knows the shared events and their better ones, and replays a saved visit. No screens yet |
+| S1-11, part A | Everything for the first deployment that needs no account: the API's image, the two workflows, `render.yaml` and the script for Render. A deployment starts by hand only, and a test fails if a paid plan is named. `pnpm operator` makes the platform's operator, and helps somebody whom no centre can. Archiving a batch asks first. Nothing is deployed yet |
+| S1-10 | A centre manager signs in and lands on People. They paste a class, print the cards, make batches, change what people do, remove somebody and hand over their batches, change the settings, and read who changed what. Two managers who change the same thing see both and choose. A trainer gives a trainee a new code. No critical act is ever sent twice by itself |
+| S1-09 | On a phone or a laptop, somebody goes from a printed code to their first page, signs in, changes their settings, PIN or password and centre, sees and ends their other devices, and reads messages. Every control is in one list with its risk, and a critical action needs a real press on the button of that very item. Loading, error and no internet on every page. Only English can be chosen until the others are ready. API contract 1.7. `pnpm test:e2e` runs the browser tests |
 | S1-07 | By calling the API, everyone reads the official course: 130 criteria, word for word, each with its page in the PDF, and all compared with it by the lead. Trainers and managers write goals, always marked as the centre's own. Each of the five consents is given and taken back by itself, and counts from the next call. People read their messages, though no chapter sends one yet. A manager sees who changed what, but not who gave or took back a consent. API contract 1.6. No screens yet |
 | S1-06 | By calling the API, a manager invites up to 60 people at once, changes roles, hands work over, gives new sign-in codes, and looks after batches and settings. A code from one centre never opens another. Searching Joshi finds जोशी. `pnpm seed` adds two demo centres. API contract 1.5. No screens yet |
 | S1-12 | Mr. Joshi and his room in 3D at `/dev/room`, in development only, with a still version when 3D is missing or lost. On a Motorola G77 Power: 89 frames a second over 3 minutes. **S3-05 builds the moving room for phones**; stills are its Low level. `pnpm --filter @caresim/web run room` tests it in a browser, `… run phone` serves it to a phone. System design 1.7, design system 1.4 |
@@ -28,12 +33,29 @@ S1-09 is corrected after the lead's review, and is waiting for the lead.
 
 | Item | Since | Plan |
 |---|---|---|
+| A rule cannot tell which hidden fact was named: the event carries its ID, but the contract has no condition for it. Naming one could unlock another | S2-01 | S2-04, with a contract change |
+| `keepProven` checks only the quote. An AI could still raise `quiet`, a body event, `named_hidden_fact`, an event that is not in the scenario, or the same event several times | S2-01 | S3-04 |
+| `playTurn` trusts that events from words went through `keepProven` | S2-01 | S3-02 |
+| `state.turn` counts movements without words too. The limit of 30 must count spoken turns | S2-01 | S3-02 |
+| Rules that lead nowhere, and two things with one ID, come back beside the findings, without a code | S2-02 | CHK-20, S2-04 |
+| An ending that no rule can reach has no code. If a rule leads to it, that rule is CHK-12 | S2-02 | CHK-21, S2-04 |
+| A hidden fact without guard terms in a language is not reported, so CHK-11 cannot protect it there | S2-02 | CHK-22, S2-04 |
+| CHK-11 does not look at the IDs that an author makes, and a hidden fact can be named again after he has told it | S2-02 | S2-03 |
+| The checker's sentences are the design's, and name nothing. The screen shows friendlier ones, but only for three codes | S2-02 | S2-06, words from the lead |
+| `checkInThread` sets no limit on how many run at once | S2-02 | S2-05 |
+| The checker's time on the free server, on a phone and in other browsers is not measured | S2-02 | S1-11, part B, and with each screen's chapter |
+| The API's image has never been built: Docker does not start on the laptop. What goes into it was collected and run without Docker | S1-11 | The first step of part B. Nothing is deployed before it was built and run |
+| The deployment and the weekly run have never run on GitHub. The files fit their published schemas, and the script for Render passes against a stand-in | S1-11 | Part B |
+| Ten wrong tries a minute, by anybody, keep the owner of a login from using a code or signing in from a new device for that minute | S1-05 | It stays. Devices the owner has used before have their own count |
+| Node.js 22 gets no more fixes after April 2027 | S1-11 | S6-07 |
+| "Keeping for less time: says how many visits will be removed, and when": the API gives neither. The page says what will be removed, without a number | S1-10 | With the first route that counts visits |
+| "Close 2 assignments first" has no links yet: there are no pages for assignments | S1-10 | S3-01 |
+| The sign-in cards and the box with a new code must be left out of the page text that the Copilot gets. Their controls are closed already | S1-10 | S4-01 |
+| A chapter that writes a new kind of change to the log adds its sentence under `activity.did` in the language packs | S1-10 | Each chapter |
 | Privacy cannot be shown again when its wording changes: nothing saves which version somebody has read | S1-09 | S6-03, with its own contract change |
-| If a sign-in ends elsewhere and two answers reach a shared phone in the very same moment, it may keep the last person's light until the page is loaded again. Seen only in a test with answers that take no time | S1-09 | The lead decides |
-| Names of people and IDs of messages and centres are in the control list. AI services may not get them | S1-09 | S4-01 |
-| Enter in a text field counts as a press on the form's button. A critical button must not send a form | S1-09 | S1-10 |
+| Names of people and IDs of messages and centres are in the control list, and names are in answers that the Copilot may ask for, such as Activity. AI services may not get them | S1-09, S1-13 | S4-01 |
+| Whoever belongs to two centres and corrects their own name in one of them still reads the old one beside their role. The page cannot say why | S1-13 | Follows from the contract |
 | Without internet, going to another page can show the browser's own page | S1-09 | S6-05 |
-| Next.js and React take 131 of the 180 KB of a page, and the largest page is at 176 | S1-09 | Watch it in S1-10 |
 | The consent sentences are in English only | S1-07 | S5-03 |
 | Taking back a consent must also end what it allowed: a supervisor's access to strengths, and a start photo that is still kept | S1-07 | S6-03, S5-04 |
 | A database that was filled before S1-07 needs `pnpm seed` once more, or reading the course fails | S1-07 | Only local databases have this |
@@ -41,16 +63,12 @@ S1-09 is corrected after the lead's review, and is waiting for the lead.
 | `createMessages` trusts its caller to name only people of the centre. The first chapter that sends a message adds an INV-09 test | S1-07 | S3-01 |
 | A guest cannot mark a prepared message as read: the unread number stays | S1-07 | S3-11 |
 | Audit entries older than 24 months are not removed yet | S1-07 | S6-05 |
-| If such a person is invited as staff, their code says `CODE_INVALID`, and a new one does too. The way in: invite them as a trainee, let them accept, then change what they do and give a new code. The manager's screen has no words for it | S1-06 | S1-10 |
-| `pnpm operator` must end the old secret when it makes somebody the operator: a trainer may know it | S1-06 | S1-11 |
 | Archiving a batch looks at open assignments. Opening one at that same moment is not guarded yet, nor are visits still in progress | S1-06 | S3-01, S3-02 |
 | Assessors and care supervisors get a sign-in code like everybody else. Design 17.1 gives them a link | S1-06 | S6-03 |
-| Someone who forgot their password and works in no centre, or whose email was taken by a wrong invitation, needs `pnpm operator` | S1-06 | S1-11 |
 | A centre can give out 9,999 IDs. After that, inviting trainees fails | S1-06 | Not planned |
 | `pnpm dev` usually starts in 7 to 15 s, but sometimes Next.js waits 10 s or more first. Cause not found | S1-01 | Not watched in S1-09: the browser tests use the built app. S1-10 |
 | Signing in needs a control for "this is a shared phone" on SignIn and Activate. No screen draws it; the words are written | S1-05 | S1-09 |
 | An ID closed to unknown devices gives `SIGN_IN_LOCKED` without a time. The page must not send again by itself | S1-05 | S1-09 |
-| Nobody can reset the platform operator, once strangers have closed that login to new devices | S1-05 | S1-11, with a script that Tanuj runs himself |
 | The visitor's address is only right behind Vercel, which overwrites `x-forwarded-for`. The rewrite also shows the API's address in a response header | S1-05 | Look at both live in S1-11 |
 | Two timing tests compare medians and allow 20 ms. A very busy computer could fail them | S1-05 | Watch them |
 | An attempt that became abandoned by time keeps its `openKey` in the database, so a new one is refused until something tidies it | S1-04 | S3-02 |

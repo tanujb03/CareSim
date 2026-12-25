@@ -1,19 +1,21 @@
 'use client';
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Fragment, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { classes } from './classes.ts';
 import { type Control, useControl } from './controls.tsx';
 
 export interface Column<Row> {
   id: string;
   title: string;
+  /** The title is only spoken: for a column of buttons. */
+  quiet?: boolean;
   cell: (row: Row) => ReactNode;
   /** Aligned right, with digits of equal width. */
   number?: boolean;
   /**
    * Where it goes when a row becomes two lines on a phone: name and reason, then visit and time.
-   * A table without places scrolls sideways in its own box instead.
+   * "act" is for a button, beside both lines. A table without places scrolls sideways in its own box instead.
    */
-  phone?: 'name' | 'reason' | 'visit' | 'time';
+  phone?: 'name' | 'reason' | 'visit' | 'time' | 'act';
 }
 
 export interface TableProps<Row> {
@@ -26,11 +28,22 @@ export interface TableProps<Row> {
   /** For the rows together: each adds its own ID. */
   control: Control;
   onOpen: (row: Row) => void;
+  /** The chosen row, if the page needs to know it. Without it, or once it has gone, the first one. Null: none. */
+  chosen?: string | null | undefined;
+  onChoose?: (row: Row) => void;
+  /** What an open row shows below itself. Nothing: it is closed. A table that never opens a row leaves this out. */
+  below?: (row: Row) => ReactNode;
 }
 
 /** Trainer and centre lists. Arrow keys move, Enter opens, and the first row is selected on arrival. */
-export function Table<Row>({ label, columns, rows, rowId, rowName, control, onOpen }: TableProps<Row>) {
-  const [chosen, setChosen] = useState<string>();
+export function Table<Row>(props: TableProps<Row>) {
+  const { label, columns, rows, rowId, rowName, control, onOpen, onChoose, below } = props;
+  const [own, setOwn] = useState<string>();
+  const chosen = props.chosen === undefined ? own : props.chosen;
+  const choose = (row: Row) => {
+    setOwn(rowId(row));
+    onChoose?.(row);
+  };
   const body = useRef<HTMLTableSectionElement>(null);
   const moved = useRef(false);
   // Nobody chosen yet, or the chosen row has gone: the first one.
@@ -43,7 +56,7 @@ export function Table<Row>({ label, columns, rows, rowId, rowName, control, onOp
     const row = rows[Math.min(rows.length - 1, Math.max(0, to))];
     if (!row) return;
     moved.current = true;
-    setChosen(rowId(row));
+    choose(row);
   };
   useEffect(() => {
     if (!moved.current) return;
@@ -64,30 +77,43 @@ export function Table<Row>({ label, columns, rows, rowId, rowName, control, onOp
   const lines = columns.some((c) => c.phone);
   return (
     <div className="scroll">
-      {/* The roles are written out, because a table drawn as lines on a phone loses its own. */}
-      <table className={lines ? 'table table--lines' : 'table'} role="grid" aria-label={label}>
+      {/* The roles are written out, because a table drawn as lines on a phone loses its own. Only the rows of a treegrid open. */}
+      <table className={lines ? 'table table--lines' : 'table'} role={below ? 'treegrid' : 'grid'} aria-label={label}>
         <thead role="rowgroup">
           <tr role="row">
             {columns.map((c) => (
               <th key={c.id} role="columnheader" scope="col" className={c.number ? 'num' : undefined}>
-                {c.title}
+                {c.quiet ? <span className="vh">{c.title}</span> : c.title}
               </th>
             ))}
           </tr>
         </thead>
         <tbody ref={body} role="rowgroup" onKeyDown={onKeyDown}>
-          {rows.map((row, i) => (
-            <TableRow
-              key={rowId(row)}
-              row={row}
-              columns={columns}
-              control={{ ...control, id: `${control.id}.${rowId(row)}` }}
-              name={rowName(row)}
-              selected={i === at}
-              onSelect={() => setChosen(rowId(row))}
-              onOpen={() => onOpen(row)}
-            />
-          ))}
+          {rows.map((row, i) => {
+            const more = below?.(row);
+            return (
+              <Fragment key={rowId(row)}>
+                <TableRow
+                  row={row}
+                  columns={columns}
+                  control={{ ...control, id: `${control.id}.${rowId(row)}` }}
+                  name={rowName(row)}
+                  selected={i === at && chosen !== null}
+                  reachable={i === at}
+                  expanded={below && Boolean(more)}
+                  onSelect={() => choose(row)}
+                  onOpen={() => onOpen(row)}
+                />
+                {more && (
+                  <tr role="row" className="table-below">
+                    <td role="gridcell" colSpan={columns.length}>
+                      {more}
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -100,11 +126,15 @@ interface TableRowProps<Row> {
   control: Control;
   name: string;
   selected: boolean;
+  /** The one that the Tab key reaches. */
+  reachable: boolean;
+  expanded: boolean | undefined;
   onSelect: () => void;
   onOpen: () => void;
 }
 
-function TableRow<Row>({ row, columns, control, name, selected, onSelect, onOpen }: TableRowProps<Row>) {
+function TableRow<Row>(props: TableRowProps<Row>) {
+  const { row, columns, control, name, selected, reachable, expanded, onSelect, onOpen } = props;
   const registered = useControl(control, { label: name, kind: 'list item' });
   return (
     <tr
@@ -112,7 +142,8 @@ function TableRow<Row>({ row, columns, control, name, selected, onSelect, onOpen
       role="row"
       className={selected ? 'is-on' : undefined}
       aria-selected={selected}
-      tabIndex={selected ? 0 : -1}
+      aria-expanded={expanded}
+      tabIndex={reachable ? 0 : -1}
       onFocus={(e) => e.target === e.currentTarget && onSelect()}
       onClick={(e) => {
         // A button inside the row does its own work.

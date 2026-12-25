@@ -1,7 +1,8 @@
 import type { ROUTES, RouteId } from '@caresim/contracts';
 import type { Control } from '@caresim/ui';
 
-// Every control of the app, by name (SDD 14.2). "describe" is for the Copilot, in one sentence; people see the label.
+// Every control of the app, by name (SDD 14.2). Every page loads this list, so it holds only what a page needs. The
+// sentence that tells the Copilot what a control does is in describe.ts.
 // Only the types of the route list are used here, so that a page does not load all of it.
 
 type Of<K extends RouteId> = (typeof ROUTES)[K];
@@ -14,73 +15,148 @@ type ClosedOf<K extends RouteId> = Of<K>['copilot'] extends 'never' ? { closed: 
 type PathOf<K extends RouteId> = Of<K>['critical'] extends true ? { path: Of<K>['path'] } : { path?: undefined };
 
 type WithRoute = {
-  [K in RouteId]: { readonly route: K; readonly risk: RiskOf<K>; readonly describe: string } & Readonly<
-    ClosedOf<K> & PathOf<K>
-  >;
+  [K in RouteId]: { readonly route: K; readonly risk: RiskOf<K> } & Readonly<ClosedOf<K> & PathOf<K>>;
 }[RouteId];
 type WithoutRoute = {
   readonly route?: undefined;
   readonly path?: undefined;
   readonly risk: 'safe' | 'change';
-  readonly describe: string;
   /** On pages marked "never" for the Copilot, such as signing in. */
   readonly closed?: true;
 };
 export type NamedControl = WithRoute | WithoutRoute;
 
 export const CONTROLS = {
-  'signIn.id': { risk: 'safe', closed: true, describe: 'The ID or email of the person who signs in.' },
-  'signIn.secret': { risk: 'safe', closed: true, describe: 'The PIN or password of the person who signs in.' },
-  'signIn.open': { route: 'auth.signIn', risk: 'safe', closed: true, describe: 'Signs in.' },
-  'signIn.firstTime': { risk: 'safe', closed: true, describe: 'Opens the page for a first sign-in with a code.' },
-  'signIn.forgot': { risk: 'safe', closed: true, describe: 'Says what to do about a forgotten PIN.' },
-  'signIn.shared': { risk: 'safe', closed: true, describe: 'Says that other people use this phone too.' },
+  'signIn.id': { risk: 'safe', closed: true },
+  'signIn.secret': { risk: 'safe', closed: true },
+  'signIn.open': { route: 'auth.signIn', risk: 'safe', closed: true },
+  'signIn.firstTime': { risk: 'safe', closed: true },
+  'signIn.forgot': { risk: 'safe', closed: true },
+  'signIn.shared': { risk: 'safe', closed: true },
 
-  'activate.back': { risk: 'safe', closed: true, describe: 'Goes back to signing in.' },
-  'activate.id': { risk: 'safe', closed: true, describe: 'The ID or email on the card from the centre.' },
-  'activate.shared': { risk: 'safe', closed: true, describe: 'Says that other people use this phone too.' },
-  'activate.code': { risk: 'safe', closed: true, describe: 'The sign-in code from the centre.' },
-  'activate.secret': { risk: 'safe', closed: true, describe: 'The new PIN or password.' },
-  'activate.adult': { risk: 'safe', closed: true, describe: 'Says that the person is 18 or older.' },
-  'activate.save': { route: 'auth.activate', risk: 'safe', closed: true, describe: 'Saves the secret and signs in.' },
+  'activate.back': { risk: 'safe', closed: true },
+  'activate.id': { risk: 'safe', closed: true },
+  'activate.shared': { risk: 'safe', closed: true },
+  'activate.code': { risk: 'safe', closed: true },
+  'activate.secret': { risk: 'safe', closed: true },
+  'activate.adult': { risk: 'safe', closed: true },
+  'activate.save': { route: 'auth.activate', risk: 'safe', closed: true },
 
-  'welcome.language': { route: 'me.update', risk: 'change', describe: 'Changes the language of the whole app.' },
-  'welcome.continue': { risk: 'safe', describe: 'Goes on to what CareSim keeps.' },
-  'privacy.understood': { risk: 'safe', describe: 'Goes on to the visits.' },
+  'welcome.language': { route: 'me.update', risk: 'change' },
+  'welcome.continue': { risk: 'safe' },
+  'privacy.understood': { risk: 'safe' },
 
-  'visits.practise': { risk: 'safe', describe: 'Opens free practice.' },
+  'visits.practise': { risk: 'safe' },
 
-  'visits.messages': { risk: 'safe', describe: 'Goes to the messages.' },
+  'visits.messages': { risk: 'safe' },
 
-  'messages.back': { risk: 'safe', describe: 'Goes back to the first page.' },
-  'messages.readAll': { route: 'notifications.read', risk: 'change', describe: 'Marks every message as read.' },
-  'messages.open': { route: 'notifications.read', risk: 'safe', describe: 'Opens what a message is about.' },
+  'messages.back': { risk: 'safe' },
+  'messages.readAll': { route: 'notifications.read', risk: 'change' },
+  'messages.open': { route: 'notifications.read', risk: 'safe' },
 
-  'me.openLanguage': { risk: 'safe', describe: 'Shows the languages to choose from.' },
-  'me.language': { route: 'me.update', risk: 'change', describe: 'Changes the language of the whole app.' },
-  'me.openTheme': { risk: 'safe', describe: 'Shows the choice between day and evening.' },
-  'me.theme': { route: 'me.update', risk: 'change', describe: 'Chooses day, evening, or the same as the phone.' },
-  'me.sound': { route: 'me.update', risk: 'change', describe: 'Turns sounds on or off.' },
-  'me.motion': { route: 'me.update', risk: 'change', describe: 'Turns movement down.' },
-  'me.openRoom': { risk: 'safe', describe: 'Shows how detailed the room can be.' },
-  'me.room': { route: 'me.update', risk: 'change', describe: 'Chooses how detailed the room is drawn.' },
-  'me.centre': { route: 'me.switch', risk: 'change', describe: 'Switches to another centre of this person.' },
-  'me.security': { risk: 'safe', describe: 'Opens the page for the PIN and the devices.' },
-  'me.autoSend': { route: 'me.update', risk: 'change', describe: 'Sends spoken words without asking first.' },
-  'me.signOut': { route: 'auth.signOut', risk: 'safe', closed: true, describe: 'Signs out on this device.' },
+  'me.openLanguage': { risk: 'safe' },
+  'me.language': { route: 'me.update', risk: 'change' },
+  'me.openTheme': { risk: 'safe' },
+  'me.theme': { route: 'me.update', risk: 'change' },
+  'me.sound': { route: 'me.update', risk: 'change' },
+  'me.motion': { route: 'me.update', risk: 'change' },
+  'me.openRoom': { risk: 'safe' },
+  'me.room': { route: 'me.update', risk: 'change' },
+  'me.centre': { route: 'me.switch', risk: 'change' },
+  'me.security': { risk: 'safe' },
+  'me.autoSend': { route: 'me.update', risk: 'change' },
+  'me.signOut': { route: 'auth.signOut', risk: 'safe', closed: true },
 
-  'security.back': { risk: 'safe', closed: true, describe: 'Goes back to Me.' },
-  'security.current': { risk: 'safe', closed: true, describe: 'The PIN or password of now.' },
-  'security.next': { risk: 'safe', closed: true, describe: 'The new PIN or password.' },
-  'security.change': { route: 'me.changeSecret', risk: 'safe', closed: true, describe: 'Changes the PIN or password.' },
-  'security.endDevice': { route: 'me.endSession', risk: 'safe', closed: true, describe: 'Signs out another device.' },
+  'security.back': { risk: 'safe', closed: true },
+  'security.current': { risk: 'safe', closed: true },
+  'security.next': { risk: 'safe', closed: true },
+  'security.change': { route: 'me.changeSecret', risk: 'safe', closed: true },
+  'security.endDevice': { route: 'me.endSession', risk: 'safe', closed: true },
 
-  'nav.visits': { risk: 'safe', describe: 'Goes to the visits.' },
-  'nav.messages': { risk: 'safe', describe: 'Goes to the messages.' },
-  'nav.me': { risk: 'safe', describe: 'Goes to the settings, PIN and devices of this person.' },
+  'people.invite': { risk: 'safe' },
+  'people.search': { route: 'people.list', risk: 'safe' },
+  'people.view': { route: 'people.list', risk: 'safe' },
+  'people.row': { risk: 'safe' },
+  'people.more': { risk: 'safe' },
+  'people.showMore': { route: 'people.list', risk: 'safe' },
+  // AI services get no names (SDD 18), so correcting one is closed to the Copilot.
+  'people.openRename': { risk: 'safe', closed: true },
+  'people.name': { risk: 'safe', closed: true },
+  'people.rename': { route: 'people.rename', risk: 'change', closed: true },
+  'people.keepName': { risk: 'safe', closed: true },
+  'people.settleName': { risk: 'safe', closed: true },
+  'people.openRoles': { risk: 'safe' },
+  'people.role': { risk: 'safe' },
+  'people.setRoles': { route: 'people.setRoles', path: '/api/v1/people/:id/roles', risk: 'critical' },
+  'people.keepRoles': { risk: 'safe' },
+  'people.openMove': { risk: 'safe' },
+  'people.from': { risk: 'safe' },
+  'people.to': { risk: 'safe' },
+  'people.move': { route: 'batches.update', risk: 'change' },
+  'people.leaveBatch': { route: 'batches.update', risk: 'change' },
+  'people.keepBatch': { risk: 'safe' },
+  'people.newCode': { route: 'people.resetSecret', risk: 'safe', closed: true },
+  'people.openRemove': { risk: 'safe' },
+  'people.heir': { risk: 'safe' },
+  'people.remove': { route: 'people.remove', path: '/api/v1/people/:id/remove', risk: 'critical' },
+  'people.keep': { risk: 'safe' },
+  'people.settle': { risk: 'safe' },
 
-  'trouble.tryAgain': { risk: 'safe', describe: 'Tries again to load this page.' },
-  'trouble.home': { risk: 'safe', describe: 'Goes back to the first page.' },
+  'newCode.copy': { risk: 'safe', closed: true },
+  'newCode.given': { risk: 'safe', closed: true },
+
+  'invite.back': { risk: 'safe' },
+  'invite.kind': { risk: 'safe' },
+  'invite.batch': { risk: 'safe' },
+  'invite.names': { risk: 'safe' },
+  'invite.send': { route: 'people.invite', path: '/api/v1/people', risk: 'critical' },
+  'invite.toBatches': { risk: 'safe' },
+
+  'cards.print': { risk: 'safe', closed: true },
+  'cards.done': { risk: 'safe', closed: true },
+  'cards.leave': { risk: 'safe', closed: true },
+  'cards.stay': { risk: 'safe', closed: true },
+  'cards.toPeople': { risk: 'safe', closed: true },
+
+  'batches.row': { risk: 'safe' },
+  'batches.open': { risk: 'safe' },
+  'batches.new': { risk: 'safe' },
+  'batches.name': { route: 'batches.update', risk: 'change' },
+  'batches.course': { route: 'batches.update', risk: 'change' },
+  'batches.trainer': { route: 'batches.update', risk: 'change' },
+  'batches.create': { route: 'batches.create', risk: 'change' },
+  'batches.save': { route: 'batches.update', risk: 'change' },
+  'batches.openArchive': { risk: 'safe' },
+  'batches.archive': { route: 'batches.archive', path: '/api/v1/batches/:id/archive', risk: 'critical' },
+  'batches.keep': { risk: 'safe' },
+  'batches.settle': { risk: 'safe' },
+  'batch.choose': { risk: 'safe' },
+  'batch.newCode': { route: 'people.resetSecret', risk: 'safe', closed: true },
+
+  'settings.name': { route: 'centre.update', risk: 'change' },
+  'settings.language': { route: 'centre.update', risk: 'change' },
+  'settings.keep': { route: 'centre.update', risk: 'change' },
+  'settings.tries': { route: 'centre.update', risk: 'change' },
+  'settings.publish': { route: 'centre.update', risk: 'change' },
+  'settings.save': { route: 'centre.update', risk: 'change' },
+  'settings.settle': { risk: 'safe' },
+
+  'activity.who': { route: 'audit.list', risk: 'safe' },
+  'activity.from': { route: 'audit.list', risk: 'safe' },
+  'activity.to': { route: 'audit.list', risk: 'safe' },
+  'activity.row': { risk: 'safe' },
+  'activity.showMore': { route: 'audit.list', risk: 'safe' },
+
+  'nav.visits': { risk: 'safe' },
+  'nav.messages': { risk: 'safe' },
+  'nav.people': { risk: 'safe' },
+  'nav.batches': { risk: 'safe' },
+  'nav.activity': { risk: 'safe' },
+  'nav.settings': { risk: 'safe' },
+  'nav.me': { risk: 'safe' },
+
+  'trouble.tryAgain': { risk: 'safe' },
+  'trouble.home': { risk: 'safe' },
 } as const satisfies Record<string, NamedControl>;
 
 export type ControlName = keyof typeof CONTROLS;
@@ -90,12 +166,11 @@ export type ControlName = keyof typeof CONTROLS;
  * For a critical route it is what stands in the address, in that order: "id", or "id.n" for a version of a scenario.
  */
 export function control(name: ControlName, item?: string): Control {
-  const { risk, describe } = CONTROLS[name];
-  return { id: item === undefined ? name : `${name}.${item}`, risk, describe };
+  return { id: item === undefined ? name : `${name}.${item}`, risk: CONTROLS[name].risk };
 }
 
-/** An entry of the list, and which item it was, if the control on the page named one. */
-export type FoundControl = { readonly entry: NamedControl; readonly item: string | undefined };
+/** An entry of the list with its name, and which item it was, if the control on the page named one. */
+export type FoundControl = { readonly name: string; readonly entry: NamedControl; readonly item: string | undefined };
 
 /** Finds a control on the page. An item, such as "messages.open.7", has the entry of its list. */
 export function findControl(
@@ -104,7 +179,7 @@ export function findControl(
 ): FoundControl | undefined {
   for (let name = id; name; name = name.slice(0, Math.max(0, name.lastIndexOf('.')))) {
     const entry = Object.hasOwn(known, name) ? known[name] : undefined;
-    if (entry) return { entry, item: name === id ? undefined : id.slice(name.length + 1) };
+    if (entry) return { name, entry, item: name === id ? undefined : id.slice(name.length + 1) };
   }
   return undefined;
 }

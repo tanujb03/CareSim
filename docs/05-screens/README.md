@@ -1668,13 +1668,15 @@
 
 **People.** `/centre/people`. Centre manager. [Picture](pictures/People.jpg), [page](html/People.html), 1280 px wide.
 
-**Data:** `people.list`, `people.get`, `people.setRoles`, `people.remove`, `people.resetSecret`
+**Data:** `people.list`, `people.get`, `people.rename`, `people.setRoles`, `people.remove`, `people.resetSecret`, `batches.list`, `batches.get`, `batches.update`
 
 | Control | Risk | Route |
 |---|---|---|
 | Invite people | safe | – |
 | Search | safe | `people.list` |
+| Correct the name | change | `people.rename` |
 | Change what she does | **critical** | `people.setRoles` |
+| Move to another batch | change | `batches.update` |
 | New sign-in code | safe | `people.resetSecret` |
 | Remove, and hand over her work | **critical** | `people.remove` |
 
@@ -1682,6 +1684,11 @@
 
 - Last manager: “Name another manager first”
 - Trainer with open work: choose who takes it over
+- Only trainees can be moved to another batch
+
+**Notes**
+
+- The picture is older. Its menu does not show “Correct the name” and “Move to another batch”.
 
 ## Invite
 
@@ -1814,11 +1821,15 @@
 |---|---|---|
 | New batch | change | `batches.create` |
 | Name, course, trainers | change | `batches.update` |
-| Archive | change | `batches.archive` |
+| Archive | **critical** | `batches.archive` |
 
 **States**
 
 - Open assignments: “Close 2 assignments first”, with links
+
+**Notes**
+
+- The picture is older. It was drawn before Archive became critical.
 
 # Outside and platform
 
@@ -2003,8 +2014,8 @@
 
 | Check | Result |
 |---|---|
-| Every route in the API contract appears on at least one screen | 128 of 128 |
-| Every control on a critical route is marked critical, and no other is | Pass, 28 controls |
+| Every route in the API contract appears on at least one screen | 129 of 129 |
+| Every control on a critical route is marked critical, and no other is | Pass, 29 controls |
 | Every link between screens leads to a screen | Pass |
 | Every field has a name for screen readers; no id is used twice on a page | Pass |
 | No text under 14 px; nothing wider than its screen; nothing hidden under the bottom bar | Pass, measured in a browser |
@@ -2021,4 +2032,5 @@
 |---|---|---|---|---|
 | 1.0 | Day 0 | First version | – | Tanuj |
 | 1.1 | Day 1 | Privacy: a part “Who helps” says that words go, as text, to AI services of other companies | It was true and not said | Tanuj |
+| 1.2 | Day 2 | People: “Correct the name” and “Move to another batch”. A batch, for the manager: Archive is critical. The pictures of both are older | A typing mistake or a wrong batch could not be put right. Nothing brings an archived batch back | The lead, delegated by Tanuj |
 | 1.3 | Day 2 | StudioCheck: sentences come from finding codes up to CHK-23. PathNotTaken: the way to the main ending is counted in good steps, not turns | Design 1.9 has four more codes. One turn can hold several good steps, and the engine counts steps | The lead, delegated by Tanuj |

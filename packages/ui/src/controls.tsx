@@ -9,8 +9,6 @@ export type ControlRisk = 'safe' | 'change' | 'critical';
 export interface Control {
   id: string;
   risk: ControlRisk;
-  /** What it does, in one sentence. */
-  describe: string;
 }
 
 export interface ControlEntry extends Control {
@@ -37,13 +35,13 @@ export type ControlMarks = { 'data-control'?: string; 'data-risk'?: ControlRisk 
 
 /** Registers a control, and gives the marks by which the Copilot finds it on the page. */
 export function useControl(
-  { id, risk, describe }: Control,
+  { id, risk }: Control,
   { label, kind, value, disabledWhy }: Omit<ControlEntry, keyof Control>,
 ): ControlMarks {
   const list = useContext(List);
   useEffect(
-    () => list?.register({ id, risk, describe, label, kind, value, disabledWhy }),
-    [list, id, risk, describe, label, kind, value, disabledWhy],
+    () => list?.register({ id, risk, label, kind, value, disabledWhy }),
+    [list, id, risk, label, kind, value, disabledWhy],
   );
   return list ? { 'data-control': id, 'data-risk': risk } : {};
 }

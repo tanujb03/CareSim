@@ -13,6 +13,7 @@ import {
   Dialog,
   type Listening,
   Notice,
+  OpenDialog,
   PickOne,
   PinField,
   SelectField,
@@ -370,6 +371,36 @@ describe('Telling', () => {
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(document.activeElement).toBe(opener);
+  });
+
+  test('one that the page opens stays until the page closes it, and gives the focus to where the page says', async () => {
+    const onClose = vi.fn();
+    const box = (once: boolean) => (
+      <OpenDialog
+        once={once}
+        title="Remove Asha?"
+        says="Her work stays."
+        onClose={onClose}
+        returnTo={() => document.querySelector<HTMLElement>('[data-control=row]')}
+        acts={<Button control={control('remove', 'critical')} label="Remove Asha" />}
+      >
+        <p>Who takes over?</p>
+      </OpenDialog>
+    );
+    const { unmount } = show(box(false));
+    expect(screen.getByRole('dialog', { name: 'Remove Asha?', description: 'Her work stays.' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Asha' }));
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledOnce();
+    unmount();
+    onClose.mockClear();
+    // It shows a code that is seen only once: neither a press beside it nor Esc closes it.
+    show(box(true));
+    const veil = document.querySelector('.veil');
+    if (veil) await userEvent.click(veil, { pointerEventsCheck: 0 });
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   test('a dialog does what its button says, and closes', async () => {

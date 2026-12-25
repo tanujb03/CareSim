@@ -256,6 +256,44 @@ describe('Table', () => {
     expect(controls.get('row.b')).toMatchObject({ label: 'Imran', kind: 'list item' });
   });
 
+  test('the page can choose the row, hears which one is chosen, and can show something below it', async () => {
+    const onChoose = vi.fn();
+    show(
+      <Table
+        label="Activity"
+        rows={rows}
+        rowId={(r) => r.id}
+        rowName={(r) => r.name}
+        control={control('row')}
+        onOpen={() => {}}
+        chosen="b"
+        onChoose={onChoose}
+        below={(r) => r.id === 'b' && <p>Before and after</p>}
+        columns={[
+          { id: 'name', title: 'Who', cell: (r) => r.name },
+          { id: 'more', title: 'More', quiet: true, cell: () => null },
+        ]}
+      />,
+    );
+    expect(chosen()).toBe('Imran');
+    expect(screen.getByRole('row', { name: 'Imran' }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('row', { name: 'Asha' }).getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByText('Before and after').closest('td')?.colSpan).toBe(2);
+    expect(screen.getByRole('columnheader', { name: 'More' }).querySelector('.vh')).toBeTruthy();
+    screen.getByRole('row', { name: 'Imran' }).focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(onChoose).toHaveBeenLastCalledWith(rows[2]);
+  });
+
+  test('no row is chosen when the page says so, and the Tab key still reaches the first', async () => {
+    const columns = [{ id: 'name', title: 'Who', cell: (r: (typeof rows)[number]) => r.name }];
+    const shared = { label: 'Batches', rows, columns, control: control('row'), onOpen: () => {}, chosen: null };
+    show(<Table {...shared} rowId={(r) => r.id} rowName={(r) => r.name} />);
+    expect(screen.queryByRole('row', { selected: true })).toBeNull();
+    await userEvent.tab();
+    expect(document.activeElement?.textContent).toBe('Asha');
+  });
+
   test('a button in a row does its own work and does not open the row', async () => {
     const onOpen = vi.fn();
     const press = vi.fn();

@@ -132,6 +132,17 @@
   --tab-bar-place: 70px;
   --cop: 62px;
 
+  --cols-gap: 36px;
+  --cols-main: 480px;
+  --cols-side: 300px;
+  --form-width: 640px;
+  --form-half: 220px;
+  --text-code: 750 34px / 42px var(--font-app);
+  --code-track: 4px;
+  --cards-width: 900px;
+  --card-least: 260px;
+  --card-pad: 16px 18px;
+
   /* Copilot */
   --copilot: 380px;
   --copilot-head-pad: 6px 8px 6px 12px;

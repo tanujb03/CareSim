@@ -41,7 +41,8 @@ export function identityRepo(db: Db) {
 
     /**
      * A secret without knowing the old one. Only for someone who never had one, or whose secret was ended by this same
-     * centre. Nothing if neither is so, and never for the operator.
+     * centre. Nothing if neither is so, never for the operator, and not while a code of "pnpm operator" waits: the
+     * person it was given to comes first (INV-09).
      */
     setSecret(
       id: string,
@@ -52,13 +53,25 @@ export function identityRepo(db: Db) {
     ) {
       const ready =
         after === 'first'
-          ? { secretHash: { $exists: false } }
+          ? { secretHash: { $exists: false }, 'recovery.until': { $not: { $gt: now() } } }
           : { secretEndedAt: { $exists: true }, secretEndedBy: after.endedBy };
       return users.findOneAndUpdate(
         { _id: id, operator: { $ne: true }, ...ready },
         {
           $set: { secretHash, trainerMayKnowSecret, adultConfirmedAt: now(), devices: [device] },
-          $unset: { secretEndedAt: 1, secretEndedBy: 1 },
+          $unset: { secretEndedAt: 1, secretEndedBy: 1, recovery: 1 },
+        },
+        { session, returnDocument: 'after' },
+      );
+    },
+
+    /** Uses that code up, for the operator too. Of two calls at once, one gets nothing. */
+    recover(id: string, recoveryHash: string, secretHash: string, device: string, { session }: In) {
+      return users.findOneAndUpdate(
+        { _id: id, 'recovery.hash': recoveryHash, 'recovery.until': { $gt: now() } },
+        {
+          $set: { secretHash, trainerMayKnowSecret: false, adultConfirmedAt: now(), devices: [device] },
+          $unset: { secretEndedAt: 1, secretEndedBy: 1, recovery: 1 },
         },
         { session, returnDocument: 'after' },
       );
@@ -85,6 +98,11 @@ export function identityRepo(db: Db) {
     },
     async addUsers(docs: readonly UserDoc[], { session }: In): Promise<void> {
       if (docs.length > 0) await users.insertMany([...docs], { session });
+    },
+
+    async rename(id: string, name: string, { session, onlyIfNew }: In & { onlyIfNew: boolean }): Promise<void> {
+      const isNew = { secretHash: { $exists: false }, recovery: { $exists: false }, operator: { $ne: true } };
+      await users.updateOne({ _id: id, ...(onlyIfNew ? isNew : {}) }, { $set: { name } }, { session });
     },
 
     /** False if someone else changed it a moment ago. */

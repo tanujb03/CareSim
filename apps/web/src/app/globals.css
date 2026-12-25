@@ -11,6 +11,19 @@
   min-width: 0;
   padding: var(--space-8) var(--space-12);
 }
+/* As wide as text is read, unless the page is a table or a form with something beside it. */
+.frame-work > main > div {
+  max-width: var(--width-text);
+}
+.frame-work > main > div:has(> .wide) {
+  max-width: none;
+}
+.wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--door-gap);
+}
 @media (max-width: 760px) {
   .frame-work {
     flex-direction: column;
@@ -44,6 +57,35 @@
   border-top: var(--rule-4) solid var(--wall-line);
 }
 
+/* The questions above a list, each as wide as the others at least. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.filters > * {
+  min-width: 10rem;
+}
+
+/* What something was before and after: one line for each thing that changed. */
+.details {
+  display: grid;
+  gap: var(--space-2);
+}
+.details-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-6);
+}
+.details-name {
+  font-weight: 650;
+}
+
+/* What is wrong with a list, one line below the other. */
+.lines .wrong {
+  white-space: pre-line;
+}
+
 /* A few words apart from the rest: "note" in docs/05-screens/html/screens.css. */
 .card {
   display: grid;
@@ -73,6 +115,70 @@
 }
 .message .label {
   font: var(--text-label);
+}
+
+/*
+ * Sign-in cards, four on each sheet of A4, black on white. The system's own two colours are black and white here,
+ * whatever light the page has.
+ */
+.card-sheet {
+  display: contents;
+}
+.print-only {
+  display: none;
+}
+@page {
+  size: A4;
+  margin: 12mm;
+}
+@media print {
+  .frame-work > .nav,
+  .no-print {
+    display: none;
+  }
+  body,
+  .frame-work,
+  .frame-work > main,
+  .frame-work .wide {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    background: none;
+  }
+  .print-only {
+    display: block;
+  }
+  .cards {
+    display: block;
+    max-width: none;
+  }
+  /* The height that is left between the margins, and one millimetre less, so that no empty sheet follows. */
+  .card-sheet {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    height: 272mm;
+    break-inside: avoid;
+    break-after: page;
+  }
+  .card-sheet:last-child {
+    break-after: auto;
+  }
+  .sign-in-card,
+  .sign-in-card * {
+    color-scheme: light;
+    color: CanvasText;
+    background: Canvas;
+  }
+  .sign-in-card {
+    align-content: center;
+    gap: var(--space-3);
+    padding: var(--space-6);
+    border: var(--rule-1) dashed CanvasText;
+    border-radius: 0;
+    box-shadow: none;
+    font: var(--text-body);
+  }
 }
 
 /* What has the focus never hides behind the bar at the foot. */

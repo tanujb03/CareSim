@@ -1,5 +1,4 @@
 'use client';
-import { Tabs as RadixTabs } from 'radix-ui';
 import type { ComponentType, ReactNode } from 'react';
 import { type Control, useControl } from './controls.tsx';
 import { Link } from './link.tsx';
@@ -60,36 +59,5 @@ export function BottomNavigation({ places, perch }: { places: FewPlaces; perch?:
       {places.map((place) => place && <PlaceLink key={place.control.id} {...place} />)}
       {perch}
     </nav>
-  );
-}
-
-export interface TabsProps {
-  label: string;
-  tabs: { id: string; control: Control; label: string }[];
-  value: string;
-  onChange: (id: string) => void;
-  /** The list they all show, in the chosen view. */
-  children: ReactNode;
-}
-
-/** Views of the same list. They never lead to another place. */
-export function Tabs({ label, tabs, value, onChange, children }: TabsProps) {
-  return (
-    <RadixTabs.Root value={value} onValueChange={onChange}>
-      <RadixTabs.List className="tabs" aria-label={label}>
-        {tabs.map((tab) => (
-          <Tab key={tab.id} {...tab} />
-        ))}
-      </RadixTabs.List>
-      <RadixTabs.Content value={value}>{children}</RadixTabs.Content>
-    </RadixTabs.Root>
-  );
-}
-
-function Tab({ id, control, label }: TabsProps['tabs'][number]) {
-  return (
-    <RadixTabs.Trigger {...useControl(control, { label, kind: 'choice' })} value={id}>
-      {label}
-    </RadixTabs.Trigger>
   );
 }

@@ -36,6 +36,15 @@ function addressOf(path: string, params: object = {}, query: object = {}): strin
   return given.length > 0 ? `${filled}?${new URLSearchParams(given)}` : filled;
 }
 
+/** A call just as it is sent: the full address, and the exact text of its contents. A critical one is confirmed with this. */
+export function written<K extends Called>(id: K, sends: Sends<K>): { path: string; body: string | undefined } {
+  const { params, query, body }: { params?: object; query?: object; body?: unknown } = sends;
+  return {
+    path: addressOf(ADDRESSES[id][1], params, query),
+    body: body === undefined ? undefined : JSON.stringify(body),
+  };
+}
+
 /** The API's own errors have a code. A page of the hosting service, or no answer at all, has none. */
 async function failed(res: Response, requestId: string): Promise<CallFailed> {
   const answer: unknown = await res.json().catch(() => undefined);
@@ -49,8 +58,8 @@ async function failed(res: Response, requestId: string): Promise<CallFailed> {
 
 /** One call to the API. What it answers has passed the route's schema there, as the last step before sending. */
 export async function call<K extends Called>(id: K, sends: Sends<K>, extra: Extra = {}): Promise<AnswerOf<K>> {
-  const [method, path] = ADDRESSES[id];
-  const { params, query, body }: { params?: object; query?: object; body?: unknown } = sends;
+  const [method] = ADDRESSES[id];
+  const { path, body } = written(id, sends);
   const requestId = crypto.randomUUID();
   const headers = new Headers({ 'X-Request-Id': requestId });
   if (extra.antiForgery !== undefined) headers.set('X-Anti-Forgery', extra.antiForgery);
@@ -63,8 +72,7 @@ export async function call<K extends Called>(id: K, sends: Sends<K>, extra: Extr
   extra.signal?.addEventListener('abort', giveUp, { once: true });
   let res: Response;
   try {
-    const contents = body === undefined ? {} : { body: JSON.stringify(body) };
-    res = await fetch(addressOf(path, params, query), { method, headers, signal: stop.signal, ...contents });
+    res = await fetch(path, { method, headers, signal: stop.signal, ...(body === undefined ? {} : { body }) });
   } catch {
     // Taken back by the page itself: whoever did that wants to hear it. Everything else is a connection that failed.
     extra.signal?.throwIfAborted();

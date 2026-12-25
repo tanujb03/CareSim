@@ -28,7 +28,7 @@ If two files disagree, the higher one wins. Report the disagreement; do not choo
 | Order | File | Read it for |
 |---|---|---|
 | 1 | `docs/02-system-design.md` | How everything behaves. Sections 1 to 4 for any task, then the sections your task names |
-| 2 | `docs/03-api-contract.md`, `docs/03-api-routes.json` | The 128 routes, shapes, error codes |
+| 2 | `docs/03-api-contract.md`, `docs/03-api-routes.json` | The 129 routes, shapes, error codes |
 | 3 | `docs/04-design-system.md`, `docs/design/` | Look, motion, components, pictures |
 | 4 | `docs/05-screens/README.md` | The 90 screens: words, controls, states. Each has a picture and an HTML page |
 | 5 | `docs/01-product-spec.md` | Why, and the plan |
@@ -87,6 +87,7 @@ Versions are in section 3.1. Do not move to a new major version without an entry
 |---|---|
 | `pnpm dev` | Web, API and a local database |
 | `pnpm seed` | Two demo centres for the database of `pnpm dev`, and who can sign in |
+| `pnpm operator` | Makes the platform's operator, gives a one-time code to people no centre can help, and looks for test accounts that can be guessed. For Tanuj: it asks for the database's address |
 | `pnpm check` | Everything the pipeline runs: format, lint, imports, types, tests, build, sizes, history, secrets |
 | `pnpm test <part>` | Tests for one part |
 | `pnpm test:e2e` | Browser tests |
