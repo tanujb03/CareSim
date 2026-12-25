@@ -161,15 +161,34 @@ const elsewhere = (page: Page, login: string) =>
 test('somebody else signs in from another tab: nothing is done in their name, and nothing of the first stays', async ({
   page,
 }) => {
+  /** The value that proves a call comes from the page of whoever is signed in now. */
+  const proof = async () => (await (await page.request.get('/api/v1/me')).json()).antiForgery;
   await comeIn(page, 'SHAKTI-0413');
   await page.getByRole('link', { name: 'Me', exact: true }).click();
   const first = await page.getByRole('heading', { level: 1 }).textContent();
   await expect(page.getByRole('switch', { name: 'Sounds of the house' })).toBeChecked();
+  const ofFirst = await proof();
   expect((await elsewhere(page, 'SHAKTI-0414')).status()).toBe(200);
+  const ofSecond = await proof();
+  expect(ofSecond).not.toBe(ofFirst);
+
+  const sent: { proof: string | undefined; changes: unknown }[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH')
+      sent.push({ proof: request.headers()['x-anti-forgery'], changes: request.postDataJSON() });
+  });
   await page.getByText('Sounds of the house').click();
   await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(first ?? '');
+  // A change of the second person's own. One repeated in their name would have left before it.
+  const saved = page.waitForResponse((res) => res.request().method() === 'PATCH' && res.ok());
+  await page.getByText('Less movement').click();
+  await saved;
+  await expect.poll(() => settingsOf(page)).toMatchObject({ motion: 'reduced', sound: true });
+  expect(sent).toEqual([
+    { proof: ofFirst, changes: { sound: false } },
+    { proof: ofSecond, changes: { motion: 'reduced' } },
+  ]);
   await expect(page.getByRole('switch', { name: 'Sounds of the house' })).toBeChecked();
-  expect((await settingsOf(page)).sound).toBe(true);
 });
 
 test('messages of one person are never shown to the next one in the same tab', async ({ page }) => {
