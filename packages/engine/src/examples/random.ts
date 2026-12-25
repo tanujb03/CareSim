@@ -102,7 +102,7 @@ export function randomContent(seed: number, ruleCount: number): ScenarioContent 
     rubric: CRITERIA.flatMap((criterionId) =>
       chance(70) ? [{ criterionId, judgedBy: 'rule' as const, shownBy: chance(80) ? [oneOf(events).id] : [] }] : [],
     ),
-    perception: [],
+    perception: events.map(({ id }) => ({ event: id, feels: id })),
     hints: [{ id: 'hint_any' }, { id: 'hint_there', stage: oneOf(stages) }],
     text: { en: texts },
   };

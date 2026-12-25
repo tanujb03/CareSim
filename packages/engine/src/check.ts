@@ -221,23 +221,13 @@ function findOnMap(content: Content, map: Situations): Finding[] {
   const isGood = (ending: number) => kinds[ending] === 'good';
   const placeOf = (indexes: readonly number[]) => [...new Set(indexes)].map((i) => `rules.${rules[i]?.id}`).join(', ');
 
-  const canEnd = canStillEnd(map);
   const seenStages = new Set<number>();
-  const deadStages = new Set<number>();
   const unsafeEndings = new Set<number>();
   // In the order in which they were reached, so the first one of each kind has the shortest way.
   for (let situation = 0; situation < size; situation++) {
     const stage = stageAt(situation);
     const ending = endingAt(situation);
     seenStages.add(stage);
-    if (canEnd[situation] === 0 && !deadStages.has(stage)) {
-      // Only where the way out is lost, and not every situation after that.
-      const from = Math.floor((map.reachedBy[situation] ?? -1) / many);
-      if (from < 0 || canEnd[from] === 1) {
-        deadStages.add(stage);
-        add('CHK-02', `stages.${packed.stages[stage]}`, wayTo(map, situation));
-      }
-    }
     if (isGood(ending - 1) && unsafe && readField(all, situation * packed.words, unsafe) === 1) {
       if (!unsafeEndings.has(ending)) add('CHK-07', `endings.${packed.endings[ending - 1]}`, wayTo(map, situation));
       unsafeEndings.add(ending);
@@ -246,6 +236,9 @@ function findOnMap(content: Content, map: Situations): Finding[] {
   packed.stages.forEach((id, i) => {
     if (!seenStages.has(i)) add('CHK-01', `stages.${id}`);
   });
+  for (const { stage, step } of deadEnds()) {
+    add('CHK-02', `stages.${packed.stages[stage]}`, step === undefined ? [] : wayThrough(map, step));
+  }
 
   for (const id of hiddenFacts(content)) {
     const opens = rules.some(
@@ -279,6 +272,23 @@ function findOnMap(content: Content, map: Situations): Finding[] {
 
   if (content.meta.safetyCritical && !helpLeadsSomewhere()) add('CHK-09', `events.${HELP}`);
   return found;
+
+  /**
+   * CHK-02. Only where the way out is lost, and not every situation after that: for each stage, the first step that
+   * leads into it from a situation that could still end. No step if there is no way out even at the start.
+   */
+  function deadEnds(): { stage: number; step?: number }[] {
+    const canEnd = canStillEnd(map);
+    if (canEnd[0] === 0) return [{ stage: stageAt(0) }];
+    const first = new Map<number, number>();
+    if (!canEnd.includes(0)) return [];
+    for (let step = 0; step < size * many; step++) {
+      const to = next[step] ?? -1;
+      if (to < 0 || canEnd[to] === 1 || canEnd[Math.floor(step / many)] === 0) continue;
+      if (!first.has(stageAt(to))) first.set(stageAt(to), step);
+    }
+    return [...first].map(([stage, step]) => ({ stage, step }));
+  }
 
   /**
    * Calling for help leads somewhere if it can change the stage or end the visit, or if some ending cannot be reached
