@@ -5,7 +5,7 @@ type Group = Scenario['events'][number]['group'];
 
 /**
  * How one kind of made-up trainee behaves: how likely each event is, compared with the others in the same table. An
- * event that is missing never happens. Events that a scenario does not list are left out, and the others share the rest.
+ * event that is missing never happens. Naming a hidden fact has one chance, however many facts there are. Events that a scenario does not list are left out, and the others share the rest.
  */
 export type Profile = {
   readonly events: { readonly [event in LibraryEvent]?: number };

@@ -151,6 +151,23 @@ describe('what they do', () => {
     expect([did('skilled').has('sang'), did('skilled').has('sighed')]).toEqual([true, false]);
     expect([did('rude').has('sang'), did('rude').has('sighed')]).toEqual([false, true]);
   });
+  test('naming a hidden fact has one chance, however many there are', () => {
+    const named = (facts: number) => {
+      const content = little({
+        facts: Array.from({ length: facts }, (_, i) => ({
+          id: `f${i}`,
+          visibility: 'hidden' as const,
+          guardTerms: {},
+        })),
+        events: [...little().events, { id: 'named_hidden_fact', group: 'system', own: false }],
+        endings: [...little().endings, { id: 'named', kind: 'partial', main: false }],
+        rules: [rule('name', 'named_hidden_fact', { end: 'named' })],
+      });
+      return endingOf(runSwarm(content, SEED), 'named')?.skilled;
+    };
+    expect(named(1)).toBeGreaterThan(20);
+    expect(named(10)).toBe(named(1));
+  });
   test('it says what a profile would do, but this scenario does not list', () => {
     const { leftOut } = runSwarm(bath, SEED);
     expect(leftOut.rude).toEqual(['talked_over', 'moved_away']);

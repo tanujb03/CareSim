@@ -42,10 +42,9 @@ export function walkSlowly(content: ScenarioContent, seed: number, trainees: num
         const group = content.events.find((entry) => entry.id === event)?.group ?? 'system';
         const chance = (library.includes(event) ? known[event] : table.own[group]) ?? 0;
         const listens = content.rules.some((rule) => rule.on === event);
-        const times =
-          event === 'named_hidden_fact'
-            ? hidden.filter((fact) => !listens || !one.state.facts.includes(fact)).length
-            : 1;
+        // It has one chance, as long as there is a fact he has not told.
+        const canName = hidden.some((fact) => !listens || !one.state.facts.includes(fact));
+        const times = event === 'named_hidden_fact' && !canName ? 0 : 1;
         return Array.from({ length: chance * times }, () => event);
       });
       const event = bag.length === 0 ? 'quiet' : (bag[next() % bag.length] ?? '');

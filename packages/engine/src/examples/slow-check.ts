@@ -328,7 +328,8 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
   const library: string[] = Object.values(LIBRARY).flat();
   for (const { id, group, own, better = [] } of events) {
     const isKnown = better.some((one) => one !== id && (moves.includes(one) || library.includes(one)));
-    if (own && ['poor', 'unsafe'].includes(groupOf(id) ?? group) && !isKnown) add('CHK-19', `events.${id}`);
+    if (own && !library.includes(id) && ['poor', 'unsafe'].includes(groupOf(id) ?? group) && !isKnown)
+      add('CHK-19', `events.${id}`);
   }
 
   return { found, states: all.map((node) => node.state) };

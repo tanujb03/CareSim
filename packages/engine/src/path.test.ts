@@ -137,6 +137,13 @@ describe('what it advises', () => {
     };
     expect(advice(withEvents(lost), 'sighed')).toEqual([]);
   });
+  test('an event of the library stays a mistake, also if the author calls it their own', () => {
+    const events = bath.events.map((event) => ({ ...event, own: true }));
+    expect(advice({ ...bath, events }, 'commanded', 'offered_to_return_later')).toEqual([
+      [1, 'commanded', 'asked_permission'],
+      [2, 'offered_to_return_later', 'acknowledged_feeling'],
+    ]);
+  });
   test('a better event that the scenario does not list changes nothing, and that can still be better', () => {
     const scenario = { ...bath, events: bath.events.filter((event) => event.id !== 'used_respectful_address') };
     const without = { ...scenario, rules: scenario.rules.filter((rule) => rule.id !== 'g3') };

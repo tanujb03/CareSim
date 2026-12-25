@@ -205,17 +205,21 @@ function chancesOf(scenario: Scenario, { moves }: Packed, { events, own }: Profi
 
 /** Picks a move by its chance, among those that are possible now. If there is none, the trainee says nothing. */
 function choose(packed: Packed, chances: Int32Array, now: Int32Array, next: () => number): number {
+  // Naming one locked fact does the same as naming another, so the first one stands for all of them.
+  const { moves } = packed;
+  const naming = moves.findIndex(({ fact }, move) => fact !== undefined && isPossible(packed, move, now));
+  const canBe = (move: number) => moves[move]?.fact === undefined || move === naming;
   let total = 0;
   for (let move = 0; move < chances.length; move++) {
-    if (isPossible(packed, move, now)) total += chances[move] as number;
+    if (canBe(move)) total += chances[move] as number;
   }
   let left = total > 0 ? next() % total : 0;
   for (let move = 0; move < chances.length; move++) {
-    if (!isPossible(packed, move, now)) continue;
+    if (!canBe(move)) continue;
     left -= chances[move] as number;
     if (left < 0) return move;
   }
-  return packed.moves.findIndex((move) => move.event === 'quiet');
+  return moves.findIndex((move) => move.event === 'quiet');
 }
 
 function toCounts(of: (name: ProfileName) => number, all: number): Counts {

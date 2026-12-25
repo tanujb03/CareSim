@@ -78,7 +78,7 @@ const better = new Map<string, readonly string[]>(Object.entries(COUNTERPARTS));
 
 /**
  * What would have been better than this event. Empty if nothing is known to be. An event the author made says so
- * itself; one from the library always goes by the table.
+ * itself; one from the library always goes by the table, also if the author calls it their own.
  */
 export function betterEvents(
   scenario: Pick<Scenario, 'events'>,
@@ -87,7 +87,7 @@ export function betterEvents(
   endedAs?: EndingKind,
 ): readonly string[] {
   const entry = scenario.events.find((one) => one.id === event);
-  if (entry?.own) return entry.better ?? [];
+  if (entry?.own && !libraryGroup(event)) return entry.better ?? [];
   if (event === LEAVING.event) return endedAs === LEAVING.endedAs ? LEAVING.better : [];
   return better.get(event) ?? [];
 }

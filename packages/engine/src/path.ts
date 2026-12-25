@@ -1,4 +1,4 @@
-import { betterEvents, groupOf } from './library.ts';
+import { betterEvents, groupOf, libraryGroup } from './library.ts';
 import { keepWhatCounts, type Move, movesOf, pack, packState } from './packed.ts';
 import { inOrder, type SavedTurn } from './replay.ts';
 import { brokenRules, type Scenario } from './scenario.ts';
@@ -97,10 +97,9 @@ export function findPathNotTaken(
 
 /** The better events for a mistake: "each poor or unsafe event", silence, and leaving him too soon. */
 function betterThan(scenario: Scenario, event: string, after: State): string[] {
-  const own = scenario.events.find((one) => one.id === event)?.own ?? false;
   const group = groupOf(scenario, event);
   // An author may name something better for any event of their own. For a good one, that makes it no mistake.
-  if (own && group !== 'poor' && group !== 'unsafe') return [];
+  if (!libraryGroup(event) && group !== 'poor' && group !== 'unsafe') return [];
   const endedAs = scenario.endings.find((one) => one.id === after.ending)?.kind;
   return betterEvents(scenario, event, endedAs).filter((better) => isKind(scenario, better));
 }
