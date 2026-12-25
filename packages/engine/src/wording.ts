@@ -234,10 +234,16 @@ function shownWhileLocked(map: Situations, fact: number, suspects: readonly Susp
       awaitsEnding[ending] = 0;
       show((shown) => shown.when === 'ending' && shown.id === packed.endings[ending - 1], cameBy);
     }
+    let hasNamed = false;
     for (let move = 0; move < many; move++) {
       if (at(packed.twinOf, move) !== move) continue;
       const step = situation * many + move;
       const to = at(next, step);
+      // Naming one locked fact does the same as naming another, so the first one is enough.
+      if (packed.lockOf[move] && to >= 0) {
+        if (hasNamed) continue;
+        hasNamed = true;
+      }
       const marks = at(marked, step);
       if (to < 0 || (marks & unlocked(fact)) !== 0) continue;
       if (at(awaitsEvent, move) === 1) {

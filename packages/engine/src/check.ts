@@ -4,6 +4,7 @@ import { betterEvents, LIBRARY } from './library.ts';
 import {
   createPlayer,
   idsOf,
+  isPossible,
   type Kept,
   keepAll,
   keepWhatCounts,
@@ -57,7 +58,8 @@ const ENGLISH = 'en';
 export function* checkInSteps(content: Content, approved: readonly string[] = []): Generator<number, CheckResult> {
   const broken = brokenRules(content);
   const suspects = findSuspects(content);
-  const kept = keepForChecks(content);
+  const moves = movesOf(content, hiddenFacts(content));
+  const kept = keepForChecks(content, moves);
   const found = findWithoutWalking(content, approved);
   let size = 0;
 
@@ -65,7 +67,7 @@ export function* checkInSteps(content: Content, approved: readonly string[] = []
     found.push(...findLeaks(suspects, undefined));
   } else {
     found.push(...findRepeats(content));
-    const map = content.stages.length > 0 ? yield* walkAll(content, kept, suspects) : undefined;
+    const map = content.stages.length > 0 ? yield* walkAll(content, kept, moves, suspects) : undefined;
     size = map?.size ?? 0;
     if (map?.tooMany) {
       found.push(finding('TOO_COMPLEX', 'rules'), ...findLeaks(suspects, undefined));
@@ -106,8 +108,8 @@ function libraryGroup(event: string): Group | undefined {
 }
 
 /** What counts, and trust too if a poor event could raise it (CHK-14), even if no rule ever looks at trust. */
-function keepForChecks(content: Content): Kept {
-  const kept = keepWhatCounts(content);
+function keepForChecks(content: Content, moves: readonly Move[]): Kept {
+  const kept = keepWhatCounts(content, moves);
   const mayRaise = content.rules.some(
     ({ on, do: effects }) =>
       groupOf(content, on) === 'poor' &&
@@ -116,8 +118,13 @@ function keepForChecks(content: Content): Kept {
   return mayRaise ? { ...kept, numbers: new Set([...kept.numbers, TRUST]) } : kept;
 }
 
-function* walkAll(content: Content, kept: Kept, suspects: readonly Suspect[]): Generator<number, Situations> {
-  const packed = pack(content, kept, movesOf(content, hiddenFacts(content)));
+function* walkAll(
+  content: Content,
+  kept: Kept,
+  moves: readonly Move[],
+  suspects: readonly Suspect[],
+): Generator<number, Situations> {
+  const packed = pack(content, kept, moves);
   return yield* walk(packed, {
     most: MOST_SITUATIONS,
     watch: packed.numbers.get(TRUST),
@@ -183,7 +190,7 @@ function findRepeats(content: Content): Finding[] {
     player.now.set(packed.start);
     for (let times = 1; times <= MOST_TURNS; times++) {
       const before = times === 1 ? atStart : levelOf();
-      if (!player.play(i)) return;
+      if (!isPossible(packed, i, player.now) || !player.play(i)) return;
       const ending = content.endings.find(
         (one) => one.id === packed.endings[readField(player.now, 0, packed.ending) - 1],
       );

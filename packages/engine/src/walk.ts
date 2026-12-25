@@ -1,4 +1,4 @@
-import { at, createPlayer, type Field, type Move, type Packed, readField } from './packed.ts';
+import { at, createPlayer, type Field, isPossible, type Move, type Packed, readField } from './packed.ts';
 
 // Walks every situation that could occur, breadth first, and tries every move in each (design, section 8). Because it
 // plays one event at a time, every possible turn is covered, whatever events come together in it.
@@ -20,7 +20,7 @@ export type Situations = {
   readonly tooMany: boolean;
   /** All situations one after the other, each `packed.words` whole numbers long. */
   readonly all: Int32Array;
-  /** For each step: the situation it leads to. NOWHERE after an ending, and where the rules do not settle. */
+  /** For each step: the situation it leads to. NOWHERE if it cannot be made, and where the rules do not settle. */
   readonly next: Int32Array;
   /** For each situation: the step by which it was first reached. The shortest way back to the start. */
   readonly reachedBy: Int32Array;
@@ -71,6 +71,8 @@ export function* walk(packed: Packed, options: WalkOptions = {}): Generator<numb
 
   // Where no rule waits for a move, nothing can happen. Only at the start may "auto" rules still have something to do.
   const isEmpty = Int32Array.from(packed.rulesOf, (list) => (list.rules.length === 0 ? 1 : 0));
+  // Moves that name a hidden fact are possible only while it is locked. Those that are possible all do the same.
+  const isNaming = Int32Array.from(packed.lockOf, (lock) => (lock ? 1 : 0));
 
   /**
    * The watched number before the event of a step. At the start, "auto" rules may still have something to do, and
@@ -119,10 +121,20 @@ export function* walk(packed: Packed, options: WalkOptions = {}): Generator<numb
         continue;
       }
       const level = levelBefore(situation);
+      let named = NOWHERE;
       for (let move = 0; move < many; move++) {
         const step = situation * many + move;
-        if (at(twinOf, move) !== move) {
-          const twin = situation * many + at(twinOf, move);
+        let twinMove = at(twinOf, move);
+        if (at(isNaming, move) === 1) {
+          if (!isPossible(packed, move, found.all(), offset)) {
+            next[step] = NOWHERE;
+            continue;
+          }
+          if (named === NOWHERE) named = move;
+          twinMove = named;
+        }
+        if (twinMove !== move) {
+          const twin = situation * many + twinMove;
           next[step] = at(next, twin);
           if (marks) marked[step] = at(marked, twin);
           continue;

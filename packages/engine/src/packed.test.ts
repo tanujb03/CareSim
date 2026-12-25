@@ -5,9 +5,11 @@ import { diceFrom, randomContent } from './examples/random.ts';
 import {
   createPlayer,
   type Field,
+  isPossible,
   type Kept,
   keepAll,
   keepWhatCounts,
+  type Move,
   movesOf,
   type Packed,
   pack,
@@ -49,12 +51,15 @@ function same(one: unknown, other: unknown): void {
   if (text(one) !== text(other)) expect(one).toEqual(other);
 }
 
+type Keep = (scenario: Scenario, moves: readonly Move[]) => Kept;
+
 /** Plays a visit with both forms of the engine, and compares them after every step. */
-function comparePlay(scenario: Scenario, kept: Kept, choose: (sides: number) => number, steps: number) {
+function comparePlay(scenario: Scenario, keep: Keep, choose: (sides: number) => number, steps: number) {
   const moves = movesOf(
     scenario,
     scenario.facts.map((fact) => fact.id),
   );
+  const kept = keep(scenario, moves);
   const packed = pack(scenario, kept, moves);
   const player = createPlayer(packed);
   const quick = createPlayer(packed);
@@ -102,7 +107,7 @@ describe('the packed form does what the engine does', { timeout: 120_000 }, () =
     await fc.assert(
       fc.property(fc.integer(), fc.integer({ min: 1, max: 14 }), (seed, rules) => {
         const scenario = randomContent(seed, rules);
-        const seen = comparePlay(scenario, keep(scenario), diceFrom(~seed), 8);
+        const seen = comparePlay(scenario, keep, diceFrom(~seed), 8);
         for (const part of ['steps', 'faults', 'endings', 'rules'] as const) total[part] += seen[part];
       }),
       { numRuns: 10_000 },
@@ -130,7 +135,7 @@ describe('the packed form does what the engine does', { timeout: 120_000 }, () =
     };
     expect(brokenRules(scenario)).toEqual([]);
     expect(pack(scenario, keepAll(scenario), []).words).toBe(3);
-    for (let seed = 0; seed < 200; seed++) comparePlay(scenario, keepAll(scenario), diceFrom(seed), 20);
+    for (let seed = 0; seed < 200; seed++) comparePlay(scenario, keepAll, diceFrom(seed), 20);
   });
 });
 
@@ -138,20 +143,22 @@ describe('what is kept', () => {
   const withRule = (rule: Scenario['rules'][number]): Scenario => ({ ...bath, rules: [rule] });
 
   test('what a rule reads, and nothing else', () => {
-    const kept = keepWhatCounts(bath);
+    const kept = keepWhatCounts(bath, []);
     expect([...kept.numbers].sort()).toEqual(['distress', 'trust']);
     expect([...kept.facts]).toEqual(['fear_of_falling']); // "misses_wife" is never read.
     expect([...kept.flags]).toEqual(['criticalUnsafe']);
-    expect(keepWhatCounts(withRule({ id: 'r', on: 'greeted', do: [{ add: 'trust', by: 1 }] })).numbers.size).toBe(0);
+    expect(keepWhatCounts(withRule({ id: 'r', on: 'greeted', do: [{ add: 'trust', by: 1 }] }), []).numbers.size).toBe(
+      0,
+    );
     const offered = withRule({ id: 'r', on: 'greeted', do: [{ flag: 'repairOffered' }] });
-    expect(keepWhatCounts(offered).flags.size).toBe(0);
+    expect(keepWhatCounts(offered, []).flags.size).toBe(0);
   });
 
   test('what an "auto" rule changes, because it decides whether the rules settle', () => {
     const growing = withRule({ id: 'r', on: 'auto', do: [{ add: 'trust', by: 1 }] });
     const scenario = { ...growing, vars: [{ id: 'trust', start: 0 }] };
     expect(playEvent(scenario, startState(scenario), 'greeted').ok).toBe(false);
-    const packed = pack(scenario, keepWhatCounts(scenario), movesOf(scenario, []));
+    const packed = pack(scenario, keepWhatCounts(scenario, []), movesOf(scenario, []));
     const player = createPlayer(packed);
     player.now.set(packed.start);
     expect(player.play(0)).toBe(false);
@@ -163,6 +170,25 @@ describe('moves', () => {
     const own = (id: string) => ({ id, group: 'good' as const, own: true });
     const scenario = { ...bath, events: [own('greeted'), own('auto'), own('greeted')] };
     expect(movesOf(scenario, ['a'])).toEqual([{ event: 'greeted' }, { event: 'quiet' }]);
+  });
+  test('naming a hidden fact keeps that fact, but only where a rule listens', () => {
+    const listens: Scenario = {
+      ...bath,
+      events: [{ id: 'named_hidden_fact', group: 'system', own: false }],
+      rules: [{ id: 'r', on: 'named_hidden_fact', do: [{ unlock: 'misses_wife' }] }],
+    };
+    const moves = movesOf(listens, ['misses_wife']);
+    expect([...keepWhatCounts(listens, moves).facts]).toEqual(['misses_wife']);
+    expect([...keepWhatCounts({ ...listens, rules: [] }, moves).facts]).toEqual([]);
+    expect(() => pack(listens, keepWhatCounts(listens, []), moves)).toThrow('has to be kept');
+
+    const packed = pack(listens, keepWhatCounts(listens, moves), moves);
+    const player = createPlayer(packed);
+    player.now.set(packed.start);
+    expect(isPossible(packed, 0, player.now)).toBe(true);
+    player.play(0);
+    expect(isPossible(packed, 0, player.now)).toBe(false);
+    expect(isPossible(packed, 1, player.now)).toBe(true);
   });
   test('naming a hidden fact is one move for each', () => {
     const scenario = { ...bath, events: [{ id: 'named_hidden_fact', group: 'system' as const, own: false }] };

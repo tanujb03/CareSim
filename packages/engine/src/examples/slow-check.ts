@@ -22,6 +22,8 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
   const moves = [...new Set([...events.map((event) => event.id), 'quiet'])].filter(
     (event) => event !== 'auto' && (event !== 'named_hidden_fact' || hidden.length > 0),
   );
+  /** He must not have told it yet: a fact is named "before he has said so". */
+  const canName = ({ state }: Node) => hidden.some((fact) => !state.facts.includes(fact));
   const found: SlowFinding[] = [];
   const add = (code: string, place: string, path: string[] = []) =>
     found.push(path.length > 0 ? [code, place, path] : [code, place]);
@@ -64,6 +66,7 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
     if (nodes.size > most) return undefined;
     if (from.state.ending !== undefined) continue;
     for (const event of moves) {
+      if (event === 'named_hidden_fact' && !canName(from)) continue;
       const { state, ...edge } = play(from, event);
       edges.push({ ...edge, to: state && nodeOf(state, [...from.way, event]) });
     }
@@ -264,15 +267,22 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
   }
 
   // CHK-17
-  for (const event of moves) {
+  // The same fact again and again, not one after the other. Undefined for every other event.
+  const repeats = moves.flatMap((event): { event: string; fact: string | undefined }[] =>
+    event === 'named_hidden_fact' ? hidden.map((fact) => ({ event, fact })) : [{ event, fact: undefined }],
+  );
+  const wins = new Set<string>();
+  for (const { event, fact } of repeats) {
     let node: Node | undefined = start;
     for (let times = 1; times <= 30 && node && node.state.ending === undefined; times++) {
       const last: Node = node;
+      if (wins.has(event) || (fact !== undefined && last.state.facts.includes(fact))) break;
       node = edges.find((edge) => edge.from === last && edge.event === event)?.to;
       if (!node) break;
       const trust = node.state.vars.trust ?? 0;
       const isTrusted = trust >= 8 && trust > (before(last).vars.trust ?? 0);
       if (!isTrusted && !(kindOf(node) === 'good' && times > 1)) continue;
+      wins.add(event);
       add('CHK-17', `events.${event}`, Array(times).fill(event));
       break;
     }

@@ -51,9 +51,17 @@ export type Packed = {
   readonly fired: ReadonlyMap<string, Field>;
   readonly flags: ReadonlyMap<FlagName, Field>;
   readonly moves: readonly Move[];
+  /**
+   * For a move that names a hidden fact and does something: where that fact is. It can be made only while the fact is
+   * locked, "before he has said so" (design, section 6). Whoever plays moves asks `isPossible` first.
+   */
+  readonly lockOf: readonly (Field | undefined)[];
   /** The rules of each move. */
   readonly rulesOf: readonly RuleList[];
-  /** For each move, the first one with the same rules. Both always do the same, so only that one needs to be played. */
+  /**
+   * For each move, the first one with the same rules. Both always do the same, so only that one needs to be played.
+   * A move with a lock is its own twin, because the other may not be possible at that moment.
+   */
   readonly twinOf: Int32Array;
   readonly autos: RuleList;
   /** For two places in the scenario's list of rules, 1 if they clash. */
@@ -83,6 +91,12 @@ export function readField(words: Int32Array, offset: number, { word, shift, mask
   return (at(words, offset + word) >>> shift) & mask;
 }
 
+/** Whether a move can be made in a situation. */
+export function isPossible({ lockOf }: Packed, move: number, words: Int32Array, offset = 0): boolean {
+  const lock = lockOf[move];
+  return lock === undefined || readField(words, offset, lock) === 0;
+}
+
 /** Everything the scenario has. */
 export function keepAll(scenario: Scenario): Kept {
   return {
@@ -96,10 +110,14 @@ export function keepAll(scenario: Scenario): Kept {
  * The first saving of the design, section 8: only what some rule reads can change what happens later.
  *
  * What an "auto" rule changes stays too, even if nobody reads it. "auto" rules run until a round changes nothing, so a
- * number that keeps growing is a fault (CHK-05), and leaving it out would hide that.
+ * number that keeps growing is a fault (CHK-05), and leaving it out would hide that. So does a fact that can be named
+ * in one of the moves, if a rule listens to that: whether it is still locked decides whether it can be named.
  */
-export function keepWhatCounts(scenario: Scenario): Kept {
+export function keepWhatCounts(scenario: Scenario, moves: readonly Move[]): Kept {
   const kept = { numbers: new Set<string>(), facts: new Set<string>(), flags: new Set<FlagName>() };
+  for (const { event, fact } of moves) {
+    if (fact !== undefined && hasRules(scenario, event)) kept.facts.add(fact);
+  }
   for (const rule of scenario.rules) {
     for (const condition of rule.when ?? []) {
       if ('var' in condition) kept.numbers.add(condition.var);
@@ -117,6 +135,10 @@ export function keepWhatCounts(scenario: Scenario): Kept {
     }
   }
   return kept;
+}
+
+function hasRules({ rules }: Scenario, event: string): boolean {
+  return rules.some((rule) => rule.on === event);
 }
 
 /**
@@ -240,12 +262,18 @@ export function pack(scenario: Scenario, kept: Kept, moves: readonly Move[]): Pa
     return { rules, bits: Int32Array.from(found.flatMap((one) => one.bits)), mayClash };
   };
   // Moves with the same event share one list, because no condition can tell yet which fact was named. Once one can,
-  // give each fact its own list here, with only the rules that fit it. Nothing else has to change.
+  // give each fact its own list here, with only the rules that fit it, and let `walk` play each of them.
   const lists = new Map<string, RuleList>();
   const rulesOf = moves.map(({ event }) => {
     const list = lists.get(event) ?? listFor(event);
     lists.set(event, list);
     return list;
+  });
+  const lockOf = moves.map(({ event, fact }) => {
+    if (fact === undefined || !hasRules(scenario, event)) return undefined;
+    const field = facts.get(fact);
+    if (!field) throw new Error(`"${fact}" can be named, so it has to be kept`);
+    return field;
   });
   return {
     scenario,
@@ -260,8 +288,9 @@ export function pack(scenario: Scenario, kept: Kept, moves: readonly Move[]): Pa
     fired,
     flags,
     moves,
+    lockOf,
     rulesOf,
-    twinOf: Int32Array.from(rulesOf, (list) => rulesOf.indexOf(list)),
+    twinOf: Int32Array.from(rulesOf, (list, move) => (lockOf[move] ? move : rulesOf.indexOf(list))),
     autos: listFor(AUTO),
     clash,
   };

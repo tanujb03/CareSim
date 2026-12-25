@@ -7,7 +7,7 @@ import { complete } from './examples/complete.ts';
 import { randomContent } from './examples/random.ts';
 import { checkSlowly, type SlowFinding } from './examples/slow-check.ts';
 import { CHECKS } from './findings.ts';
-import { keepWhatCounts } from './packed.ts';
+import { keepWhatCounts, movesOf } from './packed.ts';
 
 const APPROVED = ['en'];
 
@@ -26,7 +26,8 @@ function compare(content: ScenarioContent, most: number): string[] | undefined {
   expect(quick.ok).toBe(slow.found.every(([code]) => CHECKS[code as keyof typeof CHECKS].level === 'warning'));
 
   // Leaving out what does not count only puts together situations that are the same in everything else.
-  const kept = keepWhatCounts(content);
+  const hidden = content.facts.filter((fact) => fact.visibility === 'hidden').map((fact) => fact.id);
+  const kept = keepWhatCounts(content, movesOf(content, hidden));
   const isKept = (name: string) => kept.numbers.has(name) || (name === 'trust' && !quick.ignored.includes(name));
   const situations = slow.states.map(({ stage, vars, facts, fired, flags, ending }) =>
     JSON.stringify([

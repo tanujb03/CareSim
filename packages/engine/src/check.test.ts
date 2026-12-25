@@ -542,6 +542,69 @@ describe('what "auto" rules do at the start is not the work of the first event',
   });
 });
 
+describe('a hidden fact can be named only while it is locked', () => {
+  const hidden = (...ids: string[]) => ids.map((id) => ({ id, visibility: 'hidden' as const, guardTerms: {} }));
+  const naming = library('named_hidden_fact', 'system');
+  const named = (id: string, when: Rule['when'], ...effects: Rule['do']): Rule => ({
+    ...rule(id, 'named_hidden_fact', ...effects),
+    when,
+  });
+  const garden = [...stages, { id: 'garden' }];
+  const back = { ...rule('back', 'greeted', { goTo: 'door' }), when: [{ stage: 'garden' }] };
+
+  test('CHK-01: a stage that could only be reached by naming it twice', () => {
+    const content = little({
+      facts: hidden('fear'),
+      stages: garden,
+      events: withEvents(naming),
+      rules: [named('tell', [], { unlock: 'fear' }), named('again', [{ has: 'fear' }], { goTo: 'garden' }), back],
+    });
+    expect(found(content)).toEqual([
+      ['CHK-01', 'stages.garden'],
+      ['CHK-12', 'rules.again'],
+      ['CHK-12', 'rules.back'],
+    ]);
+  });
+  test('the same stage can be reached where there is a second fact to name', () => {
+    const content = little({
+      facts: hidden('fear', 'grief'),
+      stages: garden,
+      events: withEvents(naming),
+      rules: [
+        named('tell', [], { unlock: 'fear' }),
+        named('again', [{ has: 'fear' }], { unlock: 'grief' }, { goTo: 'garden' }),
+        back,
+      ],
+    });
+    expect(found(content)).toEqual([]);
+  });
+  test('CHK-17: naming it twice is not possible, so it wins nothing', () => {
+    const tell = named('tell', [], { unlock: 'fear' }, { add: 'trust', by: 3 });
+    const content = little({ facts: hidden('fear'), events: withEvents(naming), rules: [tell] });
+    expect(found(content)).toEqual([]);
+  });
+  test('CHK-17: as long as he does not admit it, it can be named again and again', () => {
+    const content = little({
+      facts: hidden('fear'),
+      events: withEvents(naming),
+      rules: [named('deflect', [], { add: 'trust', by: 2 }), rule('tell', 'gave_time', { unlock: 'fear' })],
+    });
+    expect(found(content)).toEqual([
+      ['CHK-17', 'events.named_hidden_fact', ['named_hidden_fact', 'named_hidden_fact', 'named_hidden_fact']],
+    ]);
+  });
+  test('the facts are kept only where a rule listens', () => {
+    const listens = named('deflect', [], { add: 'trust', by: 1, ceiling: 5 });
+    const tell = rule('tell', 'gave_time', { unlock: 'fear' });
+    const visit = (...rules: Rule[]) =>
+      checkScenario(little({ facts: hidden('fear'), events: withEvents(naming), rules: [tell, ...rules] }), ENGLISH);
+    const silent = visit();
+    const heard = visit(listens);
+    expect([silent.ignored, heard.ignored]).toEqual([['fear'], []]);
+    expect(heard.size).toBeGreaterThan(silent.size);
+  });
+});
+
 test('a hidden fact cannot be named where there is none', () => {
   const content = little({
     events: withEvents(library('named_hidden_fact', 'system')),
