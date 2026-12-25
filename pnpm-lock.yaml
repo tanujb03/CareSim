@@ -494,6 +494,10 @@ importers:
         version: 5.1.2(@types/node@22.20.7)(happy-dom@21.0.4)(vite@8.4.5(@types/node@22.20.7)(jiti@2.7.0))
 
   packages/engine:
+    dependencies:
+      '@caresim/contracts':
+        specifier: workspace:*
+        version: link:../contracts
     devDependencies:
       fast-check:
         specifier: 'catalog:'
