@@ -6,8 +6,6 @@ import { newId } from '../../ids.ts';
 
 /** How many of a person's browsers are remembered. */
 const DEVICES = 20;
-/** The code has a thousand million values. After this many wrong ones it is worth nothing, whoever tries. */
-const RECOVERY_TRIES = 20;
 type In = { readonly session: ClientSession };
 
 /** Users and their sessions. No other module may use these collections. */
@@ -43,7 +41,8 @@ export function identityRepo(db: Db) {
 
     /**
      * A secret without knowing the old one. Only for someone who never had one, or whose secret was ended by this same
-     * centre. Nothing if neither is so, and never for the operator.
+     * centre. Nothing if neither is so, never for the operator, and not while a code of "pnpm operator" waits: the
+     * person it was given to comes first (INV-09).
      */
     setSecret(
       id: string,
@@ -54,7 +53,7 @@ export function identityRepo(db: Db) {
     ) {
       const ready =
         after === 'first'
-          ? { secretHash: { $exists: false } }
+          ? { secretHash: { $exists: false }, 'recovery.until': { $not: { $gt: now() } } }
           : { secretEndedAt: { $exists: true }, secretEndedBy: after.endedBy };
       return users.findOneAndUpdate(
         { _id: id, operator: { $ne: true }, ...ready },
@@ -66,15 +65,10 @@ export function identityRepo(db: Db) {
       );
     },
 
-    /** The hash of the code of "pnpm operator", if it may still be tried. Each question counts as one try. */
-    async tryRecovery(login: string): Promise<string | undefined> {
-      const open = { login, 'recovery.until': { $gt: now() }, 'recovery.tries': { $lt: RECOVERY_TRIES } };
-      return (await users.findOneAndUpdate(open, { $inc: { 'recovery.tries': 1 } }))?.recovery?.hash;
-    },
     /** Uses that code up, for the operator too. Of two calls at once, one gets nothing. */
     recover(id: string, recoveryHash: string, secretHash: string, device: string, { session }: In) {
       return users.findOneAndUpdate(
-        { _id: id, 'recovery.hash': recoveryHash },
+        { _id: id, 'recovery.hash': recoveryHash, 'recovery.until': { $gt: now() } },
         {
           $set: { secretHash, trainerMayKnowSecret: false, adultConfirmedAt: now(), devices: [device] },
           $unset: { secretEndedAt: 1, secretEndedBy: 1, recovery: 1 },

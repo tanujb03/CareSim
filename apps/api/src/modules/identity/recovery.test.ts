@@ -1,3 +1,4 @@
+import type { ClientSession } from 'mongodb';
 import { afterAll, afterEach, describe, expect, test } from 'vitest';
 import { setNow } from '../../clock.ts';
 import { migrate } from '../../data/migrations.ts';
@@ -6,7 +7,6 @@ import { newId } from '../../ids.ts';
 import { newPhone, PASSWORD, signInServer } from '../../test/people.ts';
 import { testDatabase } from '../../test/server.ts';
 import { createRecovery } from './recovery.ts';
-import { identityRepo } from './repo.ts';
 
 const database = await testDatabase();
 const { db } = database;
@@ -61,6 +61,20 @@ describe('pnpm operator', () => {
     expect(await statusOf(phone().activate(login, code, NEXT))).toBe(200);
   });
 
+  test('strangers closed the operator’s login to new devices: the code opens it again', async () => {
+    const { login } = await person({ login: email(), secret: PASSWORD, operator: true });
+    // Ten in a minute is the most for one login, and twenty close it.
+    for (const minutes of [0, 2, 4]) {
+      setNow(new Date(Date.now() + minutes * 60_000));
+      await Promise.all(Array.from({ length: 9 }, () => phone().signIn(login, 'a wrong password')));
+    }
+    setNow(new Date(Date.now() + 6 * 60_000));
+    expect(await statusOf(phone().signIn(login, PASSWORD))).toBe('SIGN_IN_LOCKED');
+    const { code } = await recovery.operator(login, '');
+    expect(await statusOf(phone().activate(login, code, NEXT))).toBe(200);
+    expect(await statusOf(phone().signIn(login, NEXT))).toBe(200);
+  });
+
   test('a second code ends the first one, and each lasts a day', async () => {
     const { login } = await left();
     const first = await recovery.forgotten(login);
@@ -72,15 +86,36 @@ describe('pnpm operator', () => {
     expect(await statusOf(phone().activate(login, second.code, NEXT))).toBe(200);
   });
 
-  test('after twenty wrong tries the right code is worth nothing', async () => {
+  test('wrong tries of a stranger do not use the code up', async () => {
     const { login } = await left();
     const { code } = await recovery.forgotten(login);
     const wrong = code === 'AAAAAA' ? 'BBBBBB' : 'AAAAAA';
-    expect(await statusOf(phone().activate(login, wrong, NEXT))).toBe('CODE_INVALID');
-    // The others straight at the database: the limits for one address and one login would stop them earlier.
-    const more = await Promise.all(Array.from({ length: 25 }, () => identityRepo(db).tryRecovery(login)));
-    expect(more.filter(Boolean)).toHaveLength(19);
-    expect(await statusOf(phone().activate(login, code, NEXT))).toBe('CODE_INVALID');
+    for (const minutes of [0, 2, 4]) {
+      setNow(new Date(Date.now() + minutes * 60_000));
+      const tries = Array.from({ length: 9 }, () => statusOf(phone().activate(login, wrong, NEXT)));
+      expect(new Set(await Promise.all(tries))).toEqual(new Set(['CODE_INVALID']));
+    }
+    setNow(new Date(Date.now() + 6 * 60_000));
+    expect(await statusOf(phone().activate(login, code, NEXT))).toBe(200);
+  });
+
+  test('a wrong code asks the database as much for a login that does not exist', async () => {
+    const { login } = await left();
+    const waiting = await left();
+    await recovery.forgotten(waiting.login);
+    const asked = [];
+    for (const one of [email(), login, waiting.login]) {
+      let count = 0;
+      const heard = ({ commandName }: { commandName: string }) => {
+        if (['find', 'findAndModify', 'update', 'insert', 'aggregate'].includes(commandName)) count += 1;
+      };
+      database.client.on('commandStarted', heard);
+      expect(await statusOf(phone().activate(one, 'AAAAAA', NEXT))).toBe('CODE_INVALID');
+      database.client.off('commandStarted', heard);
+      asked.push(count);
+    }
+    expect(asked[0]).toBeGreaterThan(0);
+    expect(new Set(asked).size).toBe(1);
   });
 
   test('of two people with the same code at once, one gets in', async () => {
@@ -132,8 +167,10 @@ describe('pnpm operator', () => {
     expect(status).toBe(200);
     expect(answer).toMatchObject({ name: 'मीरा कुलकर्णी', memberships: [], settings: { theme: 'auto' } });
     expect(answer.id).not.toBe(wrong.userId);
-    // What the centre meant for this email is the owner's now.
-    expect((await phone().activate(wrong.login, 'ABC234', NEXT)).answer.active.id).toBe(invitation.membershipId);
+    // What the centre meant for this email is the owner's now, but its old code is worth nothing. A new one opens it.
+    expect(await statusOf(phone().activate(wrong.login, 'ABC234', NEXT))).toBe('CODE_INVALID');
+    await giveCode({ ...invitation, login: wrong.login }, 'DEF567');
+    expect((await phone().activate(wrong.login, 'DEF567', NEXT)).answer.active.id).toBe(invitation.membershipId);
     expect((await users.findOne({ _id: wrong.userId }))?.login).toBe(`gone:${wrong.userId}`);
   });
 
@@ -145,13 +182,52 @@ describe('pnpm operator', () => {
     expect(await statusOf(phone().signIn(login, PASSWORD))).toBe(200);
   });
 
-  test('a first secret from a centre’s code ends a code that still waits', async () => {
+  test('INV-09 the owner of a taken email comes first: no code of a centre sets their password before them', async () => {
+    const wrong = await left();
+    const { code } = await recovery.emailTaken(wrong.login, 'Meera');
+    const owner = await system(db, 'users').findOne({ login: wrong.login });
+    // Whoever sent the wrong invitation sends another one.
+    const again = { userId: owner?._id ?? '', centreId: newId(), membershipId: newId() };
+    await joins({ ...again, roles: ['trainer'], status: 'invited' });
+    await giveCode({ ...again, login: wrong.login }, 'ABC234');
+    expect(await statusOf(phone().activate(wrong.login, 'ABC234', PASSWORD))).toBe('CODE_INVALID');
+    expect(await statusOf(phone().activate(wrong.login, code, NEXT))).toBe(200);
+  });
+
+  test('their place in a batch goes to the owner of the email too', async () => {
     const wrong = await left();
     const invitation = { userId: wrong.userId, centreId: newId(), membershipId: newId() };
     await joins({ ...invitation, roles: ['trainer'], status: 'invited' });
-    await giveCode({ ...invitation, login: wrong.login }, 'ABC234');
-    const { code } = await recovery.emailTaken(wrong.login, 'Meera');
-    expect(await statusOf(phone().activate(wrong.login, 'ABC234', NEXT))).toBe(200);
-    expect(await statusOf(phone().activate(wrong.login, code, PASSWORD))).toBe('CODE_INVALID');
+    const [batchId, other] = [newId(), newId()];
+    const batches = db.collection<{ _id: string; trainerIds: string[]; memberIds: string[]; rev: number }>('batches');
+    const batch = { centreId: invitation.centreId, name: 'Batch 1', status: 'active', rev: 3, memberIds: [other] };
+    await batches.insertOne({ _id: batchId, ...batch, trainerIds: [other, wrong.userId] });
+    await db
+      .collection<{ _id: string }>('memberships')
+      .updateOne({ _id: invitation.membershipId }, { $set: { invitedTo: batchId } });
+    await recovery.emailTaken(wrong.login, 'Meera');
+    const owner = await system(db, 'users').findOne({ login: wrong.login });
+    expect(await batches.findOne({ _id: batchId })).toMatchObject({
+      ...{ trainerIds: [other, owner?._id], memberIds: [other], rev: 4 },
+    });
+  });
+
+  test('an invitation that is accepted at this very moment stops both, and nothing is changed', async () => {
+    for (const how of ['forgotten', 'emailTaken'] as const) {
+      const who = await left();
+      const joining = { userId: who.userId, centreId: newId(), membershipId: newId(), roles: ['trainer' as const] };
+      // After the first question, and just before anything is written.
+      const client: typeof database.client = Object.create(database.client, {
+        withSession: {
+          value: async (work: (session: ClientSession) => Promise<unknown>) => {
+            await joins(joining);
+            return database.client.withSession(work);
+          },
+        },
+      });
+      const late = createRecovery({ client, db });
+      await expect(late[how](who.login, 'Meera')).rejects.toThrow('changed at this very moment');
+      expect(await statusOf(phone().signIn(who.login, PASSWORD))).toBe(200);
+    }
   });
 });

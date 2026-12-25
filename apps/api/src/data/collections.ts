@@ -90,9 +90,9 @@ export type UserDoc = Doc & {
   operator?: boolean;
   /**
    * A one-time code from "pnpm operator", for people whom no centre can help. Only its Argon2id hash, because the script
-   * does not know the keys of the server. It sets a new secret, and stops after a few wrong tries.
+   * does not know the keys of the server. While it waits, nothing else sets a secret.
    */
-  recovery?: { hash: string; until: Date; tries: number };
+  recovery?: { hash: string; until: Date };
 };
 export type SessionDoc = Doc & {
   tokenHash: string;

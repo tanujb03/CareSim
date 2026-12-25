@@ -21,7 +21,7 @@ export const typed = createTyped();
 
 /** An empty database of its own. Call `close` at the end. */
 export async function testDatabase(): Promise<{ db: Db; client: MongoClient; close: () => Promise<void> }> {
-  const client = await new MongoClient(inject('mongoUri')).connect();
+  const client = await new MongoClient(inject('mongoUri'), { monitorCommands: true }).connect();
   const db = client.db(`test-${newId()}`);
   return {
     db,

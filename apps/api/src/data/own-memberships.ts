@@ -1,7 +1,7 @@
 import { dayInIndia } from '@caresim/contracts';
 import type { ClientSession, Db } from 'mongodb';
 import { now } from '../clock.ts';
-import type { MembershipDoc, ScopedDocs, SignInCode } from './collections.ts';
+import type { BatchDoc, MembershipDoc, ScopedDocs, SignInCode } from './collections.ts';
 
 export type OwnMembership = Pick<MembershipDoc, '_id' | 'centreId' | 'roles'>;
 export type OwnMemberships = ReturnType<typeof ownMemberships>;
@@ -13,6 +13,7 @@ export type OwnMemberships = ReturnType<typeof ownMemberships>;
 export function ownMemberships(db: Db) {
   const memberships = db.collection<MembershipDoc>('memberships');
   const centres = db.collection<ScopedDocs['centres']>('centres');
+  const batches = db.collection<BatchDoc>('batches');
   // The hash fits one login only, and here it is asked together with that login's person.
   const opens = (userId: string, hash: string) => ({
     ...{ userId, 'code.hash': hash, 'code.until': { $gt: now() } },
@@ -44,9 +45,23 @@ export function ownMemberships(db: Db) {
       return (await memberships.findOneAndUpdate(opens(userId, hash), opened, { session }))?._id;
     },
 
-    /** Invitations that nobody has accepted yet, given to the person they were meant for (identity/recovery.ts). */
+    /**
+     * Invitations that nobody has accepted yet, with their places in a batch, given to the person they were meant for
+     * (identity/recovery.ts). Their codes end: nobody can say who holds them. The centre makes new ones.
+     */
     async giveInvitations(from: string, to: string, session: ClientSession): Promise<void> {
-      await memberships.updateMany({ userId: from, status: 'invited' }, { $set: { userId: to } }, { session });
+      const open = await memberships.find({ userId: from, status: 'invited' }, { session }).toArray();
+      for (const { _id, centreId, invitedTo } of open) {
+        await memberships.updateOne({ _id }, { $set: { userId: to, code: null } }, { session });
+        if (invitedTo === undefined) continue;
+        for (const place of ['trainerIds', 'memberIds'] as const)
+          await batches.updateOne(
+            { _id: invitedTo, centreId, [place]: from },
+            // Another "rev", so that a page that is open now cannot write the old person back.
+            { $set: { [`${place}.$`]: to }, $inc: { rev: 1 } },
+            { session },
+          );
+      }
     },
 
     /** Only the day, and only for the centre where they are working. Saved once a day. */

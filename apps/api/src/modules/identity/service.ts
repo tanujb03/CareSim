@@ -270,10 +270,12 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       const newHash = await hashSecret(newSecret);
       const codeHash = signInCodeHash(keys.fingerprint, login, code);
       const user = await repo.userByLogin(login);
-      const found = user && (await memberships.codeOf(user._id, codeHash));
-      if (!found) {
-        // It may be a code of "pnpm operator". A login without one takes as long, so the time tells nothing.
-        const recovery = await repo.tryRecovery(login);
+      // Asked for a login that does not exist too, so that the time tells nothing (API 4.1).
+      const found = await memberships.codeOf(user?._id ?? newId(), codeHash);
+      if (!user || !found) {
+        // It may be a code of "pnpm operator". A login without one takes as long. Wrong ones are held back by the limit
+        // of ten a minute for one login: in the day it lasts, that is one chance in 75,000.
+        const recovery = user?.recovery && user.recovery.until > now() ? user.recovery.hash : undefined;
         if (!(await isSecret(recovery, code)) || !user || recovery === undefined) throw new ApiError('CODE_INVALID');
         return letIn({ browser, sharedPhone }, audit, async (device, session) => {
           const ready = await repo.recover(user._id, recovery, newHash, device, { session });

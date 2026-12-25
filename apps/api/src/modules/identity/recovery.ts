@@ -1,5 +1,5 @@
 import { Email } from '@caresim/contracts';
-import type { Db, MongoClient } from 'mongodb';
+import type { ClientSession, Db, MongoClient } from 'mongodb';
 import { now } from '../../clock.ts';
 import type { UserDoc } from '../../data/collections.ts';
 import { ownMemberships } from '../../data/own-memberships.ts';
@@ -53,15 +53,24 @@ export function createRecovery({ client, db }: { readonly client: MongoClient; r
   async function newCode() {
     const code = newSignInCode();
     const until = new Date(now().getTime() + LASTS);
-    return { code, until, recovery: { hash: await hashSecret(code), until, tries: 0 } };
+    return { code, until, recovery: { hash: await hashSecret(code), until } };
+  }
+  /** Asked again once the person is written to: an invitation may have been accepted in between. */
+  async function stillIn(centres: number, userId: string, session: ClientSession): Promise<void> {
+    if ((await memberships.of(userId, session)).length !== centres)
+      throw new NotDone('Where they work has changed at this very moment. Try again.');
   }
 
-  /** From now on only the new code opens this login: no centre ended its secret, so no centre can set another. */
-  async function giveCode({ _id, login }: UserDoc, more: { operator?: true } = {}): Promise<OneTime> {
+  /** From now on only the new code opens this login: while it waits, no centre can set another secret. */
+  async function giveCode(
+    { user: { _id, login }, centres }: Pick<Known, 'centres'> & { readonly user: UserDoc },
+    more: { operator?: true } = {},
+  ): Promise<OneTime> {
     const { code, until, recovery } = await newCode();
     await together(client, async (session) => {
       const change = { $set: { ...more, recovery, secretEndedAt: now() }, $unset: { secretEndedBy: 1 as const } };
       await users.updateOne({ _id }, change, { session });
+      await stillIn(centres.length, _id, session);
       await sessions.deleteMany({ userId: _id }, { session });
     });
     return { login, code, until };
@@ -76,7 +85,7 @@ export function createRecovery({ client, db }: { readonly client: MongoClient; r
     /** Makes the platform's operator, or gives that login a new code. */
     async operator(typed: string, name: string): Promise<OneTime> {
       const known = await look(typed);
-      if (known) return giveCode(known.user, { operator: true });
+      if (known) return giveCode(known, { operator: true });
       if (name.trim() === '') throw new NotDone('A new operator needs a name.');
       const { code, until, recovery } = await newCode();
       const login = emailOf(typed);
@@ -86,17 +95,19 @@ export function createRecovery({ client, db }: { readonly client: MongoClient; r
 
     /** Someone who forgot their password, and whom no centre can help. */
     async forgotten(typed: string): Promise<OneTime> {
-      const { user, operator, centres } = await mustKnow(typed);
+      const known = await mustKnow(typed);
+      const { user, operator, centres } = known;
       if (!operator && centres.length === 1)
         throw new NotDone(`They work in ${centres[0]}. A manager there gives them a new sign-in code, under People.`);
       if (!operator && user.secretHash === undefined && user.recovery === undefined)
         throw new NotDone('They have never had a password. An invitation from a centre lets them choose one.');
-      return giveCode(user);
+      return giveCode(known);
     },
 
     /**
      * Someone else came in with this email, because an invitation was wrong. Its owner starts as a new person, with the
-     * invitations that nobody has accepted yet. What the other one did stays with them, and the owner never sees it.
+     * invitations that nobody has accepted yet, and needs new codes for them. What the other one did stays with them, and
+     * the owner never sees it.
      */
     async emailTaken(typed: string, name: string): Promise<OneTime> {
       const { user, operator, centres } = await mustKnow(typed);
@@ -111,6 +122,7 @@ export function createRecovery({ client, db }: { readonly client: MongoClient; r
         // Not an email and not an ID, so nobody can type it.
         const away = { login: `gone:${_id}`, secretEndedAt: now() };
         await users.updateOne({ _id }, { $set: away, $unset: { secretEndedBy: 1, recovery: 1 } }, { session });
+        await stillIn(0, _id, session);
         await sessions.deleteMany({ userId: _id }, { session });
         await users.insertOne({ _id: owner, login, name: name.trim(), recovery }, { session });
         await memberships.giveInvitations(_id, owner, session);

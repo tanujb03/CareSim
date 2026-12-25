@@ -18,7 +18,10 @@ const screen = new Writable({
     done();
   },
 });
-const lines = createInterface({ input: process.stdin, output: screen, terminal: process.stdin.isTTY === true });
+// Without a history, or the Up key would show the address at the next question.
+const lines = createInterface({
+  ...{ input: process.stdin, output: screen, terminal: process.stdin.isTTY === true, historySize: 0 },
+});
 const typed = lines[Symbol.asyncIterator]();
 
 async function ask(question: string, { secret = false } = {}): Promise<string> {
