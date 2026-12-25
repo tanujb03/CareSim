@@ -69,7 +69,9 @@ export const DESCRIBE = {
   'batches.trainer': 'Ticks one trainer of the batch.',
   'batches.create': 'Saves the new batch.',
   'batches.save': 'Saves the changes of this batch.',
+  'batches.openArchive': 'Asks whether to archive this batch.',
   'batches.archive': 'Archives this batch. It cannot be brought back.',
+  'batches.keep': 'Closes the question. The batch is not archived.',
   'batches.settle': 'Chooses between what two managers saved. Nothing is saved yet.',
 
   'batch.choose': 'Goes to another batch of this person.',

@@ -200,6 +200,13 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.getByRole('button', { name: 'New batch' }).click();
       await page.getByRole('heading', { name: 'New batch' }).waitFor();
     },
+    'asking whether to archive one': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/batches');
+      await page.getByRole('row', { name: /^Rainy class/ }).click();
+      await page.getByRole('button', { name: 'Archive Rainy class' }).click();
+      await page.getByRole('dialog', { name: 'Archive Rainy class?' }).waitFor();
+    },
   },
   '/centre/settings': {
     'as it opens': async (page) => {

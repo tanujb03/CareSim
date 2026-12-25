@@ -323,9 +323,27 @@ test('a new batch is made once, keeps a trainer, and can be archived', async ({ 
   await page.getByRole('checkbox', { name: 'Leena Bapat' }).uncheck();
   await save(page);
   await expect(page.getByText('A batch that has a trainer keeps at least one.')).toBeVisible();
-  await page.getByRole('button', { name: 'Archive Winter class' }).click();
+  // It cannot be brought back, so it is asked first. Leaving the question sends nothing.
+  changes.length = 0;
+  const archive = page.getByRole('button', { name: 'Archive Winter class' });
+  const box = page.getByRole('dialog', { name: 'Archive Winter class?' });
+  for (const leave of [
+    () => page.keyboard.press('Escape'),
+    () => box.getByRole('button', { name: 'Keep Winter class' }).click(),
+  ]) {
+    await archive.click();
+    await expect(box).toContainText('Its visits stay. It cannot be brought back.');
+    await leave();
+    await expect(box).toBeHidden();
+    await expect(archive).toBeFocused();
+  }
+  await archive.click();
+  expect(changes).toEqual([]);
+  await box.getByRole('button', { name: 'Archive Winter class' }).dblclick();
   await expect(page.getByText('Winter class is archived. Its visits stay.')).toBeVisible();
+  await expect(box).toBeHidden();
   await expect(page.getByRole('row', { name: /^Winter class/ })).toHaveCount(0);
+  expect(changes).toHaveLength(1);
 });
 
 test('a batch with open assignments says how many to close first', async ({ page }) => {
@@ -337,7 +355,9 @@ test('a batch with open assignments says how many to close first', async ({ page
   await page.route('**/archive', (route) => route.fulfill({ status: 409, json }));
   await page.getByRole('row', { name: /^Rainy class/ }).click();
   await page.getByRole('button', { name: 'Archive Rainy class' }).click();
-  await expect(page.getByText('Close 2 assignments first')).toBeVisible();
+  const box = page.getByRole('dialog');
+  await box.getByRole('button', { name: 'Archive Rainy class' }).click();
+  await expect(box.getByRole('alert')).toHaveText('Close 2 assignments first');
 });
 
 test('Activity: what the Copilot did carries its name, and a kind that is not known yet is still a line', async ({
@@ -457,26 +477,6 @@ for (const arrives of [false, true])
     expect(critical(changes)).toHaveLength(2);
   });
 
-test('INV-10 no code could be had: nothing was sent, and the page says that nothing was changed', async ({ page }) => {
-  await signIn(page, 'anyManager');
-  const changes = changesOf(page);
-  const box = await askAbout(page, 'Tara Mane', 'Remove');
-  await page.route('**/confirmations', (route) => route.abort());
-  await box.getByRole('button', { name: 'Remove Tara' }).click();
-  await expect(box.getByText('We can’t reach CareSim. Nothing was changed.')).toBeVisible();
-  expect(changes).toEqual(['POST /confirmations']);
-  await box.getByRole('button', { name: 'Keep Tara' }).click();
-  await expect(page.getByRole('row', { name: /^Tara Mane/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'More for Tara Mane' })).toBeFocused();
-});
-
-test('INV-10 one press is enough, two do it once, and a script does not press', async ({ page }) => {
-  await signIn(page, 'anyManager');
-  const changes = changesOf(page);
-  const box = await askAbout(page, 'Tara Mane', 'Change what they do');
-  const change = box.getByRole('button', { name: 'Change what Tara does' });
-  await box.getByRole('checkbox', { name: 'Care supervisor' }).check();
-  await change.evaluate((button: HTMLButtonElement) => button.click());
 test('INV-10 the network is cut at the press of "Change what Anil does", before it arrived: it is not said to be done', async ({
   page,
   context,
@@ -523,6 +523,26 @@ test('INV-10 a call that arrives between the two questions: the first "no" is no
   expect(questions).toBe(2);
 });
 
+test('INV-10 no code could be had: nothing was sent, and the page says that nothing was changed', async ({ page }) => {
+  await signIn(page, 'anyManager');
+  const changes = changesOf(page);
+  const box = await askAbout(page, 'Tara Mane', 'Remove');
+  await page.route('**/confirmations', (route) => route.abort());
+  await box.getByRole('button', { name: 'Remove Tara' }).click();
+  await expect(box.getByText('We can’t reach CareSim. Nothing was changed.')).toBeVisible();
+  expect(changes).toEqual(['POST /confirmations']);
+  await box.getByRole('button', { name: 'Keep Tara' }).click();
+  await expect(page.getByRole('row', { name: /^Tara Mane/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'More for Tara Mane' })).toBeFocused();
+});
+
+test('INV-10 one press is enough, two do it once, and a script does not press', async ({ page }) => {
+  await signIn(page, 'anyManager');
+  const changes = changesOf(page);
+  const box = await askAbout(page, 'Tara Mane', 'Change what they do');
+  const change = box.getByRole('button', { name: 'Change what Tara does' });
+  await box.getByRole('checkbox', { name: 'Care supervisor' }).check();
+  await change.evaluate((button: HTMLButtonElement) => button.click());
   await expect(box.getByRole('alert')).toContainText('Something broke here');
   expect(changes).toEqual([]);
   await change.dblclick();

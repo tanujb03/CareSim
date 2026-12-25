@@ -1,7 +1,7 @@
 'use client';
 import type { Batch, Person } from '@caresim/contracts';
 import { control } from '@caresim/copilot';
-import { Button, Checkbox, type Column, SelectField, Table, TextField } from '@caresim/ui';
+import { Button, Checkbox, type Column, OpenDialog, SelectField, Table, TextField } from '@caresim/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
@@ -184,9 +184,11 @@ function BatchForm({ id, batch, drafts, onSaid, onMade }: BatchFormProps) {
     }
     onSaid(t('saved', { name: name.trim() }));
   });
+  const [asking, setAsking] = useState(false);
   const archive = useAction(async () => {
     onSaid('');
     await send('batches.archive', { params: { id } });
+    setAsking(false);
     await again();
     void data.invalidateQueries({ queryKey: PEOPLE });
     drafts.drop(id);
@@ -194,7 +196,6 @@ function BatchForm({ id, batch, drafts, onSaid, onMade }: BatchFormProps) {
   });
   const change = (some: Partial<Values>) => {
     save.clear();
-    archive.clear();
     setNoName(false);
     drafts.change(id, start, some);
   };
@@ -207,8 +208,7 @@ function BatchForm({ id, batch, drafts, onSaid, onMade }: BatchFormProps) {
       ? t('bothRoles')
       : undefined;
   const wrongName = noName ? t('noName') : fields.has('name') ? problem(save.error) : undefined;
-  const wrong = archive.error ?? (wrongTrainers || wrongName ? undefined : save.error);
-  const said = codeOf(archive.error) === 'HAS_OPEN_WORK' ? t('closeFirst', { count: openIn(archive.error) }) : '';
+  const wrong = wrongTrainers || wrongName ? undefined : save.error;
 
   const choices = trainerChoices(known, batch);
   const nameOf = (one: string) => choices.find((some) => some.id === one)?.name ?? '';
@@ -255,7 +255,7 @@ function BatchForm({ id, batch, drafts, onSaid, onMade }: BatchFormProps) {
       <ClashChoice name="batches.settle" draft={draft} label={(key) => labels[key]} words={words} onChoose={change} />
       <div role="alert" className="empty:hidden">
         {wrongTrainers && <p>{wrongTrainers}</p>}
-        {wrong !== undefined && <p>{said || problem(wrong)}</p>}
+        {wrong !== undefined && <p>{problem(wrong)}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button
@@ -265,14 +265,51 @@ function BatchForm({ id, batch, drafts, onSaid, onMade }: BatchFormProps) {
         />
         {batch && (
           <Button
-            control={control('batches.archive')}
+            control={control('batches.openArchive')}
             kind="text"
             label={t('archiveOne', { name: batch.name })}
             shown={t('archive')}
-            onClick={() => void archive.run()}
+            onClick={() => {
+              archive.clear();
+              setAsking(true);
+            }}
           />
         )}
       </div>
+      {batch && asking && (
+        <OpenDialog
+          title={t('archiveTitle', { name: batch.name })}
+          says={t('archiveSays')}
+          returnTo={() => document.querySelector<HTMLElement>('[data-control="batches.openArchive"]')}
+          onClose={() => setAsking(false)}
+          acts={
+            <>
+              <Button
+                control={control('batches.archive')}
+                kind="final"
+                label={t('archiveOne', { name: batch.name })}
+                onClick={() => void archive.run()}
+              />
+              <Button
+                control={control('batches.keep')}
+                kind="paper"
+                label={t('keep', { name: batch.name })}
+                onClick={() => setAsking(false)}
+              />
+            </>
+          }
+        >
+          <div role="alert" className="empty:hidden">
+            {archive.error !== undefined && (
+              <p>
+                {codeOf(archive.error) === 'HAS_OPEN_WORK'
+                  ? t('closeFirst', { count: openIn(archive.error) })
+                  : problem(archive.error)}
+              </p>
+            )}
+          </div>
+        </OpenDialog>
+      )}
     </>
   );
 }
