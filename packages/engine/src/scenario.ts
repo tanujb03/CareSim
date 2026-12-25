@@ -1,7 +1,7 @@
 import type { Rule, ScenarioContent } from '@caresim/contracts';
 
 /** The same type, in which nothing can be changed. */
-type ReadOnly<T> = T extends object ? { readonly [K in keyof T]: ReadOnly<T[K]> } : T;
+export type ReadOnly<T> = T extends object ? { readonly [K in keyof T]: ReadOnly<T[K]> } : T;
 
 type ItemOf<K extends keyof ScenarioContent> = ScenarioContent[K] extends (infer Item)[] ? Item : never;
 

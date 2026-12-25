@@ -68,7 +68,7 @@ export type TurnResult =
   | Failed;
 
 const QUIET = 'quiet';
-const MOST_ROUNDS = 8;
+export const MOST_ROUNDS = 8;
 
 /**
  * Plays one turn: the same scenario, state and events always give the same result, and nothing that is passed in
@@ -145,7 +145,7 @@ function isTrue(condition: RuleCondition, state: State): boolean {
 }
 
 /** Step 2. "Order them by priority, highest first, then by ID." */
-function orderRules(rules: readonly ScenarioRule[]): ScenarioRule[] {
+export function orderRules(rules: readonly ScenarioRule[]): ScenarioRule[] {
   return rules.toSorted((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || compareIds(a.id, b.id));
 }
 
