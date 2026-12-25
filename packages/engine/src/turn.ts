@@ -52,6 +52,9 @@ export type Fault = {
 };
 type Failed = { readonly ok: false; readonly fault: Fault };
 
+/** An event with what became of it. Not applied: uncertain ones, and those after an ending. */
+export type PlayedEvent = TurnEvent & { readonly applied: boolean };
+
 export type EventResult = { readonly ok: true; readonly state: State; readonly ran: readonly RuleRun[] } | Failed;
 export type TurnResult =
   | {
@@ -59,8 +62,8 @@ export type TurnResult =
       readonly state: State;
       /** In the order they ran, each with its "because" sentence in every language that has one. */
       readonly ran: readonly (RuleRun & { readonly because: { readonly [language: string]: string } })[];
-      /** All events in the order they were played. Not applied: uncertain ones, and those after an ending. */
-      readonly events: readonly (TurnEvent & { readonly applied: boolean })[];
+      /** All events, in the order they were played. */
+      readonly events: readonly PlayedEvent[];
     }
   | Failed;
 
@@ -77,7 +80,7 @@ export function playTurn(scenario: Scenario, before: State, events: readonly Tur
 
   let state = before;
   const ran: RuleRun[] = [];
-  const played: (TurnEvent & { applied: boolean })[] = [];
+  const played: PlayedEvent[] = [];
   const quiet: TurnEvent[] = isQuiet(events) ? [{ event: QUIET, from: 'system' }] : [];
 
   for (const event of [...sortEvents(events), ...quiet]) {
@@ -252,7 +255,7 @@ function turnResult(
   before: State,
   after: State,
   ran: readonly RuleRun[],
-  events: readonly (TurnEvent & { applied: boolean })[],
+  events: readonly PlayedEvent[],
 ): TurnResult {
   // Nothing can happen after an ending, so such a turn does not count either.
   const state = hasEnded(before) ? before : { ...after, turn: before.turn + 1 };
