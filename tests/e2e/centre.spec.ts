@@ -735,6 +735,11 @@ test('a name is corrected: a mistake is said, the list and the search know it, a
   }
   await box.getByRole('button', { name: 'Leave it as it is' }).click();
   await expect(page.getByRole('button', { name: 'More for Savita Kalle' })).toBeFocused();
+  // Saving the same name changes nothing, and nothing is said to be changed.
+  await askAbout(page, 'Savita Kalle', 'Correct the name');
+  await save.click();
+  await expect(box).toBeHidden();
+  await expect(page.getByText('The name is now')).toHaveCount(0);
   expect(changes).toEqual([]);
 
   await askAbout(page, 'Savita Kalle', 'Correct the name');
@@ -825,11 +830,20 @@ test('the network is cut between the two calls of a move: in both batches, and o
   await expect(box.getByRole('alert')).toContainText('We can’t reach CareSim.');
   await context.setOffline(false);
   await page.unroute('**/api/v1/batches/*');
+  // This time the call itself gets lost. The page looks, and says that it was not done.
+  await page.route('**/api/v1/batches/*', (route) =>
+    route.request().method() === 'GET' ? route.continue() : route.abort(),
+  );
+  await out.click();
+  await expect(box.getByRole('alert')).toHaveText(
+    'Vinod is now in both batches.It was not done. Press the button again if you still want it.',
+  );
+  await page.unroute('**/api/v1/batches/*');
   await out.click();
   await expect(page.getByText('Vinod is now in South class.')).toBeVisible();
   await expect(row(page, 'Vinod Tupe')).toContainText('Trainee, South class');
   await expect(row(page, 'Vinod Tupe')).not.toContainText('North class');
-  expect(moves(changes)).toBe(2);
+  expect(moves(changes)).toBe(3);
 });
 
 test('the answer of the second call is lost: the page looks what happened, and says that', async ({

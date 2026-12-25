@@ -37,6 +37,8 @@ export default function RenameDialog({ person, onClose, onDone }: RenameDialogPr
     const why = nameProblem(given);
     setWrong(why);
     if (why) return;
+    // Nothing to save. After a choice between two names it is still said which one it is.
+    if (given === draft.base.values.name && !draft.clash) return onClose();
     const end = await saveDraft(
       { ...draft, values: { name: given } },
       {

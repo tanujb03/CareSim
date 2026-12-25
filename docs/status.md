@@ -4,11 +4,11 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-**S1-13**, what a manager still could not do. In progress.
+**S1-13**, what a manager still could not do. Built, and waiting for the lead. In People, a manager corrects a name and moves a trainee to another batch. Archiving a batch needs a person's own press. Activity shows only what people changed. `pnpm operator` also helps the only manager of a centre who forgot the password. API contract and system design 1.8, screens 1.2. The rules engine and the scenario checker are joined to `main`.
 
 ## Next
 
-**S1-11**, part B: the image, the accounts, the real deployment and what can only be measured there. Beside it **S2-03**, the path not taken and the swarm.
+**S3-02**, saving a turn, whatever happens. Beside it **S2-04**, the first three scenarios, on a branch of its own. **S1-11**, part B, once the accounts are there: the image, the real deployment and what can only be measured there.
 
 ## Done
 
@@ -46,13 +46,10 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | The checker's time on the free server, on a phone and in other browsers is not measured | S2-02 | S1-11, part B, and with each screen's chapter |
 | The API's image has never been built: Docker does not start on the laptop. What goes into it was collected and run without Docker | S1-11 | The first step of part B. Nothing is deployed before it was built and run |
 | The deployment and the weekly run have never run on GitHub. The files fit their published schemas, and the script for Render passes against a stand-in | S1-11 | Part B |
-| The only manager of a centre who forgets the password has no way back: `pnpm operator` sends them to a manager | S1-11 | S1-13.3 |
 | Ten wrong tries a minute, by anybody, keep the owner of a login from using a code or signing in from a new device for that minute | S1-05 | It stays. Devices the owner has used before have their own count |
 | Node.js 22 gets no more fixes after April 2027 | S1-11 | S6-07 |
-| Nobody can put a trainee into another batch, or change a name: no screen has it, and names have no route | S1-10 | S1-13 |
 | "Keeping for less time: says how many visits will be removed, and when": the API gives neither. The page says what will be removed, without a number | S1-10 | With the first route that counts visits |
 | "Close 2 assignments first" has no links yet: there are no pages for assignments | S1-10 | S3-01 |
-| Activity shows every sign-in too, because `audit.list` cannot leave them out | S1-10 | S1-13 |
 | The sign-in cards and the box with a new code must be left out of the page text that the Copilot gets. Their controls are closed already | S1-10 | S4-01 |
 | A chapter that writes a new kind of change to the log adds its sentence under `activity.did` in the language packs | S1-10 | Each chapter |
 | Privacy cannot be shown again when its wording changes: nothing saves which version somebody has read | S1-09 | S6-03, with its own contract change |

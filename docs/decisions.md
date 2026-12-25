@@ -4,6 +4,15 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-126 | 2 | The random test of the engine allows an ending in the 8th round of `auto` rules | 7 rounds in every case | The engine is right by design 7.3, step 6. The test failed when chance met that case |
+| B-125 | 2 | When the owner of an email gets their invitations back (`pnpm operator`), they take their place in every active batch of that centre, not only in the one of the invitation | The batch of the invitation only | Somebody who was invited can be moved now |
+| B-124 | 2 | Activity still shows "Used a sign-in code" | Leaving it out with signing in | The contract names signing in only, and a first sign-in shows that somebody has come |
+| B-123 | 2 | The question before archiving belongs to the page and not to the form of the batch | Leaving it in the form | Once it is archived the batch leaves the list, and the box would vanish without a word |
+| B-122 | 2 | Somebody in two batches can leave one of them for the other. Somebody in none only comes into one. Batches that they train themselves are left out | Moving only into a batch they are not in yet | After a move that stopped halfway and a closed page, nobody could take them out of the old one |
+| B-121 | 2 | A move reads each batch just before it changes it, and changes only this one person. Whatever another manager changed in between stays. After a lost answer the page looks what happened, and says that | Choosing between theirs and yours, as for one field | A list of people can be joined without a choice |
+| B-120 | 2 | In the box, a name is cleaned and looked at like a line of an invitation: no numbers, no "@", at least one letter. The API takes any name | A rule in the API | These are typing mistakes, not a danger |
+| B-119 | 2 | Everything about correcting a name is closed to the Copilot, also the line in the menu and the choice between two managers' names | Closing only the route | AI services get no names (design 18) |
+| B-118 | 2 | A correction by a centre is also the person's own name, unless another centre has them or has invited them. What the manager gets back, and what is in the log, is the same in both cases | Telling the manager that the own name stayed | It would tell that there is another centre (INV-09) |
 | B-117 | 2 | Each check in the browser has its own worker, and stopping ends it. The two workers are in `apps/web` and `apps/api` | One worker that listens; workers in the engine | A worker does not listen while it walks, and the engine may import neither a worker nor Comlink |
 | B-116 | 2 | The English sentence is the design's own; its key in a language pack is the code | Sentences of my own | Nobody may invent words |
 | B-115 | 2 | `place` is written like `text.mr.stages.open.fallback` | A sentence | S2-06 can go to the exact field |

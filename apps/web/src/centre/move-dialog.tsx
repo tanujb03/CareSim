@@ -35,8 +35,9 @@ export default function MoveDialog({ person, known, onClose, onDone }: MoveDialo
   const [from, setFrom] = useState(learnsIn.length === 1 ? learnsIn[0]?.id : undefined);
   const [to, setTo] = useState('');
   const [missing, setMissing] = useState<'from' | 'to'>();
-  /** "both": they came into the new batch, and did not leave the old one. */
-  const [end, setEnd] = useState<'both' | 'notDone'>();
+  /** "both": they came into the new batch, and did not leave the old one. "stillBoth": nor at the next try. */
+  const [end, setEnd] = useState<'both' | 'stillBoth' | 'notDone'>();
+  const inBoth = end === 'both' || end === 'stillBoth';
   const [looking, setLooking] = useState(false);
   const here = useRef(true);
   useEffect(() => {
@@ -68,11 +69,15 @@ export default function MoveDialog({ person, known, onClose, onDone }: MoveDialo
       const first = learnsIn.length > 0 && from === undefined ? 'from' : to === '' ? 'to' : undefined;
       setMissing(first);
       if (first) return;
-      setEnd(undefined);
     }
+    setEnd(what === 'leave' ? 'both' : undefined);
     try {
       const done =
-        what === 'move' ? await move(id, { from, to }, calls) : (await leave(id, from ?? '', calls)) ? 'moved' : 'both';
+        what === 'move'
+          ? await move(id, { from, to }, calls)
+          : (await leave(id, from ?? '', calls))
+            ? 'moved'
+            : 'stillBoth';
       if (done === 'moved') onDone(t('moved', { name, batch: nameOf(to) }));
       else setEnd(done);
     } finally {
@@ -92,7 +97,7 @@ export default function MoveDialog({ person, known, onClose, onDone }: MoveDialo
     onClose();
   };
 
-  const areIn = end === 'both' ? [nameOf(from), nameOf(to)] : learnsIn.map((one) => one.name);
+  const areIn = [...new Set([...learnsIn.map((one) => one.name), ...(inBoth ? [nameOf(to)] : [])])];
   const options = (some: readonly Batch[]) => [
     { value: '', label: t('chooseBatch') },
     ...some.map((one) => ({ value: one.id, label: one.name })),
@@ -105,7 +110,7 @@ export default function MoveDialog({ person, known, onClose, onDone }: MoveDialo
         ? t(`cannotMove.${error.why}`, { name, batch: nameOf(from) })
         : reasons.includes('not_a_trainee') || reasons.includes('removed')
           ? t('cannotMove.noTrainee', { name })
-          : willPass(error) && end !== 'both'
+          : willPass(error) && !inBoth
             ? critical('notSent')
             : problem(error);
   return (
@@ -116,7 +121,7 @@ export default function MoveDialog({ person, known, onClose, onDone }: MoveDialo
       onClose={close}
       acts={
         <>
-          {end === 'both' ? (
+          {inBoth ? (
             <Button
               control={control('people.leaveBatch', id)}
               label={t('takeOut', { batch: nameOf(from) })}
@@ -133,7 +138,7 @@ export default function MoveDialog({ person, known, onClose, onDone }: MoveDialo
         </>
       }
     >
-      {end !== 'both' && (
+      {!inBoth && (
         <>
           {learnsIn.length > 1 && (
             <SelectField
@@ -162,8 +167,8 @@ export default function MoveDialog({ person, known, onClose, onDone }: MoveDialo
         </>
       )}
       <div role="alert" className="empty:hidden">
-        {end === 'both' && <p>{t('inBoth', { name })}</p>}
-        {end === 'notDone' && <p>{critical('notDone')}</p>}
+        {inBoth && <p>{t('inBoth', { name })}</p>}
+        {(end === 'notDone' || end === 'stillBoth') && <p>{critical('notDone')}</p>}
         {says && <p>{says}</p>}
       </div>
       {busy && !looking && <Waiting work what={critical('working')} />}
