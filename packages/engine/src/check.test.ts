@@ -499,6 +499,12 @@ describe('close to a fault, but none', () => {
     later.rules.push({ ...rule('come', 'gave_time', { end: 'safe' }), when: [{ flag: 'repairOffered', is: true }] });
     expect(found(later)).toEqual([]);
   });
+  test('CHK-02: a dead end that begins three steps into the visit, with its way', () => {
+    const trap = { ...rule('trap', 'gave_time', { goTo: 'stuck' }), when: [{ stage: 'inside' }] };
+    expect(found(little({ stages: [...stages, { id: 'stuck' }], rules: [trap] }))).toEqual([
+      ['CHK-02', 'stages.stuck', ['greeted', 'asked_permission', 'gave_time']],
+    ]);
+  });
   test('CHK-02: a stage behind a dead end is not another dead end', () => {
     const content = little({
       stages: [...stages, { id: 'stuck' }, { id: 'behind' }],
@@ -673,6 +679,23 @@ describe('scenarios that cannot be walked', () => {
     const result = checkScenario(content, ENGLISH);
     expect(result).toMatchObject({ ok: false, size: 100_000 });
     expect(result.findings.map((one) => one.code)).toEqual(['TOO_COMPLEX', 'CHK-08']);
+  });
+  test('TOO_COMPLEX: wording that gives a fact away from the start is reported all the same', () => {
+    const many = Array.from({ length: 18 }, (_, i) => ({ id: `own_${i}`, group: 'good' as const, own: true }));
+    const content = little({
+      facts: [{ id: 'fear', visibility: 'hidden', guardTerms: { en: ['fear'] } }],
+      events: withEvents(...many),
+      rules: many.map(({ id }) => ({ ...rule(id, id, { add: 'trust', by: 1, ceiling: 5 }), once: true })),
+    });
+    expect(found(words(content, { title: 'His fear' }))).toEqual([
+      ['TOO_COMPLEX', 'rules'],
+      ['CHK-11', 'text.en.title'],
+    ]);
+  });
+  test('a scenario whose only fault is a rule that leads nowhere is not ok', () => {
+    const result = checkScenario(little({ rules: [rule('lost', 'gave_time', { goTo: 'moon' })] }), ENGLISH);
+    expect(result).toMatchObject({ ok: false, findings: [] });
+    expect(result.broken).toHaveLength(1);
   });
   test('a rule that leads nowhere is given back beside the findings', () => {
     const content = words(little({ rules: [rule('lost', 'gave_time', { goTo: 'moon' })], rubric: [] }), {
