@@ -4,6 +4,7 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-148 | 2 | Guard terms are a few words together, such as "afraid of", and tests hold everyday sentences that must open nothing | Single words, such as "afraid" | "I'm afraid I can't give her that" opened a secret on the first turn |
 | B-147 | 2 | The words of a scenario come with "not clinically reviewed" from one function, always, until a first real review | Each page adds the label | A page could forget it (INV-20). No route says yet whether a scenario is reviewed |
 | B-146 | 2 | `text.rubric` has the criterion's ID as its key | The short names the schema asked for | A criterion has a UUID, so no sentence could ever be found. Confirmed by the lead |
 | B-145 | 2 | Our scenarios are in `content/scenarios`, with `clinicallyReviewed` and our own goals beside the content | Inside the content | The format has no place for them |

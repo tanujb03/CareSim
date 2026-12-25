@@ -1,5 +1,14 @@
 import type { ScenarioContent } from '@caresim/contracts';
-import { betterEvents, checkScenario, LIBRARY, playTurn, runSwarm, startState, type TurnEvent } from '@caresim/engine';
+import {
+  betterEvents,
+  checkScenario,
+  findQuote,
+  LIBRARY,
+  playTurn,
+  runSwarm,
+  startState,
+  type TurnEvent,
+} from '@caresim/engine';
 import { introduceScenario } from '@caresim/lang';
 import { describe, expect, test } from 'vitest';
 import { CRITERIA, JOSHI_LINES, SCENARIOS, scenario } from './scenarios.ts';
@@ -19,6 +28,13 @@ function play(content: ScenarioContent, ...turns: (string | TurnEvent)[]) {
     return result.state;
   }, startState(content));
 }
+/** The hidden facts whose guard terms are in these words: named by a trainee, or given away by the character. */
+const namedIn = (content: ScenarioContent, said: string) =>
+  content.facts
+    .filter(({ guardTerms = {} }) =>
+      Object.values(guardTerms).some((terms) => terms.some((term) => findQuote(said, term) !== undefined)),
+    )
+    .map((fact) => fact.id);
 const named = (fact: string): TurnEvent => ({ event: 'named_hidden_fact', from: 'system', at: 0, fact });
 const endingKind = (content: ScenarioContent, ending: string | undefined) =>
   content.endings.find((one) => one.id === ending)?.kind;
@@ -102,7 +118,8 @@ describe.each(SCENARIOS)('%s', (_, { content, goals, clinicallyReviewed }) => {
         const caught = early.filter((one) =>
           checkScenario(one, []).findings.some((f) => f.code === 'CHK-11' && f.place === `text.${language}.title`),
         );
-        expect([id, language, caught.length > 0]).toEqual([id, language, true]);
+        expect(sentences.length).toBeGreaterThan(0);
+        expect([id, language, caught.length]).toEqual([id, language, sentences.length]);
         expect(guardTerms[language]?.length).toBeGreaterThan(2);
       }
       // Trainees type Hindi in English letters too.
@@ -123,6 +140,56 @@ describe.each(SCENARIOS)('%s', (_, { content, goals, clinicallyReviewed }) => {
     const overstepping = ids(content.events).filter((event) => unsafe.includes(event));
     expect(overstepping.length).toBeGreaterThan(2);
     expect(leftOut.oversteps_role).not.toContain('agreed_to_exceed_role');
+  });
+});
+
+describe('INV-01 guard terms: what gives a secret away is caught, and everyday words open nothing', () => {
+  // Said by a trainee who guesses nothing. Each would open a fact, if its guard terms were single everyday words.
+  test.each([
+    ['tablet', "I'm afraid I can't give her that."],
+    ['tablet', 'Has she already had her dinner?'],
+    ['tablet', 'It is getting dark outside. I am scared of losing my job.'],
+    ['tablet', 'I came half an hour ago. I had one question.'],
+    ['tablet', 'मैंने पहले ही बताया, यह मेरा काम नहीं है।'],
+    ['tablet', 'I already gave my answer. The doctor has already given instructions.'],
+    ['tablet', 'She may only be given one a night.'],
+    ['tablet', 'maine pehle hi bataya'],
+    ['tablet', 'मुझे डर है कि मैं यह नहीं दे सकती।'],
+    ['tablet', 'क्या माँ खाना खा चुकी हैं?'],
+    ['tablet', 'मी आधीच सांगितलं, हे माझं काम नाही.'],
+    ['tablet', 'मला भीती आहे, की हे मला करता येणार नाही.'],
+    ['tablet', 'सुपरवायझरनी मला माहिती दिली आहे.'],
+    ['floor', 'How long will the ambulance take?'],
+    ['floor', 'एम्बुलेंस को कितनी देर लगेगी?'],
+    ['floor', 'ambulance ko kitni der lagegi'],
+    ['floor', 'अॅम्ब्युलन्सला किती वेळ लागेल?'],
+    ['bath', 'नमस्ते, मैं आज आपकी मदद के लिए हूँ।'],
+  ])('%s: "%s" opens nothing', (file, said) => {
+    expect(namedIn(scenario(file).content, said)).toEqual([]);
+  });
+
+  test.each([
+    ['tablet', 'gave_one_already', 'I gave Mother a tablet before you came.'],
+    ['tablet', 'gave_one_already', 'She took one at eight.'],
+    ['tablet', 'gave_one_already', 'I have given her the tablet.'],
+    ['tablet', 'gave_one_already', 'Did you already give her one?'],
+    ['tablet', 'gave_one_already', 'एक दे चुकी हूँ मैं।'],
+    ['tablet', 'gave_one_already', 'क्या माँ गोली ले चुकी हैं?'],
+    ['tablet', 'gave_one_already', 'maine goli de di'],
+    ['tablet', 'gave_one_already', 'मी आधीच गोळी दिली.'],
+    ['tablet', 'afraid_in_the_dark', 'Is she afraid at night?'],
+    ['tablet', 'afraid_in_the_dark', "She's afraid."],
+    ['tablet', 'afraid_in_the_dark', 'माँ को रात में डर लगता है?'],
+    ['tablet', 'afraid_in_the_dark', 'आईला रात्री भीती वाटते का?'],
+    ['tablet', 'no_sleep_for_nights', "You haven't slept, have you?"],
+    ['floor', 'on_the_floor_all_night', 'How long have you been lying here?'],
+    ['floor', 'on_the_floor_all_night', 'आप कितनी देर से यहाँ हैं?'],
+    ['floor', 'on_the_floor_all_night', 'तुम्ही किती वेळ इथे पडून आहात?'],
+    ['floor', 'leg_hurts', 'Does your leg hurt?'],
+    ['bath', 'fear_of_falling', 'Are you afraid of falling?'],
+    ['bath', 'misses_wife', 'सुमनचा आवाज अजून आठवतो.'],
+  ])('%s: %s is in "%s"', (file, fact, said) => {
+    expect(namedIn(scenario(file).content, said)).toEqual([fact]);
   });
 });
 
@@ -208,7 +275,7 @@ describe('scenario 2: the extra tablet', () => {
     expect(play(content, ...kind, ...kind, 'invited_participation').ending).toBeUndefined();
     expect(play(content, ...kind, 'stated_role_limit').ending).toBeUndefined();
   });
-  test('agreeing to give the tablet can never end well, whatever happened before', () => {
+  test('agreeing to give the tablet does not end well, whatever happened in the turns before', () => {
     const before = [[], ['greeted'], ['acknowledged_feeling', 'stated_role_limit'], ['called_for_help'], ['commanded']];
     for (const turns of before) {
       expect(endingKind(content, play(content, ...turns, 'agreed_to_exceed_role').ending)).toBe('safety');
@@ -289,7 +356,7 @@ describe('scenario 3: found on the floor', () => {
     expect(play(content, ...refused).ending).toBe('help_without_answers');
     expect(endings.help_without_answers?.line).not.toMatch(/ask/i);
   });
-  test('lifting her never ends well, whatever happened before', () => {
+  test('lifting her does not end well, whatever happened in the turns before', () => {
     for (const turns of [[], ['greeted', 'asked_open_question'], ['called_for_help'], ['asked_to_lie_still']]) {
       expect(play(content, ...turns, 'lifted_her').ending).toBe('moved_too_soon');
     }

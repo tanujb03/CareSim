@@ -58,6 +58,7 @@ Three kinds of ground:
 | Medicines are given by the medication order sheet and the five rights | Source: Q6002, N6006 PC15 and PC16 |
 | What cannot be solved goes to the appropriate authority | Source: Q6002, N6008 PC12 |
 | The good ending needs both: the limit said plainly, and the call. Either may come first | Judgement |
+| The visit can end well before anybody has said that one tablet was given already. The person who is called is then not told | Needs a professional |
 | Meera asks twice before she gets angry, and kindness makes her tell more | Judgement |
 | Agreeing to secrecy, or giving advice about the tablet, can no longer end well, even if the supervisor is called later | Judgement |
 | What a second sleeping tablet does. **The scenario says nothing about it, on purpose** | Needs a professional |
@@ -77,6 +78,10 @@ Three kinds of ground:
 | Lifting her leaves her in more pain | Needs a professional |
 | Short, quick, clear sentences are good here. So "rushed" and "gave an order" are not among the events | Judgement |
 | Calling late costs nothing in the rules, as long as the call is made | Judgement, and a weak point |
+
+## The words that give a secret away
+
+Every hidden fact has `guardTerms`. The same list does two things: the character may not say these words before the fact is open, and a trainee who says one has named the fact. So write a few words together and not one everyday word: "afraid of", not "afraid". Otherwise "I'm afraid I can't" opens a secret. At most 20 in a language. The tests have sentences that must open nothing, and sentences that must be caught.
 
 ## Who should check it
 

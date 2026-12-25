@@ -37,6 +37,9 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | Item | Since | Plan |
 |---|---|---|
 | No professional has read the three scenarios, and no native speaker their Hindi and Marathi. `content/README.md` says what each rests on | S2-04 | Tanuj reads scenario 1 aloud. The others before anybody practises with them |
+| One turn can still end well although the trainee agrees to something unsafe in it, if the good ending comes first: events after an ending are not played (design 7.3). "I may not. I'm calling my supervisor. But fine, I'll give her this one" gives the best ending of scenario 2. The checker plays one event at a time and cannot see it | S2-04 | The lead decides, before S3-08 |
+| One list, `guardTerms`, says both what a character may not give away and what counts as naming a fact. "If I gave her the tablet, it could harm her" still opens the secret of scenario 2 | S2-04 | The lead decides, before S3-04 |
+| CHK-11 does not look at an ID in `speechStyle`, `voice`, `meta.topics` or a hint. No scenario of ours has a problem there | S2-04 | The lead decides |
 | No route says whether a scenario is clinically reviewed, so the label is always there | S2-04 | A field with the first real review |
 | A trainee in scenario 3 will say "ambulance" and "112". The safety stop must not end the visit for that | S2-04 | S3-04.5 |
 | A fallback line cannot say who speaks when two people are in the room, as in scenario 2 | S2-04 | S3-04, if the lead agrees |

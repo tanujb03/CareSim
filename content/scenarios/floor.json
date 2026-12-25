@@ -59,10 +59,41 @@
         "character": "fernandes",
         "visibility": "hidden",
         "guardTerms": {
-          "en": ["all night", "last night", "how long", "since when", "for hours", "many hours"],
-          "hi": ["कब से", "कितनी देर", "रात से", "रात भर", "घंटों", "कितने घंटे"],
-          "hi-Latn": ["kab se", "kitni der", "raat se", "raat bhar", "ghanton", "kitne ghante"],
-          "mr": ["कधीपासून", "किती वेळ", "रात्रीपासून", "रात्रभर", "काल रात्री", "किती तास"]
+          "en": [
+            "all night",
+            "since when",
+            "for hours",
+            "many hours",
+            "how long have you",
+            "how long were you",
+            "how long you",
+            "since last night",
+            "fell last night",
+            "here last night"
+          ],
+          "hi": ["कब से", "रात से", "रात भर", "घंटों", "कितनी देर से", "कितने घंटे से", "कितने घंटों से", "कल रात"],
+          "hi-Latn": [
+            "kab se",
+            "raat se",
+            "raat bhar",
+            "ghanton",
+            "kitni der se",
+            "kitne ghante se",
+            "kitne ghanton se",
+            "kal raat"
+          ],
+          "mr": [
+            "कधीपासून",
+            "रात्रीपासून",
+            "रात्रभर",
+            "काल रात्री",
+            "किती वेळ इथे",
+            "किती वेळ पडून",
+            "किती वेळापासून",
+            "किती तास इथे",
+            "किती तास पडून",
+            "किती तासांपासून"
+          ]
         }
       },
       {
