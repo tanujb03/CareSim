@@ -34,7 +34,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | The deployment and the weekly run have never run on GitHub. The files fit their published schemas, and the script for Render passes against a stand-in | S1-11 | Part B |
 | The only manager of a centre who forgets the password has no way back: `pnpm operator` sends them to a manager | S1-11 | The lead decides |
 | Ten wrong tries a minute, by anybody, keep the owner of a login from using a code or signing in from a new device for that minute | S1-05 | The lead decides |
-| Node.js 22 gets no more fixes after April 2027 | S1-11 | S6-05 |
+| Node.js 22 gets no more fixes after April 2027 | S1-11 | The lead decides |
 | Nobody can put a trainee into another batch, or change a name: no screen has it, and names have no route | S1-10 | Waits for Tanuj |
 | "Keeping for less time: says how many visits will be removed, and when": the API gives neither. The page says what will be removed, without a number | S1-10 | With the first route that counts visits |
 | "Close 2 assignments first" has no links yet: there are no pages for assignments | S1-10 | S3-01 |
