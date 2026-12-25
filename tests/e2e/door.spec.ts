@@ -46,15 +46,14 @@ test('INV-19 from the printed code to the visits by keyboard only, with no 3D, c
   await page.keyboard.press('Space');
   await tabTo(page, 'activate.save');
   await page.keyboard.press('Enter');
-  await page.waitForURL('**/welcome');
-  await page.getByRole('radio').first().waitFor();
-  await tabTo(page, 'welcome.continue');
-  await page.keyboard.press('Enter');
+  // Only English is ready, so there is no language to choose.
   await page.waitForURL('**/welcome/privacy');
   await page.getByRole('link', { name: 'I understand' }).waitFor();
+  await expect(page.locator('body')).not.toContainText('[EN]');
   await tabTo(page, 'privacy.understood');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Nobody is expecting you today' })).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('[EN]');
   const seconds = (Date.now() - start) / 1000;
   console.log(`From the door to the visits: ${seconds.toFixed(1)} s`);
   expect(seconds).toBeLessThan(60);
@@ -168,22 +167,25 @@ test('a phone that others use: said to the server, and the browser is not asked 
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
 });
 
-test('choosing a language changes the page at once, and it is there the next time', async ({ page }) => {
+test('only languages that are ready are offered; whoever chose another one reads English, without a mark', async ({
+  page,
+  context,
+}) => {
+  // As a phone remembers it from the time when Marathi could be chosen.
+  await context.addCookies([{ name: 'cs_look', value: 'mr.day', url: 'http://localhost:3100' }]);
   await page.goto('/sign-in');
-  await tryPin(page, someTrainee(), PIN);
+  await tryPin(page, 'SHAKTI-0412', PIN);
   await page.waitForURL('**/visits');
-  await page.goto('/welcome');
-  await expect(page.getByRole('radio')).toHaveCount(4);
-  await page.getByText('मराठी').click();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'mr');
-  // Its words come in S5-03. Until then the English ones carry a mark.
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('[EN] Which language should CareSim use?');
-  await expect.poll(async () => (await (await page.request.get('/api/v1/me')).json()).settings.language).toBe('mr');
-  await page.reload();
-  await expect(page.getByText('मराठी')).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'mr');
-  await page.getByText('English', { exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  expect((await (await page.request.get('/api/v1/me')).json()).settings.language).toBe('mr');
+  for (const path of ['/visits', '/me', '/welcome', '/welcome/privacy']) {
+    await page.goto(path);
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    await expect(page.locator('html'), path).toHaveAttribute('lang', 'en');
+    await expect(page.locator('body'), path).not.toContainText('[EN]');
+    if (path === '/me') await expect(page.getByRole('button', { name: /^Language/ })).toHaveCount(0);
+    if (path === '/welcome') await expect(page.getByRole('radio')).toHaveCount(1);
+    if (path === '/welcome') await expect(page.getByRole('radio', { name: 'English' })).toBeChecked();
+  }
 });
 
 test('an ID that is no ID: the page points at the ID, not at the PIN', async ({ page }) => {

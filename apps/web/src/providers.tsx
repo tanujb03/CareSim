@@ -1,7 +1,7 @@
 'use client';
 import type { Settings } from '@caresim/contracts';
 import { createRegistry } from '@caresim/copilot';
-import { LANGUAGES, type Language, type Messages } from '@caresim/lang';
+import { type Language, type Messages, READY_LANGUAGES } from '@caresim/lang';
 import { ControlListProvider, type LinkProps, LinkProvider } from '@caresim/ui';
 import { QueryClientProvider } from '@tanstack/react-query';
 import NextLink from 'next/link';
@@ -34,7 +34,7 @@ export function Providers({ look, messages, children }: { look: Look; messages: 
   const [wishes, setWishes] = useState<Wishes>();
 
   useEffect(() => {
-    const language: Language = LANGUAGES.find((one) => one === wishes?.language) ?? look.language;
+    const language: Language = READY_LANGUAGES.find((one) => one === wishes?.language) ?? look.language;
     if (language === said.language) return;
     let current = true;
     import('./language/load.ts')
@@ -59,7 +59,7 @@ export function Providers({ look, messages, children }: { look: Look; messages: 
       document.documentElement.dataset.theme = shown;
       document.documentElement.dataset.motion = motion;
       if (!wishes) return;
-      const known = LANGUAGES.find((one) => one === language) ?? 'en';
+      const known = READY_LANGUAGES.find((one) => one === language) ?? 'en';
       // biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store is missing in some phones' browsers
       document.cookie = lookCookie(keep ? { language: known, theme: shown } : undefined);
     };

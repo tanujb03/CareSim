@@ -9,7 +9,7 @@ import {
   type SwitchMembership,
   secretFor,
 } from '@caresim/contracts';
-import { LANGUAGES, type Language } from '@caresim/lang';
+import { type Language, READY_LANGUAGES } from '@caresim/lang';
 import type { ClientSession, Db, MongoClient } from 'mongodb';
 import type { z } from 'zod';
 import { now } from '../../clock.ts';
@@ -69,10 +69,10 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
   const memberships = ownMemberships(db);
   const notifications = scoped(db, 'notifications');
   const scopes = createScopes(db);
-  /** The language a person reads. What they never chose is English. */
+  /** The language a person reads. English, if they never chose, or if their choice is not ready. */
   const languageIn = (user: UserDoc | undefined): Language => {
     const { language } = { ...FIRST_SETTINGS, ...user?.settings };
-    return LANGUAGES.find((ready) => ready === language) ?? 'en';
+    return READY_LANGUAGES.find((ready) => ready === language) ?? 'en';
   };
   const languageOf = async ({ userId }: Session) => languageIn((await repo.user(userId)) ?? undefined);
   const consents = createConsents({
@@ -332,7 +332,7 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       changes: { readonly [K in keyof Settings]?: Settings[K] | undefined },
     ): Promise<Me> {
       const { language } = changes;
-      if (language !== undefined && !LANGUAGES.some((ready) => ready === language))
+      if (language !== undefined && !READY_LANGUAGES.some((ready) => ready === language))
         throw new ApiError('LANGUAGE_NOT_READY');
       await repo.saveSettings(session.userId, changes);
       return meNow(session, signIn);

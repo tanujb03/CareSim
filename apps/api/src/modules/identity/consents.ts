@@ -1,5 +1,5 @@
 import type { Consent, GiveConsent, Purpose } from '@caresim/contracts';
-import { CONSENT_WORDING, consentWords, LANGUAGES, type Language, PURPOSES } from '@caresim/lang';
+import { CONSENT_WORDING, consentWords, LANGUAGES, type Language, PURPOSES, READY_LANGUAGES } from '@caresim/lang';
 import type { ClientSession, Db, MongoClient } from 'mongodb';
 import type { z } from 'zod';
 import { now } from '../../clock.ts';
@@ -76,8 +76,9 @@ export function createConsents({ client, db, inTurn, languageOf }: Parts) {
       const { purpose, wordingVersion } = given;
       // A page that was left open shows older words. Nobody agrees to what they have not read.
       if (wordingVersion !== CONSENT_WORDING[purpose]) throw wrongField('wordingVersion', 'not_the_current_one');
-      const asked = LANGUAGES.find((ready) => ready === given.language);
-      if (!asked) throw wrongField('language', 'unknown');
+      if (!LANGUAGES.some((known) => known === given.language)) throw wrongField('language', 'unknown');
+      // Of a language that is not ready, only the English words were there to read.
+      const asked = READY_LANGUAGES.find((ready) => ready === given.language) ?? 'en';
       const { readIn } = await consentWords(purpose, asked);
       const doc = await together(client, async (session) => {
         await inTurn(caller.userId, session);

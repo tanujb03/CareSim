@@ -94,9 +94,9 @@ test('nothing is agreed to at first, and each purpose stands alone', async () =>
 
 test('each time is kept and recorded once, with the words and the language that were read', async () => {
   const { phone, userId } = await signedIn();
-  await phone.call('PATCH', '/me', { language: 'mr' });
-  // There are no Marathi words yet, so English is what was read.
-  expect((await listed(phone, 'voice')).text).toMatch(/^\[EN\] When you hold to talk/);
+  await db.collection<{ _id: string }>('users').updateOne({ _id: userId }, { $set: { settings: { language: 'mr' } } });
+  // Marathi is not ready yet, so English is what was read.
+  expect((await listed(phone, 'voice')).text).toMatch(/^When you hold to talk/);
   const first = await give(phone, 'voice', { language: 'mr' });
   expect((await give(phone, 'voice', { language: 'mr' })).answer).toEqual(first.answer);
   await withdraw(phone, 'voice');

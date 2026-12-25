@@ -309,13 +309,29 @@ describe('one’s own account', () => {
     const { login } = await person();
     const mine = phone();
     await mine.signIn(login);
-    const { answer } = await mine.call('PATCH', '/me', { language: 'mr', sound: false });
-    expect(answer.settings).toMatchObject({ language: 'mr', sound: false, motion: 'full' });
+    const { answer } = await mine.call('PATCH', '/me', { language: 'en', sound: false });
+    expect(answer.settings).toMatchObject({ language: 'en', sound: false, motion: 'full' });
     await mine.call('PATCH', '/me', { sound: true });
-    expect((await mine.get('/me')).answer.settings).toMatchObject({ language: 'mr', sound: true });
-    const refused = await mine.call('PATCH', '/me', { language: 'ta' });
-    expect([refused.status, refused.answer.code]).toEqual([409, 'LANGUAGE_NOT_READY']);
+    expect((await mine.get('/me')).answer.settings).toMatchObject({ language: 'en', sound: true });
+    // The first three have a pack without words in it yet.
+    for (const language of ['hi', 'hi-Latn', 'mr', 'ta']) {
+      const refused = await mine.call('PATCH', '/me', { language, sound: false });
+      expect([refused.status, refused.answer.code], language).toEqual([409, 'LANGUAGE_NOT_READY']);
+    }
+    expect((await mine.get('/me')).answer.settings).toMatchObject({ language: 'en', sound: true });
     expect((await mine.call('PATCH', '/me', {})).status).toBe(200);
+  });
+
+  test('somebody who chose a language that is not ready reads English, without a mark', async () => {
+    const { login, userId } = await person();
+    const mine = phone();
+    await mine.signIn(login);
+    const wish = { $set: { settings: { language: 'mr' } } };
+    await db.collection<{ _id: string }>('users').updateOne({ _id: userId }, wish);
+    const refused = await mine.call('PATCH', '/me', { language: 'mr' });
+    expect(refused.answer.message).toBe('This language is not ready yet. Choose another.');
+    // What they wished for is kept, for the day it is ready.
+    expect((await mine.get('/me')).answer.settings.language).toBe('mr');
   });
 
   test('someone in two centres switches, on this device only, and never into a centre that is not theirs', async () => {

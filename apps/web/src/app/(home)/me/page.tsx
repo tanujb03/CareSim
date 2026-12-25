@@ -1,7 +1,7 @@
 'use client';
 import type { Settings } from '@caresim/contracts';
 import { type ControlName, control } from '@caresim/copilot';
-import { LANGUAGES, OWN_NAMES } from '@caresim/lang';
+import { OWN_NAMES, READY_LANGUAGES } from '@caresim/lang';
 import {
   Button,
   GaugeIcon,
@@ -36,7 +36,7 @@ export default function Page() {
   const { settings, change, error } = useSettings();
   const signOut = useSignOut();
   const wrong = signOut.error ?? error;
-  const language = LANGUAGES.find((one) => one === settings.language) ?? 'en';
+  const language = READY_LANGUAGES.find((one) => one === settings.language) ?? 'en';
   const options = (names: Readonly<Record<string, Word>>) =>
     Object.entries(names).map(([value, word]) => ({ value, label: t(word) }));
   return (
@@ -45,9 +45,11 @@ export default function Page() {
       <p className="body soft">{me.active?.centre}</p>
       {me.memberships.length > 1 && <Centres />}
       <ul className="list">
-        <Opens name="me.openLanguage" icon={LanguagesIcon} label={t('language')} value={OWN_NAMES[language]}>
-          <LanguageChoice name="me.language" value={language} onChange={(next) => change({ language: next })} />
-        </Opens>
+        {READY_LANGUAGES.length > 1 && (
+          <Opens name="me.openLanguage" icon={LanguagesIcon} label={t('language')} value={OWN_NAMES[language]}>
+            <LanguageChoice name="me.language" value={language} onChange={(next) => change({ language: next })} />
+          </Opens>
+        )}
         <Opens name="me.openTheme" icon={SunMoonIcon} label={t('theme')} value={t(THEMES[settings.theme])}>
           <PickOne
             control={control('me.theme')}

@@ -1,4 +1,4 @@
-import { LANGUAGES, type Language } from '@caresim/lang';
+import { type Language, READY_LANGUAGES } from '@caresim/lang';
 
 /** What the first picture of a page needs to know before anybody is asked: no flash of another language or light. */
 export type Look = { language: Language; theme: 'day' | 'evening' };
@@ -9,7 +9,7 @@ const YEAR = 365 * 86_400;
 export function readLook(value: string | undefined): Look {
   const [language, theme] = value?.split('.') ?? [];
   return {
-    language: LANGUAGES.find((one) => one === language) ?? 'en',
+    language: READY_LANGUAGES.find((one) => one === language) ?? 'en',
     theme: theme === 'evening' ? 'evening' : 'day',
   };
 }

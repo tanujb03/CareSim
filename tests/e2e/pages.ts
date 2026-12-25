@@ -83,7 +83,7 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
     'as a trainee, with every choice open': async (page) => {
       await signIn(page, 'trainee');
       await page.goto('/me');
-      for (const name of ['Language', 'Day or evening', 'Room quality'])
+      for (const name of ['Day or evening', 'Room quality'])
         await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
       await page.getByText('Still pictures').waitFor();
     },

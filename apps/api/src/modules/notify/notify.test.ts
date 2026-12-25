@@ -1,11 +1,17 @@
 import type { Notification } from '@caresim/contracts';
-import { afterAll, expect, test } from 'vitest';
+import { afterAll, expect, test, vi } from 'vitest';
 import { createMessages } from '../../data/messages.ts';
 import { migrate } from '../../data/migrations.ts';
 import { newId } from '../../ids.ts';
 import { centreTools, result } from '../../test/centre.ts';
 import { signInServer } from '../../test/people.ts';
 import { testDatabase } from '../../test/server.ts';
+
+// Which languages are ready changes nothing here, so these tests may choose all of them.
+vi.mock(import('@caresim/lang'), async (original) => {
+  const lang = await original();
+  return { ...lang, READY_LANGUAGES: lang.LANGUAGES };
+});
 
 const database = await testDatabase();
 const { db } = database;

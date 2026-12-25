@@ -41,6 +41,8 @@ for (const [n, { _id: centreId }] of (await db.collection('centres').find().sort
     ...{ _id: `0193f2a0-3333-7abc-8def-01234567892${n}`, userId: both, centreId, ...person, nameKey: 'mr klkrn' },
     ...{ rev: 0, roles: ['trainer'], status: 'active' },
   });
+// Somebody who chose Marathi while it could still be chosen.
+await db.collection('users').updateOne({ login: 'SHAKTI-0412' }, { $set: { settings: { language: 'mr' } } });
 const reader = await db.collection('users').findOne({ login: 'SHAKTI-0417' });
 await db.collection('notifications').insertMany(
   [

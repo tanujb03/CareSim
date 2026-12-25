@@ -222,16 +222,13 @@ test('two settings pressed quickly are both saved', async ({ page }) => {
   await expect.poll(() => settingsOf(page)).toMatchObject({ sound: false, motion: 'reduced' });
 });
 
-test('a shared phone also forgets the language and the light', async ({ page }) => {
+test('a shared phone also forgets the light and the movement', async ({ page }) => {
   await comeIn(page, someTrainee(), { shared: true });
   await page.goto('/me');
   await page.getByRole('button', { name: /^Day or evening/ }).click();
   await page.getByText('Evening', { exact: true }).click();
   await page.getByText('Less movement').click();
-  await page.getByRole('button', { name: /^Language/ }).click();
-  await page.getByText('मराठी').click();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'mr');
-  await expect.poll(() => settingsOf(page)).toMatchObject({ language: 'mr', theme: 'evening', motion: 'reduced' });
+  await expect.poll(() => settingsOf(page)).toMatchObject({ theme: 'evening', motion: 'reduced' });
   await page.getByRole('button', { name: /Someone else’s turn/ }).click();
   await expect(page.getByRole('heading', { name: 'Come in', exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'day');
