@@ -1,3 +1,4 @@
+import argon2 from 'argon2';
 import { afterAll, expect, test } from 'vitest';
 import { addDemo, demoLogins, KNOWN_HERE } from '../../data/demo.ts';
 import { migrate } from '../../data/migrations.ts';
@@ -5,10 +6,11 @@ import { system } from '../../data/repository.ts';
 import { newToken } from '../../keyed.ts';
 import { testDatabase } from '../../test/server.ts';
 import { guessable } from './guessable.ts';
-import { hashSecret } from './secrets.ts';
 
 const { db, close } = await testDatabase();
 await migrate(db);
+/** Easier to compute than a real one, and checked by the same function: a hash says itself how it was made. */
+const hashSecret = (secret: string) => argon2.hash(secret, { memoryCost: 1024, timeCost: 2, parallelism: 1 });
 afterAll(() => close());
 
 const known = Object.values(KNOWN_HERE);
@@ -41,4 +43,4 @@ test('as the seed leaves them on a database elsewhere, none can be guessed; then
   await setSecret('neha@example.org', 'a long one nobody would try');
   const { found } = await guessable(db, { logins: four, known, isEasyPin: few });
   expect(found).toEqual(['SHAKTI-0417', 'SHAKTI-0418', 'kavita@example.org']);
-}, 15_000);
+});
