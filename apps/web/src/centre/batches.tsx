@@ -32,10 +32,11 @@ export default function Batches() {
   const [fresh, setFresh] = useState<string>();
   const [said, setSaid] = useState('');
   const side = useRef<HTMLElement>(null);
-  // On a phone the form is far below the list.
+  // On a phone the form is far below the list. It is there only once the list has come, which may be after the press.
+  const ready = query.data !== undefined;
   useEffect(() => {
-    if (fresh) side.current?.querySelector('input')?.focus();
-  }, [fresh]);
+    if (fresh && ready) side.current?.querySelector('input')?.focus();
+  }, [fresh, ready]);
   const columns: Column<Batch>[] = [
     { id: 'name', title: t('batch'), phone: 'name', cell: ({ name }) => name },
     {

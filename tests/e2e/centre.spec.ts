@@ -289,6 +289,21 @@ test('two managers change the settings; then who changed them last, and what was
   for (const page of [sameer, ila]) await page.context().close();
 });
 
+test('"New batch" pressed before the list has come: the form opens with the list, and the focus is in Name', async ({
+  page,
+}) => {
+  await signIn(page, 'anyManager');
+  await page.route('**/api/v1/batches?*', async (route) => {
+    await new Promise((later) => setTimeout(later, 1500));
+    await route.continue();
+  });
+  await page.goto('/centre/batches');
+  await page.getByRole('button', { name: 'New batch' }).click();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Name', { exact: true })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'New batch' })).toBeVisible();
+});
+
 test('a new batch is made once, keeps a trainer, and can be archived', async ({ page }) => {
   await signIn(page, 'anyManager');
   const changes = changesOf(page);
