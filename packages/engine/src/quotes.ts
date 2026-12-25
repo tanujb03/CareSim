@@ -43,7 +43,8 @@ export type HeardEvent = {
 
 /**
  * Turns what an AI heard into events that can be played. An event whose quote is not in the trainee's own words is
- * thrown away (INV-03), an uncertain one too. This is the only way from an AI to the rules.
+ * thrown away (INV-03), also if it was uncertain. This checks the quotes and nothing else: whether an AI may raise the
+ * event at all, repeats and the limit of 5 are for the other checks on the Listener's answer (design, section 10.3).
  */
 export function keepProven(said: string, heard: readonly HeardEvent[]): TurnEvent[] {
   return heard.flatMap(({ event, quote, certainty }) => {

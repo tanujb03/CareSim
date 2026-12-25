@@ -119,8 +119,8 @@ describe('10,000 random quotes in mixed scripts', { timeout: 60_000 }, () => {
   const spoken = (words: string[], gaps: string[]) => words.map((one, i) => one + (gaps[i % gaps.length] ?? ' '));
   const gaps = fc.array(gap, { minLength: 1, maxLength: 5 });
 
-  test('part of what was said is found, whatever stands between the words', () => {
-    fc.assert(
+  test('part of what was said is found, whatever stands between the words', async () => {
+    await fc.assert(
       fc.property(
         fc.array(joined, { minLength: 1, maxLength: 8 }),
         gaps,
@@ -141,8 +141,8 @@ describe('10,000 random quotes in mixed scripts', { timeout: 60_000 }, () => {
     );
   });
 
-  test('a quote with a word that was not said is never found', () => {
-    fc.assert(
+  test('a quote with a word that was not said is never found', async () => {
+    await fc.assert(
       fc.property(fc.array(joined, { maxLength: 8 }), fc.array(joined, { maxLength: 3 }), gaps, (words, quote, a) => {
         expect(findQuote(spoken(words, a).join(''), [...quote, 'नहीं'].join(' '))).toBeUndefined();
       }),
@@ -150,8 +150,8 @@ describe('10,000 random quotes in mixed scripts', { timeout: 60_000 }, () => {
     );
   });
 
-  test('any text at all: words are never empty, and cleaning them again changes nothing', () => {
-    fc.assert(
+  test('any text at all: words are never empty, and cleaning them again changes nothing', async () => {
+    await fc.assert(
       fc.property(fc.string({ unit: 'binary', maxLength: 30 }), (any) => {
         const words = wordsOf(any);
         expect(words).not.toContain('');

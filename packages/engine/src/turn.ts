@@ -111,8 +111,8 @@ export function playEvent(scenario: Scenario, before: State, event: string): Eve
 
 /**
  * "Sort events by the position of their quote. Body events come first."
- * Body events keep the order in which they were done. Two events at the same place go by their ID, so that the order
- * in which an AI happens to list them never matters. A system event without a place comes last.
+ * Body events keep the order in which they were done. Two events at the same place go by their ID, so that what an AI
+ * happens to list first never changes the result. A system event without a place comes last.
  */
 function sortEvents(events: readonly TurnEvent[]): TurnEvent[] {
   const place = (event: TurnEvent) => (event.from === 'body' ? -1 : (event.at ?? Number.MAX_SAFE_INTEGER));

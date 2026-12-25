@@ -117,8 +117,8 @@ const copy = <T>(value: T): T => JSON.parse(text(value));
 
 // Each test takes one or two seconds alone, and more while the whole repository is being tested.
 describe(`${RUNS.numRuns} random visits`, { timeout: 60_000 }, () => {
-  test('the same input always gives the same output', () => {
-    fc.assert(
+  test('the same input always gives the same output', async () => {
+    await fc.assert(
       fc.property(anyScenario, anyVisit, (scenario, visit) => {
         expect(text(playVisit(copy(scenario), copy(visit)))).toBe(text(playVisit(scenario, visit)));
       }),
@@ -126,8 +126,8 @@ describe(`${RUNS.numRuns} random visits`, { timeout: 60_000 }, () => {
     );
   });
 
-  test('the order in which rules are written, and events are listed, does not matter', () => {
-    fc.assert(
+  test('the order in which rules are written, and events are listed, does not matter', async () => {
+    await fc.assert(
       fc.property(anyScenario, fc.array(wordEvent, { maxLength: 5 }), fc.nat(), (scenario, events, turn) => {
         const turned = <T>(list: readonly T[]) => {
           const by = list.length ? turn % list.length : 0;
@@ -144,8 +144,8 @@ describe(`${RUNS.numRuns} random visits`, { timeout: 60_000 }, () => {
     );
   });
 
-  test('numbers are whole and stay from 0 to 10', () => {
-    fc.assert(
+  test('numbers are whole and stay from 0 to 10', async () => {
+    await fc.assert(
       fc.property(anyScenario, anyVisit, (scenario, visit) => {
         for (const { result } of playVisit(scenario, visit)) {
           if (!result.ok) continue;
@@ -157,10 +157,10 @@ describe(`${RUNS.numRuns} random visits`, { timeout: 60_000 }, () => {
     );
   });
 
-  test('"auto" rules settle, or report a fault, within 8 rounds', () => {
+  test('"auto" rules settle, or report a fault, within 8 rounds', async () => {
     let settled = 0;
     let faults = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(anyScenario, anyVisit, (scenario, visit) => {
         const autos = scenario.rules.filter((rule) => rule.on === 'auto');
         const onlyAutos = { ...scenario, rules: autos };
@@ -189,9 +189,9 @@ describe(`${RUNS.numRuns} random visits`, { timeout: 60_000 }, () => {
     expect(faults).toBeGreaterThan(20);
   });
 
-  test('an ending stops the turn, and everything after it', () => {
+  test('an ending stops the turn, and everything after it', async () => {
     let endings = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(anyScenario, anyVisit, (scenario, visit) => {
         for (const { before, result } of playVisit(scenario, visit)) {
           if (!result.ok) continue;
@@ -213,8 +213,8 @@ describe(`${RUNS.numRuns} random visits`, { timeout: 60_000 }, () => {
     expect(endings).toBeGreaterThan(1000);
   });
 
-  test('a turn with an ending is the same as that turn without the events after it', () => {
-    fc.assert(
+  test('a turn with an ending is the same as that turn without the events after it', async () => {
+    await fc.assert(
       fc.property(anyScenario, fc.array(wordEvent, { minLength: 1, maxLength: 5 }), (scenario, events) => {
         const whole = playTurn(scenario, startState(scenario), events);
         if (!whole.ok || whole.state.ending === undefined) return;
@@ -226,8 +226,8 @@ describe(`${RUNS.numRuns} random visits`, { timeout: 60_000 }, () => {
     );
   });
 
-  test('an uncertain event never counts as "quiet", and never changes anything', () => {
-    fc.assert(
+  test('an uncertain event never counts as "quiet", and never changes anything', async () => {
+    await fc.assert(
       fc.property(anyScenario, fc.array(uncertainEvent, { minLength: 1, maxLength: 5 }), (scenario, events) => {
         const start = startState(scenario);
         const result = playTurn(scenario, start, events);
@@ -238,12 +238,12 @@ describe(`${RUNS.numRuns} random visits`, { timeout: 60_000 }, () => {
     );
   });
 
-  test('an uncertain event beside others makes no difference to them', () => {
+  test('an uncertain event beside others makes no difference to them', async () => {
     const clear = fc.oneof(
       wordEvent.map((event): TurnEvent => (event.from === 'words' ? { ...event, certainty: 'clear' } : event)),
       bodyEvent,
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         anyScenario,
         fc.array(clear, { minLength: 1, maxLength: 4 }),
@@ -259,8 +259,8 @@ describe(`${RUNS.numRuns} random visits`, { timeout: 60_000 }, () => {
     );
   });
 
-  test('the input is never changed', () => {
-    fc.assert(
+  test('the input is never changed', async () => {
+    await fc.assert(
       fc.property(anyScenario, anyTurn, (scenario, events) => {
         const start = startState(scenario);
         const before = text({ scenario, start, events });
@@ -271,7 +271,7 @@ describe(`${RUNS.numRuns} random visits`, { timeout: 60_000 }, () => {
     );
   });
 
-  test('an addition follows its ceiling or floor, checked against a second way of working it out', () => {
+  test('an addition follows its ceiling or floor, checked against a second way of working it out', async () => {
     // One step of 1 at a time, instead of the arithmetic in the engine.
     const slowly = (now: number, by: number, limit: number | undefined) => {
       let value = now;
@@ -282,7 +282,7 @@ describe(`${RUNS.numRuns} random visits`, { timeout: 60_000 }, () => {
       return Math.max(0, Math.min(10, value));
     };
     const level = fc.integer({ min: 0, max: 10 });
-    fc.assert(
+    await fc.assert(
       fc.property(
         anyScenario,
         level,

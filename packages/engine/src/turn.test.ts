@@ -89,6 +89,7 @@ describe('the worked examples of the prototype', () => {
       JSON.stringify([rest, facts.filter((fact) => fact !== 'misses_wife')]);
     const seen = new Map([[situation(startState(bath)), startState(bath)]]);
     for (const state of seen.values()) {
+      if (seen.size > 5000) throw new Error('Far too many situations'); // Without a limit a fault could go on for ever.
       for (const { id } of bath.events) {
         const result = playEvent(bath, state, id);
         if (!result.ok) throw new Error(id);
@@ -112,6 +113,7 @@ describe('events are sorted by the position of their quote, and body events come
   });
   test('body events first, in the order they were done', () => {
     expect(order(said('one', 0), did('three'), did('two'))).toEqual(['c', 'b', 'a']);
+    expect(order(said('one', 0), did('two'), did('three'))).toEqual(['b', 'c', 'a']);
   });
   test('at the same place, by their ID', () => {
     expect(order(said('two', 4), said('three', 4), said('one', 4))).toEqual(['a', 'c', 'b']);
