@@ -77,8 +77,12 @@ export function* walk(packed: Packed, options: WalkOptions = {}): Generator<numb
 
   // Where no rule waits for a move, nothing can happen. Only at the start may "auto" rules still have something to do.
   const isEmpty = Int32Array.from(packed.rulesOf, (list) => (list.rules.length === 0 ? 1 : 0));
-  // Moves that name a hidden fact are possible only while it is locked. Those that are possible all do the same.
+  // Moves that name a hidden fact are possible only while it is locked. Of those with the same rules, the first possible
+  // one is played, and the others do the same. For each move that is the first of its kind: in which situation one was
+  // played last, and which.
   const isNaming = Int32Array.from(packed.lockOf, (lock) => (lock ? 1 : 0));
+  const namedIn = new Int32Array(many).fill(NOWHERE);
+  const namedBy = new Int32Array(many);
 
   /**
    * The watched number before the event of a step. At the start, "auto" rules may still have something to do, and
@@ -127,7 +131,6 @@ export function* walk(packed: Packed, options: WalkOptions = {}): Generator<numb
         continue;
       }
       const level = levelBefore(situation);
-      let named = NOWHERE;
       for (let move = 0; move < many; move++) {
         const step = situation * many + move;
         let twinMove = at(twinOf, move);
@@ -136,8 +139,11 @@ export function* walk(packed: Packed, options: WalkOptions = {}): Generator<numb
             next[step] = NOWHERE;
             continue;
           }
-          if (named === NOWHERE) named = move;
-          twinMove = named;
+          if (at(namedIn, twinMove) !== situation) {
+            namedIn[twinMove] = situation;
+            namedBy[twinMove] = move;
+          }
+          twinMove = at(namedBy, twinMove);
         }
         if (twinMove !== move) {
           const twin = situation * many + twinMove;

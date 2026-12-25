@@ -1,15 +1,14 @@
 'use client';
-import { ScenarioContent } from '@caresim/contracts';
+import { type CheckReport, ScenarioContent } from '@caresim/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { checkInBackground } from '../../../checker/check.ts';
-import type { Checked } from '../../../checker/work.ts';
 
 const LINES = Array.from({ length: 200 }, (_, i) => `Line ${i + 1}, to scroll past while it checks`);
 
 export function CheckerTrial() {
   const [text, setText] = useState('');
   const [situations, setSituations] = useState<number>();
-  const [result, setResult] = useState<Checked>();
+  const [result, setResult] = useState<CheckReport>();
   const [problem, setProblem] = useState('');
   const running = useRef<AbortController>(undefined);
 
@@ -54,7 +53,7 @@ export function CheckerTrial() {
             Walked {result.size} situations in {result.ms} ms. Not looked at: {result.ignored.join(', ') || 'nothing'}.
           </p>
           <ul>
-            {[...result.broken, ...result.findings].map((one) => (
+            {result.findings.map((one) => (
               <li key={JSON.stringify(one)}>{JSON.stringify(one)}</li>
             ))}
           </ul>

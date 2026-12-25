@@ -39,7 +39,13 @@ export function hiddenFacts({ facts }: Pick<Scenario, 'facts'>): string[] {
 /** A rule that names something the scenario does not have, or that has the ID of another rule. */
 export type BrokenRule = {
   readonly rule: string;
-  readonly problem: 'no_such_stage' | 'no_such_number' | 'no_such_fact' | 'no_such_ending' | 'same_id';
+  readonly problem:
+    | 'no_such_stage'
+    | 'no_such_number'
+    | 'no_such_fact'
+    | 'no_such_hidden_fact'
+    | 'no_such_ending'
+    | 'same_id';
   /** The name that leads nowhere, or the ID used twice. */
   readonly name: string;
 };
@@ -50,6 +56,7 @@ export type BrokenRule = {
  */
 export function brokenRules(scenario: Scenario): BrokenRule[] {
   const { stages, vars, facts, endings, rules } = scenario;
+  const hidden = facts.filter((fact) => fact.visibility === 'hidden');
   const broken: BrokenRule[] = [];
 
   rules.forEach(({ id: rule, when, do: effects }, position) => {
@@ -62,6 +69,7 @@ export function brokenRules(scenario: Scenario): BrokenRule[] {
       if ('var' in condition) mustHave(vars, condition.var, 'no_such_number');
       if ('has' in condition) mustHave(facts, condition.has, 'no_such_fact');
       if ('lacks' in condition) mustHave(facts, condition.lacks, 'no_such_fact');
+      if ('names' in condition) mustHave(hidden, condition.names, 'no_such_hidden_fact');
     }
     for (const effect of effects) {
       if ('add' in effect) mustHave(vars, effect.add, 'no_such_number');

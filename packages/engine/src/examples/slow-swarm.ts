@@ -23,6 +23,15 @@ export function walkSlowly(content: ScenarioContent, seed: number, trainees: num
   const names = Object.keys(PROFILES);
   const hidden = content.facts.filter((fact) => fact.visibility === 'hidden').map((fact) => fact.id);
   const library: string[] = Object.values(LIBRARY).flat();
+  const asksWhich = JSON.stringify(content.rules).includes('"names":');
+  const isListenedFor = (fact: string) => {
+    const isOther = (when: object) => 'names' in when && when.names !== fact;
+    return content.rules.some((rule) => rule.on === 'named_hidden_fact' && !(rule.when ?? []).some(isOther));
+  };
+  const factsToName = (state: State) => {
+    const heard = hidden.filter(isListenedFor);
+    return heard.length === 0 ? hidden : heard.filter((fact) => !state.facts.includes(fact));
+  };
   const events = [...new Set([...content.events.map((event) => event.id), 'quiet'])].filter((id) => id !== 'auto');
 
   const all = Array.from({ length: trainees }, (_, i): Walked => {
@@ -41,16 +50,17 @@ export function walkSlowly(content: ScenarioContent, seed: number, trainees: num
         const known: { [event: string]: number | undefined } = table.events;
         const group = content.events.find((entry) => entry.id === event)?.group ?? 'system';
         const chance = (library.includes(event) ? known[event] : table.own[group]) ?? 0;
-        const listens = content.rules.some((rule) => rule.on === event);
         // It has one chance, as long as there is a fact he has not told.
-        const canName = hidden.some((fact) => !listens || !one.state.facts.includes(fact));
-        const times = event === 'named_hidden_fact' && !canName ? 0 : 1;
+        const times = event === 'named_hidden_fact' && factsToName(one.state).length === 0 ? 0 : 1;
         return Array.from({ length: chance * times }, () => event);
       });
       const event = bag.length === 0 ? 'quiet' : (bag[next() % bag.length] ?? '');
+      const facts = event === 'named_hidden_fact' ? factsToName(one.state) : [];
+      // The dice are thrown for it only if some rule asks which fact it was.
+      const fact = asksWhich && facts.length > 0 ? facts[next() % facts.length] : facts[0];
       one.events.push(event);
       one.stages.push(one.state.stage);
-      const result = playEvent(content, one.state, event);
+      const result = playEvent(content, one.state, event, fact);
       if (!result.ok) {
         one.stopped = true;
         continue;

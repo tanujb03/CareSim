@@ -72,7 +72,8 @@ function comparePlay(scenario: Scenario, keep: Keep, choose: (sides: number) => 
   for (let i = 0; i < steps; i++) {
     const move = choose(moves.length);
     const before = player.now.slice();
-    const truth = playEvent(scenario, state, moves[move]?.event ?? '');
+    const { event = '', fact } = moves[move] ?? {};
+    const truth = playEvent(scenario, state, event, fact);
     const settled = player.play(move);
     same(settled, truth.ok);
     const names = (from: number, to: number) => [...player.tried.subarray(from, to)].map((r) => scenario.rules[r]?.id);
@@ -109,6 +110,7 @@ describe('the packed form does what the engine does', { timeout: 120_000 }, () =
     await fc.assert(
       fc.property(fc.integer(), fc.integer({ min: 1, max: 14 }), (seed, rules) => {
         const scenario = randomContent(seed, rules);
+        fc.pre(brokenRules(scenario).length === 0);
         const seen = comparePlay(scenario, keep, diceFrom(~seed), 8);
         for (const part of ['steps', 'faults', 'endings', 'rules'] as const) total[part] += seen[part];
       }),
@@ -191,6 +193,37 @@ describe('moves', () => {
     player.play(0);
     expect(isPossible(packed, 0, player.now)).toBe(false);
     expect(isPossible(packed, 1, player.now)).toBe(true);
+  });
+  test('only the fact that a rule listens for is kept, and each fact has its own rules', () => {
+    const tells = (id: string, fact?: string) => ({
+      ...{ id, on: 'named_hidden_fact', do: [{ add: 'trust', by: 1 }] },
+      when: fact === undefined ? [] : [{ names: fact }],
+    });
+    const visit = (...rules: Scenario['rules']): Scenario => ({
+      ...bath,
+      events: [{ id: 'named_hidden_fact', group: 'system', own: false }],
+      rules,
+    });
+    const both = ['fear_of_falling', 'misses_wife'];
+    const packedOf = (scenario: Scenario) => {
+      const moves = movesOf(scenario, both);
+      return pack(scenario, keepWhatCounts(scenario, moves), moves);
+    };
+    const rulesOf = ({ rulesOf, scenario }: Packed) =>
+      rulesOf.map((list) => list.rules.map((rule) => scenario.rules[rule.index]?.id));
+
+    const one = packedOf(visit(tells('fear', 'fear_of_falling')));
+    expect([...one.facts.keys()]).toEqual(['fear_of_falling']);
+    expect(rulesOf(one)).toEqual([['fear'], [], []]);
+    expect(one.lockOf.map((lock) => lock !== undefined)).toEqual([true, false, false]);
+
+    const each = packedOf(visit(tells('fear', 'fear_of_falling'), tells('wife', 'misses_wife'), tells('any')));
+    expect(rulesOf(each)).toEqual([['any', 'fear'], ['any', 'wife'], []]);
+    expect([...each.twinOf]).toEqual([0, 1, 2]);
+
+    const alike = packedOf(visit(tells('any')));
+    expect([...alike.facts.keys()]).toEqual(both);
+    expect([...alike.twinOf]).toEqual([0, 0, 2]);
   });
   test('naming a hidden fact is one move for each', () => {
     const scenario = { ...bath, events: [{ id: 'named_hidden_fact', group: 'system' as const, own: false }] };

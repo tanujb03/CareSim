@@ -3,7 +3,7 @@ import { keepWhatCounts, type Move, movesOf, pack, packState } from './packed.ts
 import { inOrder, type SavedTurn } from './replay.ts';
 import { brokenRules, type Scenario } from './scenario.ts';
 import { isSameState, numberOf, type State, startState } from './state.ts';
-import { playEvent } from './turn.ts';
+import { factOf, playEvent } from './turn.ts';
 import { finish, stepsToEnding, walk } from './walk.ts';
 
 // The path not taken: design, section 12.4. For each mistake it goes back to the state just before it, plays the better
@@ -72,9 +72,10 @@ export function findPathNotTaken(
   for (const { n: turn, events, state: saved } of inOrder(turns)) {
     // Inside a turn no state is saved, so its events are played again, one by one.
     let state = before;
-    for (const { event, applied } of events) {
-      if (!applied) continue;
-      const result = playEvent(scenario, state, event);
+    for (const played of events) {
+      if (!played.applied) continue;
+      const { event } = played;
+      const result = playEvent(scenario, state, event, factOf(played));
       if (!result.ok) return { found: 'not_known', why: 'other_rules', turn };
       const after = result.state;
       const instead = betterThan(scenario, event, after);

@@ -8,6 +8,7 @@ import { randomContent } from './examples/random.ts';
 import { type Walked, walkSlowly } from './examples/slow-swarm.ts';
 import { LIBRARY } from './library.ts';
 import { PROFILE_NAMES, PROFILES, type Profile } from './profiles.ts';
+import { brokenRules } from './scenario.ts';
 import { type Counts, runSwarm, type Swarm, TRAINEES } from './swarm.ts';
 
 // These take about a second each alone, and more while the whole repository is being tested.
@@ -192,6 +193,29 @@ describe('what they do', () => {
     });
     expect(endingOf(runSwarm(content, SEED), 'twice')?.all).toBe(0);
   });
+  test('where a rule asks which fact it was, each of those he has not told is as likely', () => {
+    const base = little();
+    const facts = ['fear', 'grief', 'pain'];
+    const content = little({
+      facts: facts.map((id) => ({ id, visibility: 'hidden' as const, guardTerms: { en: [id] } })),
+      events: [...base.events, { id: 'named_hidden_fact', group: 'system', own: false }],
+      endings: [...base.endings, ...facts.map((id) => ({ id: `of_${id}`, kind: 'partial' as const, main: false }))],
+      // Nobody listens for "pain", so nobody spends the chance on it.
+      rules: ['fear', 'grief'].map((id) => ({
+        ...rule(id, 'named_hidden_fact', { end: `of_${id}` }),
+        when: [{ names: id }],
+      })),
+    });
+    const swarm = compare(content, SEED, 2_000);
+    const [fear, grief, pain] = facts.map((id) => endingOf(swarm, `of_${id}`)?.skilled ?? 0) as [
+      number,
+      number,
+      number,
+    ];
+    expect(pain).toBe(0);
+    expect(Math.min(fear, grief)).toBeGreaterThan(5);
+    expect(Math.abs(fear - grief)).toBeLessThan((fear + grief) / 2);
+  });
   test('whoever has nothing to do in a scenario says nothing', () => {
     const content = little({
       events: [own('sang', 'good')],
@@ -274,7 +298,9 @@ describe('a slow and simple swarm gives the same numbers', () => {
     const seen = { unfinished: 0, ended: 0, moved: 0 };
     await fc.assert(
       fc.property(fc.integer(), fc.integer({ min: 1, max: 14 }), (seed, rules) => {
-        const swarm = compare(randomContent(seed, rules), ~seed, 40);
+        const content = randomContent(seed, rules);
+        fc.pre(brokenRules(content).length === 0);
+        const swarm = compare(content, ~seed, 40);
         if (swarm.unfinished.all > 0) seen.unfinished++;
         if (swarm.unfinished.all < 40) seen.ended++;
         if (swarm.moves.length > 0) seen.moved++;

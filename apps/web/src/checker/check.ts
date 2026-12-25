@@ -1,6 +1,6 @@
-import type { ScenarioContent } from '@caresim/contracts';
+import type { CheckReport, ScenarioContent } from '@caresim/contracts';
 import { proxy, wrap } from 'comlink';
-import type { Checked, checkerWork } from './work.ts';
+import type { checkerWork } from './work.ts';
 
 type Options = {
   /** The languages a reviewer has approved. */
@@ -15,7 +15,7 @@ type Options = {
  * Checks a scenario in a background worker. Each check has a worker of its own, and ending that worker is how a check
  * is stopped: while it walks, a worker does not listen.
  */
-export async function checkInBackground(content: ScenarioContent, options: Options = {}): Promise<Checked> {
+export async function checkInBackground(content: ScenarioContent, options: Options = {}): Promise<CheckReport> {
   const { approved = [], signal, onProgress = () => {} } = options;
   signal?.throwIfAborted();
   const worker = new Worker(new URL('./checker.worker.ts', import.meta.url), { type: 'module' });

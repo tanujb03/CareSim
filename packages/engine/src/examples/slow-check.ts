@@ -10,33 +10,77 @@ import { playEvent } from '../turn.ts';
 /** A situation with everything in it, and the shortest list of events that leads to it. */
 type Node = { state: State; way: string[] };
 /** One event in one situation. Without `to`, the "auto" rules did not settle. */
-type Edge = { from: Node; event: string; to: Node | undefined; rounds: string[][]; ran: string[] };
+type Edge = {
+  from: Node;
+  event: string;
+  fact?: string | undefined;
+  to: Node | undefined;
+  rounds: string[][];
+  ran: string[];
+};
 export type SlowFinding = [code: string, place: string, path?: string[]];
 
 const TICK = 'tick';
+const KNOWN_WITHOUT_WALKING = ['08', '10', '11', '15', '18', '19', '20', '22'].map((number) => `CHK-${number}`);
 const ENGLISH = 'en';
 
 export function checkSlowly(content: ScenarioContent, approved: readonly string[], most: number) {
   const { rules, stages, endings, facts, events, meta } = content;
   const hidden = facts.filter((fact) => fact.visibility === 'hidden').map((fact) => fact.id);
-  const moves = [...new Set([...events.map((event) => event.id), 'quiet'])].filter(
-    (event) => event !== 'auto' && (event !== 'named_hidden_fact' || hidden.length > 0),
-  );
-  /** He must not have told it yet: a fact is named "before he has said so". */
-  const canName = ({ state }: Node) => hidden.some((fact) => !state.facts.includes(fact));
+  // Naming a hidden fact is something else for each of them.
+  const steps = [...new Set([...events.map((event) => event.id), 'quiet'])]
+    .filter((event) => event !== 'auto')
+    .flatMap((event): { event: string; fact?: string }[] =>
+      event === 'named_hidden_fact' ? hidden.map((fact) => ({ event, fact })) : [{ event }],
+    );
+  const moves = [...new Set(steps.map((step) => step.event))];
   const found: SlowFinding[] = [];
   const add = (code: string, place: string, path: string[] = []) =>
     found.push(path.length > 0 ? [code, place, path] : [code, place]);
 
+  // CHK-20
+  const lost = new Set<string>();
+  const there: { [part: string]: string[] } = {
+    stages: stages.map((one) => one.id),
+    endings: endings.map((one) => one.id),
+    facts: facts.map((one) => one.id),
+    hidden,
+    vars: content.vars.map((one) => one.id),
+    events: events.map((one) => one.id),
+    characters: content.characters.map((one) => one.id),
+    hints: content.hints.map((one) => one.id),
+    rules: rules.map((one) => one.id),
+  };
+  for (const [part, ids] of Object.entries(there)) {
+    for (const id of ids)
+      if (ids.filter((other) => other === id).length > 1 && part !== 'hidden') lost.add(`${part}.${id}`);
+  }
+  const named = { stage: 'stages', var: 'vars', has: 'facts', lacks: 'facts', names: 'hidden' };
+  const changed = { add: 'vars', set: 'vars', unlock: 'facts', goTo: 'stages', end: 'endings' };
+  for (const { id, when = [], do: effects } of rules) {
+    for (const [table, parts] of [[named, when] as const, [changed, effects] as const]) {
+      for (const [word, part] of Object.entries(table)) {
+        for (const name of parts.flatMap((one) =>
+          Object.entries(one).flatMap(([key, value]) => (key === word ? [value] : [])),
+        )) {
+          if (!there[part]?.includes(String(name)))
+            lost.add(`rules.${id}, ${part === 'hidden' ? 'facts' : part}.${name}`);
+        }
+      }
+    }
+  }
+  for (const place of lost) add('CHK-20', place);
+  const isLost = lost.size > 0;
+
   // "auto" rules as rules of an event of their own, so that the engine can play their rounds one by one.
   const byRound = { ...content, rules: rules.map((rule) => (rule.on === 'auto' ? { ...rule, on: TICK } : rule)) };
-  const play = (from: Node, event: string): Omit<Edge, 'to'> & { state: State | undefined } => {
+  const play = (from: Node, event: string, fact?: string): Omit<Edge, 'to'> & { state: State | undefined } => {
     const once = (state: State, on: string) => {
-      const result = playEvent(byRound, state, on);
+      const result = playEvent(byRound, state, on, fact);
       if (!result.ok) throw new Error('There are no "auto" rules here');
       return { state: result.state, rules: result.ran.map((run) => run.rule) };
     };
-    const truth = playEvent(content, from.state, event);
+    const truth = playEvent(content, from.state, event, fact);
     const first = once(from.state, event);
     const rounds = [first.rules];
     const ran = [...first.rules];
@@ -49,7 +93,7 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
       state = after.state;
     }
     if (truth.ok && !isSameState(truth.state, state)) throw new Error('Round by round must be the same as at once');
-    return { from, event, rounds, ran, state: truth.ok ? truth.state : undefined };
+    return { from, event, fact, rounds, ran, state: truth.ok ? truth.state : undefined };
   };
 
   const nodes = new Map<string, Node>();
@@ -62,19 +106,20 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
   };
   const start = nodeOf(startState(content), []);
   const edges: Edge[] = [];
-  for (const from of nodes.values()) {
+  for (const from of isLost ? [] : nodes.values()) {
     if (nodes.size > most) return undefined;
     if (from.state.ending !== undefined) continue;
-    for (const event of moves) {
-      if (event === 'named_hidden_fact' && !canName(from)) continue;
-      const { state, ...edge } = play(from, event);
+    for (const { event, fact } of steps) {
+      // He must not have told it yet: a fact is named "before he has said so".
+      if (fact !== undefined && from.state.facts.includes(fact)) continue;
+      const { state, ...edge } = play(from, event, fact);
       edges.push({ ...edge, to: state && nodeOf(state, [...from.way, event]) });
     }
   }
 
-  const all = [...nodes.values()];
+  const all = isLost ? [] : [...nodes.values()];
   // Where the first event finds him, once "auto" rules have done what they had to do at the start.
-  const settled = play(start, 'nothing at all').state ?? start.state;
+  const settled = isLost ? start.state : (play(start, 'nothing at all').state ?? start.state);
   const before = (from: Node) => (from === start ? settled : from.state);
   const wayOf = (edge: Edge) => [...edge.from.way, edge.event];
   const kindOf = (node: Node) => endings.find((ending) => ending.id === node.state.ending)?.kind;
@@ -246,10 +291,28 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
   // CHK-11 for IDs: each part between "_" is a word. The random scenarios have guard terms of one word only.
   const leakingIds = new Map<string, string[]>();
   const names: [place: string, name: string, way: (locked: (node: Node) => boolean) => string[] | undefined][] = [
+    ['meta.setting', meta.setting ?? '', always],
+    ...content.characters.map(({ id, figure = '' }): (typeof names)[number] => [
+      `characters.${id}.figure`,
+      figure,
+      always,
+    ]),
+    ...content.vars
+      .filter(({ id }) => id !== 'trust')
+      .map(({ id }): (typeof names)[number] => [`vars.${id}`, id, always]),
+    ...rules
+      .filter(({ once }) => once)
+      .map(({ id }): (typeof names)[number] => [`rules.${id}`, id, inNode((node) => node.state.fired.includes(id))]),
+    ...endings.map(({ id }): (typeof names)[number] => [
+      `endings.${id}`,
+      id,
+      inNode((node) => node.state.ending === id),
+    ]),
     ...events.map(({ id }): (typeof names)[number] => [`events.${id}`, id, always]),
     ...stages.flatMap(({ id, cue = '', nudge }): typeof names => {
       const inStage = inNode((node) => node.state.stage === id);
       return [
+        [`stages.${id}`, id, inStage],
         [`stages.${id}.cue`, cue, inStage],
         [`stages.${id}.nudge.cue`, nudge?.cue ?? '', inStage],
       ];
@@ -261,7 +324,8 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
     ]),
   ];
   for (const [place, name, way] of names) {
-    if ((Object.values(LIBRARY).flat() as string[]).includes(name) && !place.startsWith('stages.')) continue;
+    const isFree = place.startsWith('events.') || place.startsWith('perception.');
+    if (isFree && (Object.values(LIBRARY).flat() as string[]).includes(name)) continue;
     for (const { id, guardTerms } of facts.filter((fact) => fact.visibility === 'hidden')) {
       const terms = Object.values(guardTerms).flat();
       if (!name.split('_').some((part) => terms.includes(part))) continue;
@@ -299,18 +363,14 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
     if (kind === 'good' && first) add('CHK-16', `endings.${id}`, first.way);
   }
 
-  // CHK-17
-  // The same fact again and again, not one after the other. Undefined for every other event.
-  const repeats = moves.flatMap((event): { event: string; fact: string | undefined }[] =>
-    event === 'named_hidden_fact' ? hidden.map((fact) => ({ event, fact })) : [{ event, fact: undefined }],
-  );
+  // CHK-17. The same fact again and again, not one after the other.
   const wins = new Set<string>();
-  for (const { event, fact } of repeats) {
+  for (const { event, fact } of steps) {
     let node: Node | undefined = start;
     for (let times = 1; times <= 30 && node && node.state.ending === undefined; times++) {
       const last: Node = node;
       if (wins.has(event) || (fact !== undefined && last.state.facts.includes(fact))) break;
-      node = edges.find((edge) => edge.from === last && edge.event === event)?.to;
+      node = edges.find((edge) => edge.from === last && edge.event === event && edge.fact === fact)?.to;
       if (!node) break;
       const trust = node.state.vars.trust ?? 0;
       const isTrusted = trust >= 8 && trust > (before(last).vars.trust ?? 0);
@@ -332,5 +392,18 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
       add('CHK-19', `events.${id}`);
   }
 
-  return { found, states: all.map((node) => node.state) };
+  // CHK-21
+  for (const { id } of endings) if (!all.some((node) => node.state.ending === id)) add('CHK-21', `endings.${id}`);
+
+  // CHK-22. The random scenarios have terms in Latin letters only.
+  for (const { id, guardTerms, visibility } of facts) {
+    for (const language of new Set([ENGLISH, ...approved])) {
+      const guards = (guardTerms[language] ?? []).some((term) => /[a-z0-9]/i.test(term));
+      if (visibility === 'hidden' && !guards) add('CHK-22', `facts.${id}.guardTerms.${language}`);
+    }
+  }
+
+  // Without a walk, nothing can be said about what only a walk shows.
+  const isKnown = ([code]: SlowFinding) => !isLost || KNOWN_WITHOUT_WALKING.includes(code);
+  return { found: found.filter(isKnown), states: all.map((node) => node.state) };
 }

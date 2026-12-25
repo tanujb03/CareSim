@@ -13,6 +13,7 @@ import {
   pack,
   readField,
 } from './packed.ts';
+import { wordsOf } from './quotes.ts';
 import { ENGINE_VERSION } from './replay.ts';
 import { AUTO, type BrokenRule, brokenRules, hiddenFacts, MOST_TURNS, type ReadOnly } from './scenario.ts';
 import {
@@ -27,18 +28,12 @@ import {
 } from './walk.ts';
 import { findLeaks, findSuspects, marksFor, type Suspect } from './wording.ts';
 
-// The scenario checker: design, section 8. CHK-01 to CHK-19, each under the words of the table there.
+// The scenario checker: design, section 8. CHK-01 to CHK-22, each under the words of the table there.
 
 type Content = ReadOnly<ScenarioContent>;
 
 /** What the contract calls a CheckReport. The time is missing, because nothing in the engine may look at a clock. */
-export type CheckResult = Omit<CheckReport, 'ms'> & {
-  /**
-   * Rules that name something the scenario does not have, or have the ID of another. The table has no code for them.
-   * With one of these the scenario cannot be walked, so only what can be seen without walking is in `findings`.
-   */
-  readonly broken: readonly BrokenRule[];
-};
+export type CheckResult = Omit<CheckReport, 'ms'>;
 
 const FAR_AWAY = 20;
 const TOO_EASY = 2;
@@ -53,14 +48,15 @@ const ENGLISH = 'en';
  * `approved`: the languages a reviewer has approved. That is not part of the scenario itself.
  */
 export function* checkInSteps(content: Content, approved: readonly string[] = []): Generator<number, CheckResult> {
-  const broken = brokenRules(content);
+  const lost = findLost(content);
   const suspects = findSuspects(content);
   const moves = movesOf(content, hiddenFacts(content));
   const kept = keepForChecks(content, moves);
-  const found = findWithoutWalking(content, approved);
+  const found = [...lost, ...findWithoutWalking(content, approved)];
   let size = 0;
 
-  if (broken.length > 0) {
+  if (lost.length > 0) {
+    // It cannot be walked, so only what can be seen without walking is found.
     found.push(...findLeaks(suspects, undefined));
   } else {
     found.push(...findRepeats(content));
@@ -75,9 +71,8 @@ export function* checkInSteps(content: Content, approved: readonly string[] = []
   const order = Object.keys(CHECKS);
   const findings = found.toSorted((a, b) => order.indexOf(a.code) - order.indexOf(b.code));
   return {
-    ok: broken.length === 0 && findings.every((one) => one.level !== 'error'),
+    ok: findings.every((one) => one.level !== 'error'),
     findings,
-    broken,
     size,
     ignored: [
       ...idsOf(content.vars).filter((id) => !kept.numbers.has(id)),
@@ -116,9 +111,32 @@ function* walkAll(
   });
 }
 
+/** Where in the scenario the thing would be that a rule names. */
+const PART_OF: { readonly [problem in BrokenRule['problem']]: string } = {
+  no_such_stage: 'stages',
+  no_such_number: 'vars',
+  no_such_fact: 'facts',
+  no_such_hidden_fact: 'facts',
+  no_such_ending: 'endings',
+  same_id: 'rules',
+};
+
+/** CHK-20: "A rule that names something that is not there, or two things with the same ID". */
+function findLost(content: Content): Finding[] {
+  const places = brokenRules(content).map(({ rule, problem, name }) =>
+    problem === 'same_id' ? `rules.${rule}` : `rules.${rule}, ${PART_OF[problem]}.${name}`,
+  );
+  const { stages, endings, facts, vars, events, characters, hints } = content;
+  for (const [part, list] of Object.entries({ stages, endings, facts, vars, events, characters, hints })) {
+    const ids = list.map((one) => one.id);
+    places.push(...ids.filter((id, i) => ids.indexOf(id) < i).map((id) => `${part}.${id}`));
+  }
+  return [...new Set(places)].map((place) => finding('CHK-20', place));
+}
+
 /** What can be seen in the scenario itself, before anything is played. */
 function findWithoutWalking(content: Content, approved: readonly string[]): Finding[] {
-  const { criteria, rubric, events, stages, endings, text } = content;
+  const { criteria, rubric, events, facts, stages, endings, text } = content;
   const found: Finding[] = [];
   const canHappen = new Set(movesOf(content, hiddenFacts(content)).map((move) => move.event));
 
@@ -133,6 +151,15 @@ function findWithoutWalking(content: Content, approved: readonly string[]): Find
     for (const id of idsOf(stages)) {
       const lines = words && Object.hasOwn(words, id) ? words[id]?.fallback : undefined;
       if (!lines?.length) found.push(finding('CHK-10', `text.${language}.stages.${id}.fallback`));
+    }
+    for (const id of hiddenFacts(content)) {
+      const guards = ({ guardTerms }: (typeof facts)[number]) => {
+        const terms = Object.hasOwn(guardTerms, language) ? guardTerms[language] : undefined;
+        return terms?.some((term) => wordsOf(term).length > 0) ?? false; // A term of signs only is never found.
+      };
+      if (!facts.some((fact) => fact.id === id && guards(fact))) {
+        found.push(finding('CHK-22', `facts.${id}.guardTerms.${language}`));
+      }
     }
   }
   for (const language of Object.keys(text)) {
@@ -196,6 +223,7 @@ function findWithoutStart(content: Content): Finding[] {
     ...hiddenFacts(content).map((id) => finding('CHK-03', `facts.${id}`)),
     finding('CHK-06', 'endings'),
     ...content.rules.map((rule) => finding('CHK-12', `rules.${rule.id}`)),
+    ...content.endings.map((ending) => finding('CHK-21', `endings.${ending.id}`)),
     ...(content.meta.safetyCritical ? [finding('CHK-09', `events.${HELP}`)] : []),
   ];
 }
@@ -217,12 +245,14 @@ function findOnMap(content: Content, map: Situations): Finding[] {
   const placeOf = (indexes: readonly number[]) => [...new Set(indexes)].map((i) => `rules.${rules[i]?.id}`).join(', ');
 
   const seenStages = new Set<number>();
+  const seenEndings = new Set<number>();
   const unsafeEndings = new Set<number>();
   // In the order in which they were reached, so the first one of each kind has the shortest way.
   for (let situation = 0; situation < size; situation++) {
     const stage = stageAt(situation);
     const ending = endingAt(situation);
     seenStages.add(stage);
+    seenEndings.add(ending);
     if (isGood(ending - 1) && unsafe && readField(all, situation * packed.words, unsafe) === 1) {
       if (!unsafeEndings.has(ending)) add('CHK-07', `endings.${packed.endings[ending - 1]}`, wayTo(map, situation));
       unsafeEndings.add(ending);
@@ -230,6 +260,9 @@ function findOnMap(content: Content, map: Situations): Finding[] {
   }
   packed.stages.forEach((id, i) => {
     if (!seenStages.has(i)) add('CHK-01', `stages.${id}`);
+  });
+  packed.endings.forEach((id, i) => {
+    if (!seenEndings.has(i + 1)) add('CHK-21', `endings.${id}`);
   });
   for (const { stage, step } of deadEnds()) {
     add('CHK-02', `stages.${packed.stages[stage]}`, step === undefined ? [] : wayThrough(map, step));

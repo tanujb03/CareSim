@@ -9,7 +9,7 @@ import { InvitePeople, UpdateCentre } from './centres.ts';
 import { maybeEmpty, pageOf, Ref, words } from './common.ts';
 import { SHAPES } from './index.ts';
 import { AttemptElsewhere, StartAttempt } from './practice.ts';
-import { CompleteContent, SaveVersion } from './scenario.ts';
+import { CompleteContent, Condition, Finding, SaveVersion } from './scenario.ts';
 import { TurnEvents } from './streams.ts';
 
 const CONTRACT = readFileSync(new URL('../../../../docs/03-api-contract.md', import.meta.url), 'utf8');
@@ -233,7 +233,7 @@ const EXAMPLES: Record<keyof typeof SHAPES, [good: object, bad: object]> = {
       ms: 15.2,
       engine: '1',
     },
-    { findings: [{ code: 'CHK-20', level: 'error', place: 'g1', message: 'x' }] },
+    { findings: [{ code: 'CHK-23', level: 'error', place: 'g1', message: 'x' }] },
   ],
   DraftRun: [{ id, status: 'waiting', round: 1, findings: [] }, { round: 5 }],
   LibraryItem: [
@@ -488,6 +488,17 @@ describe('what goes together', () => {
     expect(SaveVersion.safeParse({ rev: 1, content: unfinished }).success).toBe(true);
     expect(CompleteContent.safeParse(unfinished).success).toBe(false);
     expect(CompleteContent.safeParse(content).success).toBe(true);
+  });
+  test('a rule may ask which hidden fact was named, and for nothing else beside it in one condition', () => {
+    expect(Condition.parse({ names: 'fear' })).toEqual({ names: 'fear' });
+    expect(Condition.safeParse({ names: 'fear', has: 'fear' }).success).toBe(false);
+    expect(Condition.safeParse({ names: '' }).success).toBe(false);
+  });
+  test('finding codes go from CHK-01 to CHK-22', () => {
+    const fits = (code: string) =>
+      Finding.safeParse({ code, level: 'error', place: 'rules', message: 'Test sentence' }).success;
+    expect(['CHK-01', 'CHK-19', 'CHK-20', 'CHK-22', 'TOO_COMPLEX'].filter(fits)).toHaveLength(5);
+    expect(['CHK-00', 'CHK-23', 'CHK-30', 'CHK-2'].filter(fits)).toEqual([]);
   });
   test('a list has at most 10 hidden facts', () => {
     const facts = Array.from({ length: 11 }, (_, i) => ({ id: `f${i}`, visibility: 'hidden', guardTerms: {} }));

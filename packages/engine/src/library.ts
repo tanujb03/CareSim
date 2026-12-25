@@ -40,6 +40,9 @@ export const LIBRARY = {
 
 export type LibraryEvent = (typeof LIBRARY)[Group][number];
 
+/** Raised by our own code when the trainee uses a guard term first (design, section 6). It carries the fact's ID. */
+export const NAMING = 'named_hidden_fact' satisfies LibraryEvent;
+
 /** The group of an event of the library. Undefined for one that an author made. */
 export function libraryGroup(event: string): Group | undefined {
   const groups = Object.entries(LIBRARY) as [Group, readonly string[]][];

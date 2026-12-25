@@ -90,14 +90,38 @@ function* wordingOf(content: Content): Generator<Wording> {
 
 /**
  * IDs that an author makes up, and that reach the Listener or a trainee's browser as they are. Their parts between "_"
- * are read as words. The names of the library are free: nobody can change them, and they are the same everywhere.
+ * are read as words. The names of the library are free: nobody can change them, and they are the same everywhere. So is
+ * "trust", which every scenario has.
+ * A trainee can ask for the state after each turn (`attempts.replay`). It holds the stage, the names of all numbers, the
+ * rules marked "once" that have run, and the ending.
  */
-function* idsShown({ events, stages, perception }: Content): Generator<Wording> {
+function* idsShown({
+  meta,
+  characters,
+  vars,
+  events,
+  stages,
+  rules,
+  endings,
+  perception,
+}: Content): Generator<Wording> {
+  if (meta.setting !== undefined) yield { place: 'meta.setting', text: meta.setting, shown: START };
+  for (const { id, figure } of characters) {
+    if (figure !== undefined) yield { place: `characters.${id}.figure`, text: figure, shown: START };
+  }
+  for (const { id } of vars) {
+    if (id !== 'trust') yield { place: `vars.${id}`, text: id, shown: START };
+  }
   for (const { id } of events) {
     if (!libraryGroup(id)) yield { place: `events.${id}`, text: id, shown: START };
   }
+  for (const { id, once } of rules) {
+    if (once) yield { place: `rules.${id}`, text: id, shown: { when: 'rule', id } };
+  }
+  for (const { id } of endings) yield { place: `endings.${id}`, text: id, shown: { when: 'ending', id } };
   for (const { id, cue, nudge } of stages) {
     const shown: Shown = { when: 'stage', id };
+    yield { place: `stages.${id}`, text: id, shown };
     if (cue !== undefined) yield { place: `stages.${id}.cue`, text: cue, shown };
     if (nudge) yield { place: `stages.${id}.nudge.cue`, text: nudge.cue, shown };
   }
@@ -239,6 +263,8 @@ function shownWhileLocked(map: Situations, fact: number, suspects: readonly Susp
     suspects.some(({ shown }) => shown.when === 'ending' && shown.id === id) ? 1 : 0,
   );
 
+  // For each move that is the first of its kind: the situation in which one like it was looked at last.
+  const lookedIn = new Int32Array(many).fill(-1);
   const player = createPlayer(packed);
   /** Plays a step again, to see which of the rules that are looked for ran in it. */
   const playAgain = (step: number): void => {
@@ -264,18 +290,16 @@ function shownWhileLocked(map: Situations, fact: number, suspects: readonly Susp
       awaitsEnding[ending] = 0;
       show((shown) => shown.when === 'ending' && shown.id === packed.endings[ending - 1], cameBy);
     }
-    let hasNamed = false;
     for (let move = 0; move < many; move++) {
-      if (at(packed.twinOf, move) !== move) continue;
       const step = situation * many + move;
       const to = at(next, step);
-      // Naming one locked fact does the same as naming another, so the first one is enough.
-      if (packed.lockOf[move] && to >= 0) {
-        if (hasNamed) continue;
-        hasNamed = true;
-      }
+      if (to < 0) continue;
+      // Moves with the same rules do the same, so the first possible one is enough.
+      const twin = at(packed.twinOf, move);
+      if (at(lookedIn, twin) === situation) continue;
+      lookedIn[twin] = situation;
       const marks = at(marked, step);
-      if (to < 0 || (marks & unlocked(fact)) !== 0) continue;
+      if ((marks & unlocked(fact)) !== 0) continue;
       if (at(awaitsEvent, move) === 1) {
         show((shown) => shown.when === 'event' && shown.id === packed.moves[move]?.event, step);
       }

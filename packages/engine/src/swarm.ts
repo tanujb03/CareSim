@@ -205,10 +205,10 @@ function chancesOf(scenario: Scenario, { moves }: Packed, { events, own }: Profi
 
 /** Picks a move by its chance, among those that are possible now. If there is none, the trainee says nothing. */
 function choose(packed: Packed, chances: Int32Array, now: Int32Array, next: () => number): number {
-  // Naming one locked fact does the same as naming another, so the first one stands for all of them.
+  // The first fact that can be named stands for all of them, because together they have one chance.
   const { moves } = packed;
-  const naming = moves.findIndex(({ fact }, move) => fact !== undefined && isPossible(packed, move, now));
-  const canBe = (move: number) => moves[move]?.fact === undefined || move === naming;
+  const naming = nameable(packed, now);
+  const canBe = (move: number) => moves[move]?.fact === undefined || move === naming[0];
   let total = 0;
   for (let move = 0; move < chances.length; move++) {
     if (canBe(move)) total += chances[move] as number;
@@ -217,9 +217,24 @@ function choose(packed: Packed, chances: Int32Array, now: Int32Array, next: () =
   for (let move = 0; move < chances.length; move++) {
     if (!canBe(move)) continue;
     left -= chances[move] as number;
-    if (left < 0) return move;
+    if (left >= 0) continue;
+    return move === naming[0] ? pickFact(packed, naming, next) : move;
   }
   return moves.findIndex((move) => move.event === 'quiet');
+}
+
+/** The facts that can be named now. One that no rule listens for counts only if no rule listens for any. */
+function nameable(packed: Packed, now: Int32Array): number[] {
+  const { moves, lockOf } = packed;
+  const naming = moves.flatMap(({ fact }, move) => (fact === undefined ? [] : [move]));
+  const heard = naming.filter((move) => lockOf[move]);
+  return heard.length === 0 ? naming : heard.filter((move) => isPossible(packed, move, now));
+}
+
+/** Any of them, all as likely. Where no rule asks which one it was, the first one does the same as the others. */
+function pickFact({ scenario }: Packed, naming: readonly number[], next: () => number): number {
+  const matters = scenario.rules.some((rule) => rule.when?.some((condition) => 'names' in condition));
+  return naming[matters ? next() % naming.length : 0] as number;
 }
 
 function toCounts(of: (name: ProfileName) => number, all: number): Counts {

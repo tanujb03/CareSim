@@ -8,7 +8,7 @@ import { lookSlowly } from './examples/slow-path.ts';
 import { visit } from './examples/visit.ts';
 import { findPathNotTaken, type Moment } from './path.ts';
 import type { SavedTurn } from './replay.ts';
-import type { Scenario } from './scenario.ts';
+import { brokenRules, type Scenario } from './scenario.ts';
 
 // These take about a second each alone, and more while the whole repository is being tested.
 vi.setConfig({ testTimeout: 60_000 });
@@ -197,6 +197,20 @@ describe('what it advises', () => {
   });
 });
 
+test('a visit in which a hidden fact was named is played again with that fact', () => {
+  const scenario: Scenario = {
+    ...bath,
+    facts: bath.facts.map((fact) => ({ ...fact, visibility: 'hidden' })),
+    events: [...bath.events, { id: 'named_hidden_fact', group: 'system', own: false }],
+    rules: [
+      ...bath.rules,
+      { id: 'n1', on: 'named_hidden_fact', when: [{ names: 'misses_wife' }], do: [{ add: 'trust', by: 2 }] },
+    ],
+  };
+  const named = { event: 'named_hidden_fact', from: 'system' as const, fact: 'misses_wife' };
+  expect(advice(scenario, [named], 'commanded')).toEqual([[2, 'commanded', 'asked_permission']]);
+});
+
 test('INV-01 it says nothing about hidden facts, also if the better path would have opened one', () => {
   const turns = visit(bath, 'acknowledged_feeling', []);
   expect(advice(bath, 'acknowledged_feeling', [])).toEqual([[2, 'quiet', 'asked_open_question']]);
@@ -244,6 +258,7 @@ test('300 random visits: a slow and simple search finds the same moments', async
       const scenario: Scenario = useBath
         ? bath
         : { ...random, events: [...random.events, ...bath.events.filter((event) => event.group === 'poor')] };
+      fc.pre(brokenRules(scenario).length === 0);
       const dice = diceFrom(~seed);
       const events = [...scenario.events.map((event) => event.id).filter((id) => id !== 'auto'), 'quiet'];
       let turns: SavedTurn[];
