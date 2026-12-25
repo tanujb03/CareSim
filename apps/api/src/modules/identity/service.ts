@@ -13,7 +13,7 @@ import { type Language, READY_LANGUAGES } from '@caresim/lang';
 import type { ClientSession, Db, MongoClient } from 'mongodb';
 import type { z } from 'zod';
 import { now } from '../../clock.ts';
-import type { SessionDoc, SignInCode, UserDoc } from '../../data/collections.ts';
+import type { MembershipDoc, SessionDoc, SignInCode, UserDoc } from '../../data/collections.ts';
 import { type OwnMembership, ownMemberships } from '../../data/own-memberships.ts';
 import { scoped, together } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
@@ -233,11 +233,17 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
 
     /**
      * A centre has corrected what it calls somebody. It is their own name too, unless they belong to another centre as
-     * well (API 4). Say nothing about which of the two it was: it would tell that there is another one (INV-09).
+     * well (API 4). Whoever has not accepted its invitation belongs to it only if that invitation made their login:
+     * otherwise anybody could rename a stranger by inviting them. Say nothing about which of these it was: it would
+     * tell something about elsewhere (INV-09).
      */
-    async rename(userId: string, centreId: string, name: string, session: ClientSession): Promise<void> {
-      if (!(await memberships.belongsElsewhere(userId, centreId, session)))
-        await repo.rename(userId, name, { session });
+    async rename(
+      { userId, centreId, status }: Pick<MembershipDoc, 'userId' | 'centreId' | 'status'>,
+      name: string,
+      session: ClientSession,
+    ): Promise<void> {
+      if (await memberships.belongsElsewhere(userId, centreId, session)) return;
+      await repo.rename(userId, name, { session, onlyIfNew: status !== 'active' });
     },
 
     /** If so, it may open no staff role: that trainer would have it too. */

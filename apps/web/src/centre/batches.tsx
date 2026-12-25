@@ -137,7 +137,8 @@ export default function Batches() {
             onDone={(words) => {
               drafts.drop(asked.id);
               setSaid(words);
-              setAsked(undefined);
+              // It may have been closed while it worked, and another one opened.
+              setAsked((now) => (now === asked ? undefined : now));
             }}
           />
         </Suspense>

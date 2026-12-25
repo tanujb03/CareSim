@@ -10,7 +10,7 @@ import { ASK_AGAIN, codeOf, useSend, willPass } from './data.ts';
 type Critical = Extract<Called, 'people.invite' | 'people.setRoles' | 'people.remove' | 'batches.archive'>;
 
 /** Long enough for a call that was still on its way when the connection came back. */
-const SETTLES = 2000;
+export const SETTLES = 2000;
 
 /**
  * Where a critical act stands. "looking": the answer was lost, so we ask what became of it until we know.

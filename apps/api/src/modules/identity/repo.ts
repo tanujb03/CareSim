@@ -100,8 +100,9 @@ export function identityRepo(db: Db) {
       if (docs.length > 0) await users.insertMany([...docs], { session });
     },
 
-    async rename(id: string, name: string, { session }: In): Promise<void> {
-      await users.updateOne({ _id: id }, { $set: { name } }, { session });
+    async rename(id: string, name: string, { session, onlyIfNew }: In & { onlyIfNew: boolean }): Promise<void> {
+      const isNew = { secretHash: { $exists: false }, recovery: { $exists: false }, operator: { $ne: true } };
+      await users.updateOne({ _id: id, ...(onlyIfNew ? isNew : {}) }, { $set: { name } }, { session });
     },
 
     /** False if someone else changed it a moment ago. */

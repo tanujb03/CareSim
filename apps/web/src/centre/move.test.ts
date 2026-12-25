@@ -5,7 +5,8 @@ import { CallFailed } from '../api/call.ts';
 import { type Calls, canMove, leave, move, placesOf } from './move.ts';
 
 type Saved = { rev: number; status: Batch['status']; memberIds: string[] };
-type Fault = 'before' | 'after' | 'refused' | 'conflict';
+/** "late": the answer is lost at once, and the call arrives only after the first look. */
+type Fault = 'before' | 'after' | 'late' | 'refused' | 'conflict';
 const fails = (code: CallFailed['code']) => new CallFailed(code, 'x');
 
 /** Batches as the API keeps them. "faults" are what happens to each saving, one after the other. */
@@ -15,6 +16,7 @@ function api(start: Record<string, string[]>, faults: (Fault | undefined)[] = []
   );
   const did: string[] = [];
   let away = 0;
+  let late: (() => void) | undefined;
   /** What another manager does between two calls. */
   let meanwhile: (() => void) | undefined;
   const at = (id: string) => {
@@ -37,6 +39,12 @@ function api(start: Record<string, string[]>, faults: (Fault | undefined)[] = []
       }
       if (fault === 'refused') throw fails('VALIDATION_FAILED');
       if (fault === 'before') away = 2;
+      if (fault === 'late') {
+        late = () => {
+          batches[id] = { ...at(id), rev: rev + 1, memberIds };
+        };
+        throw fails('UNREACHABLE');
+      }
       if (fault !== 'before') {
         if (at(id).rev !== rev) throw fails('EDIT_CONFLICT');
         batches[id] = { ...at(id), rev: rev + 1, memberIds };
@@ -44,8 +52,12 @@ function api(start: Record<string, string[]>, faults: (Fault | undefined)[] = []
       if (fault === 'after') away = 2;
       if (fault === 'before' || fault === 'after') throw fails('UNREACHABLE');
     },
-    wait: async () => {
-      away -= 1;
+    wait: async (why) => {
+      if (why === 'away') away -= 1;
+      else {
+        late?.();
+        late = undefined;
+      }
       return true;
     },
   };
@@ -116,6 +128,9 @@ describe('moving a trainee', () => {
     expect(await said(['after'])).toEqual(['moved', { b3: [], b4: ['asha'] }]);
     expect(await said([undefined, 'before'])).toEqual(['both', { b3: ['asha'], b4: ['asha'] }]);
     expect(await said([undefined, 'after'])).toEqual(['moved', { b3: [], b4: ['asha'] }]);
+    // One look is not enough.
+    expect(await said(['late'])).toEqual(['moved', { b3: [], b4: ['asha'] }]);
+    expect(await said([undefined, 'late'])).toEqual(['moved', { b3: [], b4: ['asha'] }]);
   });
 
   test('nothing is changed if the first step is refused, or cannot be sent', async () => {

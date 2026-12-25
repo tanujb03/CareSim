@@ -53,7 +53,8 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | The sign-in cards and the box with a new code must be left out of the page text that the Copilot gets. Their controls are closed already | S1-10 | S4-01 |
 | A chapter that writes a new kind of change to the log adds its sentence under `activity.did` in the language packs | S1-10 | Each chapter |
 | Privacy cannot be shown again when its wording changes: nothing saves which version somebody has read | S1-09 | S6-03, with its own contract change |
-| Names of people and IDs of messages and centres are in the control list. AI services may not get them | S1-09 | S4-01 |
+| Names of people and IDs of messages and centres are in the control list, and names are in answers that the Copilot may ask for, such as Activity. AI services may not get them | S1-09, S1-13 | S4-01 |
+| Whoever belongs to two centres and corrects their own name in one of them still reads the old one beside their role. The page cannot say why | S1-13 | Follows from the contract |
 | Without internet, going to another page can show the browser's own page | S1-09 | S6-05 |
 | The consent sentences are in English only | S1-07 | S5-03 |
 | Taking back a consent must also end what it allowed: a supervisor's access to strengths, and a start photo that is still kept | S1-07 | S6-03, S5-04 |

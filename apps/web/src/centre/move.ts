@@ -18,8 +18,11 @@ type Now = { rev: number; status: Batch['status']; memberIds: readonly string[] 
 export type Calls = {
   load: (batchId: string) => Promise<Now>;
   save: (batchId: string, rev: number, memberIds: string[]) => Promise<unknown>;
-  /** An answer was lost, and nobody can be reached to ask what became of it. Waits. False: nobody is here any more. */
-  wait: () => Promise<boolean>;
+  /**
+   * Before looking again what became of a lost call. "away": nobody can be reached. "settle": a call that is still on
+   * its way may arrive. False: nobody is here any more.
+   */
+  wait: (why: 'away' | 'settle') => Promise<boolean>;
 };
 /** Why somebody cannot be moved. Nothing was changed. */
 export class CannotMove extends Error {
@@ -33,22 +36,28 @@ export class CannotMove extends Error {
 
 /**
  * Changes who is in one batch, each time from what is saved now. Whatever another manager changed in between stays.
- * "wanted" gives nothing if it is so already. False: the answer was lost, we looked, and it is not so.
+ * "wanted" gives nothing if it is so already. False: the answer was lost, we looked, and it is not so. As in
+ * critical.ts, a "no" counts only when it is heard twice.
  */
 async function change(batchId: string, wanted: (now: Now) => string[] | undefined, { load, save, wait }: Calls) {
   let lost = false;
+  let heardNo = false;
   for (;;) {
     let now: Now;
     try {
       now = await load(batchId);
     } catch (error) {
       if (!lost || !mayBeDone(error)) throw error;
-      if (await wait()) continue;
+      if (await wait('away')) continue;
       return false;
     }
     const memberIds = wanted(now);
     if (!memberIds) return true;
-    if (lost) return false;
+    if (lost) {
+      if (heardNo || !(await wait('settle'))) return false;
+      heardNo = true;
+      continue;
+    }
     try {
       await save(batchId, now.rev, memberIds);
       return true;

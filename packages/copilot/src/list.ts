@@ -79,7 +79,7 @@ export const CONTROLS = {
   'people.row': { risk: 'safe' },
   'people.more': { risk: 'safe' },
   'people.showMore': { route: 'people.list', risk: 'safe' },
-  // AI services get no names (SDD 18), so nothing about a name is open to the Copilot.
+  // AI services get no names (SDD 18), so correcting one is closed to the Copilot.
   'people.openRename': { risk: 'safe', closed: true },
   'people.name': { risk: 'safe', closed: true },
   'people.rename': { route: 'people.rename', risk: 'change', closed: true },

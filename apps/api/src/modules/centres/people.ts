@@ -247,7 +247,7 @@ export function createPeople({ client, db, identity }: CentresParts) {
         const before = await memberships.get(scope, id, { session });
         if (before.status === 'removed') throw new ApiError('NOT_FOUND');
         const saved = await memberships.edit(scope, id, rev, { name, nameKey: nameKey(name) }, { session });
-        await identity.rename(saved.userId, saved.centreId, name, session);
+        await identity.rename(saved, name, session);
         const target = { kind: 'person', id };
         await audit.record({ target, before: { name: before.name }, after: { name } }, { session });
         return one(caller, saved, session);

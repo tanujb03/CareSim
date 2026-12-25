@@ -777,11 +777,21 @@ test('two managers correct one name: the second sees both, chooses, and saves ag
 
 const MOVE = 'Move to another batch';
 const row = (page: Page, name: string) => page.getByRole('row', { name: new RegExp(`^${name}`) });
-const moves = (changes: string[]) => changes.filter((one) => one.startsWith('PATCH /batches/')).length;
+/** The batches that were really saved, by the last digit of their IDs. Other tests change them too, so a call may be
+ * refused as too old and sent again. */
+const [NORTH, SOUTH] = ['7', '8'];
+function savedIn(page: Page): string[] {
+  const seen: string[] = [];
+  page.on('response', (response) => {
+    if (response.request().method() === 'PATCH' && response.ok()) seen.push(response.url().slice(-1));
+  });
+  return seen;
+}
 
 test('a trainee is moved: first into the new batch, then out of the old one. Staff are not moved', async ({ page }) => {
   await signIn(page, 'anyManager');
   const changes = changesOf(page);
+  const saved = savedIn(page);
   const box = await askAbout(page, 'Nitin Salvi', MOVE);
   await expect(box.getByRole('heading', { name: 'Move Nitin to another batch' })).toBeVisible();
   await expect(box).toContainText('Now in North class.');
@@ -795,8 +805,7 @@ test('a trainee is moved: first into the new batch, then out of the old one. Sta
   await expect(page.getByText('Nitin is now in South class.')).toBeVisible();
   await expect(row(page, 'Nitin Salvi')).toContainText('Trainee, South class');
   await expect(page.getByRole('button', { name: 'More for Nitin Salvi' })).toBeFocused();
-  // South, and then North.
-  expect(changes.map((one) => one.slice(-1))).toEqual(['8', '7']);
+  expect(saved).toEqual([SOUTH, NORTH]);
 
   await page.getByLabel('Search people').fill('Tara Mane');
   await page.getByRole('button', { name: 'More for Tara Mane' }).click();
@@ -809,12 +818,12 @@ test('the network is cut between the two calls of a move: in both batches, and o
   context,
 }) => {
   await signIn(page, 'manager');
-  const changes = changesOf(page);
+  const saved = savedIn(page);
   const box = await askAbout(page, 'Vinod Tupe', MOVE);
   await page.route('**/api/v1/batches/*', async (route) => {
     if (route.request().method() === 'GET') return route.continue();
     const response = await route.fetch();
-    await context.setOffline(true);
+    if (response.ok()) await context.setOffline(true);
     await route.fulfill({ response });
   });
   await box.getByLabel('Batch').selectOption('South class');
@@ -822,7 +831,7 @@ test('the network is cut between the two calls of a move: in both batches, and o
   await expect(box.getByRole('alert')).toHaveText('Vinod is now in both batches.');
   await expect(box).toContainText('Now in North class, South class.');
   await expect(box.getByRole('button', { name: 'Move Vinod' })).toHaveCount(0);
-  expect(moves(changes)).toBe(1);
+  expect(saved).toEqual([SOUTH]);
   // Still without a connection: nothing else is claimed.
   const out = box.getByRole('button', { name: 'Take them out of North class' });
   await out.click();
@@ -843,7 +852,7 @@ test('the network is cut between the two calls of a move: in both batches, and o
   await expect(page.getByText('Vinod is now in South class.')).toBeVisible();
   await expect(row(page, 'Vinod Tupe')).toContainText('Trainee, South class');
   await expect(row(page, 'Vinod Tupe')).not.toContainText('North class');
-  expect(moves(changes)).toBe(3);
+  expect(saved).toEqual([SOUTH, NORTH]);
 });
 
 test('the answer of the second call is lost: the page looks what happened, and says that', async ({
@@ -851,11 +860,13 @@ test('the answer of the second call is lost: the page looks what happened, and s
   context,
 }) => {
   await signIn(page, 'manager');
-  const changes = changesOf(page);
+  const saved = savedIn(page);
   const box = await askAbout(page, 'Kiran Lad', MOVE);
   await page.route('**/api/v1/batches/*', async (route) => {
-    if (route.request().method() === 'GET' || moves(changes) < 2) return route.continue();
-    await route.fetch();
+    const { method, url } = { method: route.request().method(), url: route.request().url() };
+    if (method === 'GET' || !url.endsWith(NORTH)) return route.continue();
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
     await context.setOffline(true);
     await route.abort();
   });
@@ -866,7 +877,43 @@ test('the answer of the second call is lost: the page looks what happened, and s
   await context.setOffline(false);
   await expect(page.getByText('Kiran is now in South class.')).toBeVisible({ timeout: 15_000 });
   await expect(row(page, 'Kiran Lad')).toContainText('Trainee, South class');
-  expect(moves(changes)).toBe(2);
+  await expect(row(page, 'Kiran Lad')).not.toContainText('North class');
+  // The other one was lost on its way back, and not sent again.
+  expect(saved).toEqual([SOUTH]);
+});
+
+test('while a move is on its way its fields stay, and a box that is opened meanwhile is left alone', async ({
+  page,
+}) => {
+  await signIn(page, 'anyManager');
+  const box = await askAbout(page, 'Usha Rege', MOVE);
+  // Nothing is changed: both answers are made up here, and the first one waits.
+  let answer = () => {};
+  const waits = new Promise<void>((go) => {
+    answer = go;
+  });
+  await page.route('**/api/v1/batches/*', async (route) => {
+    if (route.request().method() === 'GET') return route.continue();
+    await waits;
+    await route.fulfill({ json: {} });
+  });
+  const [leaves, to] = [box.getByLabel('Which batch do they leave?'), box.getByLabel('Batch', { exact: true })];
+  await leaves.selectOption('North class');
+  await to.selectOption('South class');
+  await box.getByRole('button', { name: 'Move Usha' }).click();
+  await expect(box.getByText('This is on its way.')).toBeVisible();
+  await leaves.selectOption('East class');
+  await to.selectOption('Rainy class');
+  await expect(leaves.locator('option:checked')).toHaveText('North class');
+  await expect(to.locator('option:checked')).toHaveText('South class');
+  await page.keyboard.press('Escape');
+  await expect(box).toBeHidden();
+  await page.getByRole('button', { name: 'More for Usha Rege' }).click();
+  await page.getByRole('menuitem', { name: 'Correct the name' }).click();
+  await box.getByLabel('Name').fill('Usha R');
+  answer();
+  await expect(page.getByText('Usha is now in South class.')).toBeAttached();
+  await expect(box.getByLabel('Name')).toHaveValue('Usha R');
 });
 
 test('somebody in two batches: which one they leave is asked. Somebody in none comes into one', async ({ page }) => {

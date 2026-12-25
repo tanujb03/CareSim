@@ -8,6 +8,7 @@ import { useTranslations } from 'use-intl';
 import { useAction } from '../api/action.ts';
 import { call } from '../api/call.ts';
 import { BATCHES, PEOPLE } from '../api/centre.ts';
+import { SETTLES } from '../api/critical.ts';
 import { ASK_AGAIN, useSend, willPass } from '../api/data.ts';
 import { wrongFields } from '../door/form.ts';
 import { useProblem } from '../language/problems.ts';
@@ -58,9 +59,9 @@ export default function MoveDialog({ person, known, onClose, onDone }: MoveDialo
       return { rev, status, memberIds: members.map((member) => member.id) };
     },
     save: (batchId, rev, memberIds) => send('batches.update', { params: { id: batchId }, body: { rev, memberIds } }),
-    wait: async () => {
+    wait: async (why) => {
       setLooking(true);
-      await new Promise((later) => setTimeout(later, ASK_AGAIN));
+      await new Promise((later) => setTimeout(later, why === 'away' ? ASK_AGAIN : SETTLES));
       return here.current;
     },
   };
@@ -86,6 +87,8 @@ export default function MoveDialog({ person, known, onClose, onDone }: MoveDialo
     }
   });
   const choose = (change: () => void) => {
+    // What is on its way stays what the box shows, and what its buttons are about.
+    if (busy) return;
     clear();
     setMissing(undefined);
     setEnd(undefined);

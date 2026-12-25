@@ -12,7 +12,7 @@ const { db } = database;
 await migrate(db);
 const { server, person, joins } = await signInServer(database);
 const tools = centreTools({ db, server, person });
-const { newVisitor, saved, membership, staff, batch, page, invitedBy } = tools;
+const { newVisitor, raw, saved, membership, staff, batch, page, invitedBy } = tools;
 const { invite, rename, setRoles, remove, reset } = tools;
 afterEach(() => setNow());
 afterAll(async () => {
@@ -77,6 +77,24 @@ describe('INV-09: one login, two centres', () => {
     // Somebody of another centre does not exist here, by the ID that they have there.
     expect(result(await rename(here.phone, works.second.membershipId, 'Mine now'))).toEqual([404, 'NOT_FOUND']);
     expect((await membership(works.second))?.name).toBe('Asha P.');
+  });
+
+  test('INV-09: inviting a stranger gives no power over their own name, and the manager cannot tell', async () => {
+    const { phone } = await staff(['manager']);
+    const nobody = await staff(['trainer'], { name: 'Meera Kulkarni' });
+    await raw('memberships').deleteOne({ _id: nobody.membershipId });
+    const operator = await person({ login: email(), secret: PASSWORD, operator: true, name: 'Tanuj Bhide' });
+    const fresh = await person({ login: email(), operator: true, code: 'ABC234', name: 'New Operator' });
+    const names = async () => {
+      const saved = await raw('users').find({ _id: { $in: [nobody, operator, fresh].map(({ userId }) => userId) } });
+      return (await saved.toArray()).map(({ name }) => name).sort();
+    };
+    for (const { login } of [nobody, operator, fresh]) {
+      const { membershipId } = await invitedBy(phone, trainee({ name: 'Asha', roles: ['trainer'], email: login }));
+      const { status, answer } = await rename(phone, membershipId, 'Changed by a stranger');
+      expect([status, answer.name]).toEqual([200, 'Changed by a stranger']);
+    }
+    expect(await names()).toEqual(['Meera Kulkarni', 'New Operator', 'Tanuj Bhide']);
   });
 
   test('INV-09, 1: a code opens the centre that made it, and no other', async () => {

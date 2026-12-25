@@ -95,7 +95,8 @@ function List({ view, search }: { view: View; search: string }) {
     onClose: close,
     onDone: (words: string) => {
       setSaid(words);
-      close();
+      // It may have been closed while it worked, and another one opened.
+      setAsked((now) => (now === asked ? undefined : now));
     },
   };
 
