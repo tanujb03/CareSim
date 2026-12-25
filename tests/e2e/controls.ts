@@ -10,8 +10,9 @@ const INTERACTIVE = [
     (role) => `[role=${role}]`,
   ),
   ...['option', 'textbox', 'searchbox', 'combobox', 'slider', 'spinbutton'].map((role) => `[role=${role}]`),
-  // What a tab shows can be reached with the Tab key, and does nothing.
-  '[tabindex]:not([tabindex^="-"]):not([role=tabpanel])',
+  // What a tab shows can be reached with the Tab key, and does nothing. The frame of the tabs passes the focus on to
+  // one of them, and Radix puts two empty places around an open box, which keep the focus inside.
+  '[tabindex]:not([tabindex^="-"]):not([role=tabpanel], [role=tablist], [data-radix-focus-guard])',
 ].join(',');
 
 /**

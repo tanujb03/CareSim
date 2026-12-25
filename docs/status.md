@@ -4,7 +4,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-**S1-10**, the manager's screens, is being built.
+**S1-10**, the manager's screens, is built and waiting for the lead.
 
 ## Next
 
@@ -29,11 +29,16 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
+| Next.js and React take 131 of the 180 KB of a page. The largest page, Me, is at 179.1. The list of all controls is in every page and grows with each chapter, so the next one with screens will go over | S1-10 | The lead decides. One way: load the sentences for the Copilot apart from the list |
+| Nobody can put a trainee into another batch, or change a name: no screen has it, and names have no route | S1-10 | The lead decides |
+| "Keeping for less time: says how many visits will be removed, and when": the API gives neither. The page says what will be removed, without a number | S1-10 | With the first route that counts visits |
+| "Close 2 assignments first" has no links yet: there are no pages for assignments | S1-10 | S3-01 |
+| Activity shows every sign-in too, because `audit.list` cannot leave them out | S1-10 | The lead decides |
+| The sign-in cards and the box with a new code must be left out of the page text that the Copilot gets. Their controls are closed already | S1-10 | S4-01 |
+| A chapter that writes a new kind of change to the log adds its sentence under `activity.did` in the language packs | S1-10 | Each chapter |
 | Privacy cannot be shown again when its wording changes: nothing saves which version somebody has read | S1-09 | S6-03, with its own contract change |
 | Names of people and IDs of messages and centres are in the control list. AI services may not get them | S1-09 | S4-01 |
-| Enter in a text field counts as a press on the form's button. A critical button must not send a form | S1-09 | S1-10 |
 | Without internet, going to another page can show the browser's own page | S1-09 | S6-05 |
-| Next.js and React take 131 of the 180 KB of a page, and the largest page is at 176 | S1-09 | Watch it in S1-10 |
 | The consent sentences are in English only | S1-07 | S5-03 |
 | Taking back a consent must also end what it allowed: a supervisor's access to strengths, and a start photo that is still kept | S1-07 | S6-03, S5-04 |
 | A database that was filled before S1-07 needs `pnpm seed` once more, or reading the course fails | S1-07 | Only local databases have this |
@@ -41,7 +46,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | `createMessages` trusts its caller to name only people of the centre. The first chapter that sends a message adds an INV-09 test | S1-07 | S3-01 |
 | A guest cannot mark a prepared message as read: the unread number stays | S1-07 | S3-11 |
 | Audit entries older than 24 months are not removed yet | S1-07 | S6-05 |
-| If such a person is invited as staff, their code says `CODE_INVALID`, and a new one does too. The way in: invite them as a trainee, let them accept, then change what they do and give a new code. The manager's screen has no words for it | S1-06 | S1-10 |
 | `pnpm operator` must end the old secret when it makes somebody the operator: a trainer may know it | S1-06 | S1-11 |
 | Archiving a batch looks at open assignments. Opening one at that same moment is not guarded yet, nor are visits still in progress | S1-06 | S3-01, S3-02 |
 | Assessors and care supervisors get a sign-in code like everybody else. Design 17.1 gives them a link | S1-06 | S6-03 |

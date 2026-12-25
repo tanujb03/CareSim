@@ -3,7 +3,7 @@ import { signIn, someTrainee } from './people.ts';
 
 /** Two sign-in cards, on the page that shows them. Only an invitation leads there. */
 export async function invite(page: Page, names: string[]) {
-  await signIn(page, 'manager');
+  await signIn(page, 'anyManager');
   await page.goto('/centre/people/invite');
   await page.getByLabel('Batch', { exact: true }).selectOption('Weekend class');
   await page.getByLabel('Names, one on each line').fill(names.join('\n'));
@@ -117,7 +117,7 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
   },
   '/centre/people': {
     'as it opens': async (page) => {
-      await signIn(page, 'manager');
+      await signIn(page, 'anyManager');
       await page.goto('/centre/people');
       await page
         .getByRole('button', { name: /^More for/ })
@@ -125,26 +125,26 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
         .waitFor();
     },
     'staff who were invited, with what to do about a code': async (page) => {
-      await signIn(page, 'manager');
+      await signIn(page, 'anyManager');
       await page.goto('/centre/people');
       await page.getByLabel('Search people').fill('Rajesh');
       await page.getByText('Code not working? Invite them as a trainee first.').waitFor();
     },
     'with the menu of one person': async (page) => {
-      await signIn(page, 'manager');
+      await signIn(page, 'anyManager');
       await page.goto('/centre/people');
       await page.getByRole('button', { name: 'More for Tara Mane' }).click();
       await page.getByRole('menuitem', { name: 'New sign-in code' }).waitFor();
     },
     'asking what somebody should do': async (page) => {
-      await signIn(page, 'manager');
+      await signIn(page, 'anyManager');
       await page.goto('/centre/people');
       await page.getByRole('button', { name: 'More for Tara Mane' }).click();
       await page.getByRole('menuitem', { name: 'Change what they do' }).click();
       await page.getByRole('dialog', { name: 'What should Tara do?' }).waitFor();
     },
     'asking whether to remove a trainer': async (page) => {
-      await signIn(page, 'manager');
+      await signIn(page, 'anyManager');
       await page.goto('/centre/people');
       await page.getByRole('button', { name: 'More for Meera Kulkarni' }).click();
       await page.getByRole('menuitem', { name: 'Remove, and hand over their work' }).click();
@@ -158,12 +158,12 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
   },
   '/centre/people/invite': {
     'as it opens': async (page) => {
-      await signIn(page, 'manager');
+      await signIn(page, 'anyManager');
       await page.goto('/centre/people/invite');
       await page.getByLabel('Names, one on each line').waitFor();
     },
     'with a line that is wrong': async (page) => {
-      await signIn(page, 'manager');
+      await signIn(page, 'anyManager');
       await page.goto('/centre/people/invite');
       await page.getByLabel('They will be').selectOption('Trainers');
       await page.getByLabel('Email addresses, one on each line').fill('Rajesh Kale');
@@ -173,7 +173,7 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
   },
   '/centre/people/invite/cards': {
     'loaded again': async (page) => {
-      await signIn(page, 'manager');
+      await signIn(page, 'anyManager');
       await page.goto('/centre/people/invite/cards');
       await page.getByRole('heading', { name: 'These codes are gone' }).waitFor();
     },
@@ -189,13 +189,13 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
   },
   '/centre/batches': {
     'as it opens': async (page) => {
-      await signIn(page, 'manager');
+      await signIn(page, 'anyManager');
       await page.goto('/centre/batches');
       await page.getByRole('button', { name: 'Save' }).waitFor();
       await page.getByRole('checkbox', { name: 'Kavita Deshmukh' }).waitFor();
     },
     'with a new one begun': async (page) => {
-      await signIn(page, 'manager');
+      await signIn(page, 'anyManager');
       await page.goto('/centre/batches');
       await page.getByRole('button', { name: 'New batch' }).click();
       await page.getByRole('heading', { name: 'New batch' }).waitFor();
@@ -203,12 +203,12 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
   },
   '/centre/settings': {
     'as it opens': async (page) => {
-      await signIn(page, 'manager');
+      await signIn(page, 'anyManager');
       await page.goto('/centre/settings');
       await page.getByRole('checkbox', { name: 'Gujarati (Beta)' }).waitFor();
     },
     'keeping visits for less time': async (page) => {
-      await signIn(page, 'manager');
+      await signIn(page, 'anyManager');
       await page.goto('/centre/settings');
       await page.getByLabel('Keep visits for').selectOption('6');
       await page.getByText('older than 6 months will be removed').waitFor();
@@ -225,7 +225,7 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.getByText('After').first().waitFor();
     },
     'with the calendar open': async (page) => {
-      await signIn(page, 'manager');
+      await signIn(page, 'anyManager');
       await page.goto('/centre/activity');
       await page.getByRole('button', { name: /^From/ }).click();
       await page.getByRole('grid').first().waitFor();

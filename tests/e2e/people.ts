@@ -10,6 +10,8 @@ const STAFF = {
   onlyManager: 'smita@example.org',
   reviewer: 'neha@example.org',
   both: 'both@example.org',
+  // Another one for each worker: one person may sign in ten times and read 300 times a minute.
+  anyManager: `manager${Number(process.env.TEST_PARALLEL_INDEX ?? 0) % 16}@example.org`,
 };
 
 /** One ID may be tried ten times a minute, so each test takes another trainee: SHAKTI-0359 to SHAKTI-0408.

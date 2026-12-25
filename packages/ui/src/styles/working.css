@@ -209,6 +209,7 @@
 
   .tabs {
     display: flex;
+    max-width: 100%;
     gap: var(--door-gap);
     border-bottom: var(--rule-2) solid var(--edge);
     overflow-x: auto;

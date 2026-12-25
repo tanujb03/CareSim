@@ -6,6 +6,7 @@ import { type Control, useControl } from './controls.tsx';
 import { addDays, addMonths, format, longDay, weekday, weeksOf } from './dates.ts';
 import { FieldShell } from './field.tsx';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons.ts';
+import { insideMain } from './place.ts';
 import { useWords } from './words.tsx';
 
 export interface CalendarProps {
@@ -175,7 +176,7 @@ export function DatePicker({ label, help, wrong, shown, ...calendar }: DatePicke
           >
             {day}
           </Popover.Trigger>
-          <Popover.Portal>
+          <Popover.Portal container={insideMain()}>
             <Popover.Content
               className="cal-popover"
               aria-label={label}

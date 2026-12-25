@@ -71,12 +71,16 @@ const staff = [
   ['suresh@example.org', 'Suresh Nene', ['reviewer']],
   ['geeta@example.org', 'Geeta Sathe', ['reviewer']],
   ['anil@example.org', 'Anil Pednekar', ['reviewer']],
+  // One for each worker of the tests that do not care which manager it is.
+  ...Array.from({ length: 16 }, (_, n) => [`manager${n}@example.org`, `Manager ${n}`, ['manager']]),
 ];
+/** Two digits at the end of an ID. */
+const nth = (n) => String(40 + n).padStart(2, '0');
 for (const [n, [login, name, roles]] of staff.entries()) {
-  const userId = `0193f2a0-1111-7abc-8def-01234567894${n}`;
+  const userId = `0193f2a0-1111-7abc-8def-0123456789${nth(n)}`;
   await db.collection('users').insertOne({ _id: userId, login, name, secretHash });
   await db.collection('memberships').insertOne({
-    ...{ _id: `0193f2a0-3333-7abc-8def-01234567894${n}`, userId, centreId: centre._id, login, name },
+    ...{ _id: `0193f2a0-3333-7abc-8def-0123456789${nth(n)}`, userId, centreId: centre._id, login, name },
     ...{ nameKey: nameKey(name), rev: 0, roles, status: 'active' },
   });
 }

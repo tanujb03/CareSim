@@ -2,6 +2,7 @@
 import { DropdownMenu } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { type Control, useControl } from './controls.tsx';
+import { insideMain } from './place.ts';
 
 export interface MenuItem {
   control: Control;
@@ -26,7 +27,7 @@ export function Menu({ label, items, children, ...state }: MenuProps) {
   return (
     <DropdownMenu.Root modal={false} {...state}>
       <DropdownMenu.Trigger asChild>{children}</DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
+      <DropdownMenu.Portal container={insideMain()}>
         <DropdownMenu.Content className="menu" aria-label={label} align="end" collisionPadding={8} sideOffset={4}>
           {items.map((item) => (
             <Item key={item.control.id} {...item} />

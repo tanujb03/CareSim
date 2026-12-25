@@ -77,8 +77,8 @@ export function Table<Row>(props: TableProps<Row>) {
   const lines = columns.some((c) => c.phone);
   return (
     <div className="scroll">
-      {/* The roles are written out, because a table drawn as lines on a phone loses its own. */}
-      <table className={lines ? 'table table--lines' : 'table'} role="grid" aria-label={label}>
+      {/* The roles are written out, because a table drawn as lines on a phone loses its own. Only the rows of a treegrid open. */}
+      <table className={lines ? 'table table--lines' : 'table'} role={below ? 'treegrid' : 'grid'} aria-label={label}>
         <thead role="rowgroup">
           <tr role="row">
             {columns.map((c) => (

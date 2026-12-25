@@ -21,7 +21,7 @@ const CLASS = [
 ];
 
 test('a class of 25 from a pasted Marathi list: the wrong line is said, and then each has a card', async ({ page }) => {
-  await signIn(page, 'manager');
+  await signIn(page, 'anyManager');
   const changes = changesOf(page);
   await page.goto('/centre/people/invite');
   await page.getByLabel('Batch', { exact: true }).selectOption('Evening class');
@@ -118,10 +118,13 @@ test('leaving without printing asks once; after printing it does not ask', async
   await page.getByRole('button', { name: 'Print' }).click();
   await page.getByRole('link', { name: 'Done' }).click();
   await page.waitForURL('**/centre/people');
+  // Done is done: the Back button does not bring them again.
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'These codes are gone' })).toBeVisible();
 });
 
 test('INV-10 Enter in any field of Invite invites nobody, and neither does a script', async ({ page }) => {
-  await signIn(page, 'manager');
+  await signIn(page, 'anyManager');
   const changes = changesOf(page);
   await page.goto('/centre/people/invite');
   await names(page).fill('Pooja Naik\nRohit More');
@@ -137,7 +140,7 @@ test('INV-10 Enter in any field of Invite invites nobody, and neither does a scr
 });
 
 test('staff are invited by email, with the name beside it; one already here is named by the line', async ({ page }) => {
-  await signIn(page, 'manager');
+  await signIn(page, 'anyManager');
   await page.goto('/centre/people/invite');
   await page.getByLabel('They will be').selectOption('Content reviewers');
   await expect(page.getByLabel('Batch', { exact: true })).toHaveCount(0);
@@ -154,9 +157,13 @@ test('staff are invited by email, with the name beside it; one already here is n
 });
 
 test('People: searching in another script, the four views, and by keyboard to what can be done', async ({ page }) => {
-  await signIn(page, 'manager');
+  await signIn(page, 'anyManager');
   await page.goto('/centre/people');
   const rows = page.getByRole('row');
+  // Twenty at once, so that there are more.
+  await page.route('**/api/v1/people?*', (route) =>
+    route.continue({ url: route.request().url().replace('limit=100', 'limit=20') }),
+  );
   await page.getByLabel('Search people').fill('कविता देशमुख');
   await expect(page.getByRole('row', { name: /Kavita Deshmukh/ })).toContainText('Trainer');
   await page.getByLabel('Search people').fill('nobody at all');
@@ -166,8 +173,10 @@ test('People: searching in another script, the four views, and by keyboard to wh
   await expect(page.getByRole('row', { name: /Tara Mane/ })).toBeVisible();
   await expect(rows.filter({ hasText: 'SHAKTI-' })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Trainees' }).click();
-  await expect(page.getByRole('row', { name: /SHAKTI-0417/ })).toHaveCount(0);
+  await expect(rows).toHaveCount(21);
   await page.getByRole('button', { name: 'Show more' }).click();
+  await expect(rows).toHaveCount(41);
+  await page.unroute('**/api/v1/people?*');
   await page.getByRole('tab', { name: 'Invited' }).click();
   await expect(page.getByRole('row', { name: /Rajesh Kale/ })).toContainText('Code not working?');
   // A trainee's code has no such trouble.
@@ -281,7 +290,7 @@ test('two managers change the settings; then who changed them last, and what was
 });
 
 test('a new batch is made once, keeps a trainer, and can be archived', async ({ page }) => {
-  await signIn(page, 'manager');
+  await signIn(page, 'anyManager');
   const changes = changesOf(page);
   await page.goto('/centre/batches');
   await page.getByRole('button', { name: 'New batch' }).click();
@@ -303,12 +312,13 @@ test('a new batch is made once, keeps a trainer, and can be archived', async ({ 
 });
 
 test('a batch with open assignments says how many to close first', async ({ page }) => {
-  await signIn(page, 'manager');
+  await signIn(page, 'anyManager');
   await page.goto('/centre/batches');
   // No chapter sets visits yet, so the answer is the one that the API gives for two.
   const details = { assignments: [{ id: '1' }, { id: '2' }] };
   const json = { code: 'HAS_OPEN_WORK', message: '', retry: 'no', requestId: 'x', details };
   await page.route('**/archive', (route) => route.fulfill({ status: 409, json }));
+  await page.getByRole('row', { name: /^Rainy class/ }).click();
   await page.getByRole('button', { name: 'Archive Rainy class' }).click();
   await expect(page.getByText('Close 2 assignments first')).toBeVisible();
 });
@@ -316,7 +326,7 @@ test('a batch with open assignments says how many to close first', async ({ page
 test('Activity: what the Copilot did carries its name, and a kind that is not known yet is still a line', async ({
   page,
 }) => {
-  await signIn(page, 'manager');
+  await signIn(page, 'anyManager');
   const line = {
     at: new Date().toISOString(),
     actor: { id: '1', name: 'Kavita Deshmukh' },
@@ -430,7 +440,7 @@ for (const arrives of [false, true])
   });
 
 test('INV-10 no code could be had: nothing was sent, and the page says that nothing was changed', async ({ page }) => {
-  await signIn(page, 'manager');
+  await signIn(page, 'anyManager');
   const changes = changesOf(page);
   const box = await askAbout(page, 'Tara Mane', 'Remove');
   await page.route('**/confirmations', (route) => route.abort());
@@ -443,7 +453,7 @@ test('INV-10 no code could be had: nothing was sent, and the page says that noth
 });
 
 test('INV-10 one press is enough, two do it once, and a script does not press', async ({ page }) => {
-  await signIn(page, 'manager');
+  await signIn(page, 'anyManager');
   const changes = changesOf(page);
   const box = await askAbout(page, 'Tara Mane', 'Change what they do');
   const change = box.getByRole('button', { name: 'Change what Tara does' });
@@ -461,7 +471,7 @@ test('an invitation whose answer is lost: the page says what is true, and nobody
   page,
   context,
 }) => {
-  await signIn(page, 'manager');
+  await signIn(page, 'anyManager');
   await page.goto('/centre/people/invite');
   await page.getByLabel('Batch', { exact: true }).selectOption('Rainy class');
   await names(page).fill('Prakash Lele\nMohan Lele');
@@ -493,7 +503,7 @@ test('an invitation whose answer is lost: the page says what is true, and nobody
 });
 
 test('a trainer who is alone with a batch: first somebody takes it over', async ({ page }) => {
-  await signIn(page, 'manager');
+  await signIn(page, 'anyManager');
   const box = await askAbout(page, 'Vikram Shinde', REMOVE);
   await box.getByRole('button', { name: 'Remove Vikram' }).click();
   await expect(box.locator('.wrong')).toHaveText('Choose who takes over Morning class.');

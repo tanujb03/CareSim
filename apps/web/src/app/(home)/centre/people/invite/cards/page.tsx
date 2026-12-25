@@ -1,7 +1,7 @@
 'use client';
 import { control } from '@caresim/copilot';
 import { Button } from '@caresim/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { type Card, cardsOf } from '../../../../../../api/cards.ts';
@@ -19,11 +19,15 @@ const sheetsOf = (cards: Card[]): Card[][] =>
 
 /** The screen InviteCodes. */
 export default function Page() {
-  const { data } = useQuery(cardsOf(useMe()));
-  return data && !data.lost ? <Cards cards={data.cards} /> : <Gone lost={data?.lost ?? false} />;
+  const mine = cardsOf(useMe());
+  const memory = useQueryClient();
+  const { data } = useQuery(mine);
+  if (!data || data.lost) return <Gone lost={data?.lost ?? false} />;
+  return <Cards cards={data.cards} onLeave={() => memory.removeQueries({ queryKey: mine.queryKey })} />;
 }
 
-function Cards({ cards }: { cards: Card[] }) {
+/** "onLeave": somebody is done with them, so not even the Back button brings them again. */
+function Cards({ cards, onLeave }: { cards: Card[]; onLeave: () => void }) {
   const t = useTranslations('cards');
   const [printed, setPrinted] = useState(false);
   const { asking, answer } = useAskOnce(!printed);
@@ -58,11 +62,22 @@ function Cards({ cards }: { cards: Card[] }) {
       </div>
       <div className="no-print flex flex-wrap gap-3">
         <Button control={control('cards.print')} label={t('print')} onClick={() => window.print()} />
-        <Button control={control('cards.done')} kind="paper" label={t('done')} href="/centre/people" />
+        <Button
+          control={control('cards.done')}
+          kind="paper"
+          label={t('done')}
+          href="/centre/people"
+          onClick={onLeave}
+        />
       </div>
       {asking && (
         <Suspense>
-          <LeaveDialog onAnswer={answer} />
+          <LeaveDialog
+            onAnswer={(leave) => {
+              if (leave) onLeave();
+              answer(leave);
+            }}
+          />
         </Suspense>
       )}
     </div>
