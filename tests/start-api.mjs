@@ -1,8 +1,8 @@
 // The built API with a database in memory, for the browser tests: the demo centres, and one invited trainee.
 import { MongoClient } from 'mongodb';
-import { localSettings, startMemoryDatabase } from '../tools/memory-database.mjs';
+import { localSettings, startBrowserDatabase } from '../tools/memory-database.mjs';
 
-const memory = await startMemoryDatabase();
+const memory = await startBrowserDatabase();
 const { EDGE_SECRET } = process.env; // Shared with the web app, by playwright.config.ts.
 Object.assign(process.env, localSettings, { NODE_ENV: 'test', MONGODB_URI: memory.getUri(), MONGODB_DB: 'caresim' });
 if (EDGE_SECRET) process.env.EDGE_SECRET = EDGE_SECRET;
