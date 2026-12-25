@@ -12,8 +12,9 @@ const database = await testDatabase();
 const { db } = database;
 await migrate(db);
 const { server, person, joins, giveCode } = await signInServer(database);
-const { newVisitor, raw, saved, membership, staff, batch, invite, setRoles, remove, reset, page, invitedBy } =
-  centreTools({ db, server, person });
+const tools = centreTools({ db, server, person });
+const { newVisitor, raw, saved, membership, staff, batch, page, invitedBy } = tools;
+const { invite, rename, setRoles, remove, reset } = tools;
 afterEach(() => setNow());
 afterAll(async () => {
   await server.close();
@@ -275,6 +276,62 @@ describe('finding people', () => {
   });
 });
 
+describe('correcting a name', () => {
+  test('it is the name in this centre and their own, is found by, and is recorded with before and after', async () => {
+    const { phone, centreId, userId } = await staff(['manager'], { name: 'Sameer Patil' });
+    const who = await staff(['trainee'], { centreId, name: 'Usha Pawar' });
+    const { status, answer } = await rename(phone, who.membershipId, '  आशा पवार ');
+    expect([status, answer.id, answer.name, answer.rev]).toEqual([200, who.membershipId, 'आशा पवार', 1]);
+    expect((await page(phone, { q: 'Asha Pawar' })).map(({ id }) => id)).toEqual([who.membershipId]);
+    expect(await page(phone, { q: 'Usha' })).toEqual([]);
+    expect((await who.phone.get('/me')).answer.name).toBe('आशा पवार');
+    const entries = await raw('audit').find({ action: 'people.rename', 'target.id': who.membershipId }).toArray();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      ...{ actorId: userId, byCopilot: false, target: { kind: 'person', id: who.membershipId } },
+      ...{ before: { name: 'Usha Pawar' }, after: { name: 'आशा पवार' } },
+    });
+  });
+
+  test('of somebody who was invited too: they come in under the right name, with the code they have', async () => {
+    const { phone } = await staff(['manager']);
+    const { membershipId, login, code } = await invitedBy(phone, trainee({ name: 'Rohit Moré' }));
+    expect((await rename(phone, membershipId, 'Rohit More')).status).toBe(200);
+    expect((await newVisitor().activate(login, code)).answer.name).toBe('Rohit More');
+  });
+
+  test('two managers at once: the second hears who was first, and nothing of theirs is saved', async () => {
+    const one = await staff(['manager'], { name: 'Sameer Patil' });
+    const two = await staff(['manager'], { centreId: one.centreId, name: 'Ila Rane' });
+    const who = await person({ centreId: one.centreId });
+    const names = ['Asha Pawar', 'Usha Pawar'];
+    const answers = await Promise.all([
+      rename(one.phone, who.membershipId, names[0] ?? ''),
+      rename(two.phone, who.membershipId, names[1] ?? ''),
+    ]);
+    expect(answers.map(({ status }) => status).sort()).toEqual([200, 409]);
+    const first = answers[0].status === 200 ? 0 : 1;
+    expect(answers[1 - first]?.answer).toMatchObject({
+      ...{ code: 'EDIT_CONFLICT', details: { by: { name: first === 0 ? 'Sameer Patil' : 'Ila Rane' }, rev: 1 } },
+    });
+    expect((await membership(who))?.name).toBe(names[first]);
+    expect((await saved('users', who.userId))?.name).toBe(names[first]);
+    expect(await raw('audit').countDocuments({ 'target.id': who.membershipId })).toBe(1);
+  });
+
+  test('not to nothing, not of somebody who was removed, and never by the Copilot', async () => {
+    const { phone, centreId } = await staff(['manager']);
+    const who = await person({ centreId, name: 'Asha Pawar' });
+    expect(result(await rename(phone, who.membershipId, '  '))).toEqual([400, 'VALIDATION_FAILED']);
+    const byCopilot = { 'x-acting': 'copilot' };
+    const sent = await phone.call('PATCH', `/people/${who.membershipId}`, { rev: 0, name: 'X' }, byCopilot);
+    expect(sent.answer.code).toBe('COPILOT_FORBIDDEN');
+    await remove(phone, who.membershipId);
+    expect(result(await rename(phone, who.membershipId, 'X', 1))).toEqual([404, 'NOT_FOUND']);
+    expect((await membership(who))?.name).toBe('Asha Pawar');
+  });
+});
+
 describe('roles', () => {
   test('are changed, recorded, and count from the next call', async () => {
     const manager = await staff(['manager']);
@@ -531,13 +588,14 @@ test('who may do what (SDD 17.2)', async () => {
     get: (phone: Phone, id: string) => phone.get(`/people/${id}`),
     invite: (phone: Phone) => invite(phone, [trainee()]),
     setRoles: (phone: Phone, id: string) => setRoles(phone, id, ['trainee']),
+    rename: (phone: Phone, id: string) => rename(phone, id, 'Asha Pawar', 1),
     remove: (phone: Phone, id: string) => remove(phone, id),
     reset: (phone: Phone, id: string) => reset(phone, id),
   };
   const may: Record<CentreRole, (keyof typeof calls)[]> = {
     ...{ trainee: [], reviewer: [], assessor: [], supervisor: [] },
     trainer: ['list', 'get', 'reset'],
-    manager: ['list', 'get', 'invite', 'setRoles', 'remove', 'reset'],
+    manager: ['list', 'get', 'invite', 'setRoles', 'rename', 'remove', 'reset'],
   };
   for (const [role, allowed] of Object.entries(may) as [CentreRole, (keyof typeof calls)[]][]) {
     const who = await staff([role]);

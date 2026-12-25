@@ -57,6 +57,9 @@ export function centreTools({ db, server, person }: Server & { db: Db }) {
   const invite = (phone: Phone, people: Asked[]) => phone.confirmed('people.invite', '', { people });
   const setRoles = (phone: Phone, id: string, roles: CentreRole[], rev = 0) =>
     phone.confirmed('people.setRoles', id, { rev, roles });
+  const rename = (phone: Phone, id: string, name: string, rev = 0) =>
+    phone.call('PATCH', `/people/${id}`, { rev, name });
+  const archive = (phone: Phone, id: string) => phone.confirmed('batches.archive', id);
   const remove = (phone: Phone, id: string, body = {}) => phone.confirmed('people.remove', id, body);
   const reset = (phone: Phone, id: string) => phone.post(`/people/${id}/reset`);
   const page = async (phone: Phone, query = {}): Promise<Person[]> =>
@@ -70,5 +73,6 @@ export function centreTools({ db, server, person }: Server & { db: Db }) {
     return { membershipId: asked.id, login, code: code as string };
   }
 
-  return { newVisitor, raw, saved, membership, staff, batch, invite, setRoles, remove, reset, page, invitedBy };
+  const does = { invite, rename, setRoles, remove, reset, archive };
+  return { newVisitor, raw, saved, membership, staff, batch, ...does, page, invitedBy };
 }

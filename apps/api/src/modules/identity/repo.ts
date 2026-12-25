@@ -100,6 +100,10 @@ export function identityRepo(db: Db) {
       if (docs.length > 0) await users.insertMany([...docs], { session });
     },
 
+    async rename(id: string, name: string, { session }: In): Promise<void> {
+      await users.updateOne({ _id: id }, { $set: { name } }, { session });
+    },
+
     /** False if someone else changed it a moment ago. */
     async changeSecret(id: string, from: string, to: string, device: string, { session }: In): Promise<boolean> {
       const change = { $set: { secretHash: to, devices: [device] } };

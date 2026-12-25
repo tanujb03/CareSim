@@ -27,6 +27,12 @@ export function ownMemberships(db: Db) {
         .sort({ _id: 1 })
         .toArray(),
 
+    /** Whether another centre has them too, or has invited them. Which one, nobody learns. */
+    async belongsElsewhere(userId: string, centreId: string, session: ClientSession): Promise<boolean> {
+      const elsewhere = { userId, centreId: { $ne: centreId }, status: { $ne: 'removed' } } as const;
+      return (await memberships.findOne(elsewhere, { projection: { _id: 1 }, session })) !== null;
+    },
+
     /**
      * The centre where they work, if it is the only one, they manage it, and nobody else does. Of the others there it
      * tells nothing else. Somebody who was only invited does not manage it yet.

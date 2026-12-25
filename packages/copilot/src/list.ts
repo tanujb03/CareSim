@@ -115,7 +115,7 @@ export const CONTROLS = {
   'batches.create': { route: 'batches.create', risk: 'change' },
   'batches.save': { route: 'batches.update', risk: 'change' },
   'batches.openArchive': { risk: 'safe' },
-  'batches.archive': { route: 'batches.archive', risk: 'change' },
+  'batches.archive': { route: 'batches.archive', path: '/api/v1/batches/:id/archive', risk: 'critical' },
   'batches.keep': { risk: 'safe' },
   'batches.settle': { risk: 'safe' },
   'batch.choose': { risk: 'safe' },

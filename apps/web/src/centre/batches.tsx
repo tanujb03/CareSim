@@ -1,20 +1,23 @@
 'use client';
 import type { Batch, Person } from '@caresim/contracts';
 import { control } from '@caresim/copilot';
-import { Button, Checkbox, type Column, OpenDialog, SelectField, Table, TextField } from '@caresim/ui';
+import { Button, Checkbox, type Column, SelectField, Table, TextField } from '@caresim/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useAction } from '../api/action.ts';
 import { call } from '../api/call.ts';
 import { BATCHES, batches, COURSES, PEOPLE, trainers } from '../api/centre.ts';
-import { codeOf, useMe, useSend } from '../api/data.ts';
+import { useMe, useSend } from '../api/data.ts';
 import { newId } from '../api/new-id.ts';
 import { wrongFields } from '../door/form.ts';
 import { useProblem } from '../language/problems.ts';
 import { Gate } from '../shell/gate.tsx';
 import { ClashChoice } from './clash.tsx';
 import { type Saved, saveDraft, useDrafts } from './drafts.ts';
+
+// It comes when it is needed.
+const ArchiveDialog = lazy(() => import('./archive-dialog.tsx'));
 
 type Values = { name: string; frameworkId: string; trainerIds: string[] };
 const savedOf = ({ rev, name, framework, trainers: some }: Batch): Saved<Values> => ({
@@ -31,6 +34,8 @@ export default function Batches() {
   /** The ID of a batch that does not exist yet. It stays until it is saved, so sending twice makes one (API 1). */
   const [fresh, setFresh] = useState<string>();
   const [said, setSaid] = useState('');
+  /** Here and not in the form: once it is archived the batch leaves the list, and the box must still tell the truth. */
+  const [asked, setAsked] = useState<Batch>();
   const side = useRef<HTMLElement>(null);
   // On a phone the form is far below the list. It is there only once the list has come, which may be after the press.
   const ready = query.data !== undefined;
@@ -106,6 +111,10 @@ export default function Batches() {
                     batch={about}
                     drafts={drafts}
                     onSaid={setSaid}
+                    onArchive={(one) => {
+                      setSaid('');
+                      setAsked(one);
+                    }}
                     onMade={(id) => {
                       setFresh(undefined);
                       setChosen(id);
@@ -120,6 +129,19 @@ export default function Batches() {
           );
         }}
       </Gate>
+      {asked && (
+        <Suspense>
+          <ArchiveDialog
+            batch={asked}
+            onClose={() => setAsked(undefined)}
+            onDone={(words) => {
+              drafts.drop(asked.id);
+              setSaid(words);
+              setAsked(undefined);
+            }}
+          />
+        </Suspense>
+      )}
     </>
   );
 }
@@ -130,10 +152,11 @@ type BatchFormProps = {
   batch: Batch | undefined;
   drafts: ReturnType<typeof useDrafts<Values>>;
   onSaid: (words: string) => void;
+  onArchive: (batch: Batch) => void;
   onMade: (id: string) => void;
 };
 
-function BatchForm({ id, batch, drafts, onSaid, onMade }: BatchFormProps) {
+function BatchForm({ id, batch, drafts, onSaid, onArchive, onMade }: BatchFormProps) {
   const t = useTranslations('batches');
   const me = useMe();
   const data = useQueryClient();
@@ -183,16 +206,6 @@ function BatchForm({ id, batch, drafts, onSaid, onMade }: BatchFormProps) {
       drafts.settle(id, draft, end.saved);
     }
     onSaid(t('saved', { name: name.trim() }));
-  });
-  const [asking, setAsking] = useState(false);
-  const archive = useAction(async () => {
-    onSaid('');
-    await send('batches.archive', { params: { id } });
-    setAsking(false);
-    await again();
-    void data.invalidateQueries({ queryKey: PEOPLE });
-    drafts.drop(id);
-    onSaid(t('archived', { name: batch?.name ?? '' }));
   });
   const change = (some: Partial<Values>) => {
     save.clear();
@@ -269,47 +282,10 @@ function BatchForm({ id, batch, drafts, onSaid, onMade }: BatchFormProps) {
             kind="text"
             label={t('archiveOne', { name: batch.name })}
             shown={t('archive')}
-            onClick={() => {
-              archive.clear();
-              setAsking(true);
-            }}
+            onClick={() => onArchive(batch)}
           />
         )}
       </div>
-      {batch && asking && (
-        <OpenDialog
-          title={t('archiveTitle', { name: batch.name })}
-          says={t('archiveSays')}
-          returnTo={() => document.querySelector<HTMLElement>('[data-control="batches.openArchive"]')}
-          onClose={() => setAsking(false)}
-          acts={
-            <>
-              <Button
-                control={control('batches.archive')}
-                kind="final"
-                label={t('archiveOne', { name: batch.name })}
-                onClick={() => void archive.run()}
-              />
-              <Button
-                control={control('batches.keep')}
-                kind="paper"
-                label={t('keep', { name: batch.name })}
-                onClick={() => setAsking(false)}
-              />
-            </>
-          }
-        >
-          <div role="alert" className="empty:hidden">
-            {archive.error !== undefined && (
-              <p>
-                {codeOf(archive.error) === 'HAS_OPEN_WORK'
-                  ? t('closeFirst', { count: openIn(archive.error) })
-                  : problem(archive.error)}
-              </p>
-            )}
-          </div>
-        </OpenDialog>
-      )}
     </>
   );
 }
@@ -321,10 +297,3 @@ function trainerChoices(known: readonly Person[], batch: Batch | undefined): { i
 }
 const courseOptions = (courses: readonly { id: string }[], batch: Batch | undefined): { id: string }[] =>
   batch && !courses.some(({ id }) => id === batch.framework.id) ? [batch.framework, ...courses] : [...courses];
-
-/** How many assignments are still open, as the API says. */
-function openIn(error: unknown): number {
-  const details: unknown = Reflect.get(Object(error), 'details');
-  const assignments: unknown = Reflect.get(Object(details), 'assignments');
-  return Array.isArray(assignments) ? assignments.length : 0;
-}

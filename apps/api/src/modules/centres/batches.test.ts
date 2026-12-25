@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { CentreRole } from '@caresim/contracts';
 import { afterAll, describe, expect, test } from 'vitest';
 import { migrate } from '../../data/migrations.ts';
@@ -12,7 +13,7 @@ const database = await testDatabase();
 const { db } = database;
 await migrate(db);
 const { server, person, identity } = await signInServer(database);
-const { newVisitor, raw, saved, staff, batch, remove, reset, invitedBy } = centreTools({ db, server, person });
+const { newVisitor, raw, saved, staff, batch, archive, remove, reset, invitedBy } = centreTools({ db, server, person });
 afterAll(async () => {
   await server.close();
   await database.close();
@@ -22,7 +23,6 @@ const ids = (people: Pick<Who, 'membershipId'>[]) => people.map(({ membershipId 
 const make = (phone: Phone, more = {}) =>
   phone.post('/batches', { id: newId(), name: 'Batch 3', frameworkId: COURSE, trainerIds: [], memberIds: [], ...more });
 const update = (phone: Phone, id: string, changes: object) => phone.call('PATCH', `/batches/${id}`, changes);
-const archive = (phone: Phone, id: string) => phone.post(`/batches/${id}/archive`);
 const fields = ({ answer }: { answer?: { code?: string; details?: { fields?: unknown } } }) => [
   answer?.code,
   answer?.details?.fields,
@@ -160,6 +160,26 @@ describe('batches', () => {
       (await phone.get(`/batches?status=${status}`)).answer.items.map((b: { id: string }) => b.id);
     expect(await listed('archived')).toEqual([id]);
     expect(await listed('active')).not.toContain(id);
+  });
+
+  test('INV-10: archiving needs a code for this batch, which works once, and never comes from the Copilot', async () => {
+    const { phone, centreId, trainer } = await centre();
+    const [id, other] = [await batch(centreId, [trainer]), await batch(centreId, [trainer])];
+    const send = (to: string, headers = {}) => phone.post(`/batches/${to}/archive`, undefined, headers);
+    const code = async () => {
+      const about = { route: 'batches.archive', path: `/api/v1/batches/${id}/archive` };
+      const bodyHash = createHash('sha256').update('').digest('hex');
+      return { 'x-confirm': (await phone.post('/confirmations', { ...about, bodyHash })).answer.code as string };
+    };
+    const statuses = async () => [(await saved('batches', id))?.status, (await saved('batches', other))?.status];
+    expect(result(await send(id))).toEqual([428, 'CONFIRMATION_REQUIRED']);
+    expect(result(await send(other, await code()))).toEqual([403, 'CONFIRMATION_INVALID']);
+    expect(result(await send(id, { ...(await code()), 'x-acting': 'copilot' }))).toEqual([403, 'COPILOT_FORBIDDEN']);
+    expect(await statuses()).toEqual(['active', 'active']);
+    const once = await code();
+    expect((await send(id, once)).status).toBe(200);
+    expect(result(await send(id, once))).toEqual([403, 'CONFIRMATION_INVALID']);
+    expect(await statuses()).toEqual(['archived', 'active']);
   });
 
   test('a trainer sees only the batches they train, also when they learn in another', async () => {
@@ -323,13 +343,12 @@ test('a code made as a manager stays, and a guest ends no code of the prepared c
 
 describe('a code made as a trainer works only while they train that trainee in an active batch', () => {
   /** Both ways in which a trainer stops training somebody without leaving themselves. */
-  type Send = (method: string, path: string, body?: object) => Promise<{ status: number }>;
   const ways = [
     [
       'the trainee leaves the batch',
-      ({ call }: { call: Send }, id: string) => call('PATCH', `/batches/${id}`, { rev: 0, memberIds: [] }),
+      (phone: Pick<Phone, 'call'>, id: string) => phone.call('PATCH', `/batches/${id}`, { rev: 0, memberIds: [] }),
     ],
-    ['the batch is archived', ({ call }: { call: Send }, id: string) => call('POST', `/batches/${id}/archive`)],
+    ['the batch is archived', archive],
   ] as const;
   const codeFrom = async (by: Phone, who: Pick<Who, 'membershipId'>): Promise<string> =>
     (await reset(by, who.membershipId)).answer.code;
@@ -375,7 +394,8 @@ describe('a code made as a trainer works only while they train that trainee in a
     expect(await activates(elsewhere, codes[1])).toBe('CODE_INVALID');
   });
 
-  test.each(ways)("INV-22: when %s in a guest's visit, no real code ends", async (_, change) => {
+  // A guest cannot archive (API 1.8), so this is the only way.
+  test("INV-22: when the trainee leaves the batch in a guest's visit, no real code ends", async () => {
     const { userId, centreId } = await staff(['manager']);
     const trainer = await staff(['trainer'], { centreId });
     const one = await person({ centreId });
@@ -389,7 +409,7 @@ describe('a code made as a trainer works only while they train that trainee in a
       guests.call(`/api/v1${path}`, { method, as, ...(body ? { body: JSON.stringify(body) } : {}) });
     const own = { id: newId(), name: 'Mine', frameworkId: COURSE, trainerIds: ids([trainer]), memberIds: ids([one]) };
     expect((await send('POST', '/batches', own)).status).toBe(201);
-    expect((await change({ call: send }, own.id)).status).toBe(200);
+    expect((await send('PATCH', `/batches/${own.id}`, { rev: 0, memberIds: [] })).status).toBe(200);
     expect(await activates(one, code)).toBe('works');
     await guests.close();
   });

@@ -11,6 +11,8 @@ function changesOf(page: Page): string[] {
   });
   return seen;
 }
+/** Calls that a test counts: the critical one itself, not the question for its code. */
+const critical = (changes: string[]) => changes.filter((one) => one !== 'POST /confirmations');
 const names = (page: Page) => page.getByLabel('Names, one on each line');
 
 const CLASS = [
@@ -360,8 +362,63 @@ test('a new batch is made once, keeps a trainer, and can be archived', async ({ 
   await expect(page.getByText('Winter class is archived. Its visits stay.')).toBeVisible();
   await expect(box).toBeHidden();
   await expect(page.getByRole('row', { name: /^Winter class/ })).toHaveCount(0);
-  expect(changes).toHaveLength(1);
+  expect(critical(changes)).toHaveLength(1);
 });
+
+test('INV-10 a script does not press Archive, and Enter on the button is a press', async ({ page }) => {
+  await signIn(page, 'anyManager');
+  const changes = changesOf(page);
+  await page.goto('/centre/batches');
+  await page.getByRole('row', { name: /^Rainy class/ }).click();
+  await page.getByRole('button', { name: 'Archive Rainy class' }).click();
+  const box = page.getByRole('dialog', { name: 'Archive Rainy class?' });
+  const archive = box.getByRole('button', { name: 'Archive Rainy class' });
+  await archive.evaluate((button: HTMLButtonElement) => button.click());
+  await expect(box.getByRole('alert')).toContainText('Something broke here');
+  expect(changes).toEqual([]);
+  // The answer stands in, so that the batch stays for the other tests.
+  await page.route('**/archive', (route) => route.abort());
+  await archive.press('Enter');
+  await expect.poll(() => critical(changes)).toHaveLength(1);
+});
+
+for (const arrives of [false, true])
+  test(`INV-10 the network is cut at the press of Archive, ${arrives ? 'after' : 'before'} it arrived: the page tells the truth, and sends nothing twice`, async ({
+    page,
+    context,
+  }) => {
+    await signIn(page, 'manager');
+    const changes = changesOf(page);
+    const name = arrives ? 'Dusk class' : 'Dawn class';
+    const row = page.getByRole('row', { name: new RegExp(`^${name}`) });
+    await page.goto('/centre/batches');
+    await row.click();
+    await page.getByRole('button', { name: `Archive ${name}` }).click();
+    const box = page.getByRole('dialog', { name: `Archive ${name}?` });
+    await page.route('**/archive', async (route) => {
+      if (arrives) await route.fetch();
+      await context.setOffline(true);
+      await route.abort();
+    });
+    await box.getByRole('button', { name: `Archive ${name}` }).click();
+    await expect(box.getByText('We lost the connection. We are looking whether it was done.')).toBeVisible();
+    await expect(page.getByText('is archived.')).toHaveCount(0);
+    await expect(page.getByText('It was not done.')).toHaveCount(0);
+    await context.setOffline(false);
+    if (arrives) {
+      await expect(page.getByText('Dusk class is archived. Its visits stay.')).toBeVisible({ timeout: 15_000 });
+      await expect(box).toBeHidden();
+      await expect(row).toHaveCount(0);
+    } else {
+      await expect(box.getByText('It was not done. Press the button again if you still want it.')).toBeVisible({
+        timeout: 15_000,
+      });
+      await box.getByRole('button', { name: 'Keep Dawn class' }).click();
+      await expect(row).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Archive Dawn class' })).toBeFocused();
+    }
+    expect(critical(changes)).toHaveLength(1);
+  });
 
 test('a batch with open assignments says how many to close first', async ({ page }) => {
   await signIn(page, 'anyManager');
@@ -452,8 +509,6 @@ async function askAbout(page: Page, name: string, what: string) {
   return page.getByRole('dialog');
 }
 const REMOVE = 'Remove, and hand over their work';
-/** Calls that a test counts: the critical one itself, not the question for its code. */
-const critical = (changes: string[]) => changes.filter((one) => one !== 'POST /confirmations');
 
 for (const arrives of [false, true])
   test(`INV-10 the network is cut at the press of Remove, ${arrives ? 'after' : 'before'} it arrived: the page tells the truth, and sends nothing twice`, async ({

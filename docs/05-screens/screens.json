@@ -3325,9 +3325,13 @@
   "data": [
    "people.list",
    "people.get",
+   "people.rename",
    "people.setRoles",
    "people.remove",
-   "people.resetSecret"
+   "people.resetSecret",
+   "batches.list",
+   "batches.get",
+   "batches.update"
   ],
   "controls": [
    {
@@ -3341,9 +3345,19 @@
     "route": "people.list"
    },
    {
+    "label": "Correct the name",
+    "risk": "change",
+    "route": "people.rename"
+   },
+   {
     "label": "Change what she does",
     "risk": "critical",
     "route": "people.setRoles"
+   },
+   {
+    "label": "Move to another batch",
+    "risk": "change",
+    "route": "batches.update"
    },
    {
     "label": "New sign-in code",
@@ -3358,9 +3372,12 @@
   ],
   "states": [
    "Last manager: “Name another manager first”",
-   "Trainer with open work: choose who takes it over"
+   "Trainer with open work: choose who takes it over",
+   "Only trainees can be moved to another batch"
   ],
-  "notes": [],
+  "notes": [
+   "The picture is older. Its menu does not show “Correct the name” and “Move to another batch”."
+  ],
   "links": [
    "Access",
    "Activity",
@@ -3699,14 +3716,16 @@
    },
    {
     "label": "Archive",
-    "risk": "change",
+    "risk": "critical",
     "route": "batches.archive"
    }
   ],
   "states": [
    "Open assignments: “Close 2 assignments first”, with links"
   ],
-  "notes": [],
+  "notes": [
+   "The picture is older. It was drawn before Archive became critical."
+  ],
   "links": [
    "Access",
    "Activity",

@@ -33,12 +33,10 @@ test('who, what, when, and whether the Copilot did it, newest first and in pages
   expect(all.map(({ action, actor, byCopilot }) => [action, actor.name, byCopilot])).toEqual([
     ['goals.update', 'Sameer Patil', false],
     ['goals.create', 'Kavita Deshmukh', true],
-    ['auth.signIn', 'Kavita Deshmukh', false],
-    ['auth.signIn', 'Sameer Patil', false],
   ]);
   expect(all[0]).toMatchObject({ target: { kind: 'goal', id }, before: { active: true }, after: { active: false } });
-  const { items, next } = (await manager.phone.get('/audit?limit=3')).answer;
-  const rest = (await manager.phone.get(`/audit?limit=3&cursor=${next}`)).answer;
+  const { items, next } = (await manager.phone.get('/audit?limit=1')).answer;
+  const rest = (await manager.phone.get(`/audit?limit=1&cursor=${next}`)).answer;
   expect([...items, ...rest.items]).toEqual(all);
 });
 
@@ -56,6 +54,7 @@ test('INV-09: the ID and the name are this centre’s, and never those of the lo
   await joins({ ...second, roles: ['trainer'] }, 'Usha');
   const phone = newVisitor();
   await phone.signIn(both.login, PASSWORD);
+  await phone.post('/me/secret', { current: PASSWORD, next: 'another long password' });
   await goal(phone);
   await phone.post('/me/membership', { membershipId: second.membershipId });
   await goal(phone);
@@ -63,7 +62,7 @@ test('INV-09: the ID and the name are this centre’s, and never those of the lo
   const of = (entries: AuditEntry[], name: string) => entries.filter(({ actor }) => actor.name === name);
   expect(of(ours, 'Asha').map(({ action, actor }) => [action, actor.id])).toEqual([
     ['goals.create', both.membershipId],
-    ['auth.signIn', both.membershipId],
+    ['me.changeSecret', both.membershipId],
   ]);
   expect(of(ours, 'Asha')[1]?.target).toEqual({ kind: 'person', id: both.membershipId });
   expect(of(theirs, 'Usha').map(({ action, actor }) => [action, actor.id])).toEqual([
@@ -106,7 +105,7 @@ test('by person, by action and by day in India', async () => {
   expect(await goals(to)).toEqual([last, first, before]);
   expect(await goals({ actorId: other.membershipId })).toEqual([]);
   expect(await goals({ actorId: membershipId, ...from, ...to })).toEqual([last, first]);
-  expect((await activity(phone, { actorId: other.membershipId })).map(({ action }) => action)).toEqual(['auth.signIn']);
+  expect(await activity(phone, { actorId: other.membershipId })).toEqual([]);
   expect(await activity(phone, { action: 'goals' })).toEqual([]);
   for (const wrong of ['from=yesterday', 'actorId=1', 'who=me'])
     expect(result(await phone.get(`/audit?${wrong}`))).toEqual([400, 'VALIDATION_FAILED']);
@@ -124,6 +123,17 @@ test('somebody who was removed keeps their name on what they did, also after com
   expect(await did()).toEqual({ id: back.id, name: 'Rohit M.' });
 });
 
+test('signing in is no change: a manager is not shown it, also when asking for it, though the log has it', async () => {
+  const { phone, centreId, userId } = await staff(['manager']);
+  const other = await staff(['trainer'], { centreId });
+  const signIns = { action: 'auth.signIn', actorId: { $in: [userId, other.userId] } };
+  expect(await raw('audit').countDocuments(signIns)).toBe(2);
+  await goal(other.phone);
+  expect((await activity(phone)).map(({ action }) => action)).toEqual(['goals.create']);
+  expect(await activity(phone, { action: 'auth.signIn' })).toEqual([]);
+  expect(await activity(phone, { action: 'auth.signIn', actorId: other.membershipId })).toEqual([]);
+});
+
 test('a manager is not shown who gave or took back a consent, though the log has it', async () => {
   const { phone, centreId } = await staff(['manager']);
   const { phone: own, userId, membershipId } = await staff(['trainee'], { centreId });
@@ -131,7 +141,7 @@ test('a manager is not shown who gave or took back a consent, though the log has
   expect((await own.confirmed('me.giveConsent', '', body)).status).toBe(201);
   expect((await own.confirmed('me.withdrawConsent', 'start_photo')).status).toBe(200);
   expect(await raw('audit').countDocuments({ actorId: userId, 'target.kind': 'consent' })).toBe(2);
-  expect((await activity(phone, { actorId: membershipId })).map(({ action }) => action)).toEqual(['auth.signIn']);
+  expect(await activity(phone, { actorId: membershipId })).toEqual([]);
   for (const action of ['me.giveConsent', 'me.withdrawConsent']) expect(await activity(phone, { action })).toEqual([]);
 });
 

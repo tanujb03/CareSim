@@ -146,6 +146,7 @@ const CLICKED = { 'x-confirm': 'any' };
 /** A body that passes the route's own check, so that the answer is about the ID and nothing else. */
 const BODIES: { readonly [K in RouteId]?: unknown } = {
   'goals.update': { rev: 0, active: false },
+  'people.rename': { rev: 0, name: 'पूजा नाईक' },
   'people.setRoles': { rev: 0, roles: ['trainee'] },
   'people.remove': {},
   'batches.update': { rev: 0, name: 'New name' },

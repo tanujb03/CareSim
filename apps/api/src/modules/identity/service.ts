@@ -231,6 +231,15 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       return new Map([...known, ...made.map(({ _id, login }) => [login, _id] as const)]);
     },
 
+    /**
+     * A centre has corrected what it calls somebody. It is their own name too, unless they belong to another centre as
+     * well (API 4). Say nothing about which of the two it was: it would tell that there is another one (INV-09).
+     */
+    async rename(userId: string, centreId: string, name: string, session: ClientSession): Promise<void> {
+      if (!(await memberships.belongsElsewhere(userId, centreId, session)))
+        await repo.rename(userId, name, { session });
+    },
+
     /** If so, it may open no staff role: that trainer would have it too. */
     mayTrainerKnowSecret: (userId: string, session: ClientSession): Promise<boolean> =>
       repo.mayTrainerKnowSecret(userId, { session }),

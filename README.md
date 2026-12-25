@@ -38,7 +38,7 @@ Planned with TypeScript, Next.js, React, Express, MongoDB, Three.js and LangGrap
 |---|---|
 | [Product spec](docs/01-product-spec.md) | What it is, for whom, and the plan |
 | [System design](docs/02-system-design.md) | How everything behaves, and 23 rules that must never be broken |
-| [API contract](docs/03-api-contract.md) | 128 routes |
+| [API contract](docs/03-api-contract.md) | 129 routes |
 | [Design system](docs/04-design-system.md) | The painted-wall look, components and motion |
 | [Screens](docs/05-screens/README.md) | 90 screens: words, controls and states |
 | [Verification](docs/verification/README.md) | Prototypes that tested the design before building |

@@ -66,6 +66,7 @@ export const PERMISSIONS: readonly Row[] = [
     who: { manager: 'Y' },
     routes: [
       'people.invite',
+      'people.rename',
       'people.setRoles',
       'people.remove',
       'batches.create',

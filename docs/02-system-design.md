@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.7, locked** |
+| Version | **1.8, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -33,6 +33,7 @@
 | 1.5 | Day 1 | 16.2, 19 | New collection `limits`: counts for the hour and day limits. A failed debrief is tried 5 times in all, not retried 5 times | Section 3.3 keeps limits in MongoDB, but the table had no place for them. Counts held only in memory are forgotten each time the free server sleeps. "Retried" could mean 5 or 6 tries | Tanuj, with the lead |
 | 1.6 | Day 1 | 0, 4.3 | When something is missing, `CLAUDE.md` says when to stop and ask. The route list's path is `packages/contracts/src/routes.ts` | Asking about every small gap did not match how the project is built. The old path does not exist | Tanuj, with the lead |
 | 1.7 | Day 1 | 12.1, 23, 24, 26 | Figures move at the full rate; only blinks, breath and the clay's surface keep 12 steps a second. New triangle budget. SP-1 is answered: phones show him moving | Tanuj compared 12, 24 and the full rate on his phone without knowing which was which, and chose the full rate. The phone had speed to spare | Tanuj, with the lead |
+| 1.8 | Day 2 | 14.5 | Archiving a batch is a critical action | Nothing brings an archived batch back | The lead, delegated by Tanuj |
 
 ---
 
@@ -919,7 +920,7 @@ The user's mouse, keyboard or Esc pauses it at once.
 | 1 | Browser | The executor refuses any control marked `critical`. The sparrow lands there, the control is highlighted, and it stops |
 | 2 | Server | Critical routes need a one-time confirmation code. The code is requested only by a click the browser itself marks as real, lasts 2 minutes and is tied to that exact action and a fingerprint of the exact contents shown on screen. Any request marked as coming from the Copilot is refused |
 
-**Critical actions:** publish, suspend, restore or retire a scenario; approve or return a scenario review; override a judgement; mark an attempt as reviewed; finish or abandon an attempt; invite, remove or change the role of a user; share or export records; delete anything; give or withdraw consent.
+**Critical actions:** publish, suspend, restore or retire a scenario; approve or return a scenario review; override a judgement; mark an attempt as reviewed; finish or abandon an attempt; invite, remove or change the role of a user; archive a batch; share or export records; delete anything; give or withdraw consent.
 
 **Honest limit.** These locks stop the Copilot and mistakes by the model. They do not stop a person altering their own browser, who can still only do what their account allows.
 

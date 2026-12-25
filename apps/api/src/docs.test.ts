@@ -15,11 +15,11 @@ async function get(app: express.Express, path: string) {
   }
 }
 
-test('the API page shows 128 routes in 13 groups', async () => {
+test('the API page shows 129 routes in 13 groups', async () => {
   const { status, body } = await get(express().use(docs()), '/api/docs');
   expect(status).toBe(200);
-  expect(body).toContain('128 routes in 13 groups');
-  expect(body.match(/<details class="route">/g)).toHaveLength(128);
+  expect(body).toContain('129 routes in 13 groups');
+  expect(body.match(/<details class="route">/g)).toHaveLength(129);
   expect(body.match(/<h2>[^<]+ \(\d+\)<\/h2>/g)).toHaveLength(13);
 });
 

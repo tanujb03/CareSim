@@ -40,8 +40,8 @@ const leaksWith = async (handlers: Handlers, id: RouteId, attack = byPath) => {
 test('INV-09: every route that takes an ID is tested or waiting', () => {
   console.log(`Isolation: ${ready.length} routes tested, ${waiting.length} waiting to be built.\n${waiting.join(' ')}`);
   // 72 paths of the list hold a ":". Three are left out: a purpose, and two for things all centres share.
-  expect(ROUTES_WITH_ID).toHaveLength(69);
-  expect(ready.length + waiting.length).toBe(69);
+  expect(ROUTES_WITH_ID).toHaveLength(70);
+  expect(ready.length + waiting.length).toBe(70);
 });
 
 test('INV-09: every route that takes a centre’s ID in its body or query is tested or waiting', () => {

@@ -28,7 +28,7 @@ If two files disagree, the higher one wins. Report the disagreement; do not choo
 | Order | File | Read it for |
 |---|---|---|
 | 1 | `docs/02-system-design.md` | How everything behaves. Sections 1 to 4 for any task, then the sections your task names |
-| 2 | `docs/03-api-contract.md`, `docs/03-api-routes.json` | The 128 routes, shapes, error codes |
+| 2 | `docs/03-api-contract.md`, `docs/03-api-routes.json` | The 129 routes, shapes, error codes |
 | 3 | `docs/04-design-system.md`, `docs/design/` | Look, motion, components, pictures |
 | 4 | `docs/05-screens/README.md` | The 90 screens: words, controls, states. Each has a picture and an HTML page |
 | 5 | `docs/01-product-spec.md` | Why, and the plan |
