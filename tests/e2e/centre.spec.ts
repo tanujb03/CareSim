@@ -87,7 +87,7 @@ test('the codes are in no address, cookie or storage, and a reload has none', as
 });
 
 test('somebody else who signs in from another tab never sees the codes of the first', async ({ page }) => {
-  await invite(page, ['संतोष शिंदे']);
+  await invite(page, ['संतोष शिंदे'], 'signedOutManager');
   await expect(page.locator('.sign-in-card')).toHaveCount(1);
   const data = { login: 'ila@example.org', secret: PASSWORD };
   const headers = { origin: 'http://localhost:3100' };
@@ -294,6 +294,8 @@ test('a new batch is made once, keeps a trainer, and can be archived', async ({ 
   const changes = changesOf(page);
   await page.goto('/centre/batches');
   await page.getByRole('button', { name: 'New batch' }).click();
+  await expect(page.getByLabel('Name', { exact: true })).toBeFocused();
+  await expect(page.getByRole('row', { selected: true })).toHaveCount(0);
   await save(page);
   await expect(page.locator('.field .wrong')).toHaveText('Write a name.');
   expect(changes).toEqual([]);
@@ -355,8 +357,9 @@ test('a trainer gives a trainee a new code: shown once, copied, and it lets them
   await expect(box).toContainText('Shown once. It works once, for 7 days. Amol is now signed out everywhere');
   const code = ((await box.locator('.code').textContent()) ?? '').replace(' ', '');
   expect(code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
-  // A press beside it does not lose the code.
+  // Neither a press beside it nor Esc loses the code.
   await page.mouse.click(5, 5);
+  await page.keyboard.press('Escape');
   await expect(box).toBeVisible();
   await box.getByRole('button', { name: 'Copy' }).click();
   await expect(box.getByRole('button', { name: 'Copied' })).toBeVisible();
@@ -556,4 +559,36 @@ test('two managers change what one person does: the second sees it, chooses, and
   await mine.getByRole('button', { name: 'Change what Anil does' }).click();
   await expect(sameer.getByText('What Anil does is changed: Content reviewer, Assessor.')).toBeVisible();
   for (const page of [sameer, ila]) await page.context().close();
+});
+
+test('a manager who removes themselves is told that it is them, and is out of these pages at once', async ({
+  page,
+}) => {
+  await signIn(page, 'leavingManager');
+  const box = await askAbout(page, 'Gauri Dixit', 'Remove');
+  await expect(box).toContainText('This is you. You leave this centre at once');
+  await box.getByRole('button', { name: 'Remove Gauri' }).click();
+  await expect(page.getByText('This page belongs to centre managers')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'People' })).toHaveCount(0);
+});
+
+test('on a phone, long names and emails break, and the button of each row stays in reach', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await signIn(page, 'anyManager');
+  await page.route('**/api/v1/people?*', async (route) => {
+    const answer = await (await route.fetch()).json();
+    Object.assign(answer.items[0], {
+      name: 'Savitribai Chandrashekhar Deshpande-Kulkarni',
+      email: 'savitribai.deshpande.kulkarni@shaktitraining.example.org',
+    });
+    await route.fulfill({ json: answer });
+  });
+  await page.goto('/centre/people');
+  await page.getByText('savitribai.deshpande').waitFor();
+  const scroll = await page.locator('.scroll').evaluate((box) => box.scrollWidth - box.clientWidth);
+  expect(scroll).toBe(0);
+  for (const more of (await page.getByRole('button', { name: /^More for/ }).all()).slice(0, 3)) {
+    const at = await more.boundingBox();
+    expect((at?.x ?? 999) + (at?.width ?? 0)).toBeLessThanOrEqual(360);
+  }
 });

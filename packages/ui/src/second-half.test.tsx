@@ -285,6 +285,15 @@ describe('Table', () => {
     expect(onChoose).toHaveBeenLastCalledWith(rows[2]);
   });
 
+  test('no row is chosen when the page says so, and the Tab key still reaches the first', async () => {
+    const columns = [{ id: 'name', title: 'Who', cell: (r: (typeof rows)[number]) => r.name }];
+    const shared = { label: 'Batches', rows, columns, control: control('row'), onOpen: () => {}, chosen: null };
+    show(<Table {...shared} rowId={(r) => r.id} rowName={(r) => r.name} />);
+    expect(screen.queryByRole('row', { selected: true })).toBeNull();
+    await userEvent.tab();
+    expect(document.activeElement?.textContent).toBe('Asha');
+  });
+
   test('a button in a row does its own work and does not open the row', async () => {
     const onOpen = vi.fn();
     const press = vi.fn();

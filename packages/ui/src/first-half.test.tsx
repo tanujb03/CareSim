@@ -395,10 +395,11 @@ describe('Telling', () => {
     expect(onClose).toHaveBeenCalledOnce();
     unmount();
     onClose.mockClear();
-    // It shows a code that is seen only once: a press beside it does not close it.
+    // It shows a code that is seen only once: neither a press beside it nor Esc closes it.
     show(box(true));
     const veil = document.querySelector('.veil');
     if (veil) await userEvent.click(veil, { pointerEventsCheck: 0 });
+    await userEvent.keyboard('{Escape}');
     expect(onClose).not.toHaveBeenCalled();
   });
 

@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useLocale, useTranslations } from 'use-intl';
 import { activity } from '../api/centre.ts';
 import { useMe } from '../api/data.ts';
-import { useWhen } from '../language/day.ts';
+import { useDate, useWhen } from '../language/day.ts';
 import { Gate } from '../shell/gate.tsx';
 import { type Change, useChanges } from './changes.tsx';
 
@@ -20,9 +20,11 @@ export default function ActivityLog() {
   const today = useTranslations('people')('today');
   const locale = useLocale();
   const me = useMe();
-  const when = useWhen();
-  const { did, changes, people } = useChanges();
   const [now] = useState(() => dayInIndia(new Date()));
+  const when = useWhen();
+  const date = useDate();
+  const shown = (day: string) => (day === now ? today : date(`${day}T06:30:00Z`));
+  const { did, changes, people } = useChanges();
   const [actorId, setActorId] = useState('');
   const [from, setFrom] = useState(`${now.slice(0, 8)}01`);
   const [to, setTo] = useState(now);
@@ -63,7 +65,7 @@ export default function ActivityLog() {
           {...days}
           control={control('activity.from')}
           label={t('from')}
-          shown={from === now ? today : undefined}
+          shown={shown(from)}
           value={from}
           onChange={(day) => ask(() => setFrom(day))}
         />
@@ -71,7 +73,7 @@ export default function ActivityLog() {
           {...days}
           control={control('activity.to')}
           label={t('to')}
-          shown={to === now ? today : undefined}
+          shown={shown(to)}
           value={to}
           onChange={(day) => ask(() => setTo(day))}
         />

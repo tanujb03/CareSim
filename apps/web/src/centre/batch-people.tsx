@@ -71,7 +71,7 @@ function People({ id, name }: { id: string; name: string }) {
                   <span className="min-w-0 flex-1">
                     <b>{person.name}</b>
                     <span className="small soft block">
-                      {loginOf(person)}, {lastSeen(person.lastSeen)}
+                      {loginOf(person)}. {t('lastHere', { when: lastSeen(person.lastSeen) })}
                     </span>
                   </span>
                   <Button

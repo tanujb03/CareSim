@@ -252,6 +252,7 @@ export const en = {
     roleRefused: 'This role cannot be given to {name} now.',
     removeTitle: 'Remove {name}?',
     removeSays: 'They can no longer sign in here. Their finished work stays.',
+    removeSelf: 'This is you. You leave this centre at once, and cannot come back without an invitation.',
     heir: 'Who takes over their batches?',
     heirNone: 'Choose a trainer',
     heirHelp: 'Needed when nobody else trains a batch.',
@@ -362,6 +363,7 @@ export const en = {
     nobody: 'Nobody is in this batch yet',
     noneOfYours: 'You have no batch yet. Ask your centre manager.',
     peopleIn: 'People in {name}',
+    lastHere: 'Last here: {when}',
   },
   // Two managers changed the same thing (EDIT_CONFLICT).
   conflict: {

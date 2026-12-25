@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
-import { signIn, someTrainee } from './people.ts';
+import { type Staff, signIn, someTrainee } from './people.ts';
 
 /** Two sign-in cards, on the page that shows them. Only an invitation leads there. */
-export async function invite(page: Page, names: string[]) {
-  await signIn(page, 'anyManager');
+export async function invite(page: Page, names: string[], who: Staff = 'anyManager') {
+  await signIn(page, who);
   await page.goto('/centre/people/invite');
   await page.getByLabel('Batch', { exact: true }).selectOption('Weekend class');
   await page.getByLabel('Names, one on each line').fill(names.join('\n'));

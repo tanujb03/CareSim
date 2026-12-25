@@ -40,6 +40,7 @@ function Box({ title, says, children, acts, once = false, returnTo }: BoxProps) 
           box.current?.focus();
         }}
         onInteractOutside={(e) => once && e.preventDefault()}
+        onEscapeKeyDown={(e) => once && e.preventDefault()}
         onCloseAutoFocus={(e) => {
           if (!returnTo) return;
           e.preventDefault();
@@ -85,7 +86,7 @@ export interface OpenDialogProps extends BoxProps {
   children?: ReactNode;
   /** The buttons. They do not close it by themselves, so what went wrong can be said here. */
   acts: ReactNode;
-  /** It shows something that is seen only once. A press outside does not close it. */
+  /** It shows something that is seen only once. Only its buttons close it, not Esc or a press outside. */
   once?: boolean;
   /** Where the focus goes when it closes. */
   returnTo?: (() => HTMLElement | null | undefined) | undefined;

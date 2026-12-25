@@ -8,7 +8,7 @@ import { useTranslations } from 'use-intl';
 import { call } from '../api/call.ts';
 import { PEOPLE } from '../api/centre.ts';
 import { useCritical } from '../api/critical.ts';
-import { codeOf } from '../api/data.ts';
+import { codeOf, ME } from '../api/data.ts';
 import { wrongFields } from '../door/form.ts';
 import { ClashChoice } from './clash.tsx';
 import { type Draft, meet, type Saved, same } from './drafts.ts';
@@ -36,6 +36,8 @@ export default function RolesDialog({ person, onClose, onDone }: RolesDialogProp
   const { press, standing, busy, clear } = useCritical('people.setRoles', {
     done: () => {
       void data.invalidateQueries({ queryKey: PEOPLE });
+      // It may have been this person's own role.
+      void data.invalidateQueries({ queryKey: ME.queryKey });
       onDone(t('rolesChanged', { name, roles: rolesOf(roles) }));
     },
     look: async ({ body }) => same((await call('people.get', { params: { id } })).roles, body.roles),

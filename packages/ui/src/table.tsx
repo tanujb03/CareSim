@@ -28,8 +28,8 @@ export interface TableProps<Row> {
   /** For the rows together: each adds its own ID. */
   control: Control;
   onOpen: (row: Row) => void;
-  /** The chosen row, if the page needs to know it. Without it, or once it has gone, the first one. */
-  chosen?: string | undefined;
+  /** The chosen row, if the page needs to know it. Without it, or once it has gone, the first one. Null: none. */
+  chosen?: string | null | undefined;
   onChoose?: (row: Row) => void;
   /** What an open row shows below itself. Nothing: it is closed. A table that never opens a row leaves this out. */
   below?: (row: Row) => ReactNode;
@@ -39,7 +39,7 @@ export interface TableProps<Row> {
 export function Table<Row>(props: TableProps<Row>) {
   const { label, columns, rows, rowId, rowName, control, onOpen, onChoose, below } = props;
   const [own, setOwn] = useState<string>();
-  const chosen = props.chosen ?? own;
+  const chosen = props.chosen === undefined ? own : props.chosen;
   const choose = (row: Row) => {
     setOwn(rowId(row));
     onChoose?.(row);
@@ -98,7 +98,8 @@ export function Table<Row>(props: TableProps<Row>) {
                   columns={columns}
                   control={{ ...control, id: `${control.id}.${rowId(row)}` }}
                   name={rowName(row)}
-                  selected={i === at}
+                  selected={i === at && chosen !== null}
+                  reachable={i === at}
                   expanded={below && Boolean(more)}
                   onSelect={() => choose(row)}
                   onOpen={() => onOpen(row)}
@@ -125,13 +126,15 @@ interface TableRowProps<Row> {
   control: Control;
   name: string;
   selected: boolean;
+  /** The one that the Tab key reaches. */
+  reachable: boolean;
   expanded: boolean | undefined;
   onSelect: () => void;
   onOpen: () => void;
 }
 
 function TableRow<Row>(props: TableRowProps<Row>) {
-  const { row, columns, control, name, selected, expanded, onSelect, onOpen } = props;
+  const { row, columns, control, name, selected, reachable, expanded, onSelect, onOpen } = props;
   const registered = useControl(control, { label: name, kind: 'list item' });
   return (
     <tr
@@ -140,7 +143,7 @@ function TableRow<Row>(props: TableRowProps<Row>) {
       className={selected ? 'is-on' : undefined}
       aria-selected={selected}
       aria-expanded={expanded}
-      tabIndex={selected ? 0 : -1}
+      tabIndex={reachable ? 0 : -1}
       onFocus={(e) => e.target === e.currentTarget && onSelect()}
       onClick={(e) => {
         // A button inside the row does its own work.

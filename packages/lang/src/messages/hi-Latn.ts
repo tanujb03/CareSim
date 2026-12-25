@@ -245,6 +245,7 @@ export const hiLatn: Draft = {
     roleRefused: null,
     removeTitle: null,
     removeSays: null,
+    removeSelf: null,
     heir: null,
     heirNone: null,
     heirHelp: null,
@@ -350,6 +351,7 @@ export const hiLatn: Draft = {
     nobody: null,
     noneOfYours: null,
     peopleIn: null,
+    lastHere: null,
   },
   conflict: {
     title: null,

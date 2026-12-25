@@ -8,7 +8,7 @@ import { useTranslations } from 'use-intl';
 import { call } from '../api/call.ts';
 import { BATCHES, PEOPLE, trainers } from '../api/centre.ts';
 import { useCritical } from '../api/critical.ts';
-import { codeOf, useMe } from '../api/data.ts';
+import { codeOf, ME, useMe } from '../api/data.ts';
 import { wrongFields } from '../door/form.ts';
 import { firstName, moreButtonOf } from './person.ts';
 import { StandingWords } from './standing.tsx';
@@ -28,7 +28,9 @@ export default function RemoveDialog({ person, onClose, onDone }: RemoveDialogPr
   const { id } = person;
   const name = firstName(person.name);
   const trains = person.roles.includes('trainer');
-  const { data: known = [] } = useQuery({ ...trainers(useMe()), enabled: trains });
+  const me = useMe();
+  const self = me.active?.id === id;
+  const { data: known = [] } = useQuery({ ...trainers(me), enabled: trains });
   const others = known.filter((one) => one.id !== id && one.status === 'active');
   const [heir, setHeir] = useState('');
 
@@ -36,6 +38,8 @@ export default function RemoveDialog({ person, onClose, onDone }: RemoveDialogPr
     done: () => {
       void data.invalidateQueries({ queryKey: PEOPLE });
       void data.invalidateQueries({ queryKey: BATCHES });
+      // These pages are not theirs any more.
+      if (self) void data.invalidateQueries({ queryKey: ME.queryKey });
       onDone(t('removed', { name: person.name }));
     },
     look: async () => (await call('people.get', { params: { id } })).status === 'removed',
@@ -55,7 +59,7 @@ export default function RemoveDialog({ person, onClose, onDone }: RemoveDialogPr
   return (
     <OpenDialog
       title={t('removeTitle', { name: person.name })}
-      says={t('removeSays')}
+      says={t(self ? 'removeSelf' : 'removeSays')}
       returnTo={moreButtonOf(id)}
       onClose={close}
       acts={

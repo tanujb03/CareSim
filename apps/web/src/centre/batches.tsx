@@ -3,7 +3,7 @@ import type { Batch, Person } from '@caresim/contracts';
 import { control } from '@caresim/copilot';
 import { Button, Checkbox, type Column, SelectField, Table, TextField } from '@caresim/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useAction } from '../api/action.ts';
 import { call } from '../api/call.ts';
@@ -31,6 +31,11 @@ export default function Batches() {
   /** The ID of a batch that does not exist yet. It stays until it is saved, so sending twice makes one (API 1). */
   const [fresh, setFresh] = useState<string>();
   const [said, setSaid] = useState('');
+  const side = useRef<HTMLElement>(null);
+  // On a phone the form is far below the list.
+  useEffect(() => {
+    if (fresh) side.current?.querySelector('input')?.focus();
+  }, [fresh]);
   const columns: Column<Batch>[] = [
     { id: 'name', title: t('batch'), phone: 'name', cell: ({ name }) => name },
     {
@@ -82,7 +87,7 @@ export default function Batches() {
                     rowId={({ id }) => id}
                     rowName={({ name }) => name}
                     control={control('batches.row')}
-                    chosen={batch?.id}
+                    chosen={fresh ? null : batch?.id}
                     onChoose={({ id }) => {
                       if (id !== batch?.id) setSaid('');
                       setChosen(id);
@@ -92,7 +97,7 @@ export default function Batches() {
                   />
                 )}
               </section>
-              <aside className="grid content-start gap-4">
+              <aside ref={side} className="grid content-start gap-4">
                 {(about || fresh) && (
                   <BatchForm
                     key={about?.id ?? fresh}

@@ -63,8 +63,9 @@
     }
     .table--lines tbody tr {
       display: grid;
-      grid-template-columns: 1fr auto;
+      grid-template-columns: minmax(0, 1fr) fit-content(45%);
       grid-template-areas: "name reason" "visit time";
+      overflow-wrap: anywhere;
       gap: var(--space-1) var(--space-3);
       padding: var(--cell-pad);
       border-bottom: var(--rule-1) solid var(--hairline);
@@ -95,7 +96,7 @@
       grid-area: time;
     }
     .table--lines tbody tr:has(.on-phone-act) {
-      grid-template-columns: 1fr auto auto;
+      grid-template-columns: minmax(0, 1fr) fit-content(45%) auto;
       grid-template-areas: "name reason act" "visit time act";
     }
     .on-phone-act {

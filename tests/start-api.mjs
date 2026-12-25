@@ -71,6 +71,7 @@ const staff = [
   ['suresh@example.org', 'Suresh Nene', ['reviewer']],
   ['geeta@example.org', 'Geeta Sathe', ['reviewer']],
   ['anil@example.org', 'Anil Pednekar', ['reviewer']],
+  ['gauri@example.org', 'Gauri Dixit', ['manager']],
   // One for each worker of the tests that do not care which manager it is.
   ...Array.from({ length: 16 }, (_, n) => [`manager${n}@example.org`, `Manager ${n}`, ['manager']]),
 ];
