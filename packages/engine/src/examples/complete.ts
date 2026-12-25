@@ -63,6 +63,7 @@ export function little(
       own('asked_permission', 'good'),
       own('explained_step', 'good'),
       own('gave_time', 'good'),
+      own('asked_open_question', 'good'), // The better event for silence, which can always happen.
       own('rushed', 'poor'),
     ],
     rules: [...Object.values(littleRules), ...rules],

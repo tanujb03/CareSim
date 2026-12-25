@@ -13,6 +13,7 @@ import {
   pack,
   readField,
 } from './packed.ts';
+import { betterIfItEnds } from './path.ts';
 import { wordsOf } from './quotes.ts';
 import { ENGINE_VERSION } from './replay.ts';
 import { AUTO, type BrokenRule, brokenRules, hiddenFacts, MOST_TURNS, type ReadOnly } from './scenario.ts';
@@ -28,7 +29,7 @@ import {
 } from './walk.ts';
 import { findLeaks, findSuspects, marksFor, type Suspect } from './wording.ts';
 
-// The scenario checker: design, section 8. CHK-01 to CHK-22, each under the words of the table there.
+// The scenario checker: design, section 8. CHK-01 to CHK-23, each under the words of the table there.
 
 type Content = ReadOnly<ScenarioContent>;
 
@@ -175,6 +176,13 @@ function findWithoutWalking(content: Content, approved: readonly string[]): Find
     if ((group !== 'poor' && group !== 'unsafe') || (!own && libraryGroup(id))) continue;
     const isThere = (better: string) => better !== id && (canHappen.has(better) || libraryGroup(better) !== undefined);
     if (!betterEvents(content, id).some(isThere)) found.push(finding('CHK-19', `events.${id}`));
+  }
+
+  // The path not taken would advise it, and whoever goes back and does it is not heard. Silence can always happen.
+  const hasPartial = endings.some((ending) => ending.kind === 'partial');
+  for (const id of canHappen) {
+    const better = [...betterIfItEnds(content, id), ...(hasPartial ? betterIfItEnds(content, id, 'partial') : [])];
+    if (better.some((one) => !canHappen.has(one))) found.push(finding('CHK-23', `events.${id}`));
   }
   return found;
 }

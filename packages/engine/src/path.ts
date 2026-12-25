@@ -96,12 +96,21 @@ export function findPathNotTaken(
   return moments.length > 0 ? { found: 'moments', moments, looked } : { found: 'nothing_better', looked };
 }
 
-/** The better events for a mistake: "each poor or unsafe event", silence, and leaving him too soon. */
+type EndingKind = Scenario['endings'][number]['kind'];
+
+/** The better events for a mistake, in the state that it led to. */
 function betterThan(scenario: Scenario, event: string, after: State): string[] {
+  return betterIfItEnds(scenario, event, scenario.endings.find((one) => one.id === after.ending)?.kind);
+}
+
+/**
+ * The better events for each event the path can call a mistake: "each poor or unsafe event", silence, and leaving him too
+ * soon. Empty if it is none. `endedAs`: the kind of ending it led to, if it did.
+ */
+export function betterIfItEnds(scenario: Scenario, event: string, endedAs?: EndingKind): string[] {
   const group = groupOf(scenario, event);
   // An author may name something better for any event of their own. For a good one, that makes it no mistake.
   if (!libraryGroup(event) && group !== 'poor' && group !== 'unsafe') return [];
-  const endedAs = scenario.endings.find((one) => one.id === after.ending)?.kind;
   return betterEvents(scenario, event, endedAs).filter((better) => isKind(scenario, better));
 }
 

@@ -876,6 +876,8 @@
 **Notes**
 
 - The two threads draw together, then part at the turn that mattered (0.7 s).
+- The numbers count good steps, not turns: one turn can hold several.
+- The picture is older than these words. It still says “3 turns away, not 6”.
 
 ## TryAgain
 
@@ -1573,7 +1575,7 @@
 **Notes**
 
 - Runs in the browser while you type; the server repeats it before review.
-- Sentences come from finding codes CHK-01 to CHK-22.
+- Sentences come from finding codes CHK-01 to CHK-23.
 
 ## StudioSwarm
 
@@ -2019,4 +2021,4 @@
 |---|---|---|---|---|
 | 1.0 | Day 0 | First version | – | Tanuj |
 | 1.1 | Day 1 | Privacy: a part “Who helps” says that words go, as text, to AI services of other companies | It was true and not said | Tanuj |
-| 1.3 | Day 2 | StudioCheck: sentences come from finding codes up to CHK-22 | Design 1.9 has three more codes | The lead, delegated by Tanuj |
+| 1.3 | Day 2 | StudioCheck: sentences come from finding codes up to CHK-23. PathNotTaken: the way to the main ending is counted in good steps, not turns | Design 1.9 has four more codes. One turn can hold several good steps, and the engine counts steps | The lead, delegated by Tanuj |

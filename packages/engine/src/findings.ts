@@ -48,6 +48,7 @@ export const CHECKS = {
   },
   'CHK-21': { level: 'error', sentence: 'An ending that can never be reached' },
   'CHK-22': { level: 'error', sentence: 'A hidden fact without guard terms in an enabled language' },
+  'CHK-23': { level: 'warning', sentence: 'A mistake whose better event the scenario does not list' },
 } as const satisfies Record<string, { level: Finding['level']; sentence: string }>;
 
 /** `path`: the shortest list of events that causes it. Left out if there is none, or if it is so from the start. */

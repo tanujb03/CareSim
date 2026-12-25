@@ -233,7 +233,7 @@ const EXAMPLES: Record<keyof typeof SHAPES, [good: object, bad: object]> = {
       ms: 15.2,
       engine: '1',
     },
-    { findings: [{ code: 'CHK-23', level: 'error', place: 'g1', message: 'x' }] },
+    { findings: [{ code: 'CHK-24', level: 'error', place: 'g1', message: 'x' }] },
   ],
   DraftRun: [{ id, status: 'waiting', round: 1, findings: [] }, { round: 5 }],
   LibraryItem: [
@@ -499,11 +499,11 @@ describe('what goes together', () => {
     expect(ScenarioWords.parse({ rubric: { [id]: 'Test sentence' } })).toEqual({ rubric: { [id]: 'Test sentence' } });
     expect(ScenarioWords.safeParse({ rubric: { asks_first: 'Test sentence' } }).success).toBe(false);
   });
-  test('finding codes go from CHK-01 to CHK-22', () => {
+  test('finding codes go from CHK-01 to CHK-23', () => {
     const fits = (code: string) =>
       Finding.safeParse({ code, level: 'error', place: 'rules', message: 'Test sentence' }).success;
-    expect(['CHK-01', 'CHK-19', 'CHK-20', 'CHK-22', 'TOO_COMPLEX'].filter(fits)).toHaveLength(5);
-    expect(['CHK-00', 'CHK-23', 'CHK-30', 'CHK-2'].filter(fits)).toEqual([]);
+    expect(['CHK-01', 'CHK-19', 'CHK-20', 'CHK-23', 'TOO_COMPLEX'].filter(fits)).toHaveLength(5);
+    expect(['CHK-00', 'CHK-24', 'CHK-30', 'CHK-2'].filter(fits)).toEqual([]);
   });
   test('a list has at most 10 hidden facts', () => {
     const facts = Array.from({ length: 11 }, (_, i) => ({ id: `f${i}`, visibility: 'hidden', guardTerms: {} }));

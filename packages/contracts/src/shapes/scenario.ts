@@ -187,7 +187,7 @@ export const Scenario = z.strictObject({
 export type Scenario = z.infer<typeof Scenario>;
 
 export const Finding = z.strictObject({
-  code: z.string().regex(/^(CHK-(0[1-9]|1\d|2[0-2])|TOO_COMPLEX)$/),
+  code: z.string().regex(/^(CHK-(0[1-9]|1\d|2[0-3])|TOO_COMPLEX)$/),
   level: z.enum(['error', 'warning']),
   place: line,
   message: line,

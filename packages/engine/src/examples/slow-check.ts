@@ -1,5 +1,5 @@
 import type { Rule, ScenarioContent } from '@caresim/contracts';
-import { LIBRARY } from '../library.ts';
+import { COUNTERPARTS, LIBRARY } from '../library.ts';
 import { isSameState, type State, startState } from '../state.ts';
 import { playEvent } from '../turn.ts';
 
@@ -21,7 +21,7 @@ type Edge = {
 export type SlowFinding = [code: string, place: string, path?: string[]];
 
 const TICK = 'tick';
-const KNOWN_WITHOUT_WALKING = ['08', '10', '11', '15', '18', '19', '20', '22'].map((number) => `CHK-${number}`);
+const KNOWN_WITHOUT_WALKING = ['08', '10', '11', '15', '18', '19', '20', '22', '23'].map((number) => `CHK-${number}`);
 const ENGLISH = 'en';
 
 export function checkSlowly(content: ScenarioContent, approved: readonly string[], most: number) {
@@ -390,6 +390,18 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
     const isKnown = better.some((one) => one !== id && (moves.includes(one) || library.includes(one)));
     if (own && !library.includes(id) && ['poor', 'unsafe'].includes(groupOf(id) ?? group) && !isKnown)
       add('CHK-19', `events.${id}`);
+  }
+
+  // CHK-23. The table of the design, and for the author's own events what the author named.
+  const table: { [event: string]: readonly string[] } = COUNTERPARTS;
+  const isPartial = endings.some((ending) => ending.kind === 'partial');
+  for (const event of moves) {
+    const isOwn = !library.includes(event);
+    const own = events.find((one) => one.id === event);
+    const isOwnMistake = own?.own && ['poor', 'unsafe'].includes(own.group);
+    const named = isOwn ? (isOwnMistake ? (own.better ?? []) : []) : (table[event] ?? []);
+    const leaving = event === 'offered_to_return_later' && isPartial ? ['acknowledged_feeling'] : [];
+    if ([...named, ...leaving].some((one) => isKind(one) && !moves.includes(one))) add('CHK-23', `events.${event}`);
   }
 
   // CHK-21

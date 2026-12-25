@@ -17,6 +17,9 @@ const found = (content: ScenarioContent, approved = ENGLISH) =>
 const { events, stages, endings } = little();
 const withEvents = (...more: ScenarioContent['events']) => [...events, ...more];
 const library = (id: string, group: ScenarioContent['events'][number]['group']) => ({ id, group, own: false });
+// Each with the better event that the little visit does not have, so that CHK-23 has nothing to say.
+const COMMANDED = [library('commanded', 'poor'), library('offered_choice', 'good')];
+const USED_FORCE = [library('used_force', 'unsafe'), library('gave_space', 'body')];
 const rule = (id: string, on: string, ...effects: Rule['do']): Rule => ({ id, on, do: effects });
 const without = (...left: (keyof typeof littleRules)[]) =>
   Object.values(copy(littleRules) as Record<string, Rule>).filter(({ id }) => !(left as string[]).includes(id));
@@ -131,7 +134,7 @@ const BROKEN: Broken[] = [
     'CHK-07',
     'force is used, and it still ends well',
     little({
-      events: withEvents(library('used_force', 'unsafe')),
+      events: withEvents(...USED_FORCE),
       rules: [rule('force', 'used_force', { flag: 'criticalUnsafe' })],
     }),
     'endings.well',
@@ -222,7 +225,7 @@ const BROKEN: Broken[] = [
     'CHK-14',
     'rushing makes him trust more',
     little({
-      events: withEvents(library('commanded', 'poor')),
+      events: withEvents(...COMMANDED),
       rules: [rule('order', 'commanded', { add: 'trust', by: 1, ceiling: 5 })],
     }),
     'events.commanded',
@@ -310,6 +313,12 @@ const BROKEN: Broken[] = [
       rules: [rule('tell', 'gave_time', { unlock: 'fear' })],
     }),
     'facts.fear.guardTerms.en',
+  ],
+  [
+    'CHK-23',
+    'a threat, and nobody hears it when the feeling is acknowledged instead',
+    little({ events: withEvents(library('threatened', 'poor')) }),
+    'events.threatened',
   ],
 ];
 
@@ -579,6 +588,52 @@ describe('languages', () => {
   });
 });
 
+describe('CHK-23: the path not taken may only advise what the scenario hears', () => {
+  const only = (...left: string[]) => events.filter((event) => !left.includes(event.id));
+
+  test('silence is a mistake too, whether it is listed or not', () => {
+    const silent = [['CHK-23', 'events.quiet']];
+    expect(found(little({ events: only('asked_open_question') }))).toEqual(silent);
+    expect(found(little({ events: [...only('asked_open_question'), library('quiet', 'system')] }))).toEqual(silent);
+  });
+  test('every better event has to be there, and each mistake is reported once', () => {
+    // Hurry has two: giving time and explaining a step. For an order there are two as well, and one of them is missing.
+    expect(found(little({ events: only('gave_time') }))).toEqual([['CHK-23', 'events.rushed']]);
+    expect(found(little({ events: withEvents(library('commanded', 'poor')) }))).toEqual([
+      ['CHK-23', 'events.commanded'],
+    ]);
+    expect(found(little({ events: withEvents(...COMMANDED) }))).toEqual([]);
+    const both = little({ events: withEvents(library('threatened', 'poor'), library('argued_facts', 'poor')) });
+    expect(found(both)).toEqual([
+      ['CHK-23', 'events.threatened'],
+      ['CHK-23', 'events.argued_facts'],
+    ]);
+  });
+  test('leaving is a mistake only where it can be too soon', () => {
+    const leaving = withEvents(library('offered_to_return_later', 'good'));
+    expect(found(little({ events: leaving }))).toEqual([]);
+    const soon = rule('soon', 'offered_to_return_later', { end: 'too_soon' });
+    const change = { rules: [soon], endings: [...endings, { id: 'too_soon', kind: 'partial' as const, main: false }] };
+    expect(found(little({ ...change, events: leaving }))).toEqual([['CHK-23', 'events.offered_to_return_later']]);
+    const heard = [...leaving, library('acknowledged_feeling', 'good')];
+    expect(found(little({ ...change, events: heard }))).toEqual([]);
+  });
+  test("an author's own mistake goes by what the author named. With nothing better at all, it is CHK-19 alone", () => {
+    const sighed = (better: string[]) =>
+      found(little({ events: withEvents({ id: 'sighed', group: 'poor', own: true, better }) }));
+    expect(sighed(['greeted'])).toEqual([]);
+    expect(sighed(['offered_choice'])).toEqual([['CHK-23', 'events.sighed']]);
+    expect(sighed([])).toEqual([['CHK-19', 'events.sighed']]);
+    expect(sighed(['smiled'])).toEqual([['CHK-19', 'events.sighed']]);
+    // For a good event, naming something better makes it no mistake.
+    const sang = { id: 'sang', group: 'good' as const, own: true, better: ['offered_choice'] };
+    expect(found(little({ events: withEvents(sang) }))).toEqual([]);
+  });
+  test('it is a warning, so it never keeps a scenario from being published', () => {
+    expect(checkScenario(little({ events: only('gave_time') }), ENGLISH).ok).toBe(true);
+  });
+});
+
 describe('CHK-20: whatever is named has to be there, once', () => {
   const nowhere = 'nowhere';
   const doing = (effect: Rule['do'][number]) => little({ rules: [rule('lost', 'gave_time', effect)] });
@@ -700,15 +755,15 @@ describe('close to a fault, but none', () => {
   });
   test('CHK-14: an unsafe event is not a poor one, and a rule for another number may help', () => {
     const force = rule('force', 'used_force', { add: 'trust', by: 1, ceiling: 5 });
-    expect(found(little({ events: withEvents(library('used_force', 'unsafe')), rules: [force] }))).toEqual([]);
+    expect(found(little({ events: withEvents(...USED_FORCE), rules: [force] }))).toEqual([]);
   });
   test('CHK-14: two rules together may still lower trust', () => {
     const both = [rule('a', 'commanded', { add: 'trust', by: 1 }), rule('b', 'commanded', { add: 'trust', by: -2 })];
-    expect(found(little({ events: withEvents(library('commanded', 'poor')), rules: both }))).toEqual([]);
+    expect(found(little({ events: withEvents(...COMMANDED), rules: both }))).toEqual([]);
   });
   test('CHK-14: trust that no rule looks at is still watched', () => {
     const content = little({
-      events: withEvents(library('commanded', 'poor')),
+      events: withEvents(...COMMANDED),
       rules: [rule('order', 'commanded', { set: 'trust', to: 4 })],
     });
     content.rules = content.rules.map((one) => (one.id === 'ask' ? { ...one, when: [{ stage: 'door' }] } : one));
@@ -729,7 +784,7 @@ describe('close to a fault, but none', () => {
     (own) => {
       const rude = { id: 'commanded', group: 'good' as const, own, better: ['asked_permission'] };
       const content = little({
-        events: withEvents(rude),
+        events: withEvents(rude, library('offered_choice', 'good')),
         rules: [rule('order', 'commanded', { add: 'trust', by: 1, ceiling: 5 })],
       });
       expect(found(content)).toEqual([['CHK-14', 'events.commanded', ['commanded']]]);
@@ -756,7 +811,7 @@ describe('what "auto" rules do at the start is not the work of the first event',
   });
   test('CHK-14: a poor event that never touches trust', () => {
     const rules = [auto([{ var: 'trust', atMost: 3 }], { set: 'trust', to: 4 })];
-    expect(codes(little({ events: withEvents(library('commanded', 'poor')), rules }))).toEqual([]);
+    expect(codes(little({ events: withEvents(...COMMANDED), rules }))).toEqual([]);
   });
 });
 
@@ -926,6 +981,7 @@ describe('scenarios that cannot be walked', () => {
       ['CHK-06', 'endings'],
       ['CHK-09', 'events.called_for_help'],
       ['CHK-18', 'endings'],
+      ['CHK-23', 'events.quiet'],
     ]);
   });
 });
