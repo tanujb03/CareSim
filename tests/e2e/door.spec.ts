@@ -127,9 +127,44 @@ test('staff type an email and get a password; nothing they typed stays when it w
   await expect(page.locator('.nav-who')).toContainText('Neha Joglekar');
 });
 
+test('staff who forgot their password, or tried too often, are sent to their centre manager', async ({ page }) => {
+  await page.goto('/sign-in');
+  // Nobody's, so that no other test is locked out.
+  const email = 'nobody@example.org';
+  await page.getByLabel('Your ID').fill(email);
+  await page.getByRole('button', { name: 'I forgot my password' }).click();
+  await expect(page.locator('.card')).toHaveText('Forgot your password?Ask your centre manager for a new code.');
+  await expect(page.locator('.card')).toBeFocused();
+  for (const left of ['4 tries', '3 tries', '2 tries', '1 try', '0 tries']) {
+    await page.getByLabel('Password').fill('not-the-password');
+    await open(page).click();
+    await expect(said(page)).toHaveText(`That email and password don’t match. ${left} left.`);
+  }
+  await page.getByLabel('Password').fill('not-the-password');
+  await open(page).click();
+  await expect(said(page)).toHaveText('Too many tries. Try again in 15 minutes, or ask your centre manager.');
+  await expect(page.locator('.card')).not.toContainText('trainer');
+});
+
+test('activating with a wrong code: a trainee asks the trainer, staff ask their centre', async ({ page }) => {
+  await page.goto('/activate');
+  await page.getByLabel('Your ID').fill(someTrainee());
+  await page.getByLabel('Code from your trainer').fill('AAA222');
+  await page.getByLabel('New PIN, 6 digits').fill('730164');
+  await page.getByLabel('I am 18 or older').check();
+  await page.getByRole('button', { name: 'Save my PIN' }).click();
+  await expect(said(page)).toHaveText('That code no longer works. Ask your trainer for a new one.');
+  await page.getByLabel('Your ID').fill('nobody@example.org');
+  await expect(page.getByLabel('Code from your centre')).toHaveValue('AAA222');
+  await page.getByLabel('New password').fill('another-long-one');
+  await page.getByRole('button', { name: 'Save my password' }).click();
+  await expect(said(page)).toHaveText('That code no longer works. Ask your centre for a new one.');
+});
+
 test('a forgotten PIN: what to do takes the place of the link', async ({ page }) => {
   await page.goto('/sign-in');
   await page.getByRole('button', { name: 'I forgot my PIN' }).click();
+  await expect(page.getByRole('heading', { name: 'Forgot your PIN?' })).toBeVisible();
   await expect(page.getByText('Ask your trainer for a new code.')).toBeVisible();
   await expect(page.locator('.card')).toBeFocused();
 });

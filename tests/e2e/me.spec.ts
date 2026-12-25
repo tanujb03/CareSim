@@ -85,7 +85,7 @@ test('changing the PIN: the old one must be right, the new one not easy; then ot
   await now.fill('999888');
   await next.fill('730164');
   await change.click();
-  await expect(page.locator('.field .wrong')).toHaveText('These do not match. Check both, then try again.');
+  await expect(page.locator('.field .wrong')).toHaveText('This is not your PIN. Check it and try again.');
   await now.fill(PIN);
   await next.fill('111111');
   await change.click();
@@ -102,6 +102,15 @@ test('changing the PIN: the old one must be right, the new one not easy; then ot
   await expect(now).toHaveValue('');
   await here.close();
   await there.close();
+});
+
+test('staff read about their password, not about a PIN', async ({ page }) => {
+  await signIn(page, 'manager');
+  await page.goto('/me/security');
+  await page.getByLabel('Your password now').fill('not-the-password');
+  await page.getByLabel('New password').fill('another-long-one');
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(page.locator('.field .wrong')).toHaveText('This is not your password. Check it and try again.');
 });
 
 test("on a shared phone, “Someone else's turn” leaves nothing behind", async ({ page, context }) => {

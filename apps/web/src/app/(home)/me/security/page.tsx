@@ -50,7 +50,12 @@ function ChangeSecret({ password }: { password: boolean }) {
     await data.invalidateQueries({ queryKey: devices(who).queryKey });
   });
   const fields = wrongFields(error);
-  const wrongNow = codeOf(error) === 'BAD_CREDENTIALS' || fields.has('current');
+  const wrongNow =
+    codeOf(error) === 'BAD_CREDENTIALS'
+      ? t(password ? 'wrongPassword' : 'wrongPin')
+      : fields.has('current')
+        ? problem(error)
+        : undefined;
   const wrongNext =
     fields.get('next') === 'too_easy' ? activate('easy') : fields.has('next') ? problem(error) : undefined;
   useEffect(() => {
@@ -67,7 +72,7 @@ function ChangeSecret({ password }: { password: boolean }) {
         password={password}
         forget={sharedPhone}
         label={t(password ? 'passwordNow' : 'pinNow')}
-        wrong={wrongNow ? problem(error) : undefined}
+        wrong={wrongNow}
         value={current}
         onChange={setCurrent}
       />

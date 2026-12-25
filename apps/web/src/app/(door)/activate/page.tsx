@@ -52,7 +52,7 @@ export default function Page() {
     login: fields.has('login') || empty === 'login' ? general('VALIDATION_FAILED') : undefined,
     code:
       codeOf(error) === 'CODE_INVALID' || fields.has('code')
-        ? t('badCode')
+        ? t(staff ? 'badCodeStaff' : 'badCode')
         : empty === 'code'
           ? general('VALIDATION_FAILED')
           : undefined,
@@ -104,7 +104,7 @@ export default function Page() {
         />
         <TextField
           control={control('activate.code')}
-          label={t('code')}
+          label={t(staff ? 'codeStaff' : 'code')}
           help={t('codeHelp')}
           wrong={wrong.code}
           autoComplete={sharedPhone ? 'off' : 'one-time-code'}

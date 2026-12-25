@@ -96,14 +96,14 @@ export default function Page() {
           </div>
           <Button control={control('signIn.open')} type="submit" label={t('open')} className="w-full" />
           {help ? (
-            <Forgotten focus={forgot} />
+            <Forgotten focus={forgot} staff={staff} />
           ) : (
             <div className="flex flex-wrap justify-between gap-3">
               <Button control={control('signIn.firstTime')} kind="text" label={t('firstTime')} href="/activate" />
               <Button
                 control={control('signIn.forgot')}
                 kind="text"
-                label={t('forgot')}
+                label={t(staff ? 'forgotPassword' : 'forgot')}
                 onClick={() => setForgot(true)}
               />
             </div>
@@ -126,13 +126,16 @@ function useWhy(): (error: unknown, staff: boolean) => string {
       return t(staff ? 'wrongPassword' : 'wrongPin', { left });
     if (code === 'SIGN_IN_LOCKED')
       return opensAt
-        ? t('locked', { minutes: Math.max(1, Math.ceil((opensAt.getTime() - Date.now()) / MINUTE)) })
+        ? t(staff ? 'lockedStaff' : 'locked', {
+            minutes: Math.max(1, Math.ceil((opensAt.getTime() - Date.now()) / MINUTE)),
+          })
         : t('closed');
     return problem(error);
   };
 }
 
-function Forgotten({ focus }: { focus: boolean }) {
+/** A trainer may give trainees a new code, and a manager everybody (SDD 17.2). */
+function Forgotten({ focus, staff }: { focus: boolean; staff: boolean }) {
   const t = useTranslations('door');
   const note = useRef<HTMLDivElement>(null);
   // The link that was pressed is gone, so the words take its place for the keyboard and the screen reader.
@@ -141,8 +144,8 @@ function Forgotten({ focus }: { focus: boolean }) {
   }, [focus]);
   return (
     <div ref={note} tabIndex={-1} className="card">
-      <h2 className="heading">{t('forgotTitle')}</h2>
-      <p className="body">{t('forgotBody')}</p>
+      <h2 className="heading">{t(staff ? 'forgotTitlePassword' : 'forgotTitle')}</h2>
+      <p className="body">{t(staff ? 'forgotBodyPassword' : 'forgotBody')}</p>
     </div>
   );
 }
