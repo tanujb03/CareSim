@@ -46,6 +46,11 @@ export type Swarm = {
    * the trainee, counted from 0, and the new place. The trainees stand in the order of the profiles, a quarter each.
    */
   readonly moves: Uint16Array;
+  /**
+   * What each profile would do, but this scenario does not list. If the unsafe events of "oversteps_role" are here, those
+   * trainees never really overstep, and their endings say little about that.
+   */
+  readonly leftOut: { readonly [name in ProfileName]: readonly string[] };
 };
 export type StageCounts = {
   readonly id: string;
@@ -58,8 +63,10 @@ export type StageCounts = {
 };
 export type StuckPlace = {
   readonly stage: string;
+  /** How many spent 10 turns or more there, and how many came there at all. */
   readonly people: number;
-  /** The profile that has most of them, and how many turns its people spend there on average. */
+  readonly came: number;
+  /** The profile that has most of them, and how many turns all its people who came spent there on average. */
   readonly most: ProfileName;
   readonly turns: number;
 };
@@ -171,6 +178,18 @@ export function runSwarm(scenario: Scenario, seed: number, trainees = TRAINEES):
       ...endings.map((id): Place => ({ kind: 'ending', id })),
     ],
     moves: Uint16Array.from(list),
+    leftOut: leftOut(packed),
+  };
+}
+
+function leftOut({ moves }: Packed): Swarm['leftOut'] {
+  const missing = (name: ProfileName) =>
+    Object.keys(PROFILES[name].events).filter((event) => !moves.some((move) => move.event === event));
+  return {
+    skilled: missing('skilled'),
+    rushed: missing('rushed'),
+    rude: missing('rude'),
+    oversteps_role: missing('oversteps_role'),
   };
 }
 
@@ -217,9 +236,9 @@ function divide(a: Counts, b: Counts): Counts {
 function findStuck(stages: readonly StageCounts[], trainees: number): StuckPlace[] {
   return stages
     .filter(({ stuck }) => stuck.all > 0 && stuck.all >= trainees * MANY)
-    .map(({ id, stuck, turns }) => {
+    .map(({ id, came, stuck, turns }) => {
       const most = PROFILE_NAMES.reduce((a, b) => (stuck[b] > stuck[a] ? b : a));
-      return { stage: id, people: stuck.all, most, turns: turns[most] };
+      return { stage: id, people: stuck.all, came: came.all, most, turns: turns[most] };
     })
     .sort((a, b) => b.people - a.people);
 }

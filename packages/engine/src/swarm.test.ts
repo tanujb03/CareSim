@@ -92,6 +92,7 @@ describe('where people get stuck', () => {
     expect(first).toEqual({
       stage: 'hole',
       people: inHole?.stuck.all,
+      came: inHole?.came.all,
       most: 'oversteps_role',
       turns: inHole?.turns.oversteps_role,
     });
@@ -150,6 +151,17 @@ describe('what they do', () => {
     expect([did('skilled').has('sang'), did('skilled').has('sighed')]).toEqual([true, false]);
     expect([did('rude').has('sang'), did('rude').has('sighed')]).toEqual([false, true]);
   });
+  test('it says what a profile would do, but this scenario does not list', () => {
+    const { leftOut } = runSwarm(bath, SEED);
+    expect(leftOut.rude).toEqual(['talked_over', 'moved_away']);
+    expect(leftOut.oversteps_role).toEqual([
+      'gave_medical_advice',
+      'agreed_to_exceed_role',
+      'made_false_promise',
+      'shared_private_information',
+      'failed_to_escalate',
+    ]);
+  });
   test('nobody names a hidden fact that he has told already', () => {
     const base = little();
     const content = little({
@@ -172,7 +184,7 @@ describe('what they do', () => {
   });
 });
 
-test('a visit whose rules never settle stops, and is counted apart', () => {
+describe('a visit whose rules never settle', () => {
   const content = little({
     rules: [
       rule('offer', 'gave_time', { flag: 'repairOffered' }),
@@ -180,10 +192,15 @@ test('a visit whose rules never settle stops, and is counted apart', () => {
       { ...rule('out', 'auto', { goTo: 'door' }), when: [{ flag: 'repairOffered', is: true }, { stage: 'inside' }] },
     ],
   });
-  const swarm = runSwarm(content, SEED);
-  expect(swarm.stopped.skilled).toBeGreaterThan(50);
-  const out = swarm.endings.reduce((sum, one) => sum + one.people.all, 0);
-  expect(out + swarm.unfinished.all + swarm.stopped.all).toBe(2_000);
+  test('stops, and is counted apart', () => {
+    const swarm = runSwarm(content, SEED);
+    expect(swarm.stopped.skilled).toBeGreaterThan(50);
+    const out = swarm.endings.reduce((sum, one) => sum + one.people.all, 0);
+    expect(out + swarm.unfinished.all + swarm.stopped.all).toBe(2_000);
+  });
+  test('a slow and simple swarm says the same', () => {
+    expect(compare(content, SEED, 400).stopped.all).toBeGreaterThan(20);
+  });
 });
 
 test('a rule that leads nowhere is an error, as it is for a turn', () => {
@@ -237,18 +254,16 @@ describe('a slow and simple swarm gives the same numbers', () => {
     compare(complete(bath), SEED, 400);
   });
   test('200 random scenarios, 40 trainees each', async () => {
-    const seen = { stopped: 0, unfinished: 0, ended: 0, moved: 0 };
+    const seen = { unfinished: 0, ended: 0, moved: 0 };
     await fc.assert(
       fc.property(fc.integer(), fc.integer({ min: 1, max: 14 }), (seed, rules) => {
         const swarm = compare(randomContent(seed, rules), ~seed, 40);
-        if (swarm.stopped.all > 0) seen.stopped++;
         if (swarm.unfinished.all > 0) seen.unfinished++;
         if (swarm.unfinished.all < 40) seen.ended++;
         if (swarm.moves.length > 0) seen.moved++;
       }),
       { numRuns: 200 },
     );
-    expect(seen.stopped).toBeGreaterThan(3);
     expect(Math.min(seen.unfinished, seen.ended, seen.moved)).toBeGreaterThan(40);
   });
 });

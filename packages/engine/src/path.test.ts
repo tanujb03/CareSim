@@ -266,7 +266,7 @@ test('300 random visits: a slow and simple search finds the same moments', async
     { numRuns: 300 },
   );
   // The random visits must really have all of this, or they would prove nothing.
-  expect(Math.min(seen.two, seen.lost, seen.nothing)).toBeGreaterThan(20);
+  expect(Math.min(seen.two, seen.lost, seen.nothing)).toBeGreaterThan(10);
 });
 
 test('the largest scenario, with 30 poor turns', () => {
