@@ -19,7 +19,9 @@ const ENGLISH = 'en';
 export function checkSlowly(content: ScenarioContent, approved: readonly string[], most: number) {
   const { rules, stages, endings, facts, events, meta } = content;
   const hidden = facts.filter((fact) => fact.visibility === 'hidden').map((fact) => fact.id);
-  const moves = [...new Set([...events.map((event) => event.id), 'quiet'])].filter((event) => event !== 'auto');
+  const moves = [...new Set([...events.map((event) => event.id), 'quiet'])].filter(
+    (event) => event !== 'auto' && (event !== 'named_hidden_fact' || hidden.length > 0),
+  );
   const found: SlowFinding[] = [];
   const add = (code: string, place: string, path: string[] = []) =>
     found.push(path.length > 0 ? [code, place, path] : [code, place]);
@@ -68,12 +70,15 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
   }
 
   const all = [...nodes.values()];
+  // Where the first event finds him, once "auto" rules have done what they had to do at the start.
+  const settled = play(start, 'nothing at all').state ?? start.state;
+  const before = (from: Node) => (from === start ? settled : from.state);
   const wayOf = (edge: Edge) => [...edge.from.way, edge.event];
   const kindOf = (node: Node) => endings.find((ending) => ending.id === node.state.ending)?.kind;
   const groupOf = (id: string) => {
     const event = events.find((one) => one.id === id);
     const known = Object.entries(LIBRARY).find(([, ids]) => (ids as readonly string[]).includes(id))?.[0];
-    return event?.own ? event.group : (known ?? event?.group);
+    return known ?? event?.group;
   };
   const isKind = (event: string) => ['good', 'body'].includes(groupOf(event) ?? '');
 
@@ -145,7 +150,7 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
   // CHK-09
   const help = edges.filter((edge) => edge.event === 'called_for_help');
   const isMove = ({ from, to }: Edge) =>
-    to !== undefined && (to.state.stage !== from.state.stage || to.state.ending !== undefined);
+    to !== undefined && (to.state.stage !== before(from).stage || to.state.ending !== before(from).ending);
   const withoutHelp = new Set([start]);
   for (const node of withoutHelp) {
     for (const { from, event, to } of edges)
@@ -193,12 +198,12 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
   };
   say('title', words.title, always);
   say('briefing', words.briefing, always);
-  for (const { id } of facts) {
+  for (const { id, visibility } of facts) {
     say(`facts.${id}.tell`, words.facts?.[id]?.tell, always);
     say(
       `facts.${id}.fact`,
       words.facts?.[id]?.fact,
-      inNode((node) => node.state.facts.includes(id)),
+      visibility === 'known' ? always : inNode((node) => node.state.facts.includes(id)),
     );
   }
   for (const { id } of stages) {
@@ -237,7 +242,7 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
 
   // CHK-14
   for (const event of moves.filter((one) => groupOf(one) === 'poor')) {
-    const raises = ({ from, to }: Edge) => (to?.state.vars.trust ?? 0) > (from.state.vars.trust ?? 0);
+    const raises = ({ from, to }: Edge) => (to?.state.vars.trust ?? 0) > (before(from).vars.trust ?? 0);
     const edge = edges.find((one) => one.event === event && one.to && raises(one));
     if (edge) add('CHK-14', `events.${event}`, wayOf(edge));
   }
@@ -262,11 +267,11 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
   for (const event of moves) {
     let node: Node | undefined = start;
     for (let times = 1; times <= 30 && node && node.state.ending === undefined; times++) {
-      const before: Node = node;
-      node = edges.find((edge) => edge.from === before && edge.event === event)?.to;
+      const last: Node = node;
+      node = edges.find((edge) => edge.from === last && edge.event === event)?.to;
       if (!node) break;
       const trust = node.state.vars.trust ?? 0;
-      const isTrusted = trust >= 8 && trust > (before.state.vars.trust ?? 0);
+      const isTrusted = trust >= 8 && trust > (before(last).vars.trust ?? 0);
       if (!isTrusted && !(kindOf(node) === 'good' && times > 1)) continue;
       add('CHK-17', `events.${event}`, Array(times).fill(event));
       break;
@@ -280,7 +285,7 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
   const library: string[] = Object.values(LIBRARY).flat();
   for (const { id, group, own, better = [] } of events) {
     const isKnown = better.some((one) => one !== id && (moves.includes(one) || library.includes(one)));
-    if (own && ['poor', 'unsafe'].includes(group) && !isKnown) add('CHK-19', `events.${id}`);
+    if (own && ['poor', 'unsafe'].includes(groupOf(id) ?? group) && !isKnown) add('CHK-19', `events.${id}`);
   }
 
   return { found, states: all.map((node) => node.state) };

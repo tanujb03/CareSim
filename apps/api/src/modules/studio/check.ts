@@ -43,8 +43,16 @@ export function checkInThread(
     signal?.addEventListener('abort', stop);
     thread.on('message', (message: FromChecker) => {
       if (isOver) return;
-      if ('situations' in message) onProgress?.(message.situations);
-      else end(() => resolve({ ...message.result, ms: Math.round(performance.now() - start) }));
+      if ('result' in message) {
+        end(() => resolve({ ...message.result, ms: Math.round(performance.now() - start) }));
+        return;
+      }
+      try {
+        onProgress?.(message.situations);
+      } catch (error) {
+        // Thrown from here it would belong to no request, and end the whole server.
+        end(() => reject(error));
+      }
     });
     thread.on('error', (error) => end(() => reject(error)));
     thread.on('exit', () => end(() => reject(new Error('The checker ended without an answer'))));

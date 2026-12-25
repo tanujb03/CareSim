@@ -72,6 +72,17 @@ export function* walk(packed: Packed, options: WalkOptions = {}): Generator<numb
   // Where no rule waits for a move, nothing can happen. Only at the start may "auto" rules still have something to do.
   const isEmpty = Int32Array.from(packed.rulesOf, (list) => (list.rules.length === 0 ? 1 : 0));
 
+  /**
+   * The watched number before the event of a step. At the start, "auto" rules may still have something to do, and
+   * whatever they do there is not the work of the first event.
+   */
+  const levelBefore = (situation: number): number => {
+    if (!watch) return 0;
+    if (situation > 0) return readField(found.all(), situation * words, watch);
+    now.set(packed.start);
+    return readField(player.settle() ? now : packed.start, 0, watch);
+  };
+
   /** Everything about one step that has to be remembered. */
   const note = (step: Step, settled: boolean): void => {
     for (let i = 0; i < count.tried; i++) {
@@ -107,7 +118,7 @@ export function* walk(packed: Packed, options: WalkOptions = {}): Generator<numb
         next.fill(NOWHERE, situation * many, (situation + 1) * many);
         continue;
       }
-      const level = watch ? readField(found.all(), offset, watch) : 0;
+      const level = levelBefore(situation);
       for (let move = 0; move < many; move++) {
         const step = situation * many + move;
         if (at(twinOf, move) !== move) {

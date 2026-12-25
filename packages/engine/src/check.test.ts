@@ -288,7 +288,7 @@ describe('one broken scenario for each code finds exactly that code', () => {
   });
 });
 
-describe('CHK-11: wording that gives a hidden fact away', () => {
+describe('INV-01 CHK-11: wording that gives a hidden fact away', () => {
   const FEAR = 'He has a fear of falling.';
   const WIFE = 'He misses his wife. He misses wife and home.';
   const said = (text: ScenarioContent['text'][string], more: Partial<ScenarioContent> = {}) =>
@@ -388,6 +388,14 @@ describe('CHK-11: wording that gives a hidden fact away', () => {
     const lines = { door: { fallback: ['Hmm.'] }, inside: { fallback: ['falling, wife'] } };
     expect(found(words(content, { stages: lines }))).toEqual([
       ['CHK-11', 'text.en.stages.inside.fallback', ['gave_time']],
+    ]);
+  });
+  test('the text of a known fact, which the Patient has from the start', () => {
+    const [fear] = complete(bath).facts;
+    if (!fear) throw new Error('It has one');
+    const facts = [...complete(bath).facts, { ...fear, id: 'fell_once', visibility: 'known' as const }];
+    expect(said({ facts: { fell_once: { fact: FEAR } } }, { facts })).toEqual([
+      ['CHK-11', 'text.en.facts.fell_once.fact'],
     ]);
   });
   test('a known fact may be named anywhere', () => {
@@ -498,14 +506,48 @@ describe('close to a fault, but none', () => {
     const sighed = { id: 'sighed', group: 'poor' as const, own: true, better: ['greeted'] };
     expect(found(little({ events: withEvents(sighed, library('talked_over', 'poor')) }))).toEqual([]);
   });
-  test('an event of the library keeps its group, whatever the scenario says', () => {
-    const rude = { id: 'commanded', group: 'good' as const, own: false };
+  test.each([false, true])(
+    'an event of the library keeps its group, also if the author calls it their own: %s',
+    (own) => {
+      const rude = { id: 'commanded', group: 'good' as const, own, better: ['asked_permission'] };
+      const content = little({
+        events: withEvents(rude),
+        rules: [rule('order', 'commanded', { add: 'trust', by: 1, ceiling: 5 })],
+      });
+      expect(found(content)).toEqual([['CHK-14', 'events.commanded', ['commanded']]]);
+    },
+  );
+});
+
+describe('what "auto" rules do at the start is not the work of the first event', () => {
+  const auto = (when: Rule['when'], ...effects: Rule['do']): Rule => ({ ...rule('first', 'auto', ...effects), when });
+  const codes = (content: ScenarioContent) => found(content).map(([code, place]) => [code, place]);
+
+  test('CHK-09: a call for help that does nothing', () => {
     const content = little({
-      events: withEvents(rude),
-      rules: [rule('order', 'commanded', { add: 'trust', by: 1, ceiling: 5 })],
+      meta: { topics: [], safetyCritical: true },
+      stages: [{ id: 'hall' }, ...stages],
+      events: withEvents(library('called_for_help', 'good')),
+      rules: [auto([{ stage: 'hall' }], { goTo: 'door' })],
     });
-    expect(found(content)).toEqual([['CHK-14', 'events.commanded', ['commanded']]]);
+    expect(codes(content)).toEqual([['CHK-09', 'events.called_for_help']]);
   });
+  test('CHK-17: events that never touch trust', () => {
+    const content = little({ rules: [auto([{ var: 'trust', atMost: 3 }], { set: 'trust', to: 8 })] });
+    expect(codes(content)).toEqual([]);
+  });
+  test('CHK-14: a poor event that never touches trust', () => {
+    const rules = [auto([{ var: 'trust', atMost: 3 }], { set: 'trust', to: 4 })];
+    expect(codes(little({ events: withEvents(library('commanded', 'poor')), rules }))).toEqual([]);
+  });
+});
+
+test('a hidden fact cannot be named where there is none', () => {
+  const content = little({
+    events: withEvents(library('named_hidden_fact', 'system')),
+    rules: [rule('named', 'named_hidden_fact', { goTo: 'inside' })],
+  });
+  expect(found(content)).toEqual([['CHK-12', 'rules.named']]);
 });
 
 describe('scenarios that cannot be walked', () => {

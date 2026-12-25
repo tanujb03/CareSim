@@ -67,6 +67,7 @@ export type Kept = {
   readonly flags: ReadonlySet<FlagName>;
 };
 
+const NO_RULES: RuleList = { rules: [], bits: new Int32Array(0), mayClash: false };
 const NO_LIMIT = -1;
 /** A number from 0 to 10. */
 const NUMBER_BITS = 4;
@@ -120,13 +121,14 @@ export function keepWhatCounts(scenario: Scenario): Kept {
 
 /**
  * Everything that can happen in one step. "quiet" is always one of them, because step 7 plays it whether the scenario
- * lists it or not. An event called "auto" can never happen: that is the word for rules without an event.
+ * lists it or not. An event called "auto" can never happen: that is the word for rules without an event. Nor can a
+ * hidden fact be named where there is none.
  */
 export function movesOf(scenario: Scenario, hidden: readonly string[]): Move[] {
   const events = new Set([...scenario.events.map((one) => one.id), 'quiet']);
   events.delete(AUTO);
   return [...events].flatMap((event): Move[] =>
-    event === 'named_hidden_fact' && hidden.length > 0 ? hidden.map((fact) => ({ event, fact })) : [{ event }],
+    event === 'named_hidden_fact' ? hidden.map((fact) => ({ event, fact })) : [{ event }],
   );
 }
 
@@ -311,6 +313,8 @@ export type Player = {
    * but the start. If the event changes nothing either, they need not run again.
    */
   readonly play: (move: number, settled?: boolean) => boolean;
+  /** The same without any event: only what "auto" rules still have to do. */
+  readonly settle: () => boolean;
   /** Rules whose conditions were true in the last move, in their order, by their place in the scenario. */
   readonly tried: Int32Array;
   readonly count: {
@@ -413,13 +417,15 @@ export function createPlayer(packed: Packed): Player {
     return true;
   };
 
-  const play = (move: number, settled = false): boolean => {
+  const play = (move: number, settled = false): boolean => playList(packed.rulesOf[move] as RuleList, settled);
+  const settle = (): boolean => playList(NO_RULES, false);
+  const playList = (list: RuleList, settled: boolean): boolean => {
     count.tried = 0;
     count.ran = 0;
     count.lastRound = 0;
     if (clashed.length > 0) clashed.length = 0;
     if (hasEnded()) return true;
-    collect(packed.rulesOf[move] as RuleList);
+    collect(list);
     count.ran = count.tried;
     if (inRound === 0) {
       if (settled) return true;
@@ -443,5 +449,5 @@ export function createPlayer(packed: Packed): Player {
     }
     return false;
   };
-  return { now, play, tried, count, clashed };
+  return { now, play, settle, tried, count, clashed };
 }

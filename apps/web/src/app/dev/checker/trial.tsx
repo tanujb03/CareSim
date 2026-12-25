@@ -1,6 +1,6 @@
 'use client';
 import { ScenarioContent } from '@caresim/contracts';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { checkInBackground } from '../../../checker/check.ts';
 import type { Checked } from '../../../checker/work.ts';
 
@@ -12,6 +12,8 @@ export function CheckerTrial() {
   const [result, setResult] = useState<Checked>();
   const [problem, setProblem] = useState('');
   const running = useRef<AbortController>(undefined);
+
+  useEffect(() => () => running.current?.abort(), []);
 
   const check = async () => {
     running.current?.abort();
@@ -25,7 +27,8 @@ export function CheckerTrial() {
       const options = { approved: Object.keys(content.text), signal: stop.signal, onProgress: setSituations };
       setResult(await checkInBackground(content, options));
     } catch (error) {
-      setProblem(stop.signal.aborted ? 'Stopped' : String(error));
+      // An older check, stopped by a newer one, has nothing to say any more.
+      if (running.current === stop) setProblem(stop.signal.aborted ? 'Stopped' : String(error));
     }
   };
 

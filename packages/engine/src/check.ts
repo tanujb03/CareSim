@@ -96,10 +96,9 @@ function hiddenFacts({ facts }: Content): string[] {
   return idsOf(facts.filter((fact) => fact.visibility === 'hidden'));
 }
 
-/** An event of the library is in the group the library gives it, whatever the scenario says. */
+/** An event with a name of the library is in the group the library gives it, whatever the scenario says. */
 function groupOf(content: Content, event: string): Group | undefined {
-  const entry = content.events.find((one) => one.id === event);
-  return (entry?.own ? undefined : libraryGroup(event)) ?? entry?.group;
+  return libraryGroup(event) ?? content.events.find((one) => one.id === event)?.group;
 }
 function libraryGroup(event: string): Group | undefined {
   const groups = Object.entries(LIBRARY) as [Group, readonly string[]][];
@@ -130,7 +129,7 @@ function* walkAll(content: Content, kept: Kept, suspects: readonly Suspect[]): G
 function findWithoutWalking(content: Content, approved: readonly string[]): Finding[] {
   const { criteria, rubric, events, stages, endings, text } = content;
   const found: Finding[] = [];
-  const canHappen = new Set(movesOf(content, []).map((move) => move.event));
+  const canHappen = new Set(movesOf(content, hiddenFacts(content)).map((move) => move.event));
 
   for (const id of idsOf(criteria)) {
     const shown = rubric.some((row) => row.criterionId === id && row.shownBy.some((event) => canHappen.has(event)));
@@ -164,7 +163,8 @@ function findWithoutWalking(content: Content, approved: readonly string[]): Find
 
 /**
  * CHK-17: "Repeating one event reaches a `good` ending, or raises trust to 8 or more". One event that wins the first
- * time it happens is not repeated: that is CHK-16.
+ * time it happens is not repeated: that is CHK-16. Full trust after a single time is reported here, because no other
+ * check would.
  */
 function findRepeats(content: Content): Finding[] {
   if (content.stages.length === 0) return [];
@@ -174,11 +174,15 @@ function findRepeats(content: Content): Finding[] {
   const trust = packed.numbers.get(TRUST);
   const levelOf = () => (trust ? readField(player.now, 0, trust) : 0);
   const found = new Map<string, Finding>();
+  // What "auto" rules do at the start is not the work of the first event.
+  player.now.set(packed.start);
+  if (!player.settle()) player.now.set(packed.start);
+  const atStart = levelOf();
 
   packed.moves.forEach((move, i) => {
     player.now.set(packed.start);
     for (let times = 1; times <= MOST_TURNS; times++) {
-      const before = levelOf();
+      const before = times === 1 ? atStart : levelOf();
       if (!player.play(i)) return;
       const ending = content.endings.find(
         (one) => one.id === packed.endings[readField(player.now, 0, packed.ending) - 1],
@@ -297,9 +301,15 @@ function findOnMap(content: Content, map: Situations): Finding[] {
   function helpLeadsSomewhere(): boolean {
     const help = packed.moves.findIndex((move) => move.event === HELP);
     if (help === -1) return false;
+    // At the start, "auto" rules may change the stage whatever happens first. That is not the work of the call.
+    const player = createPlayer(packed);
+    player.now.set(packed.start);
+    if (!player.settle()) player.now.set(packed.start);
+    const first = [packed.stage, packed.ending].map((field) => readField(player.now, 0, field));
     for (let situation = 0; situation < size; situation++) {
       const to = next[situation * many + help] ?? -1;
-      if (to >= 0 && (stageAt(to) !== stageAt(situation) || endingAt(to) !== endingAt(situation))) return true;
+      const [stage, ending] = situation === 0 ? first : [stageAt(situation), endingAt(situation)];
+      if (to >= 0 && (stageAt(to) !== stage || endingAt(to) !== ending)) return true;
     }
     const withHelp = waysToEndings(map, () => 0);
     const without = waysToEndings(map, (move) => (move.event === HELP ? undefined : 0));

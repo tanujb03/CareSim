@@ -171,6 +171,6 @@ describe('moves', () => {
       { event: 'named_hidden_fact', fact: 'misses_wife' },
       { event: 'quiet' },
     ]);
-    expect(movesOf(scenario, [])).toEqual([{ event: 'named_hidden_fact' }, { event: 'quiet' }]);
+    expect(movesOf(scenario, [])).toEqual([{ event: 'quiet' }]);
   });
 });

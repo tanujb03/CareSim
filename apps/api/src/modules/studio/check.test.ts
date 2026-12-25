@@ -71,6 +71,13 @@ test('a check that is stopped before it begins never starts', async () => {
   await expect(checkInThread(visit(1), { signal: AbortSignal.abort() })).rejects.toThrow('aborted');
 });
 
+test('an error in whoever listens to the progress ends the check, and nothing else', async () => {
+  const onProgress = () => {
+    throw new Error('The stream is closed');
+  };
+  await expect(checkInThread(visit(12), { onProgress })).rejects.toThrow('The stream is closed');
+});
+
 test('a scenario that breaks the checker is an error, not a request without an end', async () => {
   const content = { ...visit(1), stages: undefined } as unknown as ScenarioContent;
   await expect(checkInThread(content)).rejects.toThrow();
