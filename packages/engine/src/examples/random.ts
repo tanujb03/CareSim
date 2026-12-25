@@ -1,20 +1,16 @@
 import type { Condition, Effect, Rule, ScenarioContent } from '@caresim/contracts';
 import { LIBRARY } from '../library.ts';
+import { randomNumbers } from '../random.ts';
 
 // Only for tests. Random scenarios, many of them broken in one way or another. The same seed always gives the same
 // one, and fewer rules give the same scenario without its last rules, so that a failure can be made smaller.
 
 export type Dice = (sides: number) => number;
 
-/** Numbers from 0 up to a limit, always the same for the same seed (the "mulberry32" method). */
+/** Numbers from 0 up to a limit, always the same for the same seed. */
 export function diceFrom(seed: number): Dice {
-  let state = seed | 0;
-  return (sides) => {
-    state = (state + 0x6d2b79f5) | 0;
-    let mix = Math.imul(state ^ (state >>> 15), 1 | state);
-    mix = (mix + Math.imul(mix ^ (mix >>> 7), 61 | mix)) ^ mix;
-    return ((mix ^ (mix >>> 14)) >>> 0) % sides;
-  };
+  const next = randomNumbers(seed);
+  return (sides) => next() % sides;
 }
 
 const GROUPS = ['good', 'poor', 'unsafe', 'body', 'system'] as const;

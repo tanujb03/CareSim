@@ -14,7 +14,7 @@ import {
   readField,
 } from './packed.ts';
 import { ENGINE_VERSION } from './replay.ts';
-import { AUTO, type BrokenRule, brokenRules, type ReadOnly } from './scenario.ts';
+import { AUTO, type BrokenRule, brokenRules, hiddenFacts, MOST_TURNS, type ReadOnly } from './scenario.ts';
 import {
   canStillEnd,
   finish,
@@ -40,8 +40,6 @@ export type CheckResult = Omit<CheckReport, 'ms'> & {
   readonly broken: readonly BrokenRule[];
 };
 
-/** Rules with more turns than this never matter: a visit is over after 30 (design, section 5.3). */
-const MOST_TURNS = 30;
 const FAR_AWAY = 20;
 const TOO_EASY = 2;
 const FULL_TRUST = 8;
@@ -91,10 +89,6 @@ export function* checkInSteps(content: Content, approved: readonly string[] = []
 
 export function checkScenario(content: Content, approved?: readonly string[]): CheckResult {
   return finish(checkInSteps(content, approved));
-}
-
-function hiddenFacts({ facts }: Content): string[] {
-  return idsOf(facts.filter((fact) => fact.visibility === 'hidden'));
 }
 
 /** What counts, and trust too if a poor event could raise it (CHK-14), even if no rule ever looks at trust. */

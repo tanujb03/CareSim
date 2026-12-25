@@ -13,7 +13,8 @@ export type Scenario = ReadOnly<{
   /** The first one is where the visit starts. */
   stages: Pick<ItemOf<'stages'>, 'id'>[];
   vars: ItemOf<'vars'>[];
-  facts: Pick<ItemOf<'facts'>, 'id'>[];
+  /** One without a visibility, as in small tests, is taken for known. */
+  facts: (Pick<ItemOf<'facts'>, 'id'> & Partial<Pick<ItemOf<'facts'>, 'visibility'>>)[];
   events: ItemOf<'events'>[];
   rules: Rule[];
   endings: ItemOf<'endings'>[];
@@ -26,6 +27,14 @@ export type RuleEffect = ScenarioRule['do'][number];
 
 /** What rules without an event have as their "on". No event may be called this. */
 export const AUTO = 'auto';
+
+/** A visit closes by itself after this many turns (design, section 5.3). */
+export const MOST_TURNS = 30;
+
+/** The facts a trainee has to find out, each once. */
+export function hiddenFacts({ facts }: Pick<Scenario, 'facts'>): string[] {
+  return [...new Set(facts.filter((fact) => fact.visibility === 'hidden').map((fact) => fact.id))];
+}
 
 /** A rule that names something the scenario does not have, or that has the ID of another rule. */
 export type BrokenRule = {
