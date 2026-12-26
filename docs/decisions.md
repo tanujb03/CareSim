@@ -8,6 +8,24 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 | B-232 | 3 | The script that makes his lines takes only a sample it made itself, compared byte for byte | Any file called `reference.wav` | Nobody's recording can take its place by mistake (INV-23). A voice artist with permission would need a change in the script |
 | B-231 | 3 | The ordinary voice among the samples comes from the same model, described without age or mood. So there are 19 | A named speaker of the model, or another service | The names stand for real people, and another service would need its own terms |
 | B-230 | 3 | In Colab each voice model gets its own Python 3.11 and the libraries as they were on 15 July 2025 | Colab's own, newer ones | The two models need different versions of the same library, and the newest ones are reported to break the second |
+| B-217 | 3 | A still picture always lies under the moving room | Loading it when 3D fails | At that moment there may be no connection |
+| B-216 | 3 | The room's light and shadow have their own colours in the code | Design tokens | Tokens are for the page. This light is set against the approved pictures |
+| B-215 | 3 | A home without a room is a plain wall with the cue's words | Mr. Joshi's room | Nobody should meet the wrong person. Agreed by the lead |
+| B-214 | 3 | A level goes down by itself but never up, until the browser is closed | Up and down | A room that changes back and forth draws the eye |
+| B-213 | 3 | Only something with a mouse gets High by itself | Speed alone | A fast phone would spend its battery on a soft background |
+| B-212 | 3 | High softens the background as a picture, with our own small shader | The Postprocessing library | It would draw the room twice, past the limit of triangles, and is one more package |
+| B-211 | 3 | The radio is silent until a person has listened to one | The one I made | Nobody could judge it. Rather silence than something that annoys |
+| B-210 | 3 | On an upright screen he sits 15 percent higher in the picture than in the approved one | The approved crop | The strip of paper covered his hands and the towel. Asked for by the lead |
+| B-209 | 3 | At steps 1 and 2 the room moves at an eighth of its strength | The same at every step | Nothing should draw the eye from him |
+| B-208 | 3 | The fan is heard, and moves the calendar. It is not seen | A fan in the picture | Neither camera shows the ceiling |
+| B-207 | 3 | The room's sound is made in the browser | CC0 recordings, howler | Nothing to download, no licence, no loop that comes back, no new package. Recordings can replace single parts later |
+| B-206 | 3 | A cue nobody knows leaves him as he is, with a warning in development | Falling back to trust | A mistake in a scenario must not break a visit. Asked for by the lead |
+| B-205 | 3 | A wide screen has its own camera, and one that is nearly square lies in between | One camera, cropped | Design system: the approved wide pictures |
+| B-204 | 3 | With the towel at his chest he greets with a nod | A namaste with a towel in the air | His hands are not free |
+| B-203 | 3 | Moving the towel takes 0.4 s longer for each step, up to 2.7 s. Light, colour and camera keep 1.5 s | Everything in 1.5 s | His hands looked hurried |
+| B-202 | 3 | Looking away, looking down and listening move only the head | Whole poses | A nudge would take the towel back to his chest while the text says it is on his lap |
+| B-201 | 3 | The names of eight more poses and ten gestures | – | The design gives the number, not the names |
+| B-200 | 3 | Poses are numbers in `packages/scene`; his arms are worked out from his hands while he moves | Poses made in Blender and kept in the file | Hands stay on the towel in every way between two poses, a new pose needs no Blender, and a test can go through all of them |
 | B-171 | 3 | The engine's version stays 1 although an ending now waits for something unsafe in the same turn | Version 2 | No visit has been saved yet. In 580,000 random turns only those changed in which something unsafe had been left out after an ending |
 | B-170 | 3 | CHK-11 also looks at the topics, the names of hints, `speechStyle` and `voice` | Only what B-105 and B-139 name | The first two reach a trainee, the others the Patient (INV-01). Decided by the lead |
 | B-169 | 3 | Until their chapters are built: a trainer sees no attempt of a trainee (S3-02.5), and a supervised visit says `CLASS_CODE_INVALID`, because nobody can have a code (S5-05) | Showing everything, or starting without a code | The safe side |
