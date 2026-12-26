@@ -1,11 +1,10 @@
 'use client';
-import { type Load, Room } from '@caresim/scene';
+import { GESTURES, type Load, POSES, Room } from '@caresim/scene';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Result, resultOf } from './result.ts';
 
 const DESCRIBE = {
   wary: 'Mr. Joshi sits on his bed, holding a towel to his chest, looking away.',
-  looksUp: 'Mr. Joshi sits on his bed and looks up at you. He still holds the towel.',
   trusting: 'Mr. Joshi sits on his bed and looks at you. The towel lies folded on his lap.',
 };
 const TURN = 4;
@@ -19,9 +18,20 @@ function chip() {
   return text;
 }
 
-export function RoomTrial(props: { still: boolean; warmth: number; seconds: number; bare: boolean }) {
+interface TrialProps {
+  still: boolean;
+  warmth: number;
+  cue: string | undefined;
+  stop: { from: string; ms: number } | undefined;
+  seconds: number;
+  bare: boolean;
+}
+
+export function RoomTrial(props: TrialProps) {
   const { seconds, bare } = props;
   const [warmth, setWarmth] = useState(props.warmth);
+  const [cue, setCue] = useState(props.cue);
+  const [turn, setTurn] = useState(0);
   const [still, setStill] = useState(props.still);
   const [load, setLoad] = useState<Load>();
   const [ready, setReady] = useState(false);
@@ -59,12 +69,15 @@ export function RoomTrial(props: { still: boolean; warmth: number; seconds: numb
 
   return (
     <main className="wall relative flex h-dvh flex-col overflow-hidden" data-ready={still || ready}>
-      <div className="relative h-2/3 shrink-0">
+      <div className={`relative shrink-0 ${bare ? 'h-full' : 'h-2/3'}`}>
         <Room
           level={still ? 'still' : 'moving'}
           warmth={warmth}
+          cue={cue}
+          turn={turn}
+          stop={props.stop}
           always={running}
-          describe={DESCRIBE}
+          describe={{ ...DESCRIBE, now: `Mr. Joshi: ${cue ?? 'as his trust says'}` }}
           onLoad={take}
           onReady={() => setReady(true)}
         />
@@ -83,7 +96,32 @@ export function RoomTrial(props: { still: boolean; warmth: number; seconds: numb
               onChange={(e) => setWarmth(Number(e.target.value))}
             />
           </label>
+          <label className="grid gap-1">
+            <span className="small">What his body does</span>
+            <select
+              className="min-h-12"
+              value={cue ?? ''}
+              disabled={running}
+              onChange={(e) => {
+                setCue(e.target.value || undefined);
+                setTurn(turn + 1);
+              }}
+            >
+              <option value="">as his trust says</option>
+              {[...POSES, ...Object.keys(GESTURES)].map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+          </label>
           <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              className="min-h-12 underline"
+              disabled={!cue || running}
+              onClick={() => setTurn(turn + 1)}
+            >
+              Once more
+            </button>
             <button type="button" className="min-h-12 underline" disabled={still || !ready || running} onClick={start}>
               {running ? `Testing: ${left} s left` : `Test for ${seconds} s`}
             </button>

@@ -33,8 +33,8 @@ class OrStill extends Component<{ children: ReactNode; onFail: () => void }, { f
 }
 
 export interface RoomProps extends Omit<Room3DProps, 'onLost'>, StillRoomProps {
-  /** The moving room has one more moment than the two still pictures: he looks up, still holding the towel. */
-  describe: StillRoomProps['describe'] & { looksUp: string };
+  /** What his body does now, in the words of the scenario, for people who cannot see it. Beside the still pictures. */
+  describe: StillRoomProps['describe'] & { now: string };
   /** "still" never loads 3D. "moving" shows 3D when the device can, and the still picture when it cannot. */
   level: 'moving' | 'still';
 }
@@ -51,12 +51,11 @@ export function Room({ level, warmth, describe, onReady, ...rest }: RoomProps) {
     setAble(false);
     setReady(false);
   };
-  const words = warmth <= 0.25 ? describe.wary : warmth < 0.625 ? describe.looksUp : describe.trusting;
   const live = level === 'moving' && able;
   return (
     <div style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} data-room={live && ready ? 'moving' : 'still'}>
       {live && ready ? (
-        <div role="img" aria-label={words} style={{ position: 'absolute', inset: 0 }} />
+        <div role="img" aria-label={describe.now} style={{ position: 'absolute', inset: 0 }} />
       ) : (
         <StillRoom warmth={warmth} describe={describe} />
       )}

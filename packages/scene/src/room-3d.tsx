@@ -5,20 +5,28 @@ import { Suspense, useEffect, useRef } from 'react';
 import {
   AgXToneMapping,
   Color,
+  DataTexture,
   type DirectionalLight,
   type HemisphereLight,
+  LinearFilter,
   Mesh,
+  MeshBasicMaterial,
   type PerspectiveCamera,
+  PlaneGeometry,
   SRGBColorSpace,
   Texture,
   TextureLoader,
-  Vector3,
 } from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { type GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { Actor } from './actor.ts';
+import { frame, point } from './camera.ts';
 import { clayMaterial, fingerprints, type Mood, newMood, roomMaterial } from './clay.ts';
+import { isGesture, isPose } from './cues.ts';
 import { dress, Figure } from './figure.ts';
-import { between, blink, breath, glance, glancing, poseStep, smooth } from './movement.ts';
+import { smooth } from './gestures.ts';
+import { between, blink, breath, glancing, poseStep } from './movement.ts';
+import { withTrust } from './poses.ts';
 
 /** What the counter shows. Taken once a second. */
 export interface Load {
@@ -35,7 +43,14 @@ export interface Load {
 }
 
 export interface Room3DProps {
+  /** His trust, from 0 to 1. During a visit one of five steps: a quarter for each step of "mood". */
   warmth: number;
+  /** What his body does: a name from cues.ts. Without one, his trust alone says how he sits. */
+  cue?: string | undefined;
+  /** A new value plays the same gesture once more, for example the number of the turn. */
+  turn?: number | string | undefined;
+  /** For pictures: stops the clock this many ms after he began to go from one cue to the other. */
+  stop?: { from: string; ms: number } | undefined;
   /** For measuring: draws at every chance instead of 12 times a second. */
   always?: boolean;
   onLoad?: (load: Load) => void;
@@ -51,14 +66,6 @@ const LIGHTS = [
   new URL('../assets/light-trusting.webp', import.meta.url).href,
 ];
 
-// The camera of the approved pictures (docs/design/art/home.py), and the part of its picture the screen Practice shows.
-const FULL_HEIGHT = 662.5 / 560;
-const FROM_TOP = 11 / 560;
-const FULL_SHAPE = 960 / 1060;
-const FIELD = 34.49;
-const LOW = { at: new Vector3(-0.46, 1.33, 1.94), to: new Vector3(0.05, 1.1, -0.1) };
-const HIGH = { at: new Vector3(-0.42, 1.24, 1.7), to: new Vector3(0.05, 1.1, -0.1) };
-
 // Light on Mr. Joshi himself: the window on his right side, and the room around him.
 const SUN = { low: new Color(0.7, 0.83, 1), high: new Color(1, 0.9, 0.78) };
 const SKY = { low: new Color(0.62, 0.76, 0.92), high: new Color(1, 0.94, 0.85) };
@@ -68,9 +75,17 @@ const withMeshopt = (loader: GLTFLoader) => {
   loader.setMeshoptDecoder(MeshoptDecoder);
 };
 
+/** For whoever writes a scenario or a figure. He himself just stays as he is. */
+function report(cue: string | undefined) {
+  if (process.env.NODE_ENV !== 'production' && cue && !isPose(cue) && !isGesture(cue))
+    console.warn(`Mr. Joshi has no pose or gesture called "${cue}"`);
+}
+
 interface Home {
   mood: Mood;
   figure: Figure;
+  /** Under the towel when it lies on the bed. The light pictures of the room do not know it there. */
+  shade: Mesh<PlaneGeometry, MeshBasicMaterial>;
 }
 // Loaded files are kept and shared, so each is given its materials only once.
 const furnished = new WeakMap<GLTF, Home>();
@@ -98,9 +113,29 @@ function furnish(room: GLTF, joshi: GLTF, wary: Texture, trusting: Texture): Hom
   // Where home.py seats him, and where the shadow in the light pictures was made.
   joshi.scene.position.set(0.02, -0.022, -0.13);
   joshi.scene.rotation.y = -0.16;
-  const home = { mood, figure: new Figure(joshi.scene, joshi.animations) };
+  const shade = new Mesh(
+    new PlaneGeometry(0.46, 0.36),
+    new MeshBasicMaterial({ map: softSpot(), color: 0x1a1410, transparent: true, depthWrite: false }),
+  );
+  shade.rotation.x = -Math.PI / 2;
+  joshi.scene.add(shade);
+  const home = { mood, figure: new Figure(joshi.scene), shade };
   furnished.set(room, home);
   return home;
+}
+
+/** A soft dark spot, made here so it costs no download. */
+function softSpot() {
+  const side = 32;
+  const data = new Uint8Array(side * side * 4);
+  for (let i = 0; i < side * side; i++) {
+    const far = Math.max(Math.abs((i % side) + 0.5 - side / 2), Math.abs(Math.floor(i / side) + 0.5 - side / 2));
+    data.set([255, 255, 255, 255 * smooth(side / 2, side / 4.5, far)], i * 4);
+  }
+  const texture = new DataTexture(data, side, side);
+  texture.magFilter = texture.minFilter = LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 /** Lays a copy of the last picture over the canvas and fades it out. Must run in the same moment as drawing. */
@@ -115,36 +150,36 @@ function fadeFromCopy(canvas: HTMLCanvasElement) {
   fade.onfinish = fade.oncancel = () => copy.remove();
 }
 
-function Stage({ warmth, always = false, onLoad, onReady, onLost }: Room3DProps) {
+function Stage({ warmth, cue, turn, stop, always = false, onLoad, onReady, onLost }: Room3DProps) {
   const [room, joshi] = useLoader(GLTFLoader, [ROOM, JOSHI], withMeshopt);
   const [wary, trusting] = useLoader(TextureLoader, LIGHTS);
   const { gl, scene, size, camera } = useThree();
   const still = useReducedMotion();
   const sun = useRef<DirectionalLight>(null);
   const sky = useRef<HemisphereLight>(null);
-  const target = useRef(warmth);
-  target.current = warmth;
+  const target = useRef({ warmth, cue, turn });
+  target.current = { warmth, cue, turn };
+  const stopped = useRef(stop);
   const reports = useRef({ onLoad, onReady, onLost });
   reports.current = { onLoad, onReady, onLost };
 
   if (!room || !joshi || !wary || !trusting) throw new Error('The room did not load');
-  const { mood, figure } = furnish(room, joshi, wary, trusting);
+  const { mood, figure, shade } = furnish(room, joshi, wary, trusting);
 
   const redraw = useRef(true);
+  const screen = useRef(size);
   useEffect(() => {
-    const lens = camera as PerspectiveCamera;
-    const full = size.height * FULL_HEIGHT;
-    lens.fov = FIELD;
-    lens.aspect = FULL_SHAPE;
-    const wide = full * FULL_SHAPE;
-    lens.setViewOffset(wide, full, (wide - size.width) / 2, size.height * FROM_TOP, size.width, size.height);
-    lens.updateProjectionMatrix();
+    screen.current = size;
+    frame(camera as PerspectiveCamera, size);
     redraw.current = true;
   }, [camera, size]);
 
   useEffect(() => {
     let request = 0;
-    let shown = target.current;
+    const actor = new Actor();
+    const { current: hold } = stopped;
+    let asked = target.current;
+    let shown = asked.warmth;
     let from = shown;
     let to = shown;
     let started = 0;
@@ -154,8 +189,6 @@ function Stage({ warmth, always = false, onLoad, onReady, onLost }: Room3DProps)
     let drawn = 0;
     let ready = 0;
     let longest = 0;
-    const at = new Vector3();
-    const look = new Vector3();
     const canvas = gl.domElement;
 
     const draw = (now: number) => {
@@ -164,15 +197,20 @@ function Stage({ warmth, always = false, onLoad, onReady, onLost }: Room3DProps)
       mood.warmth.value = shown;
       // Large movements follow every picture. Blinks, breath and fingerprints hold for one step of the clay.
       const ms = step * TIME.frame;
-      const calm = { glance: { pose: 'wary' as const, part: 0 }, blink: 0, breath: 0 };
-      figure.place(shown, still ? calm : { glance: glance(now, shown), blink: blink(ms), breath: breath(ms) });
-      if (!still) mood.shift.value.set(((step % 3) - 1) * 0.012, ((step % 2) - 0.5) * 0.014);
+      const quiet = still || hold !== undefined;
+      const { stance, folded, towel } = actor.at(now, shown, quiet);
+      point(camera as PerspectiveCamera, screen.current, still ? 0.5 : shown);
+      figure.place(withTrust(stance, shown), folded, camera.position, {
+        blink: quiet ? 0 : blink(ms),
+        breath: quiet ? 0 : breath(ms),
+      });
+      const [x = 0, y = 0, z = 0] = stance.foldedAt;
+      shade.visible = towel === 'aside';
+      shade.position.set(x, 0.561, -y);
+      shade.rotation.z = 0.3;
+      shade.material.opacity = 0.5 * smooth(0.66, 0.6, z);
+      if (!quiet) mood.shift.value.set(((step % 3) - 1) * 0.012, ((step % 2) - 0.5) * 0.014);
       gl.shadowMap.needsUpdate = true;
-      const near = still ? 0.5 : shown;
-      at.lerpVectors(LOW.at, HIGH.at, near);
-      look.lerpVectors(LOW.to, HIGH.to, near);
-      camera.position.copy(at);
-      camera.lookAt(look);
       if (sun.current && sky.current) {
         sun.current.color.lerpColors(SUN.low, SUN.high, shown);
         // Softer while he is wary: the dim light has no hard edges.
@@ -193,17 +231,29 @@ function Stage({ warmth, always = false, onLoad, onReady, onLost }: Room3DProps)
       if (lastTick) longest = Math.max(longest, now - lastTick);
       lastTick = now;
       ready++;
-      if (target.current !== to) {
-        from = shown;
-        to = target.current;
-        started = now;
+      const next = target.current;
+      if (next.cue !== asked.cue) report(next.cue);
+      if (next.warmth !== to || next.cue !== asked.cue || next.turn !== asked.turn) {
         // Reduced motion: no movement, only a short fade from the old picture to the new one.
         if (still) {
           draw(now);
           fadeFromCopy(canvas);
-          shown = to;
+          shown = next.warmth;
           redraw.current = true;
         }
+        // Without a cue his trust says how he sits, so a new trust is a new pose.
+        if (next.cue !== asked.cue || next.turn !== asked.turn || next.cue === undefined)
+          actor.cue(next.cue, now, next.warmth, still);
+        asked = next;
+        from = shown;
+        to = next.warmth;
+        started = now;
+      }
+      if (still && !redraw.current && actor.ended(now)) {
+        draw(now);
+        fadeFromCopy(canvas);
+        actor.rest();
+        redraw.current = true;
       }
       const moving = shown !== to;
       if (moving) {
@@ -212,8 +262,8 @@ function Stage({ warmth, always = false, onLoad, onReady, onLost }: Room3DProps)
       }
       // Camera and light move smoothly. While he only breathes and blinks, 12 pictures
       // a second are enough and spare the battery.
-      if (always || moving || redraw.current || (!still && (poseStep(now) !== lastStep || glancing(now, shown))))
-        draw(now);
+      const busy = actor.moves(now) || (actor.glances(now) && glancing(now, shown));
+      if (always || moving || redraw.current || (!still && (busy || poseStep(now) !== lastStep))) draw(now);
       if (now - second >= 1000) {
         if (second && reports.current.onLoad) {
           let graphics = 0;
@@ -258,8 +308,14 @@ function Stage({ warmth, always = false, onLoad, onReady, onLost }: Room3DProps)
     canvas.addEventListener('webglcontextlost', lost);
     document.addEventListener('visibilitychange', back);
     request = requestAnimationFrame((now) => {
+      report(asked.cue);
+      if (hold) {
+        actor.cue(hold.from, now - hold.ms, shown);
+        actor.cue(asked.cue, now - hold.ms, shown);
+      } else actor.cue(asked.cue, now, shown);
       draw(now);
       reports.current.onReady?.();
+      if (hold) return;
       request = requestAnimationFrame(tick);
     });
     return () => {
@@ -267,7 +323,7 @@ function Stage({ warmth, always = false, onLoad, onReady, onLost }: Room3DProps)
       canvas.removeEventListener('webglcontextlost', lost);
       document.removeEventListener('visibilitychange', back);
     };
-  }, [gl, scene, camera, mood, figure, still, always, wary, trusting]);
+  }, [gl, scene, camera, mood, figure, shade, still, always, wary, trusting]);
 
   return (
     <>

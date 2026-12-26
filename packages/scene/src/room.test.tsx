@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { Room } from './room.tsx';
 
-const describe = { wary: 'He looks away.', looksUp: 'He looks up.', trusting: 'He looks at you.' };
+const describe = { wary: 'He looks away.', now: 'He looks up.', trusting: 'He looks at you.' };
 const { start, room3D } = vi.hoisted(() => ({ start: vi.fn(), room3D: { breaks: false } }));
 vi.mock('./room-3d.tsx', () => ({
   default: ({ onReady, onLost }: { onReady: () => void; onLost: () => void }) => {

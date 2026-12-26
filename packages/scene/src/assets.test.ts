@@ -12,7 +12,6 @@ test('one room stays inside its budget', () => {
   expect(file('joshi.glb')?.triangles).toBeLessThanOrEqual(BUDGET.joshi);
 });
 
-test('Mr. Joshi has his six poses', () => {
-  const six = ['looks_down', 'looks_to_window', 'looks_up', 'open_hands', 'settled', 'wary'];
-  expect([...(file('joshi.glb')?.poses ?? [])].sort()).toEqual(six);
+test('nobody downloads poses in the file: they are worked out in src/poses.ts', () => {
+  expect(file('joshi.glb')?.poses).toEqual([]);
 });

@@ -38,8 +38,23 @@ def save(name,a,colour):
     im=bpy.data.images.new(name,SIZE,SIZE,alpha=False); im.colorspace_settings.name='sRGB' if colour else 'Non-Color'
     if colour: a=np.where(a<=.0031308,a*12.92,1.055*np.clip(a,1e-9,None)**(1/2.4)-.055)
     out=np.ones((SIZE,SIZE,4),np.float32); out[...,:3]=np.clip(a[...,:3],0,1); im.pixels.foreach_set(out.ravel()); im.filepath_raw=f'{OUT}/joshi-{name}.png'; im.file_format='PNG'; im.save(); return im
-def pictures():
-    c,h,n=(np.load(f'{OUT}/bake-{k}.npy').astype(np.float32) for k in('colour','hollows','normal')); have=c[...,3]>.5
+def sleeve(p):
+    """how much of a point belongs to the crumpled part of his left sleeve, from the elbow to the cuff"""
+    e,w=EL['L'],V((.108,-.115,.754)); t=(p-e).dot((w-e).normalized()); return ramp(-.075,-.03,t)*ramp(.25,.20,t)*ramp(.13,.10,seg(p,e,w)) if p.x>.12 else 0
+def ease(o):
+    """one groove there is pressed in far too deep. Smooths it without making the arm thinner, and says where on the pictures it lies"""
+    o.shape_key_clear(); me=o.data; v,_=arr(o); k=np.array([sleeve(V(p)) for p in v]); E=np.empty(len(me.edges)*2,int); me.edges.foreach_get('vertices',E); E=E.reshape(-1,2); n=np.bincount(E.ravel(),minlength=len(v))[:,None]
+    for i in range(60):
+        s=np.zeros_like(v); np.add.at(s,E[:,0],v[E[:,1]]); np.add.at(s,E[:,1],v[E[:,0]]); v=v+(s/np.maximum(n,1)-v)*k[:,None]*(.5 if i%2==0 else -.51)
+    put(o,v); N=SIZE*SS; mask=np.zeros((N,N),np.float32); uv=me.uv_layers[0].data
+    for f in me.polygons:
+        if max(k[i] for i in f.vertices)<=0: continue
+        L=list(f.loop_indices); q=[np.array(uv[l].uv)*N for l in L]; w=[k[me.loops[l].vertex_index] for l in L]
+        for j in range(1,len(L)-1):
+            a,b,c=q[0],q[j],q[j+1]; m=int(max(np.abs(b-a).max(),np.abs(c-a).max())*2)+2; g=np.linspace(0,1,m); x,y=np.meshgrid(g,g); on=x+y<=1.0001; x,y=x[on],y[on]; z=np.clip((a+x[:,None]*(b-a)+y[:,None]*(c-a)).astype(int),0,N-1); mask[z[:,1],z[:,0]]=np.maximum(mask[z[:,1],z[:,0]],w[0]*(1-x-y)+w[j]*x+w[j+1]*y)
+    return mask
+def pictures(eased):
+    c,h,n=(np.load(f'{OUT}/bake-{k}.npy').astype(np.float32) for k in('colour','hollows','normal')); have=c[...,3]>.5; e=eased[...,None]; h[...,:1]+=(1-h[...,:1])*e; n[...,:3]+=(np.array((.5,.5,1),np.float32)-n[...,:3])*e*.9
     col=c[...,:3]*(.55+.45*np.clip(h[...,:1],0,1)**1.3); col=halve(spread(col,have,24))
     q=n[...,:3]*2-1; q=halve(spread(q,have,24)); empty=np.linalg.norm(q,axis=2)<.2; q[empty]=(0,0,1); q/=np.linalg.norm(q,axis=2,keepdims=True)
     # Deep in a crease the bake looks past the edge and finds the wrong surface. There the light shape's own surface is right.
@@ -53,7 +68,7 @@ def material(name,colour,normal,rough):
     if normal: t=N.new('ShaderNodeTexImage'); t.image=normal; g=N.new('ShaderNodeNormalMap'); K.new(t.outputs[0],g.inputs[1]); K.new(g.outputs[0],p.inputs['Normal'])
     return m
 def export():
-    low=opened(); colour,normal=pictures(); clay_=material('clay',colour,normal,.92); shiny=material('shiny',colour,None,.28)
+    low=opened(); colour,normal=pictures(ease(next(o for o in low if o['kind']=='kurta'))); clay_=material('clay',colour,normal,.92); shiny=material('shiny',colour,None,.28)
     for o in bpy.data.objects[:]:
         if o not in low and o.type=='MESH': bpy.data.objects.remove(o)
     head=('face','tuft','hair','lid'); groups={'head':[],'gaze':[],'body':[],'held':[],'folded':[]}
