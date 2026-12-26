@@ -233,7 +233,9 @@ export function createVersions({ client, db, check, quickly, endPreviews }: Stud
           mustBeSound(report);
           const scope = scopes.centre(caller);
           const { trainersPublishDirectly } = await centres.get(scope, scope.centreId ?? '');
-          const isDirect = trainersPublishDirectly && !content.meta.safetyCritical;
+          // Taking the mark off must not take the reviewer away from a scenario that was about safety before.
+          const wasCritical = { scenarioId: id, 'content.meta.safetyCritical': true };
+          const isDirect = trainersPublishDirectly && !(await versions.find(scope, wasCritical));
           return { findings: report.findings, ready: isDirect ? await readyLanguages(content, check) : undefined };
         },
         ({ findings, ready }, stillSo) =>
