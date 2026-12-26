@@ -52,6 +52,12 @@ test('INV-23 the voice is described in words, without the name of a speaker, and
   expect(notebook).not.toMatch(/files\.upload|drive\.mount/);
 });
 
+test('nobody can look up how a sample was made before they have chosen one', () => {
+  const beforeTheChoice = notebook.split('#@title 7. Choose')[0] ?? '';
+  expect(beforeTheChoice).toContain('make_archive("/content/mr-joshi-samples", "zip", "/content/voice", "samples")');
+  expect(beforeTheChoice.match(/make_archive|files\.download/g)).toHaveLength(2);
+});
+
 test('INV-15 nothing in the notebook records anybody', () => {
   expect(notebook).not.toMatch(/getUserMedia|MediaRecorder|microphone\(|sounddevice|pyaudio|eval_js/i);
 });
