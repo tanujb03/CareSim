@@ -15,9 +15,9 @@ type ClosedOf<K extends RouteId> = Of<K>['copilot'] extends 'never' ? { closed: 
 type PathOf<K extends RouteId> = Of<K>['critical'] extends true ? { path: Of<K>['path'] } : { path?: undefined };
 
 /**
- * What somebody may type there, or what it may say, that no answer of the API has as a name of its own: names of people or
- * of what belongs to a centre. "words": a name may stand anywhere in it, also one that is on no other page and that nobody has saved, so the
- * Copilot gets no word of it (SDD 18).
+ * What somebody may type there, or what it may say, that no answer of the API has as a name of its own: names of people
+ * or of what belongs to a centre. "words": a name may stand anywhere in it, also one that is on no other page and that
+ * nobody has saved, so the Copilot gets no word of it (SDD 18).
  */
 type Holds = { readonly holds?: 'people' | 'groups' | 'words' };
 
