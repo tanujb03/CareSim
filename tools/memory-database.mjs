@@ -14,8 +14,12 @@ export const startMemoryDatabase = (port, dbPath) =>
     instanceOpts: [{ ...(port ? { port } : {}), ...(dbPath ? { dbPath } : {}) }],
   });
 
-/** Playwright on Windows ends its servers by force. So the browser tests have this one folder, 0.2 GB, for every run. */
-const BROWSER_TESTS = join(tmpdir(), 'caresim-browser-tests');
+/**
+ * Playwright on Windows ends its servers by force. So the browser tests have this one folder, 0.2 GB, for every run.
+ * With a port of its own a run has a folder of its own, and can go on beside another one.
+ */
+const { TEST_PORT } = process.env;
+const BROWSER_TESTS = join(tmpdir(), `caresim-browser-tests${TEST_PORT ? `-${TEST_PORT}` : ''}`);
 /** Removes it whole or not at all: while a database uses the folder, it cannot be moved, and this throws. */
 export function removeBrowserDatabase() {
   const away = `${BROWSER_TESTS}-old`;
