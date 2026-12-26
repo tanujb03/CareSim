@@ -16,6 +16,11 @@ const WIDE = {
   low: { at: new Vector3(0.1, 1.42, 4.05), to: new Vector3(0.14, 1.0, -0.4) },
   high: { at: new Vector3(0.1, 1.2, 3.7), to: new Vector3(0.14, 0.98, -0.4) },
 };
+// Down at his level: as high as his eyes, and near enough to talk quietly.
+const BESIDE = {
+  close: { at: new Vector3(-0.38, 1.235, 1.44), to: new Vector3(0.03, 1.15, -0.1) },
+  wide: { at: new Vector3(0.0, 1.19, 2.95), to: new Vector3(0.08, 1.03, -0.4) },
+};
 const CLOSE_FIELD = 29.41;
 /** On an upright screen the strip of paper covers the lowest part. So he sits higher, and his hands stay above it. */
 const LOWER = 0.078;
@@ -30,13 +35,26 @@ const view = (from: { low: View; high: View }, warmth: number): View => ({
 /** 0 on an upright screen, 1 on a lying one, and in between on one that is nearly square. */
 export const wideness = (width: number, height: number) => smooth(0.95, 1.5, width / height);
 
-/** Points the camera. Low trust: higher and further away. High trust: level and closer. */
-export function point(camera: PerspectiveCamera, size: { width: number; height: number }, warmth: number) {
+/**
+ * Points the camera. Low trust: higher and further away. High trust: level and closer. "down" runs from 0 to 1 while
+ * you come down to his level.
+ */
+export function point(camera: PerspectiveCamera, size: { width: number; height: number }, warmth: number, down = 0) {
   const wide = wideness(size.width, size.height);
   const a = view(CLOSE, warmth);
   const b = view(WIDE, warmth);
-  camera.position.copy(a.at.lerp(b.at, wide));
-  camera.lookAt(a.to.lerp(b.to, wide));
+  a.at.lerp(b.at, wide);
+  a.to.lerp(b.to, wide);
+  if (down > 0) {
+    // As somebody sits down on a stool: first lower, then nearer, and slow at both ends.
+    const at = BESIDE.close.at.clone().lerp(BESIDE.wide.at, wide);
+    const lower = smooth(0, 0.8, down);
+    const nearer = smooth(0.2, 1, down);
+    a.at.set(between(a.at.x, at.x, nearer), between(a.at.y, at.y, lower), between(a.at.z, at.z, nearer));
+    a.to.lerp(BESIDE.close.to.clone().lerp(BESIDE.wide.to, wide), smooth(0, 1, down));
+  }
+  camera.position.copy(a.at);
+  camera.lookAt(a.to);
 }
 
 /** How much the camera takes in. Only needed when the size of the screen changes. */

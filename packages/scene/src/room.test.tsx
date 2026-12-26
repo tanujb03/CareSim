@@ -105,6 +105,20 @@ test('INV-19 when pictures come too slowly, the moving room stays until the stil
   expect(room().dataset.room).toBe('still');
 });
 
+test('whoever chooses a level in Me is obeyed, also upwards after it went down by itself', async () => {
+  canDraw(true);
+  const { rerender } = render(<Room level="auto" warmth={0.5} describe={WORDS} />);
+  fireEvent.click(await screen.findByText('ready'));
+  fireEvent.click(screen.getByText('slow, medium'));
+  expect(room().dataset['level']).toBe('low');
+  rerender(<Room level="high" warmth={0.5} describe={WORDS} />);
+  expect(await screen.findByText('slow, high')).toBeTruthy();
+  expect(room().dataset['level']).toBe('high');
+  // Back on "auto" it remembers what this device could not do.
+  rerender(<Room level="auto" warmth={0.5} describe={WORDS} />);
+  expect(room().dataset['level']).toBe('low');
+});
+
 test('there is a still picture for every step and every cue of scenario 1, on both shapes of screen', () => {
   for (const warmth of [0, 0.25, 0.5, 0.75, 1])
     for (const wide of [true, false]) {

@@ -41,6 +41,8 @@ export interface RoomProps extends Omit<Room3DProps, 'onLost' | 'level' | 'judge
   level: Choice;
   /** What his body does now, in the words of the scenario, for people who cannot see it. */
   describe: string;
+  /** The language of the words in "describe", if the page around has another one. */
+  lang?: string | undefined;
   /** Which home: "scene.room" of the visit. A home without a room of its own yet is a plain wall with the words on it. */
   home?: string | undefined;
   /** Can the room be heard? Only turn it on after a press: a browser plays nothing before. It works without 3D too. */
@@ -76,12 +78,12 @@ function useSound(on: boolean, warmth: number, speaking: boolean) {
  * What it shows is always said in the same words, in the same place, so a change of level loses nothing.
  */
 export function Room({ home = 'joshi_room', ...props }: RoomProps) {
-  if (home !== 'joshi_room') return <PlainWall warmth={props.warmth} words={props.describe} />;
+  if (home !== 'joshi_room') return <PlainWall warmth={props.warmth} words={props.describe} lang={props.lang} />;
   return <JoshisRoom {...props} />;
 }
 
-function JoshisRoom({ level: choice, describe, onReady, sound = false, ...rest }: Omit<RoomProps, 'home'>) {
-  const { warmth, cue, speaking = false } = rest;
+function JoshisRoom({ level: choice, describe, lang, onReady, sound = false, ...rest }: Omit<RoomProps, 'home'>) {
+  const { warmth, cue, beside, speaking = false } = rest;
   useSound(sound, warmth, speaking);
   const [level, setLevel] = useState<Level>('low');
   const [judge, setJudge] = useState<Judge>();
@@ -117,11 +119,12 @@ function JoshisRoom({ level: choice, describe, onReady, sound = false, ...rest }
     <div
       role="img"
       aria-label={describe}
+      lang={lang}
       data-room={moving && level !== 'low' ? 'moving' : 'still'}
       data-level={level}
       style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}
     >
-      {still && <StillRoom warmth={warmth} cue={cue} onShown={setCovered} />}
+      {still && <StillRoom warmth={warmth} cue={cue} beside={beside} onShown={setCovered} />}
       {live && (
         <OrStill onFail={giveUp}>
           <Suspense fallback={null}>

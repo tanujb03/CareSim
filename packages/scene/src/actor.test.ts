@@ -6,7 +6,7 @@ import { Actor } from './actor.ts';
 import { frame, point } from './camera.ts';
 import { isGesture, isPose, WAITS_FOR_S5_08 } from './cues.ts';
 import { GESTURES, type GestureName } from './gestures.ts';
-import { POSES, STEPS, stepOf, warmthOf, withTrust } from './poses.ts';
+import { noticing, POSES, STEPS, stepOf, warmthOf, withTrust } from './poses.ts';
 import { soundAt } from './sound.ts';
 import type { Stance } from './stance.ts';
 
@@ -201,4 +201,38 @@ test('the sound follows his trust: clock and traffic when he is wary, radio, bir
   expect(soundAt(0)).toEqual({ clock: 1, traffic: 1, radio: 0, birds: 0, fan: 0 });
   expect(soundAt(1)).toEqual({ clock: 0, traffic: 0, radio: 1, birds: 1, fan: 1 });
   expect(FIVE.map((w) => soundAt(w).radio)).toEqual(FIVE.map((w) => soundAt(w).radio).sort());
+});
+
+test('coming down to his level goes only down and nearer, softly, and ends at the height of his eyes', () => {
+  for (const size of [
+    { width: 390, height: 520 },
+    { width: 1280, height: 696 },
+  ])
+    for (const warmth of FIVE) {
+      const camera = new PerspectiveCamera();
+      const way = Array.from({ length: 97 }, (_, i) => {
+        point(camera, size, warmth, i / 96);
+        return camera.position.clone();
+      });
+      const steps = way.slice(1).map((p, i) => p.clone().sub(way[i] ?? p));
+      for (const s of steps) {
+        expect(s.y).toBeLessThanOrEqual(1e-9);
+        expect(s.z).toBeLessThanOrEqual(1e-9);
+        // 96 pictures in 1.6 seconds: never faster than 1.5 metres a second, or it would feel like falling.
+        expect(s.length()).toBeLessThan(0.025);
+      }
+      expect(steps[0]?.length()).toBeLessThan(0.002);
+      expect(steps.at(-1)?.length()).toBeLessThan(0.002);
+      expect(Math.abs((way.at(-1)?.y ?? 0) - 1.25)).toBeLessThan(0.07);
+    }
+});
+
+test('he notices: in every pose he looks at you once you are at his level', () => {
+  for (const pose of POSES) {
+    const before = sitting(pose).at(LONG, 1, true).stance;
+    const after = noticing(before, 1);
+    expect(after.look[2]).toBe(1);
+    expect(Math.abs(after.head[0] ?? 9)).toBeLessThanOrEqual(Math.abs(before.head[0] ?? 0));
+    expect(after.atR).toEqual(before.atR);
+  }
 });

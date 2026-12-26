@@ -18,6 +18,8 @@ export interface StillRoomProps {
   /** His trust, from 0 to 1. */
   warmth: number;
   cue?: string | undefined;
+  /** You have come down to his level: the picture comes nearer. */
+  beside?: boolean | undefined;
   /** Is the right picture there? The first time, and each time another one was needed. */
   onShown?: (shown: boolean) => void;
 }
@@ -26,7 +28,7 @@ export interface StillRoomProps {
  * The Low level: a finished picture for each step of trust and each cue, taken from the moving room, with a cross-fade.
  * Only the one that is needed is loaded. What it shows is said by the room around it.
  */
-export function StillRoom({ warmth, cue, onShown }: StillRoomProps) {
+export function StillRoom({ warmth, cue, beside = false, onShown }: StillRoomProps) {
   const quick = useReducedMotion();
   const frame = useRef<HTMLDivElement>(null);
   const [wide, setWide] = useState<boolean>();
@@ -59,7 +61,19 @@ export function StillRoom({ warmth, cue, onShown }: StillRoomProps) {
   }, [loaded, wanted, shown, quick]);
 
   return (
-    <div ref={frame} style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
+    <div
+      ref={frame}
+      data-beside={beside}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        overflow: 'hidden',
+        // Towards his face. For less movement it is simply there.
+        transform: beside ? 'scale(1.22)' : 'none',
+        transformOrigin: wide ? '47% 38%' : '45% 30%',
+        transition: quick ? 'none' : 'transform var(--time-mood) var(--ease-door)',
+      }}
+    >
       {[...new Set([shown, wanted])].map(
         (name) =>
           name && (

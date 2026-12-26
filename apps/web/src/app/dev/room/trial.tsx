@@ -17,6 +17,8 @@ function chip() {
 interface TrialProps {
   level: Choice;
   home: string | undefined;
+  words: string | undefined;
+  beside: boolean;
   warmth: number;
   cue: string | undefined;
   stop: { from: string; ms: number } | undefined;
@@ -31,6 +33,7 @@ export function RoomTrial(props: TrialProps) {
   const [turn, setTurn] = useState(0);
   const [sound, setSound] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [beside, setBeside] = useState(props.beside);
   const [level, setLevel] = useState(props.level);
   const still = level === 'low' || props.home !== undefined;
   const [load, setLoad] = useState<Load>();
@@ -43,6 +46,17 @@ export function RoomTrial(props: TrialProps) {
 
   useEffect(() => {
     setDevice(`${chip()}, ${window.innerWidth} x ${window.innerHeight} at ${window.devicePixelRatio}`);
+  }, []);
+
+  // As on the screen "Practice: at his level": the arrow down key. Not while a list or the slider has it.
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (e.target !== document.body) return;
+      if (e.key === 'ArrowDown') setBeside(true);
+      if (e.key === 'ArrowUp') setBeside(false);
+    };
+    window.addEventListener('keydown', press);
+    return () => window.removeEventListener('keydown', press);
   }, []);
 
   const take = useCallback((next: Load) => {
@@ -78,10 +92,13 @@ export function RoomTrial(props: TrialProps) {
           turn={turn}
           sound={sound}
           speaking={speaking}
+          beside={beside}
           stop={props.stop}
           always={running}
           describe={
-            props.home ? 'Meera holds out the strip of tablets to you.' : `Mr. Joshi: ${cue ?? 'as his trust says'}`
+            props.home
+              ? (props.words ?? 'Meera holds out the strip of tablets to you.')
+              : `Mr. Joshi: ${cue ?? 'as his trust says'}`
           }
           onLoad={take}
           onReady={() => setReady(true)}
@@ -126,6 +143,9 @@ export function RoomTrial(props: TrialProps) {
               onClick={() => setTurn(turn + 1)}
             >
               Once more
+            </button>
+            <button type="button" className="min-h-12 underline" onClick={() => setBeside(!beside)}>
+              {beside ? 'Stand up' : 'Come down to his level'}
             </button>
             <button type="button" className="min-h-12 underline" aria-pressed={sound} onClick={() => setSound(!sound)}>
               {sound ? 'Sound off' : 'Sound on'}

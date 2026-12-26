@@ -1,16 +1,28 @@
 'use client';
 
+/** From here on the words are set a size smaller, so that they stay above the strip of paper. */
+const LONG = 40;
+
 /**
  * A visit in a home that has no room and no figures yet (S5-08): the wall of the page, the light of the five steps, and
  * what the body does in the scenario's own words. Never Mr. Joshi's room: that would be the wrong person.
  */
-export function PlainWall({ warmth, words }: { warmth: number; words: string }) {
+export function PlainWall({ warmth, words, lang }: { warmth: number; words: string; lang?: string | undefined }) {
   return (
     <div
       className="wall"
       data-room="wall"
       data-warmth={warmth}
-      style={{ position: 'absolute', inset: 0, overflow: 'hidden', display: 'grid', placeItems: 'center' }}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        // Very large text can be scrolled. It is never cut off.
+        overflow: 'hidden auto',
+        display: 'grid',
+        placeItems: 'center',
+        // The strip of paper lies over the lowest part.
+        padding: 'var(--space-18) var(--space-4) 25%',
+      }}
     >
       <div
         aria-hidden
@@ -33,12 +45,13 @@ export function PlainWall({ warmth, words }: { warmth: number; words: string }) 
         }}
       />
       <p
+        lang={lang}
         style={{
           position: 'relative',
           maxWidth: '24ch',
-          padding: 'var(--space-6)',
           textAlign: 'center',
-          font: 'var(--text-title)',
+          overflowWrap: 'anywhere',
+          font: words.length > LONG ? 'var(--text-heading)' : 'var(--text-title)',
         }}
       >
         {words}

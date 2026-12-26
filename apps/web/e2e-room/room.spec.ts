@@ -161,3 +161,28 @@ test('for somebody who asked for less movement nothing moves by itself, and a ne
   await page.getByLabel('What his body does').selectOption('looks_down');
   await expect.poll(async () => before.equals(await canvas.screenshot())).toBe(false);
 });
+
+test('by button or by key you come down to his level, and stand up again, at every level of quality', async ({
+  page,
+}) => {
+  for (const level of ['medium', 'low']) {
+    await page.goto(`/dev/room?level=${level}`);
+    if (level === 'medium') await moving(page);
+    else await pictureIsThere(page, '1-wary-phone');
+    // Without the glances, which would change the picture by themselves.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForTimeout(800);
+    const standing = await room(page).screenshot();
+    const looks = async (same: boolean) =>
+      expect.poll(async () => standing.equals(await room(page).screenshot()), { timeout: 10_000 }).toBe(same);
+    await page.getByRole('button', { name: 'Come down to his level' }).click();
+    await looks(false);
+    await page.getByRole('button', { name: 'Stand up' }).click();
+    await looks(true);
+    await page.locator('body').click({ position: { x: 5, y: 820 } });
+    await page.keyboard.press('ArrowDown');
+    await looks(false);
+    await expect(page.getByRole('button', { name: 'Stand up' })).toBeVisible();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+  }
+});

@@ -30,7 +30,7 @@ import { smooth } from './gestures.ts';
 import type { Judge, Level } from './levels.ts';
 import { calendar, curtain } from './life.ts';
 import { between, blink, breath, glancing, poseStep } from './movement.ts';
-import { withTrust } from './poses.ts';
+import { noticing, withTrust } from './poses.ts';
 
 /** What the counter shows. Taken once a second. */
 export interface Load {
@@ -59,6 +59,8 @@ export interface Room3DProps {
   judge?: Judge | undefined;
   /** The judge says another level fits this device better. */
   onLevel?: ((level: Level) => void) | undefined;
+  /** You have come down to his level (design 12.2). */
+  beside?: boolean | undefined;
   /** Somebody speaks: nothing in the room moves then, except himself. */
   speaking?: boolean | undefined;
   /** For pictures: stops the clock this many ms after he began to go from one cue to the other. */
@@ -85,6 +87,8 @@ const SKY = { low: new Color(0.62, 0.76, 0.92), high: new Color(1, 0.94, 0.85) }
 const DAY = { low: new Color(0.56, 0.65, 0.74), high: new Color(1, 0.92, 0.76) };
 const GROUND = { low: new Color(0.3, 0.4, 0.42), high: new Color(0.62, 0.5, 0.4) };
 
+/** How long it takes to come down to him, or to stand up again: as sitting down on a stool does. */
+const SITS_DOWN = 1600;
 /** Where his face and chest are, for the focus. */
 const HIM = new Vector3(0.02, 1.1, 0.05);
 
@@ -168,15 +172,29 @@ function fadeFromCopy(canvas: HTMLCanvasElement) {
 }
 
 function Stage(props: Room3DProps) {
-  const { warmth, cue, turn, speaking, stop, level, judge, always = false, onLoad, onReady, onLost, onLevel } = props;
+  const {
+    warmth,
+    cue,
+    turn,
+    beside = false,
+    speaking,
+    stop,
+    level,
+    judge,
+    always = false,
+    onLoad,
+    onReady,
+    onLost,
+    onLevel,
+  } = props;
   const [room, joshi] = useLoader(GLTFLoader, [ROOM, JOSHI], withMeshopt);
   const [wary, trusting] = useLoader(TextureLoader, LIGHTS);
   const { gl, scene, size, camera } = useThree();
   const still = useReducedMotion();
   const sun = useRef<DirectionalLight>(null);
   const sky = useRef<HemisphereLight>(null);
-  const target = useRef({ warmth, cue, turn });
-  target.current = { warmth, cue, turn };
+  const target = useRef({ warmth, cue, turn, beside });
+  target.current = { warmth, cue, turn, beside };
   const stopped = useRef(stop);
   const hushed = useRef(speaking);
   hushed.current = speaking;
@@ -207,6 +225,9 @@ function Stage(props: Room3DProps) {
     let started = 0;
     let lastStep = -1;
     let lastTick = 0;
+    let down = asked.beside ? 1 : 0;
+    let downFrom = down;
+    let sank = -SITS_DOWN;
     let calm = 0;
     let second = 0;
     let drawn = 0;
@@ -230,9 +251,9 @@ function Stage(props: Room3DProps) {
       // Medium moves the camera 30 times a second. He himself always follows every picture.
       if (high || redraw.current || now - aimed > 32) {
         aimed = now;
-        point(camera as PerspectiveCamera, screen.current, still ? 0.5 : shown);
+        point(camera as PerspectiveCamera, screen.current, still ? 0.5 : shown, down);
       }
-      figure.place(withTrust(stance, shown), folded, camera.position, {
+      figure.place(noticing(withTrust(stance, shown), smooth(0.45, 1, down)), folded, camera.position, {
         blink: quiet ? 0 : blink(ms),
         breath: quiet ? 0 : breath(ms),
       });
@@ -290,6 +311,18 @@ function Stage(props: Room3DProps) {
       const better = judge?.frame(now);
       if (better) reports.current.onLevel?.(better);
       const next = target.current;
+      if (next.beside !== asked.beside) {
+        if (still) {
+          draw(now);
+          fadeFromCopy(canvas);
+          redraw.current = true;
+        }
+        asked = { ...asked, beside: next.beside };
+        downFrom = down;
+        sank = still ? now - SITS_DOWN : now;
+      }
+      const sinks = now - sank < SITS_DOWN || down !== (asked.beside ? 1 : 0);
+      if (sinks) down = between(downFrom, asked.beside ? 1 : 0, Math.min(1, (now - sank) / SITS_DOWN));
       if (next.cue !== asked.cue) report(next.cue);
       if (next.warmth !== to || next.cue !== asked.cue || next.turn !== asked.turn) {
         // Reduced motion: no movement, only a short fade from the old picture to the new one.
@@ -320,7 +353,7 @@ function Stage(props: Room3DProps) {
       }
       // Camera and light move smoothly. While he only breathes and blinks, 12 pictures
       // a second are enough and spare the battery.
-      const busy = actor.moves(now) || (actor.glances(now) && glancing(now, shown));
+      const busy = sinks || actor.moves(now) || (actor.glances(now) && glancing(now, shown));
       if (always || judge?.trying || moving || redraw.current || (!still && (busy || poseStep(now) !== lastStep)))
         draw(now);
       if (now - second >= 1000) {

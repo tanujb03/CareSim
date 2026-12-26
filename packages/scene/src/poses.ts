@@ -328,3 +328,20 @@ export function withTrust(stance: Stance, warmth: number): Stance {
     face: [lids, worry * 0.7 + Math.max(0, 1 - warmth / 0.75) * 0.3],
   };
 }
+
+/**
+ * You have come down to his level, and he notices: he turns to you, whatever he was doing. How far says how much he
+ * looked away before, so somebody wary still keeps a little to himself.
+ */
+export function noticing(stance: Stance, part: number): Stance {
+  if (part <= 0) return stance;
+  const [yaw = 0, pitch = 0, roll = 0] = stance.head;
+  const [lookYaw = 0, lookPitch = 0, you = 0] = stance.look;
+  const [lids = 0, worry = 0] = stance.face;
+  return {
+    ...stance,
+    head: [yaw * (1 - 0.6 * part), pitch * (1 - 0.6 * part), roll + 0.03 * part],
+    look: [lookYaw, lookPitch, you + (1 - you) * part],
+    face: [lids + (Math.min(lids, 0) - lids) * part, worry - 0.12 * part],
+  };
+}
