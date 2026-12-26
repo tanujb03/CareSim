@@ -573,6 +573,7 @@ export const mr: Draft = {
     visit_reviewed: null,
     visit_ready: null,
   },
+  recorded: { words: null, device: null, typing: null, people: null, photo: null },
   consent: {
     draft: null,
     voice: {

@@ -123,6 +123,12 @@ const ITEMS: Readonly<Record<string, (db: Db, centre: Centre) => Promise<Item>>>
     const version = await saveScenario(db, { centreId, authorId: people.trainer.userId });
     return { params: { id: version.scenarioId, n: '1' }, in: 'scenarios' };
   },
+  assignments: async (db, centre) => {
+    await ITEMS.batches?.(db, centre);
+    const { centreId, batchId, people } = centre;
+    const version = await saveScenario(db, { centreId, authorId: people.trainer.userId });
+    return save(db, 'assignments', await saveAssignment(db, version, { batchId, languages: ['en'] }));
+  },
   attempts: async (db, centre) => {
     await ITEMS.batches?.(db, centre);
     const { centreId, batchId, people } = centre;
@@ -163,6 +169,8 @@ const BODIES: { readonly [K in RouteId]?: unknown } = {
   'people.remove': {},
   'batches.update': { rev: 0, name: 'New name' },
   'attempts.pause': { break: false },
+  'assignments.update': { rev: 0, due: '2099-12-31' },
+  'assignments.reopen': { due: '2099-12-31' },
   'versions.create': { from: 1 },
   'versions.save': { rev: 0, content: WITHOUT_GOALS },
   'versions.submit': {},
@@ -192,6 +200,11 @@ type Sent = {
   /** Only these roles may name such a thing. The others are refused before anybody looks at the ID. */
   readonly by?: readonly Role[];
 };
+/** The settings of a visit for one person of a batch, who has more time than the others. */
+const visitFor = (batchId: string, traineeId: string) => ({
+  ...{ batchId, recipientIds: [traineeId], mode: 'guided', languages: ['en'], inputs: 'both', due: '2099-12-01' },
+  ...{ camera: 'off', supervised: false, hints: true, exceptions: [{ traineeId, due: '2099-12-31' }] },
+});
 const INSIDE: Inside = {
   'people.list': async (db, centre) => {
     await ITEMS.people?.(db, centre);
@@ -238,6 +251,21 @@ const INSIDE: Inside = {
       return { by: ['trainee'], body: { ...body, kind: 'free', scenarioId: version.scenarioId } };
     const { _id: assignmentId } = await saveAssignment(db, version, { batchId });
     return { by: ['trainee'], body: { ...body, kind: 'assigned', assignmentId } };
+  },
+  'assignments.list': async (db, centre) => {
+    await ITEMS.assignments?.(db, centre);
+    return { query: { batchId: centre.batchId } };
+  },
+  'assignments.create': async (db, centre) => {
+    await ITEMS.batches?.(db, centre);
+    const { centreId, batchId, people, memberOf } = centre;
+    const { scenarioId } = await saveScenario(db, { centreId, authorId: people.trainer.userId });
+    return { body: { id: newId(), scenarioId, version: 1, ...visitFor(batchId, memberOf.trainee) } };
+  },
+  'assignments.update': async (db, centre) => {
+    const id = (await ITEMS.assignments?.(db, centre))?.params.id ?? '';
+    await db.collection<Doc>('assignments').updateOne({ _id: id }, { $set: { status: 'draft' } });
+    return { params: { id }, body: { rev: 0, ...visitFor(centre.batchId, centre.memberOf.trainee) } };
   },
   // One's own list: a scenario of another centre finds what one that does not exist finds.
   'attempts.list': async (db, centre) => {

@@ -4,6 +4,14 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-307 | 3 | What is recorded on a set visit is said in one place, `packages/lang/src/recorded.ts`, for the trainer and the trainee | Each page has its own words | Both must be told the same (S3-01.2) |
+| B-306 | 3 | Opening a visit also writes a mark on its scenario and its batch | Reading them only | Retiring or archiving in the same moment would not notice it. A test lets them race |
+| B-305 | 3 | A trainee sees their own day and tries as if they were the settings, and nothing of who else has the visit or more time | The list of exceptions | It is about other people |
+| B-304 | 3 | An exception is only ever more than what everybody has. Less is refused, and once everybody has as much, the exception is gone | Keeping it | Otherwise raising the number for all would leave one person with less than the others |
+| B-303 | 3 | A guided visit takes no number of tries, no camera and no class code, an independent one no hints. What a draft had before its kind was changed is left behind | Saving them without effect | Design 5.4. A trainer would think they count |
+| B-302 | 3 | "late" means finished after one's last day. Whoever has not finished is "open" or "not started", also after that day. Somebody who gave up and has nothing else is "not started", with their attempts beside it | "late" for whoever is overdue | Late work is accepted and marked. Whether the day has passed, a page sees from the day itself |
+| B-301 | 3 | Setting a visit needs a published version, and opening it looks at everything again: the version, its languages, those of the centre, the batch, the day | Looking only once | A draft may wait for weeks |
+| B-300 | 3 | Somebody who is both trainer and manager sets visits only in batches they train themselves | In every batch | API 4.5: "A trainer reaches only their own batches" |
 | B-265 | 3 | When open visits keep a scenario from being retired, a trainer hears which of theirs, and of all others only how many. A manager hears all | All of them for everybody | A trainer reaches only their own batches (API 2.5). Decided by the lead |
 | B-264 | 3 | In the log, a reason that gives a hidden fact away becomes `reasonHidden`. The reason itself stays with the version | The reason in every case | Managers read the log and no hidden facts (API 4.4) |
 | B-263 | 3 | `quickFindings` of the engine gives what can be seen without walking, by the same code as the whole check. It is not in the answer to a save yet | Sending it as `findings` | A page would read "nothing found" as "checked". Decided by the lead |

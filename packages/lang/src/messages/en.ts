@@ -564,6 +564,15 @@ export const en = {
     visit_reviewed: '{trainer} reviewed your visit',
     visit_ready: 'A new visit is ready',
   },
+  // What is recorded on a visit that was set. The trainer and the trainee read the same (design 5.4, 13).
+  recorded: {
+    words: 'What you write or say, as text, and what is answered. Your trainer can read it',
+    device: 'When you go on with the visit on another phone',
+    typing:
+      'When you paste text or leave the page, very long answers, and answers that are not like your others or are much like somebody else’s',
+    people: 'How many people are in front of the phone, as counts and times. No video',
+    photo: 'One photo at the start, and one each time you go on with another phone',
+  },
   /**
    * Read and approved by Tanuj on Day 1. Not legal advice. What a person agrees to, one purpose at a time, and what stops
    * when they take it back. The facts are those of design sections 13, 15, 16.3 and 18, and of the screen CameraConsent.
