@@ -25,6 +25,7 @@ import { clayMaterial, fingerprints, type Mood, newMood, roomMaterial } from './
 import { isGesture, isPose } from './cues.ts';
 import { dress, Figure } from './figure.ts';
 import { smooth } from './gestures.ts';
+import { calendar, curtain } from './life.ts';
 import { between, blink, breath, glancing, poseStep } from './movement.ts';
 import { withTrust } from './poses.ts';
 
@@ -49,6 +50,8 @@ export interface Room3DProps {
   cue?: string | undefined;
   /** A new value plays the same gesture once more, for example the number of the turn. */
   turn?: number | string | undefined;
+  /** Somebody speaks: nothing in the room moves then, except himself. */
+  speaking?: boolean | undefined;
   /** For pictures: stops the clock this many ms after he began to go from one cue to the other. */
   stop?: { from: string; ms: number } | undefined;
   /** For measuring: draws at every chance instead of 12 times a second. */
@@ -69,6 +72,8 @@ const LIGHTS = [
 // Light on Mr. Joshi himself: the window on his right side, and the room around him.
 const SUN = { low: new Color(0.7, 0.83, 1), high: new Color(1, 0.9, 0.78) };
 const SKY = { low: new Color(0.62, 0.76, 0.92), high: new Color(1, 0.94, 0.85) };
+// What is seen of the sky through the bars of the window.
+const DAY = { low: new Color(0.56, 0.65, 0.74), high: new Color(1, 0.92, 0.76) };
 const GROUND = { low: new Color(0.3, 0.4, 0.42), high: new Color(0.62, 0.5, 0.4) };
 
 const withMeshopt = (loader: GLTFLoader) => {
@@ -150,7 +155,7 @@ function fadeFromCopy(canvas: HTMLCanvasElement) {
   fade.onfinish = fade.oncancel = () => copy.remove();
 }
 
-function Stage({ warmth, cue, turn, stop, always = false, onLoad, onReady, onLost }: Room3DProps) {
+function Stage({ warmth, cue, turn, speaking, stop, always = false, onLoad, onReady, onLost }: Room3DProps) {
   const [room, joshi] = useLoader(GLTFLoader, [ROOM, JOSHI], withMeshopt);
   const [wary, trusting] = useLoader(TextureLoader, LIGHTS);
   const { gl, scene, size, camera } = useThree();
@@ -160,6 +165,8 @@ function Stage({ warmth, cue, turn, stop, always = false, onLoad, onReady, onLos
   const target = useRef({ warmth, cue, turn });
   target.current = { warmth, cue, turn };
   const stopped = useRef(stop);
+  const hushed = useRef(speaking);
+  hushed.current = speaking;
   const reports = useRef({ onLoad, onReady, onLost });
   reports.current = { onLoad, onReady, onLost };
 
@@ -185,11 +192,14 @@ function Stage({ warmth, cue, turn, stop, always = false, onLoad, onReady, onLos
     let started = 0;
     let lastStep = -1;
     let lastTick = 0;
+    let calm = 0;
     let second = 0;
     let drawn = 0;
     let ready = 0;
     let longest = 0;
     const canvas = gl.domElement;
+    const outside = new Color();
+    scene.background = outside;
 
     const draw = (now: number) => {
       const step = poseStep(now);
@@ -204,6 +214,10 @@ function Stage({ warmth, cue, turn, stop, always = false, onLoad, onReady, onLos
         blink: quiet ? 0 : blink(ms),
         breath: quiet ? 0 : breath(ms),
       });
+      // Wary, the room holds still around him. Trusting, it breathes. While somebody speaks it comes to rest.
+      calm += ((hushed.current ? 0 : 1) - calm) * 0.12;
+      const alive = quiet ? 0 : calm * between(0.12, 1, smooth(0.25, 0.75, shown));
+      mood.air.value.set(0.17 * alive * curtain(ms), 0.022 * alive * calendar(ms));
       const [x = 0, y = 0, z = 0] = stance.foldedAt;
       shade.visible = towel === 'aside';
       shade.position.set(x, 0.561, -y);
@@ -220,6 +234,7 @@ function Stage({ warmth, cue, turn, stop, always = false, onLoad, onReady, onLos
         sky.current.groundColor.lerpColors(GROUND.low, GROUND.high, shown);
         sky.current.intensity = between(1.15, 2.3, shown);
       }
+      outside.lerpColors(DAY.low, DAY.high, shown);
       gl.toneMappingExposure = 2 ** between(0.3, 0.12, shown);
       gl.render(scene, camera);
       redraw.current = false;

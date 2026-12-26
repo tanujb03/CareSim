@@ -1,5 +1,6 @@
 'use client';
-import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
+import { Component, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
+import { RoomSound } from './hear.ts';
 import type { Load, Room3DProps } from './room-3d.tsx';
 import { StillRoom, type StillRoomProps } from './still.tsx';
 
@@ -33,14 +34,42 @@ class OrStill extends Component<{ children: ReactNode; onFail: () => void }, { f
 }
 
 export interface RoomProps extends Omit<Room3DProps, 'onLost'>, StillRoomProps {
+  /** Can the room be heard? Only turn it on after a press: a browser plays nothing before. It works without 3D too. */
+  sound?: boolean;
   /** What his body does now, in the words of the scenario, for people who cannot see it. Beside the still pictures. */
   describe: StillRoomProps['describe'] & { now: string };
   /** "still" never loads 3D. "moving" shows 3D when the device can, and the still picture when it cannot. */
   level: 'moving' | 'still';
 }
 
+function useSound(on: boolean, warmth: number, speaking: boolean) {
+  const room = useRef<RoomSound>(undefined);
+  const now = useRef({ warmth, speaking });
+  now.current = { warmth, speaking };
+  useEffect(() => {
+    if (!on || typeof AudioContext === 'undefined') return;
+    const audio = new AudioContext();
+    const heard = new RoomSound(audio, performance.now(), now.current.warmth);
+    heard.hush(now.current.speaking);
+    room.current = heard;
+    // Nobody wants to hear a room they do not see.
+    const look = () => void (document.hidden ? audio.suspend() : audio.resume());
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      document.removeEventListener('visibilitychange', look);
+      room.current = undefined;
+      heard.stop();
+      setTimeout(() => void audio.close(), 500);
+    };
+  }, [on]);
+  useEffect(() => room.current?.follow(warmth), [warmth]);
+  useEffect(() => room.current?.hush(speaking), [speaking]);
+}
+
 /** Mr. Joshi's room. The still picture is there first, and stays whenever 3D is missing, slow to load or broken. */
-export function Room({ level, warmth, describe, onReady, ...rest }: RoomProps) {
+export function Room({ level, warmth, describe, onReady, sound = false, ...rest }: RoomProps) {
+  const { speaking = false } = rest;
+  useSound(sound, warmth, speaking);
   const [able, setAble] = useState(false);
   const [ready, setReady] = useState(false);
   useEffect(() => {

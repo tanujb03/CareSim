@@ -22,11 +22,14 @@ export interface Mood {
   warmth: IUniform<number>;
   shift: IUniform<Vector2>;
   touch: IUniform<number>;
+  /** How far the wind lifts the curtain, and how far the calendar swings, in metres. */
+  air: IUniform<Vector2>;
 }
 export const newMood = (): Mood => ({
   warmth: { value: 0 },
   shift: { value: new Vector2() },
   touch: { value: 1 },
+  air: { value: new Vector2() },
 });
 
 // Blender's pictures were made with a little more contrast when he trusts you. This brings the browser close to them.
@@ -38,6 +41,20 @@ const FINISH = /* glsl */ `
   gl_FragColor.rgb = mix(full, full * full * (3.0 - 2.0 * full), mix(0.0, 0.42, warmth));
 }`;
 
+// The room is one piece. The curtain and the calendar are found by where they hang (art/home.py), and only they move.
+const AIR = /* glsl */ `
+vec4 placed = modelMatrix * vec4(transformed, 1.0);
+if (placed.x > -1.735 && placed.x < -1.55 && placed.z < -0.75 && placed.y > 0.9 && placed.y < 2.232) {
+  float low = (2.232 - placed.y) / 1.3;
+  float free = low * low * smoothstep(-0.75, -0.9, placed.z);
+  placed.x += air.x * free * (1.0 + 0.25 * sin(placed.y * 7.0 + air.x * 9.0));
+  placed.z -= air.x * free * 0.35;
+}
+if (placed.z < -1.32 && placed.z > -1.345 && placed.x > 0.14 && placed.x < 0.46 && placed.y > 1.6 && placed.y < 1.7)
+  placed.xz += vec2(0.25, 1.0) * air.y;
+vec4 mvPosition = viewMatrix * placed;
+gl_Position = projectionMatrix * mvPosition;`;
+
 export function roomMaterial(
   map: Texture | null,
   mood: Mood,
@@ -47,13 +64,15 @@ export function roomMaterial(
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       warmth: mood.warmth,
+      air: mood.air,
       lightWary: { value: light.wary },
       lightTrusting: { value: light.trusting },
       scales: { value: new Vector2(light.waryScale, light.trustingScale) },
     });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 uv1;\nvarying vec2 vLight;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvLight = uv1;');
+      .replace('#include <common>', '#include <common>\nattribute vec2 uv1;\nvarying vec2 vLight;\nuniform vec2 air;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvLight = uv1;')
+      .replace('#include <project_vertex>', AIR);
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',

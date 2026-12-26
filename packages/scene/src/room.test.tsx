@@ -24,6 +24,7 @@ vi.mock('./room-3d.tsx', () => ({
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   start.mockClear();
   room3D.breaks = false;
@@ -66,4 +67,69 @@ test('INV-19 when the device takes 3D away, the still picture comes back', async
   expect(screen.queryByAltText('He looks at you.')).toBeNull();
   fireEvent.click(screen.getByText('lost'));
   expect(screen.getByAltText('He looks at you.')).toBeTruthy();
+});
+
+/** Stands in for the browser's sound, and remembers every change of loudness. */
+function listen() {
+  const heard = { started: 0, closed: 0, loud: [] as number[] };
+  const param = (keep: boolean) => ({
+    value: 0,
+    setTargetAtTime: (v: number) => keep && heard.loud.push(v),
+    setValueAtTime: () => {},
+    linearRampToValueAtTime: () => {},
+    exponentialRampToValueAtTime: () => {},
+    cancelScheduledValues: () => {},
+  });
+  const node = (keep = false) => ({
+    gain: param(keep),
+    frequency: param(false),
+    Q: param(false),
+    playbackRate: param(false),
+    connect: () => {},
+    start: () => {},
+    stop: () => {},
+  });
+  class Audio {
+    currentTime = 0;
+    sampleRate = 100;
+    destination = {};
+    gains = 0;
+    constructor() {
+      heard.started++;
+    }
+    // The first one made is the loudness of the whole room.
+    createGain = () => node(this.gains++ === 0);
+    createBiquadFilter = () => node();
+    createOscillator = () => node();
+    createBufferSource = () => node();
+    createBuffer = () => ({ getChannelData: () => new Float32Array(10) });
+    close = async () => {
+      heard.closed++;
+    };
+  }
+  vi.stubGlobal('AudioContext', Audio);
+  return heard;
+}
+
+test('INV-19 the room is silent until it is asked for, and can be heard without 3D', () => {
+  canDraw(false);
+  const heard = listen();
+  const { rerender } = render(<Room level="still" warmth={0} describe={describe} />);
+  expect(heard.started).toBe(0);
+  rerender(<Room level="still" warmth={0} describe={describe} sound />);
+  expect(heard.started).toBe(1);
+  expect(heard.loud.at(-1)).toBeGreaterThan(0);
+  rerender(<Room level="still" warmth={0} describe={describe} sound={false} />);
+  expect(heard.loud.at(-1)).toBe(0);
+});
+
+test('while somebody speaks the room is 12 decibels quieter', () => {
+  canDraw(false);
+  const heard = listen();
+  const { rerender } = render(<Room level="still" warmth={0} describe={describe} sound />);
+  const before = heard.loud.at(-1) ?? 0;
+  rerender(<Room level="still" warmth={0} describe={describe} sound speaking />);
+  expect(20 * Math.log10((heard.loud.at(-1) ?? 0) / before)).toBeCloseTo(-12, 0);
+  rerender(<Room level="still" warmth={0} describe={describe} sound />);
+  expect(heard.loud.at(-1)).toBe(before);
 });

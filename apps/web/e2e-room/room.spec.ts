@@ -33,3 +33,19 @@ test('at most 110,000 triangles are drawn, counting his shadow', async ({ page }
     expect(most).toBeLessThanOrEqual(110_000);
   }
 });
+
+test('for somebody who asked for less movement nothing moves by itself, and a new cue still arrives', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/dev/room?warmth=1');
+  await expect(page.locator('[data-room]')).toHaveAttribute('data-room', 'moving', { timeout: 40_000 });
+  const canvas = page.locator('canvas').first();
+  await page.waitForTimeout(1500);
+  const before = await canvas.screenshot();
+  // Longer than the wind and a glance need to come.
+  await page.waitForTimeout(6000);
+  expect(before.equals(await canvas.screenshot())).toBe(true);
+  await page.getByLabel('What his body does').selectOption('looks_down');
+  await expect.poll(async () => before.equals(await canvas.screenshot())).toBe(false);
+});

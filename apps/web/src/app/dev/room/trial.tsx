@@ -32,6 +32,8 @@ export function RoomTrial(props: TrialProps) {
   const [warmth, setWarmth] = useState(props.warmth);
   const [cue, setCue] = useState(props.cue);
   const [turn, setTurn] = useState(0);
+  const [sound, setSound] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const [still, setStill] = useState(props.still);
   const [load, setLoad] = useState<Load>();
   const [ready, setReady] = useState(false);
@@ -75,6 +77,8 @@ export function RoomTrial(props: TrialProps) {
           warmth={warmth}
           cue={cue}
           turn={turn}
+          sound={sound}
+          speaking={speaking}
           stop={props.stop}
           always={running}
           describe={{ ...DESCRIBE, now: `Mr. Joshi: ${cue ?? 'as his trust says'}` }}
@@ -121,6 +125,17 @@ export function RoomTrial(props: TrialProps) {
               onClick={() => setTurn(turn + 1)}
             >
               Once more
+            </button>
+            <button type="button" className="min-h-12 underline" aria-pressed={sound} onClick={() => setSound(!sound)}>
+              {sound ? 'Sound off' : 'Sound on'}
+            </button>
+            <button
+              type="button"
+              className="min-h-12 underline"
+              aria-pressed={speaking}
+              onClick={() => setSpeaking(!speaking)}
+            >
+              {speaking ? 'He has spoken' : 'He speaks'}
             </button>
             <button type="button" className="min-h-12 underline" disabled={still || !ready || running} onClick={start}>
               {running ? `Testing: ${left} s left` : `Test for ${seconds} s`}
