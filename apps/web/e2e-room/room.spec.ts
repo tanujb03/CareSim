@@ -2,6 +2,8 @@ import { expect, type Page, test } from '@playwright/test';
 
 const room = (page: Page) => page.locator('[data-room]');
 const moving = async (page: Page) => expect(room(page)).toHaveAttribute('data-room', 'moving', { timeout: 40_000 });
+/** In ms: how late pictures are made, how often the room is looked at, and how long a slow picture takes. */
+const [LATE, LOOK, SLOW] = [60, 15, 1500];
 const pictureIsThere = (page: Page, name: string) =>
   expect
     .poll(() =>
@@ -69,41 +71,44 @@ test('when pictures come too slowly he goes from High to Medium to still picture
   page,
 }) => {
   test.slow();
-  await page.addInitScript(() => {
-    // First the page is told that pictures come 60 times a second, whatever this computer can do. Then they really come late.
-    const state = { late: false, clock: 0, before: 0 };
-    Object.assign(window, { state });
-    const next = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (draw) =>
-      next((now) => {
-        const tell = () => {
-          // Everybody who asked for the same picture is told the same time.
-          if (now !== state.before) state.clock += state.late ? 60 : 1000 / 60;
-          state.before = now;
-          draw(state.clock);
-        };
-        if (state.late) setTimeout(tell, 60);
-        else tell();
-      });
-    const seen: { levels: string[]; empty: number; words: string[] } = { levels: [], empty: 0, words: [] };
-    Object.assign(window, { seen });
-    setInterval(() => {
-      const room = document.querySelector<HTMLElement>('[data-room]');
-      if (!room) return;
-      const level = room.dataset['level'] ?? '';
-      if (seen.levels.at(-1) !== level) seen.levels.push(level);
-      const words = room.getAttribute('aria-label') ?? '';
-      if (seen.words.at(-1) !== words) seen.words.push(words);
-      const canvas = room.querySelector('canvas');
-      const holder = canvas?.closest<HTMLElement>('[style*="opacity"]');
-      const drawn = holder ? Number(getComputedStyle(holder).opacity) : 0;
-      const still = [...room.querySelectorAll('img')].some(
-        (i) => i.naturalWidth > 0 && getComputedStyle(i).opacity === '1',
-      );
-      if (room.dataset['began'] === undefined && (drawn === 1 || still)) room.dataset['began'] = '';
-      if (room.dataset['began'] !== undefined && drawn < 1 && !still) seen.empty++;
-    }, 15);
-  });
+  await page.addInitScript(
+    ([late = 0, look = 0]) => {
+      // First the page is told that pictures come 60 times a second, whatever this computer can do. Then they really come late.
+      const state = { late: false, clock: 0, before: 0 };
+      Object.assign(window, { state });
+      const next = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (draw) =>
+        next((now) => {
+          const tell = () => {
+            // Everybody who asked for the same picture is told the same time.
+            if (now !== state.before) state.clock += state.late ? late : 1000 / 60;
+            state.before = now;
+            draw(state.clock);
+          };
+          if (state.late) setTimeout(tell, late);
+          else tell();
+        });
+      const seen: { levels: string[]; empty: number; words: string[] } = { levels: [], empty: 0, words: [] };
+      Object.assign(window, { seen });
+      setInterval(() => {
+        const room = document.querySelector<HTMLElement>('[data-room]');
+        if (!room) return;
+        const level = room.dataset.level ?? '';
+        if (seen.levels.at(-1) !== level) seen.levels.push(level);
+        const words = room.getAttribute('aria-label') ?? '';
+        if (seen.words.at(-1) !== words) seen.words.push(words);
+        const canvas = room.querySelector('canvas');
+        const holder = canvas?.closest<HTMLElement>('[style*="opacity"]');
+        const drawn = holder ? Number(getComputedStyle(holder).opacity) : 0;
+        const still = [...room.querySelectorAll('img')].some(
+          (i) => i.naturalWidth > 0 && getComputedStyle(i).opacity === '1',
+        );
+        if (room.dataset.began === undefined && (drawn === 1 || still)) room.dataset.began = '';
+        if (room.dataset.began !== undefined && drawn < 1 && !still) seen.empty++;
+      }, look);
+    },
+    [LATE, LOOK],
+  );
   await page.goto('/dev/room?warmth=0.5');
   await expect(room(page)).toHaveAttribute('data-level', 'high', { timeout: 40_000 });
   await page.evaluate(() => {
@@ -202,7 +207,7 @@ test('INV-19 without 3D and without any picture the words stand on the wall, and
 
   // The next picture is slow. The one before stays until it is there.
   await page.route('**/*.webp', async (r) => {
-    await new Promise((done) => setTimeout(done, 1500));
+    await new Promise((done) => setTimeout(done, SLOW));
     await r.continue();
   });
   await page.getByLabel('What his body does').selectOption('looks_down');

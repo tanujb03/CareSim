@@ -164,6 +164,18 @@ test('in still pictures too the towel stays where it was, and at his level he do
   expect(picture().at(-1)).toBe('3-wary--looks_to_window-phone');
 });
 
+test('back to the picture just before, as after a save that failed, it comes back on top', () => {
+  canDraw(false);
+  const { rerender } = render(<Room level="low" warmth={0} cue="wary" describe={WORDS} />);
+  load();
+  rerender(<Room level="low" warmth={0.5} cue="looks_up" describe={WORDS} />);
+  load();
+  expect(seen().at(-1)).toBe('3-looks_up-phone');
+  // It is loaded already, so it does not say again that it has come.
+  rerender(<Room level="low" warmth={0} cue="wary" describe={WORDS} />);
+  expect(seen().at(-1)).toBe('1-wary-phone');
+});
+
 test('INV-19 when a picture does not come, the words stand on the wall, and it is tried again', async () => {
   canDraw(false);
   vi.useFakeTimers();

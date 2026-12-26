@@ -1,6 +1,6 @@
 'use client';
 import { TIME, useReducedMotion } from '@caresim/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { wideness } from './camera.ts';
 import { isPose } from './cues.ts';
 import { PlainWall } from './plain-wall.tsx';
@@ -88,18 +88,20 @@ export function StillRoom({ warmth, cue, beside = false, words, lang, onShown }:
 
   // The new picture is laid over the one before, and fades in once it has come.
   const [below, setBelow] = useState<string>();
-  const arrived = (name: string, img: HTMLImageElement) => {
-    if (shown === name) return;
-    const before = shown;
-    setBelow(before);
+  const arrived = (name: string) => {
+    if (name !== wanted || shown === name) return;
+    setBelow(shown);
     setShown(name);
-    // Not a transition in CSS: for people who asked for less movement those are switched off, and a hard cut is no fade.
-    if (before)
-      img.animate?.([{ opacity: 0 }, { opacity: 1 }], {
-        duration: quick ? TIME.open : TIME.mood,
-        easing: 'ease-in-out',
-      });
   };
+  // Back to the one just before: it is there already, and will not say again that it has come.
+  if (wanted !== undefined && wanted === below) arrived(wanted);
+  // Not a transition in CSS: for people who asked for less movement those are switched off, and a hard cut is no fade.
+  useLayoutEffect(() => {
+    if (!shown || !below) return;
+    box.current
+      ?.querySelector(`[data-still="${shown}"]`)
+      ?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: quick ? TIME.open : TIME.mood, easing: 'ease-in-out' });
+  }, [shown, below, quick]);
   const layers = [...new Set([below, shown, wanted])].filter((name) => name !== undefined);
 
   return (
@@ -128,7 +130,7 @@ const poseOf = (cue: string | undefined, step: number) => (cue && isPose(cue) ? 
 interface PictureProps {
   name: string;
   seen: boolean;
-  onCome: (name: string, img: HTMLImageElement) => void;
+  onCome: (name: string) => void;
   onFail: () => void;
 }
 function Picture({ name, seen, onCome, onFail }: PictureProps) {
@@ -137,7 +139,7 @@ function Picture({ name, seen, onCome, onFail }: PictureProps) {
       src={STILLS[name]}
       alt=""
       data-still={name}
-      onLoad={(e) => onCome(name, e.currentTarget)}
+      onLoad={() => onCome(name)}
       onError={onFail}
       style={{
         position: 'absolute',
