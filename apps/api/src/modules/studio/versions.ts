@@ -372,7 +372,13 @@ export function createVersions({ client, db, check, quickly, endPreviews }: Stud
         const ask = { scenarioId: scenario._id, version: n, status: 'open' as const };
         const open = await assignments.list(scopes.centre(caller), ask, { session });
         if (open.length === 0) return {};
-        const details = { assignments: open.map(({ _id, batchId }) => ({ id: _id, batchId })) };
+        // A trainer hears which of their own are open, and of the others only how many (API 2.5).
+        const reached = await assignments.list(await scopes.batch(caller), ask, { session });
+        const others = open.length - reached.length;
+        const details = {
+          assignments: reached.map(({ _id, batchId }) => ({ id: _id, batchId })),
+          ...(others > 0 ? { others } : {}),
+        };
         throw new ApiError('HAS_OPEN_WORK', { details });
       }),
 

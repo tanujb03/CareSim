@@ -46,7 +46,8 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | In scenario 3, calling for help late costs nothing | S2-04 | A professional says whether it should |
 | `practice` does not end open try-outs yet when their draft is saved or thrown away | S2-05 | S3-02 brings `endPreviews` |
 | Setting a visit must look at the state of its version again while it saves, or a scenario could be retired in the same moment | S2-05 | S3-01 |
-| What a manager may not read is found by the guard terms, and they get a second, broad list | S2-05 | S3-04 looks at `studio/hide.ts` again |
+| What a manager may not read is found by the guard terms. The same secret in other words still reaches them, such as "The floor… it's always wet there" | S2-05 | S3-04 makes a second, broad list, and looks at `studio/hide.ts` again |
+| No open visit is marked `contentSuspended` when its scenario is paused | S2-05 | S2-08 |
 | `versions.save` has no quick findings: the contract cannot say that they are not the whole check | S2-05 | One optional field, after a yes to the contract |
 | The picture of Quality is older than its words | S2-09 | Made again when the pictures are |
 | The picture of PathNotTaken is older than its words | S2-04 | Made again when the pictures are |

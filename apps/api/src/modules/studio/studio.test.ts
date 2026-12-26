@@ -170,17 +170,27 @@ describe('the life of a scenario, as the pages call it', () => {
     expect((await trainer.phone.get('/scenarios')).answer.items).toEqual([]);
   });
 
-  test('a scenario with open visits set for a batch cannot be retired, and hears which', async () => {
-    const { trainer, centreId } = await centre();
+  test('a scenario with open visits cannot be retired: a trainer hears which of theirs, and how many others', async () => {
+    const { trainer, manager, centreId } = await centre();
     const version = await saveScenario(db, { centreId, authorId: trainer.userId });
     const other = await staff(['trainer'], { centreId });
-    // Another trainer's batch counts as well.
-    const { _id, batchId } = await saveAssignment(db, version, { batchId: await batch(centreId, [other]) });
+    const mine = await saveAssignment(db, version, { batchId: await batch(centreId, [trainer]) });
+    const theirs = await saveAssignment(db, version, { batchId: await batch(centreId, [other]) });
     const at = { id: version.scenarioId, n: 1 };
-    expect((await confirmed(trainer.phone, 'retire', at)).answer).toMatchObject({
-      ...{ code: 'HAS_OPEN_WORK', details: { assignments: [{ id: _id, batchId }] } },
-    });
-    await db.collection<{ _id: string }>('assignments').updateOne({ _id }, { $set: { status: 'closed' } });
+    const [own, foreign] = [mine, theirs].map(({ _id, batchId }) => ({ id: _id, batchId }));
+    const refused = async (phone: Phone) => {
+      const { code, details } = (await confirmed(phone, 'retire', at)).answer;
+      expect(code).toBe('HAS_OPEN_WORK');
+      return details;
+    };
+    expect(await refused(trainer.phone)).toEqual({ assignments: [own], others: 1 });
+    expect(await refused(manager.phone)).toEqual({ assignments: [own, foreign] });
+    const close = (_id: string) =>
+      db.collection<{ _id: string }>('assignments').updateOne({ _id }, { $set: { status: 'closed' } });
+    await close(mine._id);
+    // Another trainer's batch alone is enough.
+    expect(await refused(trainer.phone)).toEqual({ assignments: [], others: 1 });
+    await close(theirs._id);
     expect((await confirmed(trainer.phone, 'retire', at)).answer.status).toBe('retired');
   });
 
