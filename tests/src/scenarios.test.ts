@@ -13,6 +13,8 @@ import { introduceScenario } from '@caresim/lang';
 import { describe, expect, test } from 'vitest';
 import { CRITERIA, JOSHI_LINES, SCENARIOS, scenario } from './scenarios.ts';
 
+/** For each scenario. */
+const VISITS = 30_000;
 const READ_BY_PEOPLE = ['en', 'hi', 'mr'];
 const ids = (list: readonly { id: string }[]) => list.map((one) => one.id);
 const wordsIn = (content: ScenarioContent, language: string) => content.text[language] ?? {};
@@ -125,6 +127,41 @@ describe.each(SCENARIOS)('%s', (_, { content, goals, clinicallyReviewed }) => {
       // Trainees type Hindi in English letters too.
       expect(guardTerms['hi-Latn']?.length).toBeGreaterThan(2);
     }
+  });
+
+  test('INV-02 no good ending with something unsafe in it, also with several things said in one turn', {
+    timeout: 60_000,
+  }, () => {
+    const events = ids(content.events);
+    const hidden = content.facts.flatMap(({ id, visibility }) => (visibility === 'hidden' ? [id] : []));
+    // The same dice at every run (the "minimal standard" generator).
+    let dice = 7;
+    const next = () => {
+      dice = (dice * 48_271) % 2_147_483_647;
+      return dice;
+    };
+    const oneOf = <T>(list: readonly T[]): T => list[next() % list.length] as T;
+    const endings = new Map<string, number>();
+    for (let visit = 0; visit < VISITS; visit++) {
+      let state = startState(content);
+      for (let turn = 0; turn < 30 && state.ending === undefined; turn++) {
+        const said = Array.from({ length: 1 + (next() % 4) }, (_, at): TurnEvent => {
+          const event = oneOf(events);
+          if (event === 'named_hidden_fact') return { event, from: 'system', at, fact: oneOf(hidden) };
+          return { event, from: 'words', quote: event, at, certainty: next() % 8 === 0 ? 'uncertain' : 'clear' };
+        });
+        const result = playTurn(content, state, said);
+        if (!result.ok) throw new Error('The rules do not settle');
+        state = result.state;
+      }
+      const kind = endingKind(content, state.ending) ?? 'none';
+      const name = kind === 'good' && state.flags.includes('criticalUnsafe') ? 'good, and unsafe' : kind;
+      endings.set(name, (endings.get(name) ?? 0) + 1);
+    }
+    expect(endings.get('good, and unsafe')).toBeUndefined();
+    // Few of them end well, because they say anything at all. Enough to mean something.
+    expect(endings.get('good')).toBeGreaterThan(100);
+    expect(endings.get('safety')).toBeGreaterThan(1000);
   });
 
   test('made-up trainees: skill gets furthest, and overstepping the role never ends well', () => {

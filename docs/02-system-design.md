@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.9, locked** |
+| Version | **1.10, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -35,6 +35,7 @@
 | 1.7 | Day 1 | 12.1, 23, 24, 26 | Figures move at the full rate; only blinks, breath and the clay's surface keep 12 steps a second. New triangle budget. SP-1 is answered: phones show him moving | Tanuj compared 12, 24 and the full rate on his phone without knowing which was which, and chose the full rate. The phone had speed to spare | Tanuj, with the lead |
 | 1.8 | Day 2 | 14.5 | Archiving a batch is a critical action | Nothing brings an archived batch back | The lead, delegated by Tanuj |
 | 1.9 | Day 2 | 7.2, 8 | A rule can ask which hidden fact the trainee has just named. New checks CHK-20 to CHK-23 | Section 6 says that the event carries the fact's ID and the rules decide, but no rule could look at it, so naming one fact could unlock another. The checks close holes found while building the checker; CHK-22 because without guard terms nothing protects the fact in that language (INV-01); CHK-23 because the path not taken would advise something that the scenario does not hear | The lead, delegated by Tanuj |
+| 1.10 | Day 3 | 7.3 | Step 6: an ending waits for clear unsafe events of the same turn, which are played first | A visit must not end well when something unsafe was said in the same breath. CHK-07 already proves that no good ending can be reached once something unsafe has happened, so with this order it holds for whole turns too | The lead and the coordinator, while Tanuj asked to go on without them |
 
 ---
 
@@ -436,7 +437,7 @@ Sort events by the position of their quote. Body events come first. Then, **for 
 3. Work out each addition against the number as it stood at step 1, respecting its ceiling or floor. Total them per number, apply once, and clamp to 0–10.
 4. Apply sets, unlocks, flags and the stage change.
 5. Run `auto` rules the same way, again and again, until a round **changes nothing**. After 8 rounds, stop and report a fault.
-6. If an ending is reached, stop. Remaining events are stored but not applied.
+6. If an ending is reached, stop. Remaining events are stored but not applied. One exception: if a clear unsafe event of the same turn is still to come, the ending does not count yet. Go back to before the event that brought it, play those unsafe events first, in their order, and then that event again.
 
 After all events:
 

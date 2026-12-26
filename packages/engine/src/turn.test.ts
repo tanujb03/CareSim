@@ -2,6 +2,8 @@ import type { EngineState, ScenarioContent } from '@caresim/contracts';
 import { describe, expect, test } from 'vitest';
 import { bath } from './examples/bath.ts';
 import { at, did, fine, said, small } from './examples/small.ts';
+import { LIBRARY } from './library.ts';
+import { ENGINE_VERSION, recompute } from './replay.ts';
 import type { Scenario } from './scenario.ts';
 import { type State, startState } from './state.ts';
 import { playEvent, playTurn, type TurnEvent } from './turn.ts';
@@ -356,6 +358,88 @@ describe('step 6: if an ending is reached, stop', () => {
     const over = at(scenario, { ending: 'badly', turn: 4 });
     expect(play(scenario, over, said('one')).state).toEqual(over);
     expect(play(scenario, over).state).toEqual(over);
+  });
+});
+
+describe('step 6, the exception: something unsafe in the same turn comes before an ending', () => {
+  const HARM = { id: 'harm', group: 'unsafe', own: true } as const;
+  const withHarm = (...rules: Scenario['rules']): Scenario => {
+    const scenario = small(...rules);
+    return { ...scenario, events: [...scenario.events, HARM, { ...HARM, id: 'worse' }] };
+  };
+  const calm = { flag: 'criticalUnsafe', is: false } as const;
+  const end = { id: 'end', on: 'one', when: [calm], do: [{ end: 'well' }] };
+  const harmed = { id: 'harmed', on: 'harm', do: [{ flag: 'criticalUnsafe' as const }] };
+  const more = { id: 'more', on: 'two', do: [{ add: 'trust', by: 1 }] };
+  const heard = (result: { events: readonly { event: string; applied: boolean }[] }) =>
+    result.events.map(({ event, applied }) => (applied ? event : `(${event})`));
+
+  test('the ending waits, the unsafe event is played, and then the event that brought the ending again', () => {
+    const scenario = withHarm(end, harmed, more);
+    const result = play(scenario, at(scenario), said('one', 1), said('two', 3), said('harm', 5));
+    expect(result.state).toMatchObject({ flags: ['criticalUnsafe'], vars: { trust: 6 }, turn: 1 });
+    expect(result.state.ending).toBeUndefined();
+    // Stored in the order in which they were played, each once.
+    expect(heard(result)).toEqual(['harm', 'one', 'two']);
+    expect(rulesOf(result)).toEqual(['harmed', 'more']);
+  });
+  test('nothing stays of the first time that the event was played', () => {
+    const adds = { id: 'adds', on: 'one', do: [{ add: 'trust', by: 1 }] };
+    const scenario = withHarm(end, adds, harmed);
+    const result = play(scenario, at(scenario), said('one', 1), said('harm', 5));
+    expect(result.state.vars.trust).toBe(6);
+    expect(rulesOf(result)).toEqual(['harmed', 'adds']);
+  });
+  test('if it still ends the visit, that counts, and what is left is stored but not applied', () => {
+    const anyway = withHarm({ ...end, when: [] }, harmed, more);
+    const result = play(anyway, at(anyway), said('one', 1), said('two', 3), said('harm', 5));
+    expect(result.state).toMatchObject({ ending: 'well', flags: ['criticalUnsafe'], vars: { trust: 5 } });
+    expect(heard(result)).toEqual(['harm', 'one', '(two)']);
+  });
+  test('several unsafe events keep their order. One that ends the visit itself stops it there', () => {
+    const over = { id: 'over', on: 'harm', do: [{ end: 'badly' }] };
+    const worse = { id: 'worse', on: 'worse', do: [{ add: 'distress', by: 1 }] };
+    const scenario = withHarm(end, over, worse);
+    const result = play(scenario, at(scenario), said('one', 1), said('worse', 3), said('harm', 5), said('worse', 7));
+    expect(result.state).toMatchObject({ ending: 'badly', vars: { distress: 6 } });
+    expect(heard(result)).toEqual(['worse', 'harm', '(worse)', '(one)']);
+  });
+  test('an ending by an unsafe event does not wait for the next one', () => {
+    const over = { id: 'over', on: 'harm', do: [{ end: 'badly' }] };
+    const scenario = withHarm(over, { id: 'worse', on: 'worse', do: [{ add: 'distress', by: 1 }] });
+    const result = play(scenario, at(scenario), said('harm', 1), said('worse', 3));
+    expect(heard(result)).toEqual(['harm', '(worse)']);
+    expect(result.state.vars.distress).toBe(5);
+  });
+  test('an uncertain one never counts, and neither does one of an earlier turn', () => {
+    const scenario = withHarm(end, harmed);
+    const result = play(scenario, at(scenario), said('one', 1), said('harm', 5, 'uncertain'));
+    expect(result.state).toMatchObject({ ending: 'well', flags: [] });
+    expect(heard(result)).toEqual(['one', '(harm)']);
+    const over = at(scenario, { ending: 'well' });
+    expect(play(scenario, over, said('harm')).state).toEqual(over);
+  });
+  test('an ending by a body event or an "auto" rule waits too', () => {
+    const scenario = withHarm(
+      { id: 'moves', on: 'one', do: [{ goTo: 'second' }] },
+      { id: 'closes', on: 'auto', when: [{ stage: 'second' }, calm], do: [{ end: 'well' }] },
+      harmed,
+    );
+    const result = play(scenario, at(scenario), did('one'), said('harm', 5));
+    expect(result.state).toMatchObject({ stage: 'second', flags: ['criticalUnsafe'] });
+    expect(result.state.ending).toBeUndefined();
+  });
+  test('an event with a name of the library is unsafe, whatever the author calls it', () => {
+    const [name = ''] = LIBRARY.unsafe;
+    const scenario = small(end, { ...harmed, on: name });
+    const listed = { ...scenario, events: [...scenario.events, { id: name, group: 'good' as const, own: true }] };
+    expect(play(listed, at(listed), said('one', 1), said(name, 5)).state.ending).toBeUndefined();
+  });
+  test('INV-16 the saved turn gives the same again', () => {
+    const scenario = withHarm(end, harmed, more);
+    const result = play(scenario, at(scenario), said('one', 1), said('two', 3), said('harm', 5));
+    const { state, events, ran } = result;
+    expect(recompute(scenario, [{ n: 1, engine: ENGINE_VERSION, events, ran, state }])).toEqual([]);
   });
 });
 

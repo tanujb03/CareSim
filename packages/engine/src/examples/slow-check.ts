@@ -292,10 +292,16 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
   const leakingIds = new Map<string, string[]>();
   const names: [place: string, name: string, way: (locked: (node: Node) => boolean) => string[] | undefined][] = [
     ['meta.setting', meta.setting ?? '', always],
-    ...content.characters.map(({ id, figure = '' }): (typeof names)[number] => [
-      `characters.${id}.figure`,
-      figure,
-      always,
+    ...meta.topics.map((topic): (typeof names)[number] => [`meta.topics.${topic}`, topic, always]),
+    ...content.characters.flatMap(({ id, figure = '', speechStyle = '', voice = '' }): typeof names => [
+      [`characters.${id}.figure`, figure, always],
+      [`characters.${id}.speechStyle`, speechStyle, always],
+      [`characters.${id}.voice`, voice, always],
+    ]),
+    ...content.hints.map(({ id, stage }): (typeof names)[number] => [
+      `hints.${id}`,
+      id,
+      stage === undefined ? always : inNode((node) => node.state.stage === stage),
     ]),
     ...content.vars
       .filter(({ id }) => id !== 'trust')

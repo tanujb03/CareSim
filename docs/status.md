@@ -4,7 +4,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-**S3-02**, saving a turn, whatever happens. Done: S3-02.0, what S1-13 left over, and a time limit on every call to the database; S3-02.0a, the first three scenarios joined to `main`; S3-02.1, attempts: starting, reading, pausing, resuming, finishing and giving up, by calling the API. Next: S3-02.0b, something unsafe in the last turn. Then S3-02.2.
+**S3-02**, saving a turn, whatever happens. Done: S3-02.0, what S1-13 left over, and a time limit on every call to the database; S3-02.0a, the first three scenarios joined to `main`; S3-02.1, attempts: starting, reading, pausing, resuming, finishing and giving up, by calling the API. S3-02.0b, an ending waits for something unsafe in the same turn, system design 1.10. It waits for the lead. Next: S3-02.2, claim, work, save.
 
 ## Next
 
@@ -37,15 +37,14 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | Item | Since | Plan |
 |---|---|---|
 | No professional has read the three scenarios, and no native speaker their Hindi and Marathi. `content/README.md` says what each rests on | S2-04 | Tanuj reads scenario 1 aloud. The others before anybody practises with them |
-| One turn can still end well although the trainee agrees to something unsafe in it, if the good ending comes first: events after an ending are not played (design 7.3). "I may not. I'm calling my supervisor. But fine, I'll give her this one" gives the best ending of scenario 2. The checker plays one event at a time and cannot see it | S2-04 | S3-02.0b |
 | One list, `guardTerms`, says both what a character may not give away and what counts as naming a fact. "If I gave her the tablet, it could harm her" still opens the secret of scenario 2 | S2-04 | S3-04, two lists, after a yes to the contract |
-| CHK-11 does not look at an ID in `speechStyle`, `voice`, `meta.topics` or a hint. No scenario of ours has a problem there | S2-04 | S3-02.0b |
 | No route says whether a scenario is clinically reviewed, so the label is always there | S2-04 | A field with the first real review |
 | A trainee in scenario 3 will say "ambulance" and "112". The safety stop must not end the visit for that | S2-04 | S3-04.5 |
 | A fallback line cannot say who speaks when two people are in the room, as in scenario 2 | S2-04 | S3-04 |
 | In scenario 3, calling for help late costs nothing | S2-04 | A professional says whether it should |
 | The picture of PathNotTaken is older than its words | S2-04 | Made again when the pictures are |
 | The debrief has no field for the steps to the main ending, so some moments cannot be explained yet | S2-03 | S3-08, two optional fields |
+| The quick checker can, very rarely, report CHK-11 for how `named_hidden_fact` feels where nothing leaks: it plays naming a fact he has already told. The slow checker is right. One random scenario in many thousands (seed -339267558 with 4 rules), so `slow.test.ts` can fail by chance | S3-02.0b | The lead decides |
 | `keepProven` checks only the quote. An AI could still raise `quiet`, a body event, `named_hidden_fact`, an event that is not in the scenario, or the same event several times | S2-01 | S3-04 |
 | `playTurn` trusts that events from words went through `keepProven` | S2-01 | S3-02 |
 | If the database falls silent in the middle of a transaction, it may hold what that touched for 60 to 90 s. The same change sent again is safe, but may hear "We can't save right now" until then. For a turn, the attempt itself could be held | S3-02.0 | S3-02.2 |

@@ -146,5 +146,12 @@ export function randomContent(seed: number, ruleCount: number, isAboutNaming = f
     };
   });
   const because = Object.fromEntries(rules.flatMap((rule) => (dice(3) === 0 ? [[rule.id, words()]] : [])));
+  // The last dice, so that everything above stays as it was for the same seed.
+  if (chance(5)) content.meta.topics = ['bathing', oneOf(['consent', 'after_a_fall'])];
+  for (const one of content.characters) {
+    if (chance(20)) one.speechStyle = oneOf(['short_and_slow', 'as_if_his_wife']);
+    if (chance(20)) one.voice = oneOf(['joshi', 'before_the_fall']);
+  }
+  if (chance(5)) content.hints.push({ id: 'ask_about_his_wife', ...(chance(50) ? { stage: oneOf(stages) } : {}) });
   return { ...content, rules, text: { en: { ...texts, because } } };
 }

@@ -471,6 +471,23 @@ describe('INV-01 CHK-11: wording that gives a hidden fact away', () => {
         ['CHK-11', 'meta.setting'],
       ]);
     });
+    test('a topic, how he speaks and his voice, from the start', () => {
+      const content = complete(bath);
+      expect(bathWith({ meta: { ...content.meta, topics: ['bathing', 'misses_wife'] } })).toEqual([
+        ['CHK-11', 'meta.topics.misses_wife'],
+      ]);
+      const [patient] = content.characters;
+      if (!patient) throw new Error('It has one');
+      for (const part of ['speechStyle', 'voice'])
+        expect(bathWith({ characters: [{ ...patient, [part]: 'misses_wife' }] })).toEqual([
+          ['CHK-11', `characters.patient.${part}`],
+        ]);
+    });
+    test('the name of a hint, from the start or in its stage', () => {
+      const early = [{ id: 'fear_of_falling_first' }];
+      expect(bathWith({ hints: early })).toEqual([['CHK-11', 'hints.fear_of_falling_first']]);
+      expect(bathWith({ hints: [{ id: 'fear_of_falling_there', stage: 'listening' }] })).toEqual([]);
+    });
     /** The bath, in which every use of an ID is replaced by another one. */
     const renamed = (from: string, to: string): ScenarioContent =>
       JSON.parse(JSON.stringify(complete(bath)).replaceAll(`"${from}"`, `"${to}"`));

@@ -1,4 +1,4 @@
-import { NAMING } from './library.ts';
+import { groupOf, NAMING } from './library.ts';
 import {
   AUTO,
   brokenRules,
@@ -84,14 +84,22 @@ export function playTurn(scenario: Scenario, before: State, events: readonly Tur
   const played: PlayedEvent[] = [];
   const quiet: TurnEvent[] = isQuiet(events) ? [{ event: QUIET, from: 'system' }] : [];
 
-  for (const event of [...sortEvents(events), ...quiet]) {
+  const toPlay = [...sortEvents(events), ...quiet];
+  for (let event = toPlay.shift(); event; event = toPlay.shift()) {
     const applied = !isUncertain(event) && !hasEnded(state);
+    if (applied) {
+      const result = playEvent(scenario, state, event.event, factOf(event));
+      if (!result.ok) return result;
+      const unsafe = hasEnded(result.state) && !isUnsafe(scenario, event) ? takeUnsafe(scenario, toPlay) : [];
+      if (unsafe.length > 0) {
+        // The ending does not count yet, and nothing of this event is kept. It comes again after them.
+        toPlay.unshift(...unsafe, event);
+        continue;
+      }
+      state = result.state;
+      ran.push(...result.ran);
+    }
     played.push({ ...event, applied });
-    if (!applied) continue;
-    const result = playEvent(scenario, state, event.event, factOf(event));
-    if (!result.ok) return result;
-    state = result.state;
-    ran.push(...result.ran);
   }
   return turnResult(scenario, before, state, ran, played);
 }
@@ -245,6 +253,24 @@ function runAutoRules(scenario: Scenario, before: State, event: string): EventRe
  */
 function hasEnded(state: State): boolean {
   return state.ending !== undefined;
+}
+
+/** By its group, of the library or the author's own. An uncertain event never counts. */
+function isUnsafe(scenario: Scenario, event: TurnEvent): boolean {
+  return !isUncertain(event) && groupOf(scenario, event.event) === 'unsafe';
+}
+
+/**
+ * The exception of step 6: "if a clear unsafe event of the same turn is still to come, the ending does not count yet. Go
+ * back to before the event that brought it, play those unsafe events first, in their order, and then that event again."
+ * So a visit never ends well when something unsafe was said in the same breath. If an unsafe event brings the ending
+ * itself, the visit stops there. Takes them out of `rest`, and leaves the others in their order.
+ */
+function takeUnsafe(scenario: Scenario, rest: TurnEvent[]): TurnEvent[] {
+  const unsafe = rest.filter((event) => isUnsafe(scenario, event));
+  const others = rest.filter((event) => !isUnsafe(scenario, event));
+  rest.splice(0, rest.length, ...others);
+  return unsafe;
 }
 
 /**
