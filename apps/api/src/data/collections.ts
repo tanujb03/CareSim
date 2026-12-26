@@ -338,7 +338,8 @@ export const RULES = {
   scenarioVersions: { ofCentre: true, reach: { centre: 'all' } },
   // The whole centre only to ask whether a scenario is still in use.
   assignments: { ofCentre: true, reach: { batch: 'batchId', centre: 'all' } },
-  // A whole batch only to see where everybody is with a visit that was set for it.
+  // A whole batch only to see where everybody is with a visit that was set for it. Who reads what was said is decided
+  // by the scope "attempt". S3-10 decides anew before it uses this for the contents of attempts.
   attempts: { ofCentre: true, reach: { self: 'traineeId', attempt: '_id', batch: 'batchId' } },
   turns: { ofCentre: true, reach: { attempt: 'attemptId' } },
   debriefs: { ofCentre: true, reach: { attempt: 'attemptId' } },

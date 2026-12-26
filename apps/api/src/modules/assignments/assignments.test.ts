@@ -161,8 +161,8 @@ describe('setting a visit', () => {
     expect(seen).toMatchObject({ status: 'open', version: version.n, batchId, due: body.due, myStatus: 'not_started' });
     expect(seen.briefing).toBe(BATH.text.en?.briefing);
     expect(seen.recorded).toEqual([
-      'What you write or say, as text, and what is answered. Your trainer can read it',
-      'When you go on with the visit on another phone',
+      'What you write or say, as text, and what is answered. Your voice is not kept. Your trainer can read the text',
+      'When you go on with the visit on another device',
     ]);
     // Closing and opening again tells nobody a second time.
     await trainer.phone.post(`/assignments/${body.id}/close`);
@@ -356,6 +356,50 @@ describe('more for one person', () => {
     expect((await change({ limit: 4 })).exceptions).toEqual([{ traineeId: first, due: day(9) }]);
     expect((await change({ due: day(9) })).exceptions).toEqual([]);
   });
+});
+
+test('a day of one’s own that has passed gives nothing. One that stood there before may stay, and be taken back', async () => {
+  const room = await classroom();
+  const { phone, login } = room.trainer;
+  const [first, second] = room.people.map(({ membershipId }) => membershipId);
+  const START = now().getTime();
+  const old = { traineeId: first, due: day(3) };
+  const id = await opened(room, guided(room, { due: day(1), exceptions: [old] }));
+  setNow(new Date(START + 5 * DAY));
+  await phone.signIn(login, PASSWORD);
+  const change = async (exceptions: object[]) =>
+    (await phone.call('PATCH', `/assignments/${id}`, { rev: (await docOf(id))?.rev, exceptions })).answer;
+  expect(await change([old, { traineeId: second, due: day(-2) }])).toMatchObject(wrong('exceptions.1.due', 'passed'));
+  expect(await change([{ ...old, due: day(-1) }])).toMatchObject(wrong('exceptions.0.due', 'passed'));
+  const later = { traineeId: second, due: day(2) };
+  expect((await change([old, later])).exceptions).toEqual([old, later]);
+  expect((await change([later])).exceptions).toEqual([later]);
+});
+
+test('somebody who was moved after they began still reaches that visit, until it is over', async () => {
+  const room = await classroom();
+  const [first, second] = room.people;
+  if (!first || !second) throw new Error('Nobody');
+  const [begun, other] = [await opened(room), await opened(room)];
+  const attempt = await tried(room, begun, 0, { status: 'paused' });
+  await batch(room.centreId, [room.trainer], [first]);
+  await set('batches', room.batchId, { memberIds: [second.userId] });
+  const see = async (id: string) => (await first.phone.get(`/assignments/${id}`)).answer;
+  const listed = async () => (await first.phone.get('/assignments')).answer.items.map((one: { id: string }) => one.id);
+  expect(await see(begun)).toMatchObject({ id: begun, myStatus: 'open' });
+  expect(await listed()).toEqual([begun]);
+  // One not begun is no longer theirs, and somebody else's attempt opens nothing.
+  expect((await see(other)).code).toBe('NOT_FOUND');
+  await tried(room, other, 1, { status: 'active' });
+  expect((await see(other)).code).toBe('NOT_FOUND');
+  // Their old trainer still sees where they are.
+  const { items } = (await room.trainer.phone.get(`/assignments/${begun}/progress`)).answer;
+  expect(items.map((one: { trainee: object; status: string }) => [one.trainee, one.status])).toContainEqual([
+    { id: first.membershipId, name: 'Trainee 1' },
+    'open',
+  ]);
+  await set('attempts', attempt, { status: 'completed' });
+  expect([(await see(begun)).code, await listed()]).toEqual(['NOT_FOUND', []]);
 });
 
 describe('changing one', () => {

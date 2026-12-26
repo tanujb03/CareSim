@@ -24,7 +24,10 @@ import { mustFitTheKind, ownSettings, type Settings, settle } from './settle.ts'
 type Parts = { readonly client: MongoClient; readonly db: Db };
 type Changes = z.infer<typeof UpdateAssignment>;
 
-/** What a trainer may still change once trainees can see it (API 4.5), and only for the better. */
+/**
+ * What a trainer may still change once trainees can see it (API 4.5). For everybody only for the better. What one person
+ * has beside that can also be taken back, or a mistake would stay.
+ */
 const WHILE_OPEN: readonly (keyof Changes)[] = ['rev', 'due', 'limit', 'exceptions'];
 const today = (): string => dayInIndia(now());
 
@@ -49,26 +52,34 @@ export function createAssignments({ client, db }: Parts) {
   const messages = createMessages(db);
   const inside = (session?: ClientSession) => (session ? { session } : {});
 
-  /** What somebody sees: all of a batch they train, and as a trainee what was opened for them. A manager sees all. */
-  async function visible(caller: Session): Promise<Filter<AssignmentDoc>> {
+  /**
+   * What somebody sees: all of a batch they train, and as a trainee what was opened for them. Somebody who was moved to
+   * another batch after they began still sees that visit, until it is over. A manager sees all.
+   */
+  async function visible(caller: Session, session?: ClientSession): Promise<Filter<AssignmentDoc>> {
     if (caller.roles.includes('manager')) return {};
-    const scope = await scopes.batch(caller);
     const { userId } = caller;
-    const mine = await batches.list(scope, { $or: [{ trainerIds: userId }, { memberIds: userId }] });
+    const ask = { $or: [{ trainerIds: userId }, { memberIds: userId }] };
+    const mine = await batches.list(await scopes.batch(caller), ask, inside(session));
     const idsOf = (field: 'trainerIds' | 'memberIds') =>
       mine.filter((batch) => batch[field].includes(userId)).map(({ _id }) => _id);
     const forMe = { $or: [{ recipients: { $exists: false } }, { recipients: userId }] };
+    const begun = (await attempts.list(scopes.self(caller), { kind: 'assigned' }, inside(session)))
+      .filter(({ status }) => status === 'active' || status === 'paused')
+      .flatMap(({ assignmentId }) => assignmentId ?? []);
     return {
       $or: [
         { batchId: { $in: caller.roles.includes('trainer') ? idsOf('trainerIds') : [] } },
         { batchId: { $in: idsOf('memberIds') }, status: { $ne: 'draft' }, ...forMe },
+        { _id: { $in: begun } },
       ],
     };
   }
 
+  /** Found in the whole centre, because "visible" says what of it this person may see. */
   async function reached(caller: Session, id: string, session?: ClientSession): Promise<AssignmentDoc> {
-    const ask = { $and: [{ _id: id }, await visible(caller)] };
-    const found = await assignments.find(await scopes.batch(caller), ask, inside(session));
+    const ask = { $and: [{ _id: id }, await visible(caller, session)] };
+    const found = await assignments.find(scopes.centre(caller), ask, inside(session));
     if (!found) throw new ApiError('NOT_FOUND');
     return found;
   }
@@ -152,13 +163,25 @@ export function createAssignments({ client, db }: Parts) {
     return { ...(recipients ? { recipients } : {}), ...(own ? { exceptions: own } : {}) };
   }
 
-  /** An exception for somebody who does not get the visit, or that gives less than everybody has, is a mistake. */
-  function mustBeMore(asked: Changes['exceptions'], named: Settings['exceptions'], settled: Settings): void {
+  /**
+   * An exception for somebody who does not get the visit, or that gives less than everybody has, is a mistake. So is a
+   * day that has passed, unless it stood there before.
+   */
+  function mustBeMore(
+    asked: Changes['exceptions'],
+    named: Settings['exceptions'],
+    settled: Settings,
+    before: Settings['exceptions'] = [],
+  ): void {
     for (const [i, own] of (asked ?? []).entries()) {
       const userId = named?.[i]?.traineeId ?? '';
       if (settled.recipients && !settled.recipients.includes(userId))
         throw wrongField(`exceptions.${i}.traineeId`, 'not_a_recipient');
-      if (own.due !== undefined && own.due < settled.due) throw wrongField(`exceptions.${i}.due`, 'less_than_all');
+      if (own.due !== undefined) {
+        const was = before.find(({ traineeId }) => traineeId === userId)?.due;
+        if (own.due !== was) mustNotHavePassed(own.due, `exceptions.${i}.due`);
+        if (own.due < settled.due) throw wrongField(`exceptions.${i}.due`, 'less_than_all');
+      }
       if (own.limit !== undefined && settled.limit !== undefined && own.limit < settled.limit)
         throw wrongField(`exceptions.${i}.limit`, 'less_than_all');
     }
@@ -303,7 +326,7 @@ export function createAssignments({ client, db }: Parts) {
     ) {
       const ask = { $and: [await visible(caller), status ? { status } : {}, batchId ? { batchId } : {}] };
       const page = { limit, ...(cursor === undefined ? {} : { cursor }) };
-      const { items, next } = await assignments.page(await scopes.batch(caller), ask, page);
+      const { items, next } = await assignments.page(scopes.centre(caller), ask, page);
       return { items: await shown(caller, items, language), ...(next === undefined ? {} : { next }) };
     },
 
@@ -410,7 +433,7 @@ export function createAssignments({ client, db }: Parts) {
         if (isOpen && settings.due < before.due) throw wrongField('due', 'not_later');
         if (isOpen && (settings.limit ?? 0) < (before.limit ?? 0)) throw wrongField('limit', 'not_more');
         if (settings.due !== before.due) mustNotHavePassed(settings.due);
-        mustBeMore(exceptions, named.exceptions, settings);
+        mustBeMore(exceptions, named.exceptions, settings, before.exceptions);
         // In a draft these may all have changed. Whoever is named must still be in the batch.
         if (!isOpen) {
           mustNotBeArchived(batch);
