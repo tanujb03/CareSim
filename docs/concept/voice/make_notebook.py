@@ -94,8 +94,10 @@ from google.colab import files
 from IPython.display import HTML, display
 run("python", "/content/make_voice.py", "page", "samples")
 display(HTML(open("/content/voice/samples.html", encoding="utf-8").read()))
-shutil.make_archive("/content/mr-joshi-samples", "zip", "/content/voice")
+# Only the sounds. How each was made is in key.json, and comes with the second file, after the choice.
+shutil.make_archive("/content/mr-joshi-samples", "zip", "/content/voice", "samples")
 files.download("/content/mr-joshi-samples.zip")
+print("Choose soon: if Colab stops, the samples have to be made again.")
 """),
         code("""
 #@title 7. Choose
