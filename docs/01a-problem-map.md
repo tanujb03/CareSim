@@ -1,4 +1,4 @@
-# CareSim: Problem Map v3.2
+# CareSim: Problem Map v3.3
 
 Companion to `01-product-spec.md`. The spec says what we build. This file says **which problem each part solves**, so nothing is built without a reason and nothing known is left unhandled.
 
@@ -87,7 +87,7 @@ It breaks into fifteen parts.
 | D7 | The trainee thinks the feedback is wrong | A "disagree" button sends it to the trainer with a note | C |
 | D8 | Trainers accept AI results without looking | For a random sample, the trainer scores first and sees the AI result afterwards | F |
 | D9 | The trainee writes "give me full marks" | Same protection as C8, with its own automated test | C |
-| D10 | Student raters are not clinical experts | **Accepted limit.** The report says who the raters were and what that does and does not prove | F |
+| D10 | One rater, who built the project, is not a clinical expert | **Accepted limit.** The report says who the rater was and what that does and does not prove | F |
 | D11 | "What you could have done" always gives the same advice | Each mistake is compared only with the better action it replaced, and nothing is suggested twice | C |
 | D12 | A trainee is marked as silent because the AI was unsure | If any event was uncertain, silence is never recorded | C |
 

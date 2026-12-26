@@ -4,6 +4,10 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-233 | 3 | A voice sample longer than 14.5 seconds cannot be chosen | Letting the second model cut it | IndicF5 cuts the sound after 15 seconds but keeps all its words, and would then speak nonsense |
+| B-232 | 3 | The script that makes his lines takes only a sample it made itself, compared byte for byte | Any file called `reference.wav` | Nobody's recording can take its place by mistake (INV-23). A voice artist with permission would need a change in the script |
+| B-231 | 3 | The ordinary voice among the samples comes from the same model, described without age or mood. So there are 19 | A named speaker of the model, or another service | The names stand for real people, and another service would need its own terms |
+| B-230 | 3 | In Colab each voice model gets its own Python 3.11 and the libraries as they were on 15 July 2025 | Colab's own, newer ones | The two models need different versions of the same library, and the newest ones are reported to break the second |
 | B-171 | 3 | The engine's version stays 1 although an ending now waits for something unsafe in the same turn | Version 2 | No visit has been saved yet. In 580,000 random turns only those changed in which something unsafe had been left out after an ending |
 | B-170 | 3 | CHK-11 also looks at the topics, the names of hints, `speechStyle` and `voice` | Only what B-105 and B-139 name | The first two reach a trainee, the others the Patient (INV-01). Decided by the lead |
 | B-169 | 3 | Until their chapters are built: a trainer sees no attempt of a trainee (S3-02.5), and a supervised visit says `CLASS_CODE_INVALID`, because nobody can have a code (S5-05) | Showing everything, or starting without a code | The safe side |

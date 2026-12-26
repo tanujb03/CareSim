@@ -90,5 +90,5 @@ Every hidden fact has `guardTerms`. The same list does two things: the character
 | Everything marked "needs a professional" or "judgement" | A nurse or doctor who works with older people at home, in India |
 | Scenario 1 also | Somebody who works with people with dementia |
 | Whether the visits feel like the work | A home-care trainer, and carers themselves |
-| Mr. Joshi's lines | Five listeners, as in `docs/04c-patient-voice.md`, section 4.3 |
+| Mr. Joshi's lines | Tanuj, as in `docs/04c-patient-voice.md`, section 4.3. After that, other native speakers |
 | All other Hindi and Marathi. It is a first draft that no native speaker has read | A native speaker of each |

@@ -53,8 +53,9 @@ export type Packed = {
   readonly flags: ReadonlyMap<FlagName, Field>;
   readonly moves: readonly Move[];
   /**
-   * For a move that names a hidden fact some rule listens for: where that fact is. It can be made only while the fact
-   * is locked, "before he has said so" (design, section 6). Whoever plays moves asks `isPossible` first.
+   * For a move that names a hidden fact: where that fact is, if some rule listens for it or `Kept` asks for it. It can
+   * be made only while the fact is locked, "before he has said so" (design, section 6). Whoever plays moves asks
+   * `isPossible` first.
    */
   readonly lockOf: readonly (Field | undefined)[];
   /** The rules of each move. For one that names a fact: only those that can run for that fact. */
@@ -74,6 +75,8 @@ export type Kept = {
   readonly numbers: ReadonlySet<string>;
   readonly facts: ReadonlySet<string>;
   readonly flags: ReadonlySet<FlagName>;
+  /** Whether it matters which facts can still be named, even those that no rule listens for. Then all are kept. */
+  readonly allNaming?: boolean;
 };
 
 const NO_RULES: RuleList = { rules: [], bits: new Int32Array(0), mayClash: false };
@@ -272,7 +275,7 @@ export function pack(scenario: Scenario, kept: Kept, moves: readonly Move[]): Pa
   };
   const lockOf = moves.map((move) => {
     const { fact } = move;
-    if (fact === undefined || !isHeard(scenario, move)) return undefined;
+    if (fact === undefined || !(kept.allNaming || isHeard(scenario, move))) return undefined;
     const field = facts.get(fact);
     if (!field) throw new Error(`"${fact}" can be named, so it has to be kept`);
     return field;
