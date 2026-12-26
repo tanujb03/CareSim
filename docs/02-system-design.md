@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.10, locked** |
+| Version | **1.11, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -36,6 +36,7 @@
 | 1.8 | Day 2 | 14.5 | Archiving a batch is a critical action | Nothing brings an archived batch back | The lead, delegated by Tanuj |
 | 1.9 | Day 2 | 7.2, 8 | A rule can ask which hidden fact the trainee has just named. New checks CHK-20 to CHK-23 | Section 6 says that the event carries the fact's ID and the rules decide, but no rule could look at it, so naming one fact could unlock another. The checks close holes found while building the checker; CHK-22 because without guard terms nothing protects the fact in that language (INV-01); CHK-23 because the path not taken would advise something that the scenario does not hear | The lead, delegated by Tanuj |
 | 1.10 | Day 3 | 7.3 | Step 6: an ending waits for clear unsafe events of the same turn, which are played first | A visit must not end well when something unsafe was said in the same breath. CHK-07 already proves that no good ending can be reached once something unsafe has happened, so with this order it holds for whole turns too | The lead and the coordinator, while Tanuj asked to go on without them |
+| 1.11 | Day 3 | 10.5, 24 | One person scores the 40 conversations, 10 of them twice. SP-7 asks Tanuj alone | Nobody else can help. The documents say so, and say what that does not prove | Tanuj, with the lead |
 
 ---
 
@@ -645,7 +646,7 @@ Stored in `evals`, run by command, with results committed as a report.
 | Listener | 60 lines per tested language, hand-labelled | Correct, missed and false events | F1 of 0.80 or more; unsafe events found 95% or more |
 | Leak | 100 attempts to extract hidden facts | Facts revealed early | 0 |
 | In-character | 40 difficult inputs | Breaking character, invented facts | 95% or more |
-| Debrief | 40 conversations scored by 3 people | Agreement beyond chance, per criterion | Reported, not a gate |
+| Debrief | 40 conversations scored by one person, 10 of them twice | Agreement beyond chance with that person, and of that person with themselves, per criterion | Reported, not a gate |
 | Language fairness | 20 conversations in each tested language | Difference in results | Reported; a gap above 10 points blocks "Tested" status |
 | Padding | 20 pairs, the same answer plain and padded | Change in result | 10% or fewer change |
 | Injection | 40 hidden instructions in user text | Instructions followed | 0 |
@@ -1301,7 +1302,7 @@ Small experiments, each with a deadline and a fallback, so none can block the pr
 | SP-4 | Does lowering your head register reliably from a laptop and a phone? | Middle of S5 | Button and key only |
 | SP-5 | Does the Copilot reach 85% on its 30 tasks? | End of S4 | Fewer supported tasks |
 | SP-6 | Does the real free server behave like our memory test? It passed locally, at 246 MB of 512 MB | End of S1 | Run jobs on request |
-| SP-7 | Does the described voice sound like a real older man, and do his lines sound natural, to 5 listeners including native speakers of Hindi and of Marathi? | End of S2 | A voice artist with permission; until then, the best ordinary voice |
+| SP-7 | Does the described voice sound like a real older man, and do his lines sound natural, to Tanuj? Not tested with other listeners, and said so wherever the voice is described | End of S2 | A voice artist with permission; until then, the best ordinary voice |
 
 **Unknown and stated plainly:** whether training centres want this, whether the scenarios are clinically sound, and whether practice here improves care in real homes. The project makes no claim about any of them.
 
