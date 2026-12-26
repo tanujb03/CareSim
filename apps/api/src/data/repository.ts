@@ -42,7 +42,8 @@ function inOrder(value: unknown): unknown {
       .map(([k, v]) => [k, inOrder(v)]),
   );
 }
-const fingerprint = (value: unknown) =>
+/** Of what is in it, whatever the order of its fields. */
+export const fingerprint = (value: unknown): string =>
   createHash('sha256')
     .update(JSON.stringify(inOrder(value)))
     .digest('hex');
@@ -286,7 +287,7 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
       return (await collection.updateMany(within(scope, 'change', ask), to, session ? { session } : {})).modifiedCount;
     },
 
-    /** Only where a new document takes the place of this one, in the same transaction. */
+    /** Only where a new document takes the place of this one, or a draft is thrown away, in the same transaction. */
     async replaced(scope: S, id: string, { session }: { readonly session: ClientSession }): Promise<void> {
       const { deletedCount } = await collection.deleteOne(within(scope, 'change', { _id: id }), { session });
       if (deletedCount !== 1) throw new ApiError('NOT_FOUND');

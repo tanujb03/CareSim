@@ -11,6 +11,8 @@ import { createNotify } from './modules/notify/service.ts';
 import { platformRoutes } from './modules/platform/routes.ts';
 import { practiceRoutes } from './modules/practice/routes.ts';
 import { createPractice } from './modules/practice/service.ts';
+import { studioRoutes } from './modules/studio/routes.ts';
+import { createStudio } from './modules/studio/service.ts';
 
 type Parts = { readonly client: MongoClient; readonly db: Db; readonly identity: Identity };
 
@@ -20,6 +22,8 @@ export const createHandlers = (parts: Parts): Handlers => ({
   ...centresRoutes(createCentres(parts)),
   ...frameworkRoutes(createFramework(parts)),
   ...notifyRoutes(createNotify(parts)),
+  // `practice` will bring `endPreviews` (S3-02).
+  ...studioRoutes(createStudio(parts)),
   ...practiceRoutes(createPractice(parts)),
   ...platformRoutes(parts.db),
 });

@@ -31,14 +31,43 @@ export type BatchDoc = CentreDoc &
     memberIds: string[];
     status: 'active' | 'archived';
   };
-/** S2-05 adds what the studio needs. `languages`: those a trainee may use are the approved ones. */
-export type VersionDoc = CentreDoc & {
-  scenarioId: string;
-  n: number;
+/**
+ * One scenario, with what its list shows. Only `studio` writes it, in the same step as the version it is about, so that
+ * two people never change the life of one scenario at once.
+ */
+export type ScenarioDoc = CentreDoc & {
+  /** Of the newest version, like `status`, `safetyCritical` and `criterionIds`. */
+  title: { en: string } & Record<string, string>;
+  authorId: string;
   status: Version['status'];
-  content: ScenarioContent;
-  languages: Version['languages'];
+  safetyCritical: boolean;
+  criterionIds: string[];
+  versions: { n: number; status: Version['status']; updated: Date }[];
+  /** The highest number ever given, also to a draft that was thrown away. */
+  lastNumber: number;
+  copyFrom?: string;
 };
+/** `languages`: those a trainee may use are the approved ones. */
+export type VersionDoc = CentreDoc &
+  Editable & {
+    scenarioId: string;
+    n: number;
+    status: Version['status'];
+    content: ScenarioContent;
+    languages: Version['languages'];
+    /** Whoever made this version. */
+    authorId: string;
+    /** Everybody who wrote a part of it. None of them may approve it. */
+    writerIds: string[];
+    /** Of the last check. */
+    findings: Version['findings'];
+    decisions: { by: string; at: Date; decision: 'approve' | 'return'; reason: string; languages: string[] }[];
+    /** Of the contents, when it was published (INV-04). */
+    fingerprint?: string;
+    /** What the author told the reviewer, and why it was paused. API 1.9 has no field that shows them. */
+    note?: string;
+    pausedBecause?: string;
+  };
 /** S3-01 adds what setting a visit needs. People are named by the IDs of their logins, as in a batch. */
 export type AssignmentDoc = CentreDoc &
   Editable &
@@ -241,7 +270,7 @@ export type ScopedDocs = {
   memberships: MembershipDoc;
   batches: BatchDoc;
   goals: CentreDoc & Editable & Pick<Goal, 'text' | 'criterionIds' | 'active'>;
-  scenarios: CentreDoc & { title: string; authorId: string; status: string };
+  scenarios: ScenarioDoc;
   scenarioVersions: VersionDoc;
   assignments: AssignmentDoc;
   attempts: AttemptDoc;
@@ -293,7 +322,8 @@ export const RULES = {
   goals: { ofCentre: true, reach: { centre: 'all' } },
   scenarios: { ofCentre: true, reach: { centre: 'all' } },
   scenarioVersions: { ofCentre: true, reach: { centre: 'all' } },
-  assignments: { ofCentre: true, reach: { batch: 'batchId' } },
+  // The whole centre only to ask whether a scenario is still in use.
+  assignments: { ofCentre: true, reach: { batch: 'batchId', centre: 'all' } },
   attempts: { ofCentre: true, reach: { self: 'traineeId', attempt: '_id' } },
   turns: { ofCentre: true, reach: { attempt: 'attemptId' } },
   debriefs: { ofCentre: true, reach: { attempt: 'attemptId' } },
