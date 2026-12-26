@@ -73,7 +73,7 @@ test('stopped at 20 random moments it does nothing more, hides nothing half done
         await stop?.(page);
         if (result) break;
         // Playwright does not wait until the page has heard the wheel.
-        await expect.poll(() => doing(page), { message: name, intervals: [20] }).toBe('paused');
+        await expect.poll(() => doing(page), { message: `after ${name}`, intervals: [20] }).toBe('paused');
         const at = await picture(page);
         await page.waitForTimeout(250);
         const later = await picture(page);
