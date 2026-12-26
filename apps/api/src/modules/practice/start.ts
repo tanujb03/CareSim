@@ -24,6 +24,8 @@ const NAMED_BY = {
   demo: 'scenarioId',
 } as const satisfies Record<Kind, keyof Asked>;
 
+/** What was open to trainees once. The newest of these decides, so taking it back opens no older one. */
+export const WERE_OPEN = ['published', 'suspended', 'retired'] as const;
 /** A closed tab never blocks anyone: a new one of these ends the one before (SDD 5.3). */
 const REPLACES: readonly Kind[] = ['preview', 'demo'];
 /** So long the same request, sent again, gets the same key. Later it takes the PIN, as every other device does. */
@@ -110,10 +112,8 @@ export function createStart({ client, db, identity }: PracticeParts) {
     (await setFor(caller, { scenarioId })).some(({ mode, status }) => mode === 'independent' && status === 'open');
 
   async function liveVersion(caller: Session, scenarioId: string): Promise<VersionDoc> {
-    const live = liveOf(
-      await versions.list(scopes.centre(caller), { scenarioId, status: { $in: ['published', 'suspended'] } }),
-    );
-    if (!live) throw new ApiError('NOT_FOUND');
+    const live = liveOf(await versions.list(scopes.centre(caller), { scenarioId, status: { $in: [...WERE_OPEN] } }));
+    if (!live || live.status === 'retired') throw new ApiError('NOT_FOUND');
     if (live.status === 'suspended') throw new ApiError('SCENARIO_SUSPENDED');
     return live;
   }
@@ -127,8 +127,8 @@ export function createStart({ client, db, identity }: PracticeParts) {
     return { version, mode: 'free', openKey: `f:${scenarioId}:${caller.userId}` };
   }
 
-  async function planPreview(caller: Session, asked: Asked): Promise<Plan> {
-    const version = await versions.get(scopes.centre(caller), asked.versionId ?? '');
+  async function planPreview(caller: Session, asked: Asked, session?: ClientSession): Promise<Plan> {
+    const version = await versions.get(scopes.centre(caller), asked.versionId ?? '', session ? { session } : {});
     if (!canBePlayed(version.content)) throw wrongField('versionId', 'not_complete');
     mustOffer(Object.keys(version.content.text), asked);
     return { version, mode: 'free', openKey: `p:${version._id}:${caller.userId}` };
@@ -184,12 +184,15 @@ export function createStart({ client, db, identity }: PracticeParts) {
       caller,
       asked,
     );
-    const { version, mode, assignment, openKey } = plan;
-    const { content } = version;
+    const { mode, assignment, openKey } = plan;
+    let { version } = plan;
     // Two at the same moment: the index of "openKey" lets one through. The other is run again, and then finds it.
     const { doc, isNew } = await together(client, async (session) => {
       const meanwhile = await attempts.find(mine, { _id: id }, { session });
       if (meanwhile) return { doc: meanwhile, isNew: false };
+      // A draft may have been saved since: read again, so that the visit begins as the draft is now.
+      if (kind === 'preview') version = (await planPreview(caller, asked, session)).version;
+      const { content } = version;
       await makeRoom(caller, kind, openKey, session);
       await mustHaveTriesLeft(caller, plan, session);
       const [time, chance] = [now(), newToken()];
@@ -209,7 +212,7 @@ export function createStart({ client, db, identity }: PracticeParts) {
       );
     });
     if (!isNew) return again(caller, signIn, asked, doc);
-    return startView(doc, content, identity.attemptKey(id, 1, doc.device.chance));
+    return startView(doc, version.content, identity.attemptKey(id, 1, doc.device.chance));
   }
 
   return { start, offered, liveOf, isClosedFor };

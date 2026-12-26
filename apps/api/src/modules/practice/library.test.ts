@@ -6,11 +6,12 @@ import { centreTools, result } from '../../test/centre.ts';
 import { signInServer } from '../../test/people.ts';
 import { attemptOf, BATH, saveAssignment, saveVersion, turnOf } from '../../test/practice.ts';
 import { testDatabase } from '../../test/server.ts';
+import { createPractice } from './service.ts';
 
 const database = await testDatabase();
 const { db } = database;
 await migrate(db);
-const { server, person } = await signInServer(database);
+const { server, person, identity } = await signInServer(database);
 const { newVisitor, raw, staff, batch } = centreTools({ db, server, person });
 afterAll(async () => {
   await server.close();
@@ -76,6 +77,15 @@ describe('the library', () => {
       whyClosed: 'Free practice is closed until your independent visit is done.',
     });
     expect(of(paused)).toMatchObject({ open: false, whyClosed: 'This scenario is paused. No new visits for now.' });
+  });
+
+  test('a scenario whose newest version was retired is not there, and opens no older one', async () => {
+    const { phone, centreId } = await trainee();
+    const old = await saveVersion(db, centreId, { n: 1 });
+    await saveVersion(db, centreId, { scenarioId: old.scenarioId, n: 2, status: 'retired' });
+    expect((await phone.get('/library')).answer.items).toEqual([]);
+    const asked = { id: newId(), kind: 'free', language: 'en', scenarioId: old.scenarioId };
+    expect(result(await phone.post('/attempts', asked))).toEqual([404, 'NOT_FOUND']);
   });
 
   test('my best ending, of my own visits only', async () => {
@@ -162,6 +172,23 @@ describe('sharing and deleting free practice', () => {
     expect(result(await phone.confirmed('attempts.delete', gone._id))).toEqual([404, 'NOT_FOUND']);
     const log = await raw('audit').find({ actorId: userId, action: 'attempts.delete' }).toArray();
     expect(log.map(({ target }) => (target as { id: string }).id).sort()).toEqual([gone._id, branch._id].sort());
+  });
+
+  test('INV-22 a guest reads the prepared visit, and nothing says that it was deleted', async () => {
+    const { centreId, userId, past } = await trainee();
+    const prepared = await past(await saveVersion(db, centreId));
+    const { sharing, attempts } = createPractice({ ...database, identity });
+    const guest = { userId, centreId, roles: ['trainee' as const], guestVisit: newId() };
+    const recorded: unknown[] = [];
+    const audit = { record: async (what: unknown) => void recorded.push(what), nothingChanged: () => undefined };
+    expect(await attempts.get(guest, prepared._id, undefined)).toMatchObject({ id: prepared._id, status: 'completed' });
+    await expect(sharing.remove(guest, prepared._id, audit)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    expect([recorded, await raw('turns').countDocuments({ attemptId: prepared._id })]).toEqual([[], 1]);
+    // What another guest made does not exist, whatever it is.
+    const theirs = await past(await saveVersion(db, centreId), { guestVisit: newId() });
+    await expect(attempts.get(guest, theirs._id, undefined)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(attempts.transcript(guest, theirs._id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(sharing.remove(guest, theirs._id, audit)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   test('nobody else can: a trainer may not call it, and for a classmate it does not exist', async () => {

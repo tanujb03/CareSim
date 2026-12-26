@@ -52,12 +52,14 @@ export function createSharing({ client, db }: Pick<PracticeParts, 'client' | 'db
         await mine(caller, id, ['free', 'branch'], session);
         const scope = await scopes.attempt(caller, id);
         const all = { attemptId: id };
+        // Readable, yet not theirs to change: a guest and the prepared demo (INV-22).
+        if ((await attempts.erase(scopes.self(caller), { _id: id }, { session })) !== 1)
+          throw new ApiError('FORBIDDEN');
         await scoped(db, 'turns').erase(scope, all, { session });
         await scoped(db, 'debriefs').erase(scope, all, { session });
         await scoped(db, 'reviews').erase(scope, all, { session });
         await scoped(db, 'signals').erase(scope, all, { session });
         await scoped(db, 'photos').erase(scope, all, { session });
-        await attempts.erase(scopes.self(caller), { _id: id }, { session });
         await audit.record({ target: target(id) }, { session });
         return undefined;
       }),

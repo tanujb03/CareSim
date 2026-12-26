@@ -21,6 +21,13 @@ test.for([
   ['an email address', 'write to asha.pawar@example.co.in please', `write to ${HIDDEN} please`],
   ['an email address in Devanagari', 'आशा@उदाहरण.भारत', HIDDEN],
   ['two at once', '9820012345 or 9820054321x', `${HIDDEN} or ${HIDDEN}x`],
+  ['pairs with dashes, which begin like a date', '98-20-01-23-45', HIDDEN],
+  ['pairs with dots', '98.20.01.23.45', HIDDEN],
+  ['pairs that could be a day and a month', '10-11-12-13-14', HIDDEN],
+  ['a number whose second part is no month', '12-34-5678 901234', HIDDEN],
+  ['a country and fours', '91-98-2001-2345', HIDDEN],
+  ['pairs in Devanagari', '९८-२०-०१-२३-४५', HIDDEN],
+  ['a number after a date in Devanagari', '१२-१२-२०२६ ९८२००१२३४५', `१२-१२-२०२६ ${HIDDEN}`],
   ['a number after a date', '12-12-2026 9820012345', `12-12-2026 ${HIDDEN}`],
 ] as const)('hides %s', ([, text, shown]) => expect(masked(text)).toBe(shown));
 

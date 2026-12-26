@@ -1,5 +1,5 @@
 import type { CentreRole } from '@caresim/contracts';
-import type { Db } from 'mongodb';
+import type { ClientSession, Db } from 'mongodb';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { now, setNow } from '../../clock.ts';
 import type { AssignmentDoc, AttemptDoc, VersionDoc } from '../../data/collections.ts';
@@ -397,6 +397,29 @@ describe('trying a version out', () => {
     expect(states).toEqual(['abandoned', 'abandoned', 'active']);
     expect(await attemptsOf({ openKey: { $exists: true }, kind: 'preview', centreId })).toHaveLength(1);
     expect((await saved(practice.answer.id))?.status).toBe('active');
+  });
+
+  test('begins as the draft is now, also if it was saved after the first look', async () => {
+    const { phone: _, centreId, userId } = await staff(['trainer']);
+    const version = await saveVersion(db, centreId, { status: 'draft' });
+    const vars = BATH.vars.map((one) => ({ ...one, start: 9 }));
+    const change = () =>
+      raw('scenarioVersions').updateOne({ _id: version._id }, { $set: { content: { ...BATH, vars } } });
+    let isFirst = true;
+    const client = Object.create(database.client, {
+      withSession: {
+        value: async (work: (session: ClientSession) => Promise<unknown>) => {
+          if (isFirst) await change();
+          isFirst = false;
+          return database.client.withSession(work);
+        },
+      },
+    });
+    const { start: begin } = createPractice({ client, db, identity });
+    const caller = { userId, centreId, roles: ['trainer' as const] };
+    const asked = { id: newId(), kind: 'preview' as const, language: 'en', versionId: version._id };
+    const { mood } = await begin(caller, { id: newId(), antiForgery: '', language: 'en' }, asked);
+    expect([mood, (await saved(asked.id))?.state.vars.trust]).toEqual([5, 9]);
   });
 
   test('INV-09 when a draft is saved, its open previews are over, whoever started them, and nothing else is', async () => {

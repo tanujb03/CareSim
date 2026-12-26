@@ -77,6 +77,11 @@ function reachable(name: ScopedName, scope: Scope, to: 'read' | 'change'): Docum
   };
 }
 
+/** "Turns are only ever added. No turn is edited or removed, except by a privacy deletion" (INV-05). */
+function neverChanged(name: ScopedName): void {
+  if (name === 'turns') throw new Error('A saved turn never changes');
+}
+
 export type Page<D> = { items: D[]; next?: string };
 export type Repository<N extends ScopedName> = ReturnType<typeof scoped<N>>;
 
@@ -133,6 +138,7 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
 
   /** A change of what nobody edits, checked like every other. */
   function noted(scope: S, changes: Changes<D>, without: readonly string[]): Document {
+    neverChanged(name);
     const { within: limit } = limitOf(name, scope);
     const stamped = STAMPED.find((field) => field in changes || without.includes(field));
     if (stamped) throw new Error(`"${stamped}" is set by the repository only`);
@@ -225,6 +231,7 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
       changes: Changes<D>,
       { session }: InTransaction = {},
     ): Promise<D> {
+      neverChanged(name);
       const scope = editable as S; // "never" above only keeps out collections without a rev.
       const stamped = STAMPED.find((field) => field in changes);
       if (stamped) throw new Error(`"${stamped}" is set by the repository only`);
@@ -293,6 +300,7 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
 
     /** Only where a new document takes the place of this one, in the same transaction. */
     async replaced(scope: S, id: string, { session }: { readonly session: ClientSession }): Promise<void> {
+      neverChanged(name);
       const { deletedCount } = await collection.deleteOne(within(scope, 'change', { _id: id }), { session });
       if (deletedCount !== 1) throw new ApiError('NOT_FOUND');
     },

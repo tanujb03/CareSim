@@ -6,7 +6,7 @@ import type { AttemptDoc, VersionDoc } from '../../data/collections.ts';
 import { scoped } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
 import type { Session, SignIn } from '../../http/session.ts';
-import type { Start } from './start.ts';
+import { type Start, WERE_OPEN } from './start.ts';
 import { lineIn, titleIn, titlesOf } from './view.ts';
 
 /** From the best to the worst. */
@@ -31,10 +31,11 @@ export function createLibrary(
     signIn: SignIn,
     { language, criterionId, limit, cursor }: z.infer<typeof ListLibrary>,
   ) {
-    const seen = await versions.list(scopes.centre(caller), { status: { $in: ['published', 'suspended'] } });
+    const seen = await versions.list(scopes.centre(caller), { status: { $in: [...WERE_OPEN] } });
     const languages = await offered(caller);
     const live = [...new Set(seen.map(({ scenarioId }) => scenarioId))]
       .flatMap((id) => liveOf(seen.filter(({ scenarioId }) => scenarioId === id)) ?? [])
+      .filter(({ status }) => status !== 'retired')
       .filter((version) => language === undefined || languages(version).includes(language))
       .filter(({ content }) => criterionId === undefined || content.criteria.some(({ id }) => id === criterionId))
       // The newest first, as in every list (API 1).

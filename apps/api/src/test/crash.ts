@@ -30,17 +30,17 @@ const die = (): never => {
 
 const client = await connectTo(order.uri).connect();
 const real = client.db(order.db);
-let reads = 0;
+let looks = 0;
 /** The same database, which ends us at one of the steps. */
 const collection = (name: string) => {
   const inner = real.collection<{ _id: string }>(name);
   return Object.assign(Object.create(inner), {
     async findOne(...asked: Parameters<typeof inner.findOne>) {
       const found = await inner.findOne(...asked);
-      if (name === 'attempts') reads++;
       if (after === 1 && name === 'attempts') die();
-      // The second look at the attempt is the one that asks why.
-      if (after === 3 && name === 'turns' && reads > 1) die();
+      // The first look for this turn is before the claim. The second one asks why there can be none.
+      if (name === 'turns') looks++;
+      if (after === 3 && looks === 2) die();
       return found;
     },
     async findOneAndUpdate(...asked: Parameters<typeof inner.findOneAndUpdate>) {
