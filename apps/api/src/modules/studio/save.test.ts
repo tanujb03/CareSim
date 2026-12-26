@@ -124,6 +124,8 @@ test('a try-out is over once its draft is saved, and a free visit of the open ve
   expect((await phone.call('PUT', path, { rev: draft.rev, content: WITHOUT_GOALS })).status).toBe(200);
   expect([await statusOf(tryOut), await statusOf(visit)]).toEqual(['abandoned', 'active']);
   // Another one can be started at once, and is over when the draft is thrown away.
+  // What was saved has no goals, so it could not be tried out. The draft gets its old contents back.
+  await db.collection<VersionDoc>('scenarioVersions').updateOne({ _id: draft.id }, { $set: { content: BATH } });
   const second = await start(phone, { kind: 'preview', versionId: draft.id });
   expect((await phone.confirmed('versions.discard', scenarioId, undefined, {}, 2)).status).toBe(204);
   expect([await statusOf(second), await statusOf(visit), userId === trainee.userId]).toEqual([
