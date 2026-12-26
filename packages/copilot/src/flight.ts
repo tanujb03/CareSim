@@ -74,7 +74,8 @@ export function createFlight(): Flight {
       return () => listeners.delete(listener);
     },
     async to(element, signal, asks = false) {
-      mark(undefined);
+      // Going on where it was stopped: half a text there never stands without its ring.
+      if (marked !== element) mark(undefined);
       perch = element;
       isAsking = asks;
       await fly(spotOn(element, asks), signal);
