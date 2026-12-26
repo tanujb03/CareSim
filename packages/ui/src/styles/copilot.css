@@ -194,6 +194,48 @@
     z-index: 9;
     pointer-events: none;
   }
+  /* Over the whole page, and over whatever is open on it. */
+  .sparrow-page {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+  }
+  .sparrow-note-place {
+    position: absolute;
+    left: 0;
+    right: 0;
+  }
+  .sparrow-note {
+    position: absolute;
+    bottom: var(--space-3);
+    width: max-content;
+    max-width: calc(50vw - var(--sparrow));
+    margin: 0 calc(var(--sparrow) / 2);
+    padding: var(--space-2) var(--space-3);
+    font: var(--text-work-label);
+    color: var(--ink);
+    background: var(--slate);
+    border: var(--rule-2) solid var(--marigold);
+    border-radius: var(--radius-field);
+    box-shadow: var(--shadow-lifted);
+  }
+  .sparrow-layer.is-held * {
+    animation-play-state: paused;
+  }
+  /* The control it is using wears the ring that a person's own focus has, so the bird is never the only sign. */
+  [data-copilot="here"] {
+    outline: var(--rule-3) solid var(--bucket);
+    outline-offset: var(--rule-3);
+  }
+  .dado [data-copilot="here"] {
+    outline-color: var(--focus-on-dado);
+  }
+  /* A person must press this one. */
+  [data-copilot="press"] {
+    outline: var(--rule-4) solid var(--marigold);
+    outline-offset: var(--rule-4);
+  }
   .sparrow-layer svg {
     position: absolute;
     width: 100%;

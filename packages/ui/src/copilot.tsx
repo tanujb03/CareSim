@@ -199,7 +199,7 @@ export interface CopilotSparrowProps {
 export function CopilotSparrow({ at, act, onDone }: CopilotSparrowProps) {
   const still = useReducedMotion();
   const [from, setFrom] = useState(at);
-  const [pose, setPose] = useState<'fly' | 'land' | 'tap' | 'look'>('land');
+  const [pose, setPose] = useState<SparrowPose>('land');
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
@@ -223,13 +223,30 @@ export function CopilotSparrow({ at, act, onDone }: CopilotSparrowProps) {
     };
   }, [at.x, at.y, act, still]);
 
+  return <Sparrow from={from} at={at} pose={pose} />;
+}
+
+/** How it is drawn at this moment. "land": it stands and looks round. */
+export type SparrowPose = 'fly' | 'land' | 'tap' | 'look';
+export interface SparrowProps {
+  /** Where it came from. */
+  from: Spot;
+  at: Spot;
+  pose: SparrowPose;
+  /** The person stopped it: it stays where it is, even in the air. */
+  held?: boolean;
+}
+
+/** The bird alone, for whoever keeps the time: CopilotSparrow above, and the Copilot's hand. */
+export function Sparrow({ from, at, pose, held = false }: SparrowProps) {
+  const still = useReducedMotion();
   const bend = { x: (from.x + at.x) / 2, y: Math.min(from.y, at.y) - Math.abs(at.x - from.x) / 8 };
   const path = `M${from.x} ${from.y} Q${bend.x} ${bend.y} ${at.x} ${at.y}`;
   const flying = pose === 'fly';
   // The pictures look to the left. Only in flight is the bird turned round, so that it never flies tail first.
   const toTheRight = flying && at.x > from.x;
   return (
-    <div className="sparrow-layer" aria-hidden="true">
+    <div className={classes('sparrow-layer', held && 'is-held')} aria-hidden="true">
       {flying && (
         <svg aria-hidden="true">
           <path className="sparrow-trail" pathLength={1} d={path} />
@@ -246,5 +263,33 @@ export function CopilotSparrow({ at, act, onDone }: CopilotSparrowProps) {
   );
 }
 
-/** The pictures in strip-peck. */
-const PECK = 7;
+/** The pictures in strip-peck. In the fifth the beak is down. */
+export const PECK = 7;
+export const BEAK_DOWN = 5;
+
+export interface SparrowNoteProps {
+  /** Where the sparrow stands. Nothing: there is nothing to say. */
+  at?: Spot | undefined;
+  /** The words on the button, for whoever cannot see where the sparrow stands. */
+  about: string;
+}
+
+/** What it says beside a button that only a person may press. It is there from the start, so that a screen reader hears it come. */
+export function SparrowNote({ at, about }: SparrowNoteProps) {
+  const say = useWords();
+  // On the side where there is more room. Above the button, like the bird, so it covers none of its words.
+  const toTheLeft = at && at.x > window.innerWidth / 2;
+  return (
+    <div className="sparrow-note-place" aria-live="polite" style={at && { top: at.y }}>
+      {at && (
+        <p
+          className={classes('sparrow-note', toTheLeft && 'sparrow-note--left')}
+          style={toTheLeft ? { right: window.innerWidth - at.x } : { left: at.x }}
+        >
+          <span className="vh">{about}. </span>
+          {say('copilot.pressYourself')}
+        </p>
+      )}
+    </div>
+  );
+}

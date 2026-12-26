@@ -553,6 +553,7 @@ export const mr: Draft = {
       message: null,
       sayOrType: null,
       hold: null,
+      pressYourself: null,
     },
     calendar: {
       earlier: null,

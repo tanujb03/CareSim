@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { Fragment, type ReactNode, useEffect } from 'react';
 import { codeOf, ME } from '../api/data.ts';
+import { privateWords } from '../api/heard.ts';
 import { useLook } from '../providers.tsx';
 import { Gate } from './gate.tsx';
 
@@ -22,6 +23,7 @@ export function SignedIn({ children }: { children: (me: Me) => ReactNode }) {
     if (!signedOut) return;
     // Nothing of the last person stays in memory.
     data.clear();
+    privateWords.forget();
     look(undefined);
     router.replace('/sign-in');
   }, [signedOut, data, router, look]);

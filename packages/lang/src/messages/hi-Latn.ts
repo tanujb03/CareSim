@@ -553,6 +553,7 @@ export const hiLatn: Draft = {
       message: null,
       sayOrType: null,
       hold: null,
+      pressYourself: null,
     },
     calendar: {
       earlier: null,
