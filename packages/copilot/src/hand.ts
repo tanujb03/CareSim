@@ -298,8 +298,7 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
     if (!isTypable(field)) throw new Refused('cannot_do_that');
     const all = Array.from(letters.segment(text), ({ segment }) => segment);
     const atOnce = speed === 'just_do_it' ? Math.max(1, all.length) : Math.ceil(all.length / STROKES) || 1;
-    if (own.typed && own.typed.field.isConnected && own.typed.field.value !== own.typed.now)
-      throw new Refused('page_changed');
+    if (own.typed?.field.isConnected && own.typed.field.value !== own.typed.now) throw new Refused('page_changed');
     const goesOn = own.typed?.field === field && own.typed.now === field.value && all.length > 0;
     const { before } = (goesOn && own.typed) || { before: field.value };
     let n = 0;

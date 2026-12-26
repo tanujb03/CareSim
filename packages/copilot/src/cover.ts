@@ -35,10 +35,7 @@ const LOGIN = String.raw`${NOT_BEFORE}[a-z]{3,12}-\d{4}${NOT_AFTER}`;
 const ID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const EVERY_ID = new RegExp(ID, 'gi');
 const MARK = /\[(?:name|group|login|email) \d+\]|(?<![\p{L}\p{Nd}-])id-\d+(?![\p{L}\p{Nd}])/gu;
-const MARK_OR_WORD = new RegExp(
-  String.raw`\[(?:name|group|login|email) \d+\]|(?<![\p{L}\p{Nd}-])id-\d+(?![\p{L}\p{Nd}])|[\p{L}\p{M}]+`,
-  'gu',
-);
+const MARK_OR_WORD = /\[(?:name|group|login|email) \d+\]|(?<![\p{L}\p{Nd}-])id-\d+(?![\p{L}\p{Nd}])|[\p{L}\p{M}]+/gu;
 
 /** What a batch is called besides its own name. It says nothing about which one is meant. */
 const GENERIC = ['batch', 'class', 'group', 'बैच', 'बॅच', 'वर्ग', 'कक्षा', 'क्लास', 'ग्रुप', 'गट'];
