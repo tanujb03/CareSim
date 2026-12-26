@@ -10,6 +10,10 @@ SETS = {
     "lines": ["f5_tts @ git+https://github.com/ai4bharat/IndicF5.git@13f7c4d627cc10111aea8fe9c0039462cacacdc7", "transformers==4.49.0"],
 }
 BOTH = ["torch==2.5.1", "torchaudio==2.5.1", "soundfile"]
+# Without these the installer goes back to a numba of 2021, which does not install on Python 3.11 (found on Day 3, in the
+# first real run). Look at the whole list after changing anything here, for Linux and not for this computer:
+#   uv pip compile <list> --python-platform x86_64-manylinux_2_28 --python-version 3.11 --exclude-newer 2025-07-15
+BOTH += ["numba==0.61.2", "llvmlite==0.44.0", "numpy==1.26.4", "setuptools==80.9.0"]
 
 
 def text(source: str) -> dict:
