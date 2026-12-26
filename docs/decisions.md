@@ -4,6 +4,7 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-185 | 3 | **S3-02.6: the history of a visit was attacked, and held.** 5 runs on a real replica set, 4 servers with connections of their own. In all: 300 random visits with 594 saved turns, doubles, moves, pauses and claims that ran out; 45 servers ended by force, after each step of design 9.1 and inside the transaction; 25 times 20 requests at once. Gaps, doubles, forks, answers told but not saved, turns of a device that had moved: 0 of each | Trusting the tests of single cases | Three planted mistakes went unseen by the first version of the attack, so it was sharpened. Those runs are not counted here |
 | B-184 | 3 | `library.list` shows a paused scenario as a closed door with its reason. Its order is that of the scenario's ID, the newest first | Leaving it out | Screens: "Closed doors say why" |
 | B-183 | 3 | Deleting takes away the visit with its turns and all else about it, the garland too. Only free practice and branches, and only once they are over. The log says who and which, never what was in it | Keeping the garland, as after 90 days | Whoever deletes something themselves wants it gone |
 | B-182 | 3 | What a trainee shares is seen by whoever trains them now, in any active batch. It belongs to no batch. Only a visit that is over can be shared | Asking for a batch | The contract has no field for one |
