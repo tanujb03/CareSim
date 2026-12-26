@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
-import type { CentreRole, RouteId } from '@caresim/contracts';
+import type { CentreRole, RouteId, ScenarioContent } from '@caresim/contracts';
 import { ROUTES } from '@caresim/contracts';
 import { afterAll, describe, expect, test } from 'vitest';
 import type { VersionDoc } from '../../data/collections.ts';
 import { migrate } from '../../data/migrations.ts';
 import { createHandlers } from '../../handlers.ts';
 import type { Session } from '../../http/session.ts';
+import { newId } from '../../ids.ts';
 import { signInServer } from '../../test/people.ts';
+import { BATH } from '../../test/practice.ts';
 import { testDatabase, testServer } from '../../test/server.ts';
 import { saveScenario, WITHOUT_GOALS } from '../../test/studio.ts';
 import { ACTS, type Act, LIFE, type Status, whyNot } from './life.ts';
@@ -14,7 +16,8 @@ import { ACTS, type Act, LIFE, type Status, whyNot } from './life.ts';
 const database = await testDatabase();
 const { db, client } = database;
 await migrate(db);
-const { server: signIn, person, identity } = await signInServer(database);
+const signIn = await signInServer(database);
+const { person, identity } = signIn;
 const server = await testServer({
   handlers: createHandlers({ client, db, identity }),
   // This file calls far more often than a person may.
@@ -22,9 +25,13 @@ const server = await testServer({
 });
 afterAll(async () => {
   await server.close();
-  await signIn.close();
+  await signIn.server.close();
   await database.close();
 });
+
+/** Large enough to be a version. Only what is sent, approved or published has to be a real scenario. */
+const SMALL: ScenarioContent = { ...WITHOUT_GOALS, events: [], rules: [], text: {} };
+const IS_CHECKED: readonly Act[] = ['submit', 'approve', 'publish'];
 
 const STATUSES: readonly Status[] = ['draft', 'in_review', 'approved', 'published', 'suspended', 'retired'];
 
@@ -60,7 +67,7 @@ test('the table is the one of the design, section 5.1, and has nothing else', ()
 });
 
 const ROUTE_OF: Readonly<Record<Act, readonly [RouteId, unknown?]>> = {
-  save: ['versions.save', { rev: 0, content: WITHOUT_GOALS }],
+  save: ['versions.save', { rev: 0, content: SMALL }],
   submit: ['versions.submit', {}],
   return: ['versions.decide', { decision: 'return', reason: 'The ending is too easy', languages: [] }],
   approve: ['versions.decide', { decision: 'approve', reason: 'Safe to teach', languages: ['en'] }],
@@ -106,7 +113,8 @@ const PEOPLE: readonly (readonly [name: string, who: Session, is: readonly strin
 describe.each(PEOPLE)('every act in every state, by %s', (name, who, is) => {
   test.each(ACTS)('%s', { timeout: 60_000 }, async (act) => {
     for (const status of STATUSES) {
-      const version = await saveScenario(db, { centreId, authorId: author.userId, status });
+      const content = IS_CHECKED.includes(act) ? BATH : SMALL;
+      const version = await saveScenario(db, { centreId, authorId: author.userId, status, content });
       const { from, to, by } = LIFE[act];
       const own = name === 'the author as a reviewer' && (act === 'approve' || act === 'restore');
       const why = !by.some((one) => is.includes(one))
@@ -133,15 +141,19 @@ test('whyNot says no to a role the table does not name, whatever else fits', () 
       ).toBe('FORBIDDEN');
 });
 
-test('the draft of somebody who works here no more belongs to every trainer, or it would block the scenario', async () => {
+test.each([
+  ['was removed', { status: 'removed' }],
+  ['was invited again and has not come back', { status: 'invited' }],
+  ['has another role now', { roles: ['reviewer'] }],
+])('the draft of a trainer who %s belongs to every trainer, or it would block the scenario', async (_, to) => {
   const gone = await person({ roles: ['trainer'], centreId });
   const [, trainer] = PEOPLE[1] ?? [];
   if (!trainer) throw new Error('Nobody');
-  const version = await saveScenario(db, { centreId, authorId: gone.userId, status: 'draft' });
+  const version = await saveScenario(db, { centreId, authorId: gone.userId, status: 'draft', content: SMALL });
   expect((await call(trainer, 'discard', version)).code).toBe('FORBIDDEN');
-  await db
-    .collection<{ _id: string }>('memberships')
-    .updateOne({ _id: gone.membershipId }, { $set: { status: 'removed' } });
+  await db.collection<{ _id: string }>('memberships').updateOne({ _id: gone.membershipId }, { $set: to });
+  // Working in another centre does not count here.
+  await signIn.joins({ userId: gone.userId, centreId: newId(), membershipId: newId(), roles: ['trainer'] });
   expect((await call(trainer, 'discard', version)).status).toBe(204);
 });
 

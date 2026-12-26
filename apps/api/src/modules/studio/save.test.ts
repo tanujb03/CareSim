@@ -78,7 +78,7 @@ describe('saving a draft', () => {
     expect((await save(mine)).status).toBe(200);
   });
 
-  test('saving, publishing, pausing and throwing away end the visits that try the version out', async () => {
+  test('saving a draft and throwing it away end the visits that try it out, and nothing else does (SDD 5.3)', async () => {
     const ended: string[] = [];
     const studio = createStudio({ client, db, endPreviews: async (_, id) => void ended.push(id) });
     const audit = { record: async () => undefined, nothingChanged: () => undefined };
@@ -98,7 +98,7 @@ describe('saving a draft', () => {
     await studio.versions.suspend(caller, c.scenarioId, 1, 'A joke', audit);
     await studio.versions.discard(caller, d.scenarioId, 1, audit);
     await studio.versions.restore(caller, e.scenarioId, 1, 'It is none', audit);
-    expect(ended).toEqual([a, b, c, d].map(({ _id }) => _id));
+    expect(ended).toEqual([a, d].map(({ _id }) => _id));
   });
 });
 

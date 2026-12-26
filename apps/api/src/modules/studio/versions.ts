@@ -338,25 +338,14 @@ export function createVersions({ client, db, check, quickly, endPreviews }: Stud
           return report.findings;
         },
         (findings, stillSo) =>
-          step(caller, [id, n], 'publish', audit, async (found, session) => {
+          step(caller, [id, n], 'publish', audit, (found) => {
             stillSo(found);
-            await endPreviews(caller, found.version._id, session);
             return { findings, fingerprint: fingerprint(found.version.content) };
           }),
       ),
 
     suspend: (caller: Session, id: string, n: number, reason: string, audit: AuditOfCall) =>
-      step(
-        caller,
-        [id, n],
-        'suspend',
-        audit,
-        async ({ version }, session) => {
-          await endPreviews(caller, version._id, session);
-          return { pausedBecause: reason };
-        },
-        { reason },
-      ),
+      step(caller, [id, n], 'suspend', audit, () => ({ pausedBecause: reason }), { reason }),
 
     restore: (caller: Session, id: string, n: number, reason: string, audit: AuditOfCall) =>
       step(caller, [id, n], 'restore', audit, undefined, { reason }),

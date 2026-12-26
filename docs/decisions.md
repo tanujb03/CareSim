@@ -4,10 +4,11 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-263 | 3 | `quickFindings` of the engine gives what can be seen without walking, by the same code as the whole check. It is not in the answer to a save yet | Sending it as `findings` | A page would read "nothing found" as "checked". Decided by the lead |
 | B-262 | 3 | What changed is said in English for now, with "[EN]" before it in the other languages. The words are in `packages/lang/src/changes.ts` and not in the packs of the interface | In the packs | Only the server needs them, and every phone would download them. S5-03 adds the languages |
 | B-261 | 3 | Coverage counts the version that is open to trainees now. A paused scenario shows nothing, and an older version does not stand in for it | Any published version | As for free practice (B-166) |
 | B-260 | 3 | For a manager, lines that hold a guard term of a hidden fact are left out, in every language, and IDs that name one become `hidden_1` and so on | Leaving out the facts only | His lines and the reasons tell the secret too (API 4.4) |
-| B-259 | 3 | The author's note to the reviewer and the reason for pausing are saved, but no answer has them yet | Dropping them | API 1.9 has no field, and two screens show them. For the lead |
+| B-259 | 3 | The author's note to the reviewer and the reason for pausing are saved, but no answer has them yet | Dropping them | API 1.9 has no field, and two screens show them. The lead agreed to two optional ones, `note` and `pausedBecause`, for the next version of the contract |
 | B-258 | 3 | The server checks one scenario at a time. Up to 10 wait, and whoever comes after them hears `RATE_LIMITED` | As many as are asked for | The free server has a tenth of a processor |
 | B-257 | 3 | Before review a scenario must also have a room, a figure for everybody and a body cue for every moment | The lower limits of design 6 only | Without them no visit can be shown |
 | B-256 | 3 | A language is switched on only if the reviewer names it, the checker finds no error in it, and every line that a trainee can meet in English is there. Without a reviewer, every such language is on | Only the reviewer's word. English only | Screen "Studio: words in each language". Otherwise nobody could ever switch on a language in a centre that publishes directly |

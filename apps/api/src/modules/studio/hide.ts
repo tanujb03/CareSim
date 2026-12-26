@@ -1,5 +1,5 @@
 import type { ScenarioContent, Version } from '@caresim/contracts';
-import { findQuote, LIBRARY } from '@caresim/engine';
+import { findWords, LIBRARY, wordsOf } from '@caresim/engine';
 
 /** A manager gets everything of a version except its hidden facts (API 4.4). They neither write nor judge it. */
 
@@ -13,8 +13,11 @@ type Words = ScenarioContent['text'][string];
 
 function hiderFor(contents: readonly ScenarioContent[]) {
   const hidden = contents.flatMap(({ facts }) => facts).filter(({ visibility }) => visibility === 'hidden');
-  const terms = hidden.flatMap(({ guardTerms }) => Object.values(guardTerms).flat());
-  const isTold = (text: string) => terms.some((term) => findQuote(text, term) !== undefined);
+  const terms = hidden.flatMap(({ guardTerms }) => Object.values(guardTerms).flat().map(wordsOf));
+  const isTold = (text: string) => {
+    const said = wordsOf(text); // Once for all terms: cleaning takes far longer than looking.
+    return terms.some((term) => findWords(said, term) !== undefined);
+  };
   const others = new Map<string, string>();
 
   /** An ID that is a hidden fact's own, or that gives one away. It gets a number, the same wherever it stands. */

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { ScenarioContent } from '@caresim/contracts';
-import { findQuote } from '@caresim/engine';
+import { findWords, wordsOf } from '@caresim/engine';
 import { afterAll, describe, expect, test } from 'vitest';
 import type { VersionDoc } from '../../data/collections.ts';
 import { addCourse } from '../../data/course.ts';
@@ -102,6 +102,7 @@ describe('a manager reads everything but hidden facts', () => {
     const trainer = await staff(['trainer'], { centreId });
     const hidden = content.facts.filter(({ visibility }) => visibility === 'hidden');
     const terms = hidden.flatMap(({ guardTerms }) => Object.values(guardTerms).flat());
+    const cleaned = terms.map(wordsOf);
     const decision = { by: newId(), at: new Date(), decision: 'approve' as const, languages: ['en'] };
     const changed = copy(content);
     for (const words of Object.values(changed.text))
@@ -124,10 +125,11 @@ describe('a manager reads everything but hidden facts', () => {
     await db.collection<VersionDoc>('scenarioVersions').insertOne({ ...version, _id: newId(), n: 2, content: changed });
     const path = `/scenarios/${version.scenarioId}/versions`;
 
-    const told = (text: string) => [
-      ...hidden.filter(({ id }) => text.includes(id)).map(({ id }) => id),
-      ...terms.filter((term) => findQuote(text, term) !== undefined),
-    ];
+    const told = (text: string) => {
+      const said = wordsOf(text);
+      const found = terms.filter((_, i) => findWords(said, cleaned[i] ?? []) !== undefined);
+      return [...hidden.filter(({ id }) => text.includes(id)).map(({ id }) => id), ...found];
+    };
     const seen = await manager.phone.get(`${path}/1`);
     expect(seen.status).toBe(200);
     // Every line and every ID by itself, with its underlines read as spaces.
@@ -136,7 +138,7 @@ describe('a manager reads everything but hidden facts', () => {
       lines.push(key.replaceAll('_', ' '), ...(typeof value === 'string' ? [value, value.replaceAll('_', ' ')] : []));
       return value;
     });
-    expect(lines.flatMap(told)).toEqual([]);
+    expect([...new Set(lines)].flatMap(told)).toEqual([]);
     expect(seen.answer.content.facts).toEqual(content.facts.filter(({ visibility }) => visibility === 'known'));
     // Everything else is there: as many rules, moments and endings, and nearly all lines.
     for (const part of ['rules', 'stages', 'endings', 'events'] as const)
