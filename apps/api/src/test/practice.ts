@@ -7,9 +7,13 @@ import { newId } from '../ids.ts';
 import { hashOfKey } from '../modules/practice/attempts.ts';
 import { titlesOf } from '../modules/practice/view.ts';
 
-const FILE = new URL('../../../../content/scenarios/bath.json', import.meta.url);
-/** Scenario 1, as it is in the folder "content". */
-export const BATH: ScenarioContent = Schema.parse(JSON.parse(readFileSync(FILE, 'utf8')).content);
+const read = (name: string): ScenarioContent => {
+  const file = new URL(`../../../../content/scenarios/${name}.json`, import.meta.url);
+  return Schema.parse(JSON.parse(readFileSync(file, 'utf8')).content);
+};
+/** Scenarios 1 and 3, as they are in the folder "content". */
+export const BATH = read('bath');
+export const FLOOR = read('floor');
 
 const put = async <D extends { _id: string }>(db: Db, name: string, doc: D): Promise<D> => {
   await db.collection<{ _id: string }>(name).insertOne({ ...doc });

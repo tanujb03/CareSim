@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { ROUTES } from '@caresim/contracts';
+import { playTurn, startState } from '@caresim/engine';
 import { afterAll, describe, expect, test } from 'vitest';
 import type { AttemptDoc, TurnDoc } from '../../data/collections.ts';
 import { migrate } from '../../data/migrations.ts';
@@ -7,7 +8,7 @@ import { createHandlers } from '../../handlers.ts';
 import { memoryCounts } from '../../http/limits.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
-import { attemptOf, BATH, FROM_DEVICE, saveAssignment, saveVersion, turnOf } from '../../test/practice.ts';
+import { attemptOf, BATH, FLOOR, FROM_DEVICE, saveAssignment, saveVersion, turnOf } from '../../test/practice.ts';
 import { TEST_KEYS, testDatabase, testServer } from '../../test/server.ts';
 import { createIdentity } from '../identity/service.ts';
 import { attemptFor, turnsFor } from './view.ts';
@@ -153,6 +154,48 @@ test('an assessor sees events, but not that a guess was right. A care supervisor
   expect(() => attemptFor('supervisor', doc, BATH, turns)).toThrow('FORBIDDEN');
   expect(() => turnsFor('supervisor', doc, BATH, turns)).toThrow('FORBIDDEN');
 });
+
+test.for([
+  ['Suman', BATH, 'misses_wife', 'That is close to his heart, and there is little trust between you now.'],
+  [
+    'the old age home',
+    FLOOR,
+    'afraid_of_losing_her_home',
+    'That word frightens her, and there is little trust between you now.',
+  ],
+] as const)(
+  'INV-01 %s, named too early and never told: no event and no reason says that it was right',
+  async ([, content, fact, says]) => {
+    const start = startState(content);
+    const early = { ...start, vars: { ...start.vars, trust: 1 } };
+    const played = playTurn(content, early, [
+      { event: 'acknowledged_feeling', from: 'words', quote: 'I see', at: 0, certainty: 'clear' },
+      { event: 'named_hidden_fact', from: 'system', at: 3, fact },
+    ]);
+    if (!played.ok) throw new Error('The rules do not settle');
+    const { state, events, ran } = played;
+    expect(state.facts).not.toContain(fact);
+    const doc = { state, language: 'en' };
+    const attempt = attemptOf(await saveVersion(db, newId()), { centreId: newId(), traineeId: newId() });
+    const turn = turnOf(attempt, { state, events, ran });
+    for (const viewer of ['traineeAfter', 'assessor'] as const) {
+      const said = JSON.stringify(turnsFor(viewer, doc, content, [turn]));
+      expect(said).not.toContain('named_hidden_fact');
+      expect(said).not.toContain(says);
+      // What else happened in the same turn keeps its reason.
+      expect(said).toContain('acknowledged_feeling');
+      expect(turnsFor(viewer, doc, content, [turn])[0]?.because?.length).toBeGreaterThan(0);
+      const alone = { ...turn, events: events.slice(1), ran: ran.filter(({ event }) => event === 'named_hidden_fact') };
+      expect(turnsFor(viewer, doc, content, [alone])[0]).toMatchObject({ events: [], because: [] });
+    }
+    const trainer = JSON.stringify(turnsFor('trainer', doc, content, [turn]));
+    expect(trainer).toContain('named_hidden_fact');
+    expect(trainer).toContain(says);
+    // Told later in the visit after all, the trainee may read it too.
+    const told = { ...doc, state: { ...state, facts: [fact] } };
+    expect(JSON.stringify(turnsFor('traineeAfter', told, content, [turn]))).toContain(says);
+  },
+);
 
 test('a fact that he has told may be named', async () => {
   const { fact } = await visit();

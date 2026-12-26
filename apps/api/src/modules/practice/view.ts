@@ -74,11 +74,13 @@ export function turnFor(
 ): TurnView {
   if (!maySee(viewer, 'words')) throw new ApiError('FORBIDDEN');
   const { events, ran } = turn;
-  // That a guess was right gives away the fact he never told (API 6, "Hidden facts never unlocked").
+  // That a guess was right gives away the fact he never told (API 6, "Hidden facts never unlocked"). So does the
+  // sentence of every rule that ran for it. Those rules carry only the event, so all of them go if one guess has to.
   const isGuess = (event: (typeof events)[number]) =>
-    event.from === 'system' && event.fact !== undefined && !unlocked.includes(event.fact);
-  const shown = events.filter((event) => maySeeLockedFacts(viewer) || !isGuess(event));
-  const because = [...new Set(ran.map(({ rule }) => rule))]
+    !maySeeLockedFacts(viewer) && event.from === 'system' && event.fact !== undefined && !unlocked.includes(event.fact);
+  const guesses = new Set(events.filter(isGuess).map(({ event }) => event));
+  const shown = events.filter((event) => !isGuess(event));
+  const because = [...new Set(ran.flatMap(({ rule, event }) => (guesses.has(event) ? [] : [rule])))]
     .map((rule) => lineIn(content, language, (words) => words.because?.[rule]))
     .filter((line) => line !== '');
   return {
