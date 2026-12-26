@@ -50,7 +50,7 @@ async function visit(
     });
   const saved = (turnId: string) => server.call(`${path}/${turnId}`, { as: session, headers: FROM_DEVICE });
   const history = () => db.collection<TurnDoc>('turns').find({ attemptId: doc._id }).toArray();
-  return { server, turn, send, saved, history };
+  return { server, turn, send, saved, history, session, path };
 }
 
 type Event = { event: string; data: ReturnType<typeof JSON.parse> };
@@ -171,6 +171,24 @@ describe('the stream of a turn (API 5.1)', () => {
     expect(await history()).toHaveLength(1);
     // Nobody was there to hear it, and that is no fault of the server's.
     expect(server.lines.filter((line) => line.includes('"error"'))).toEqual([]);
+  });
+
+  test('he notices you sitting down within half a second, however slow the AI is', LIMIT, async () => {
+    const { server, saved, history, session, path } = await visit(standIn({ delay: 60_000 }));
+    const body = { turnId: newId(), n: 0, body: [{ event: 'came_to_level', source: 'button' }] };
+    const from = performance.now();
+    const res = await server.open(path, {
+      ...{ method: 'POST', as: session, headers: FROM_DEVICE, body: JSON.stringify(body) },
+    });
+    const read = follow(res);
+    const early = await read.until('event: cue');
+    const took = performance.now() - from;
+    const events = eventsOf(early + (await read.rest()));
+    expect(took).toBeLessThan(500);
+    expect(events.map(({ event }) => event)).toEqual(['accepted', 'cue', 'reply']);
+    expect(events[2]?.data.turn).not.toHaveProperty('reply');
+    expect((await saved(body.turnId)).status).toBe(200);
+    expect(await history()).toHaveLength(1);
   });
 
   test('a line now and then keeps it open while he thinks, and none comes after the end', LIMIT, async () => {

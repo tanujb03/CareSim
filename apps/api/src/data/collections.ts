@@ -118,6 +118,8 @@ export type AttemptDoc = CentreDoc & {
   /** The last turn, or the start before the first. Idle time is counted from here (SDD 5.3), in time.ts. */
   lastTurnAt: Date;
   resumedAt?: Date;
+  /** The last turn with a movement in it, such as sitting down. */
+  lastMovedAt?: Date;
   updatedAt: Date;
   /** Only while it is open (SDD 16.2). So the database itself allows one, and a closed one blocks nobody. */
   openKey?: string;

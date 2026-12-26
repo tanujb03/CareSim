@@ -33,6 +33,8 @@ const SECOND = 1000;
 const CLAIM = 60 * SECOND;
 /** "All AI work in a turn has 45 seconds in total, less than the claim." */
 const AI_WORK = 45 * SECOND;
+/** "Limited to one change every 3 seconds" (SDD 9.4), for movements sent without words. */
+const BETWEEN_MOVES = 3 * SECOND;
 /** Each time, somebody else was faster or has just finished. More than this cannot happen by chance. */
 const MOST_TRIES = 5;
 
@@ -84,6 +86,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
         attemptsThatAre('active'),
         { 'device.no': device.no, 'device.hash': device.hash, n: asked.n },
         notClaimed(),
+        ...(asked.text === undefined ? [hasStoodStill()] : []),
       ],
     };
     const mine = { token: newToken(), turnId: asked.turnId, until: new Date(now().getTime() + times.claim) };
@@ -114,6 +117,9 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
     if (doc.status !== 'active') throw new ApiError('INVALID_STATE', { details: { status: doc.status } });
     if (doc.n !== asked.n) throw new ApiError('TURN_OUT_OF_ORDER', { details: { n: doc.n } });
     if (isClaimed(doc)) throw new ApiError('TURN_IN_PROGRESS');
+    const wait = (doc.lastMovedAt?.getTime() ?? 0) + BETWEEN_MOVES - now().getTime();
+    if (asked.text === undefined && wait > 0)
+      throw new ApiError('RATE_LIMITED', { retryAfter: Math.ceil(wait / SECOND) });
     return undefined;
   }
 
@@ -175,6 +181,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
         {
           ...{ n, state: turn.state, garland: [...doc.garland, turn.flower], lastTurnAt: time, updatedAt: time },
           ...(turn.text === undefined ? {} : { spokenTurns: doc.spokenTurns + 1 }),
+          ...(turn.body === undefined ? {} : { lastMovedAt: time }),
           ...(ends ? { status: 'completed' as const } : {}),
         },
         { session, without: ends ? CLOSING : ['claim'] },
@@ -253,6 +260,11 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
     },
   };
 }
+/** Long enough since the last movement. */
+const hasStoodStill = (): Filter<AttemptDoc> => ({
+  $or: [{ lastMovedAt: { $exists: false } }, { lastMovedAt: { $lte: new Date(now().getTime() - BETWEEN_MOVES) } }],
+});
+
 /** What the trainee gave, without what is missing. */
 function givenIn({ text, heard, input, body, voice }: TurnInput | TurnDoc) {
   return {

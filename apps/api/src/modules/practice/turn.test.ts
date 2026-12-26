@@ -236,6 +236,53 @@ describe('a turn', () => {
   });
 });
 
+describe('a movement without words (SDD 9.4)', () => {
+  const sat = { event: 'came_to_level' as const, source: 'camera' as const };
+  const left = { event: 'gave_space' as const, source: 'key' as const };
+
+  test('is never "quiet", also if the scenario knows nothing about it, and it adds a flower', async () => {
+    const { send, history, now } = await visit();
+    expect((await send({ n: 0, body: [{ event: 'moved_away', source: 'button' }] })).code).toBe('ok');
+    const [turn] = await history();
+    expect(turn?.events).toEqual([{ event: 'moved_away', from: 'body', source: 'button', applied: true }]);
+    expect(turn).not.toHaveProperty('text');
+    expect(turn).not.toHaveProperty('reply');
+    expect(await now()).toMatchObject({ n: 1, spokenTurns: 0, garland: ['half'], state: { turn: 1 } });
+  });
+
+  test('at most one every 3 seconds. Words never wait for that', async () => {
+    const start = Date.now();
+    setNow(new Date(start));
+    const { send, isWhole } = await visit();
+    const first = { turnId: newId(), n: 0, body: [sat] };
+    expect((await send(first)).code).toBe('ok');
+    expect(await send({ n: 1, body: [left] })).toEqual({ code: 'RATE_LIMITED', said: [] });
+    // The one before, sent again, is no new movement.
+    expect((await send(first)).code).toBe('ok');
+    expect((await send({ n: 1, body: [left], ...words('I will sit there') })).code).toBe('ok');
+    setNow(new Date(start + 2999));
+    expect((await send({ n: 2, body: [sat] })).code).toBe('RATE_LIMITED');
+    setNow(new Date(start + 3000));
+    expect((await send({ n: 2, body: [sat] })).code).toBe('ok');
+    await isWhole(3);
+  });
+
+  test('two at the same moment: one is taken', async () => {
+    const { send, isWhole } = await visit();
+    const codes = (await Promise.all([send({ n: 0, body: [sat] }), send({ n: 0, body: [left] })])).map(
+      ({ code }) => code,
+    );
+    expect(codes.filter((code) => code === 'ok')).toHaveLength(1);
+    await isWhole(1);
+  });
+
+  test('comes before the words of the same turn', async () => {
+    const { send, history } = await visit();
+    await send({ n: 0, body: [sat], ...words('asked permission') });
+    expect((await history())[0]?.events.map(({ event }) => event)).toEqual(['came_to_level', 'asked_permission']);
+  });
+});
+
 describe('when an AI fails', () => {
   test('AI_BUSY if nobody can listen: nothing is saved, and the same turn can be sent again at once', async () => {
     const { send, isWhole } = await visit();
