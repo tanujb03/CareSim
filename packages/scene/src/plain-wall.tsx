@@ -7,12 +7,10 @@ const LONG = 40;
  * A visit in a home that has no room and no figures yet (S5-08): the wall of the page, the light of the five steps, and
  * what the body does in the scenario's own words. Never Mr. Joshi's room: that would be the wrong person.
  */
-export function PlainWall({ warmth, words, lang }: { warmth: number; words: string; lang?: string | undefined }) {
+export function PlainWall({ warmth, words, lang }: { warmth: number; words?: string; lang?: string | undefined }) {
   return (
     <div
       className="wall"
-      data-room="wall"
-      data-warmth={warmth}
       style={{
         position: 'absolute',
         inset: 0,
@@ -44,18 +42,20 @@ export function PlainWall({ warmth, words, lang }: { warmth: number; words: stri
           transition: 'opacity var(--time-mood)',
         }}
       />
-      <p
-        lang={lang}
-        style={{
-          position: 'relative',
-          maxWidth: '24ch',
-          textAlign: 'center',
-          overflowWrap: 'anywhere',
-          font: words.length > LONG ? 'var(--text-heading)' : 'var(--text-title)',
-        }}
-      >
-        {words}
-      </p>
+      {words && (
+        <p
+          lang={lang}
+          style={{
+            position: 'relative',
+            maxWidth: '24ch',
+            textAlign: 'center',
+            overflowWrap: 'anywhere',
+            font: words.length > LONG ? 'var(--text-heading)' : 'var(--text-title)',
+          }}
+        >
+          {words}
+        </p>
+      )}
     </div>
   );
 }

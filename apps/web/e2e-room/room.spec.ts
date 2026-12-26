@@ -16,7 +16,9 @@ const pictureIsThere = (page: Page, name: string) =>
 test('INV-19 when the device takes the 3D away, the still picture is there', async ({ page }) => {
   await page.goto('/dev/room?level=medium');
   await moving(page);
-  await expect(room(page).locator('img')).toHaveCount(0);
+  // The still picture lies ready under the moving one. From here on nothing more can be loaded.
+  await pictureIsThere(page, '1-wary-phone');
+  await page.route('**/*.webp', (r) => r.abort());
 
   await room(page)
     .locator('canvas')
@@ -44,20 +46,21 @@ test('INV-19 with 3D blocked completely the whole visit can be seen, and nothing
   await pictureIsThere(page, '1-wary-phone');
   const trust = page.getByLabel('Wary to trusting');
   const cue = page.getByLabel('What his body does');
-  for (const [warmth, name] of [
-    ['0.25', 'looks_to_window'],
-    ['0.5', 'looks_up'],
-    ['0.5', 'looks_down'],
-    ['1', 'open_hands'],
-    ['1', 'settled'],
+  for (const [warmth, name, picture] of [
+    ['0.25', 'wary', '2-wary'],
+    ['0.25', 'looks_to_window', '2-wary--looks_to_window'],
+    ['0.5', 'looks_up', '3-looks_up'],
+    ['0.5', 'looks_down', '3-looks_up--looks_down'],
+    ['1', 'open_hands', '5-open_hands'],
+    ['1', 'settled', '5-settled'],
   ] as const) {
     await trust.fill(warmth);
     await cue.selectOption(name);
-    await pictureIsThere(page, `${Number(warmth) * 4 + 1}-${name}-phone`);
+    await pictureIsThere(page, `${picture}-phone`);
     await expect(room(page)).toHaveAttribute('aria-label', `Mr. Joshi: ${name}`);
   }
   expect(loaded.filter((url) => url.includes('.glb') || url.includes('light-'))).toEqual([]);
-  // Only what was needed: six pictures, or one more while two choices were made one after the other.
+  // Only what was needed: seven pictures, and one more each time two choices were made one after the other.
   expect(new Set(loaded.filter((url) => url.includes('-phone'))).size).toBeLessThanOrEqual(11);
   expect(loaded.filter((url) => url.includes('-wide'))).toEqual([]);
 });
@@ -185,4 +188,48 @@ test('by button or by key you come down to his level, and stand up again, at eve
     await expect(page.getByRole('button', { name: 'Stand up' })).toBeVisible();
     await page.emulateMedia({ reducedMotion: 'no-preference' });
   }
+});
+
+test('INV-19 without 3D and without any picture the words stand on the wall, and the picture comes when it can', async ({
+  page,
+}) => {
+  await page.route('**/*.webp', (r) => r.abort());
+  await page.goto('/dev/room?level=low&cue=wary');
+  await expect(room(page).getByText('Mr. Joshi: wary')).toBeVisible();
+  await page.unroute('**/*.webp');
+  await pictureIsThere(page, '1-wary-phone');
+  await expect(room(page).getByText('Mr. Joshi: wary')).toHaveCount(0);
+
+  // The next picture is slow. The one before stays until it is there.
+  await page.route('**/*.webp', async (r) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await r.continue();
+  });
+  await page.getByLabel('What his body does').selectOption('looks_down');
+  await page.waitForTimeout(700);
+  await pictureIsThere(page, '1-wary-phone');
+  await pictureIsThere(page, '1-wary--looks_down-phone');
+});
+
+test('still pictures fade into each other, also for somebody who asked for less movement', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/dev/room?level=low&cue=wary');
+  await pictureIsThere(page, '1-wary-phone');
+  await page.evaluate(() => {
+    const seen: number[] = [];
+    Object.assign(window, { seen });
+    const look = () => {
+      const img = document.querySelector('img[data-still="1-wary--looks_down-phone"]');
+      if (img) seen.push(Number(getComputedStyle(img).opacity));
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.getByLabel('What his body does').selectOption('looks_down');
+  await pictureIsThere(page, '1-wary--looks_down-phone');
+  await page.waitForTimeout(600);
+  const between = await page.evaluate(
+    () => (window as unknown as { seen: number[] }).seen.filter((o) => o > 0.05 && o < 0.95).length,
+  );
+  expect(between).toBeGreaterThan(3);
 });

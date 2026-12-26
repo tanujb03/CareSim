@@ -300,6 +300,8 @@ export const stepOf = (warmth: number) => Math.round(Math.min(1, Math.max(0, war
 /** What he sits like now: the pose of his whole body, and perhaps one of his head on top. */
 export interface Sits {
   body: PoseName;
+  /** A pose of the head alone, on top. */
+  head?: PoseName;
   towel: Towel;
   stance: Stance;
 }
@@ -310,7 +312,7 @@ export function takeUp(name: PoseName, before: Sits | undefined, warmth: number)
   if (head) {
     const base = before ?? takeUp(STEPS[stepOf(warmth)] ?? 'wary', undefined, warmth);
     const own = takeUp(base.body, base, warmth);
-    return { ...own, stance: { ...own.stance, ...head } };
+    return { ...own, head: name, stance: { ...own.stance, ...head } };
   }
   const found: Whole =
     name === 'settled' ? SETTLED[before?.towel === 'aside' ? 'aside' : 'folded'] : WHOLE[name as keyof typeof WHOLE];

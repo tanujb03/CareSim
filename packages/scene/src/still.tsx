@@ -3,99 +3,152 @@ import { TIME, useReducedMotion } from '@caresim/ui';
 import { useEffect, useRef, useState } from 'react';
 import { wideness } from './camera.ts';
 import { isPose } from './cues.ts';
-import { STEPS, stepOf } from './poses.ts';
+import { PlainWall } from './plain-wall.tsx';
+import { type Sits, STEPS, stepOf, takeUp } from './poses.ts';
 import { STILLS } from './stills.gen.ts';
 
-/** The name of the picture for this much trust and this pose. Where there is none, his trust alone says how he sits. */
-export function stillFor(warmth: number, cue: string | undefined, wide: boolean): string {
+/** The first of these pictures that there is. Fewer details first give up his glance, then his pose, never his trust. */
+export function stillFor(sits: Sits, warmth: number, wide: boolean, beside = false): string | undefined {
   const step = stepOf(warmth);
   const shape = wide ? 'wide' : 'phone';
-  const name = `${step + 1}-${cue}-${shape}`;
-  return name in STILLS ? name : `${step + 1}-${STEPS[step]}-${shape}`;
+  const body = ({ body, towel }: Pick<Sits, 'body' | 'towel'>) =>
+    body === 'settled' && towel === 'folded' ? 'settled_folded' : body;
+  const own = takeUp(STEPS[step] ?? 'wary', undefined, warmth);
+  const near = beside ? '-beside' : '';
+  const names = [
+    ...(sits.head && !beside ? [`${body(sits)}--${sits.head}`] : []),
+    `${body(sits)}${near}`,
+    `${body(own)}${near}`,
+    body(own),
+  ];
+  return names.map((n) => `${step + 1}-${n}-${shape}`).find((n) => n in STILLS);
 }
+
+/** Try a picture that did not come again after this long, each time twice as long. */
+const AGAIN = 2000;
+/** So long nothing is said while the very first picture loads. Then the words stand on the wall. */
+const PATIENCE = 700;
 
 export interface StillRoomProps {
   /** His trust, from 0 to 1. */
   warmth: number;
   cue?: string | undefined;
-  /** You have come down to his level: the picture comes nearer. */
+  /** You have come down to his level. */
   beside?: boolean | undefined;
-  /** Is the right picture there? The first time, and each time another one was needed. */
+  /** What to write on the wall while there is no picture at all. */
+  words: string;
+  lang?: string | undefined;
+  /** Is the right picture there? */
   onShown?: (shown: boolean) => void;
 }
 
 /**
- * The Low level: a finished picture for each step of trust and each cue, taken from the moving room, with a cross-fade.
- * Only the one that is needed is loaded. What it shows is said by the room around it.
+ * The Low level, and what lies ready under the moving room: a finished picture for each step of trust and each cue, taken
+ * from the moving room, with a cross-fade. Only the one that is needed is loaded, and the one before stays until it is
+ * there. He remembers where the towel is, as the moving one does.
  */
-export function StillRoom({ warmth, cue, beside = false, onShown }: StillRoomProps) {
+export function StillRoom({ warmth, cue, beside = false, words, lang, onShown }: StillRoomProps) {
   const quick = useReducedMotion();
-  const frame = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const [wide, setWide] = useState<boolean>();
   useEffect(() => {
-    const box = frame.current;
-    if (!box) return;
-    const look = () => setWide(wideness(box.clientWidth || 1, box.clientHeight || 1) > 0.5);
+    const frame = box.current;
+    if (!frame) return;
+    const look = () => setWide(wideness(frame.clientWidth || 1, frame.clientHeight || 1) > 0.5);
     look();
     if (typeof ResizeObserver === 'undefined') return;
     const watch = new ResizeObserver(look);
-    watch.observe(box);
+    watch.observe(frame);
     return () => watch.disconnect();
   }, []);
 
-  // With a cue it does not know, he stays as he is.
-  const known = useRef<string>(undefined);
-  if (cue === undefined || isPose(cue)) known.current = cue;
-  const wanted = wide === undefined ? undefined : stillFor(warmth, known.current, wide);
+  // How he sits follows from how he sat before. With a cue that is no pose, he stays as he is.
+  const step = stepOf(warmth);
+  const [sits, setSits] = useState(() => ({ cue, step, now: takeUp(poseOf(cue, step), undefined, warmth) }));
+  if (sits.cue !== cue || (cue === undefined && sits.step !== step)) {
+    const stays = cue !== undefined && !isPose(cue);
+    setSits({ cue, step, now: stays ? sits.now : takeUp(poseOf(cue, step), sits.now, warmth) });
+  }
+  const wanted = wide === undefined ? undefined : stillFor(sits.now, warmth, wide, beside);
 
+  /** The picture that is seen, and how often the wanted one has failed to come. */
   const [shown, setShown] = useState<string>();
-  const [loaded, setLoaded] = useState<string>();
-  const there = wanted !== undefined && (loaded === wanted || shown === wanted);
+  const [failed, setFailed] = useState({ name: '', times: 0 });
+  const times = failed.name === wanted ? failed.times : 0;
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setWaited(true), PATIENCE);
+    return () => clearTimeout(timer);
+  }, []);
+
   const tell = useRef(onShown);
   tell.current = onShown;
+  const there = wanted !== undefined && shown === wanted;
   useEffect(() => tell.current?.(there), [there]);
-  useEffect(() => {
-    if (!wanted || loaded !== wanted || shown === wanted) return;
-    const timer = setTimeout(() => setShown(wanted), quick ? TIME.quick : TIME.mood);
-    return () => clearTimeout(timer);
-  }, [loaded, wanted, shown, quick]);
+
+  // The new picture is laid over the one before, and fades in once it has come.
+  const [below, setBelow] = useState<string>();
+  const arrived = (name: string, img: HTMLImageElement) => {
+    if (shown === name) return;
+    const before = shown;
+    setBelow(before);
+    setShown(name);
+    // Not a transition in CSS: for people who asked for less movement those are switched off, and a hard cut is no fade.
+    if (before)
+      img.animate?.([{ opacity: 0 }, { opacity: 1 }], {
+        duration: quick ? TIME.open : TIME.mood,
+        easing: 'ease-in-out',
+      });
+  };
+  const layers = [...new Set([below, shown, wanted])].filter((name) => name !== undefined);
 
   return (
-    <div
-      ref={frame}
-      data-beside={beside}
+    <div ref={box} style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
+      {!shown && <PlainWall warmth={warmth} {...((waited || times > 0) && { words, lang })} />}
+      {layers.map((name) => (
+        <Picture
+          // A picture that failed is asked for anew. One that has come stays the same, so that its fade is not cut short.
+          key={`${name} ${failed.name === name ? failed.times : 0}`}
+          name={name}
+          seen={name === shown || name === below}
+          onCome={arrived}
+          onFail={() => {
+            const next = times + 1;
+            setTimeout(() => setFailed({ name, times: next }), AGAIN * 2 ** Math.min(times, 4));
+            if (times === 0) setWaited(true);
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+const poseOf = (cue: string | undefined, step: number) => (cue && isPose(cue) ? cue : (STEPS[step] ?? 'wary'));
+
+interface PictureProps {
+  name: string;
+  seen: boolean;
+  onCome: (name: string, img: HTMLImageElement) => void;
+  onFail: () => void;
+}
+function Picture({ name, seen, onCome, onFail }: PictureProps) {
+  return (
+    <img
+      src={STILLS[name]}
+      alt=""
+      data-still={name}
+      onLoad={(e) => onCome(name, e.currentTarget)}
+      onError={onFail}
       style={{
         position: 'absolute',
         inset: 0,
-        overflow: 'hidden',
-        // Towards his face. For less movement it is simply there.
-        transform: beside ? 'scale(1.22)' : 'none',
-        transformOrigin: wide ? '47% 38%' : '45% 30%',
-        transition: quick ? 'none' : 'transform var(--time-mood) var(--ease-door)',
+        width: '100%',
+        height: '100%',
+        objectFit: 'cover',
+        // On a screen of another shape the lowest part goes first, never his head.
+        objectPosition: '50% 8%',
+        opacity: seen ? 1 : 0,
       }}
-    >
-      {[...new Set([shown, wanted])].map(
-        (name) =>
-          name && (
-            <img
-              key={name}
-              src={STILLS[name]}
-              alt=""
-              data-still={name}
-              onLoad={() => setLoaded(name)}
-              style={{
-                position: 'absolute',
-                inset: 0,
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                opacity: name === shown || loaded === name ? 1 : 0,
-                // The first picture is simply there. The next ones come slowly, like the light.
-                transition: shown ? `opacity var(${quick ? '--time-quick' : '--time-mood'})` : 'none',
-              }}
-            />
-          ),
-      )}
-    </div>
+    />
   );
 }

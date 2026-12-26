@@ -21,7 +21,7 @@ test('nobody downloads poses in the file: they are worked out in src/poses.ts', 
 
 test('INV-19 every still picture is there and small, and none is left over', () => {
   const sizes = Object.values(STILLS).map((url) => statSync(fileURLToPath(url)).size);
-  expect(sizes).toHaveLength(62);
+  expect(sizes).toHaveLength(128);
   expect(Math.max(...sizes)).toBeLessThanOrEqual(60_000);
   expect(readdirSync(`${ASSETS}stills`)).toHaveLength(sizes.length);
 });

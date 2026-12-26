@@ -33,7 +33,7 @@ const view = (from: { low: View; high: View }, warmth: number): View => ({
 });
 
 /** 0 on an upright screen, 1 on a lying one, and in between on one that is nearly square. */
-export const wideness = (width: number, height: number) => smooth(0.95, 1.5, width / height);
+export const wideness = (width: number, height: number) => smooth(0.9, 1.25, width / height);
 
 /**
  * Points the camera. Low trust: higher and further away. High trust: level and closer. "down" runs from 0 to 1 while
