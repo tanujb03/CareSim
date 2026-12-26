@@ -11,6 +11,15 @@ export async function invite(page: Page, names: string[], who: Staff = 'anyManag
   await page.waitForURL('**/invite/cards');
 }
 
+/** A visit for everybody in Batch 3, a week from now. Ends on its own page. */
+export async function setVisit(page: Page) {
+  await page.goto('/assignments/new');
+  await page.getByLabel('For', { exact: true }).selectOption('Everyone in Batch 3');
+  await page.getByRole('checkbox', { name: 'Marathi', checked: true }).waitFor();
+  await page.getByRole('button', { name: 'Open to Batch 3' }).click();
+  await page.waitForURL(/\/assignments\/[0-9a-f-]{36}$/);
+}
+
 /** Finds somebody in People, and chooses what to do with them. */
 export async function menuOf(page: Page, name: string, what: string) {
   await page.goto('/centre/people');
@@ -218,6 +227,65 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await invite(page, ['सना कुरेशी']);
       await page.getByRole('link', { name: 'Done' }).click();
       await page.getByRole('dialog', { name: 'Leave without printing?' }).waitFor();
+    },
+  },
+  '/assignments': {
+    'as it opens': async (page) => {
+      await signIn(page, 'trainer');
+      await setVisit(page);
+      await page.goto('/assignments');
+      await page.getByRole('link', { name: 'Open this one' }).waitFor();
+      await page
+        .getByText(/^\d+ of \d+$/)
+        .first()
+        .waitFor();
+    },
+    'with nothing set yet': async (page) => {
+      await signIn(page, 'both');
+      await page.goto('/assignments');
+      await page.getByRole('heading', { name: 'Set your first visit' }).waitFor();
+    },
+    'as a manager, who may not': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/assignments');
+      await page.getByText('This page belongs to trainers').waitFor();
+    },
+  },
+  '/assignments/new': {
+    'as it opens': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/assignments/new');
+      await page.getByRole('checkbox', { name: 'Marathi', checked: true }).waitFor();
+      await page.getByRole('button', { name: /^Open to Batch/ }).waitFor();
+    },
+    'an independent one for some people': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/assignments/new');
+      await page.getByRole('radio', { name: /^Independent/ }).check();
+      await page.getByLabel('For', { exact: true }).selectOption('Some people in Batch 3');
+      await page.getByLabel('Camera').selectOption('Count people, and one photo at the start');
+      await page.getByRole('checkbox', { name: 'Nasreen Gaikwad' }).waitFor();
+      await page.getByRole('button', { name: 'Save as draft' }).click();
+      await page.getByText('Choose at least one person.').waitFor();
+    },
+    'with the calendar open': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/assignments/new');
+      await page.getByRole('button', { name: /^Due/ }).click();
+      await page.getByRole('grid').first().waitFor();
+    },
+  },
+  '/assignments/[id]': {
+    'as it opens': async (page) => {
+      await signIn(page, 'trainer');
+      await setVisit(page);
+      await page.getByRole('button', { name: 'Give Nasreen Gaikwad more time' }).waitFor();
+    },
+    'giving one person more time': async (page) => {
+      await signIn(page, 'trainer');
+      await setVisit(page);
+      await page.getByRole('button', { name: 'Give Nasreen Gaikwad more time' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Save' }).waitFor();
     },
   },
   '/centre/batches': {

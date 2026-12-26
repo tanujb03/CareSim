@@ -1,0 +1,171 @@
+'use client';
+import { type Assignment, dayInIndia } from '@caresim/contracts';
+import { control } from '@caresim/copilot';
+import { Button, CheckIcon, CircleDotIcon, CircleIcon, type Column, Table, Tag } from '@caresim/ui';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { lazy, Suspense, useState } from 'react';
+import { useTranslations } from 'use-intl';
+import { useAction } from '../api/action.ts';
+import { allBatches } from '../api/centre.ts';
+import { useMe, useSend } from '../api/data.ts';
+import { useDueDay } from '../language/day.ts';
+import { useProblem } from '../language/problems.ts';
+import { Gate } from '../shell/gate.tsx';
+import { ASSIGNMENTS, assignment, isDone, progress } from './data.ts';
+
+const MoreDialog = lazy(() => import('./more-dialog.tsx'));
+
+export type Where = {
+  trainee: { id: string; name: string };
+  status: 'not_started' | 'open' | 'done' | 'late' | 'reviewed';
+};
+/** For everybody, for one person, or a new last day for one that was closed. */
+export type Asked = { kind: 'all' | 'reopen' } | { kind: 'one'; trainee: Where['trainee'] };
+const ICONS = { not_started: CircleIcon, open: CircleDotIcon, done: CheckIcon, late: CheckIcon, reviewed: CheckIcon };
+
+/** The screen AssignmentProgress. S5-05 adds the class code, and S3-10 the way to each review. */
+export default function OneVisit({ id }: { id: string }) {
+  return <Gate query={useQuery(assignment(useMe(), id))}>{(one) => <Shown one={one} />}</Gate>;
+}
+
+function Shown({ one }: { one: Assignment }) {
+  const t = useTranslations('assignments');
+  const me = useMe();
+  const data = useQueryClient();
+  const send = useSend();
+  const problem = useProblem();
+  const day = useDueDay();
+  const { id, status, due, exceptions = [] } = one;
+  const query = useQuery(progress(me, id));
+  const { data: batches = [] } = useQuery(allBatches(me));
+  const batch = batches.find((some) => some.id === one.batchId)?.name ?? '';
+  const [asked, setAsked] = useState<Asked>();
+  const again = () => data.invalidateQueries({ queryKey: ASSIGNMENTS });
+  const close = useAction(async () => {
+    data.setQueryData(assignment(me, id).queryKey, await send('assignments.close', { params: { id } }));
+    await again();
+  });
+
+  const today = dayInIndia(new Date());
+  const isOpen = status === 'open';
+  /** Where somebody is. Whoever has not finished and is past their own last day is said to be. */
+  const whereOf = ({ trainee, status: where }: Where) => {
+    const own = exceptions.find(({ traineeId }) => traineeId === trainee.id)?.due;
+    const last = own ?? due;
+    const words = t(`status.${where}`);
+    if (!isDone(where) && last < today) return t('overdue', { status: words, day: day(last).words });
+    return own ? `${words}. ${t('hasUntil', { day: day(own).words })}` : words;
+  };
+  const columns: Column<Where>[] = [
+    { id: 'trainee', title: t('trainee'), phone: 'name', cell: ({ trainee }) => trainee.name },
+    {
+      ...{ id: 'where', title: t('where'), phone: 'reason' },
+      cell: (row) => (
+        <Tag icon={ICONS[row.status]} tone={row.status === 'not_started' ? 'soft' : 'plain'}>
+          {whereOf(row)}
+        </Tag>
+      ),
+    },
+    {
+      ...{ id: 'actions', title: t('actions'), quiet: true, phone: 'act' },
+      cell: ({ trainee, status: where }) =>
+        isOpen && !isDone(where) ? (
+          <Button
+            control={control('assignment.giveMore', trainee.id)}
+            kind="text"
+            label={t('giveMoreTo', { name: trainee.name })}
+            shown={t('giveMore')}
+            onClick={() => setAsked({ kind: 'one', trainee })}
+          />
+        ) : null,
+    },
+  ];
+  return (
+    <>
+      <p>
+        <Button control={control('assignments.back')} kind="text" label={t('title')} href="/assignments" />
+      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="title">{t('named', { visit: one.title, batch })}</h1>
+        <div className="flex flex-wrap gap-3">
+          {isOpen && (
+            <>
+              <Button
+                control={control('assignment.moreTime')}
+                kind="paper"
+                label={t('moreTime')}
+                onClick={() => setAsked({ kind: 'all' })}
+              />
+              <Button
+                control={control('assignment.close')}
+                kind="paper"
+                label={t('close')}
+                onClick={() => void close.run()}
+              />
+            </>
+          )}
+          {status === 'closed' && (
+            <Button
+              control={control('assignment.reopen')}
+              kind="paper"
+              label={t('reopen')}
+              onClick={() => setAsked({ kind: 'reopen' })}
+            />
+          )}
+        </div>
+      </div>
+      <div role="alert" className="empty:hidden">
+        {close.error !== undefined && <p>{problem(close.error)}</p>}
+      </div>
+      <Gate query={query}>
+        {(all) => {
+          const count = (fits: (where: string) => boolean) => all.filter((row) => fits(row.status)).length;
+          const numbers = [
+            [count(isDone), t('countDone')],
+            [count((where) => where === 'open'), t('countOpen')],
+            [count((where) => where === 'not_started'), t('countNotStarted')],
+          ] as const;
+          return (
+            <>
+              <dl className="stats">
+                {numbers.map(([n, words]) => (
+                  <div key={words} className="stat">
+                    <dt>{words}</dt>
+                    <dd>{n}</dd>
+                  </div>
+                ))}
+              </dl>
+              {all.length === 0 ? (
+                <p>{t('nobodyGets')}</p>
+              ) : (
+                <Table
+                  label={t('where')}
+                  columns={columns}
+                  rows={all}
+                  rowId={({ trainee }) => trainee.id}
+                  rowName={({ trainee }) => trainee.name}
+                  control={control('assignment.person')}
+                  onOpen={(row) => isOpen && !isDone(row.status) && setAsked({ kind: 'one', trainee: row.trainee })}
+                />
+              )}
+            </>
+          );
+        }}
+      </Gate>
+      {asked && (
+        <Suspense>
+          <MoreDialog
+            one={one}
+            asked={asked}
+            onClose={() => setAsked(undefined)}
+            onDone={(changed) => {
+              data.setQueryData(assignment(me, id).queryKey, changed);
+              void again();
+              setAsked(undefined);
+            }}
+          />
+        </Suspense>
+      )}
+    </>
+  );
+}

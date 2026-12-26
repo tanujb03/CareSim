@@ -188,3 +188,46 @@ html:has(.tab-bar) {
 html:has(.foot-bar) {
   scroll-padding-bottom: calc(var(--dado-phone) + var(--space-6));
 }
+
+/* Three numbers above a list: ".stats" in docs/05-screens/html/screens.css. */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+.stat {
+  display: grid;
+}
+.stats dt {
+  order: 2;
+  color: var(--ink-soft);
+}
+.stats dd {
+  font: var(--text-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+/* "14 of 25", with a short bar before it. */
+.how-many {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+.how-many > span {
+  display: inline-flex;
+  width: var(--space-18);
+  height: var(--space-3);
+  overflow: hidden;
+  background: var(--hairline);
+  border-radius: var(--radius-field);
+}
+.how-many i {
+  background: var(--action);
+}
+
+/* A whole batch to tick, in its own box, so that the button below stays in reach. */
+.people-to-tick {
+  max-height: 40vh;
+  overflow: auto;
+}

@@ -4,6 +4,7 @@ import { control } from '@caresim/copilot';
 import {
   BellIcon,
   BottomNavigation,
+  ClipboardListIcon,
   DoorOpenIcon,
   type FewPlaces,
   GraduationCapIcon,
@@ -33,7 +34,7 @@ function usePlaces(me: Me): Place[] {
   const t = useTranslations('shell');
   const path = usePathname();
   const isAt = (href: string) => path === href || path.startsWith(`${href}/`);
-  type Name = 'visits' | 'people' | 'batches' | 'activity' | 'settings' | 'messages' | 'me';
+  type Name = 'visits' | 'people' | 'assignments' | 'batches' | 'activity' | 'settings' | 'messages' | 'me';
   // Only pages that exist. The others join with the chapters that build them.
   const place = (name: Name, icon: Place['icon'], href = `/${name}`, also = href): Place => ({
     ...{ control: control(`nav.${name}`), label: t(name), href, icon },
@@ -48,7 +49,8 @@ function usePlaces(me: Me): Place[] {
     place('activity', HistoryIcon, '/centre/activity'),
     place('settings', SettingsIcon, '/centre/settings'),
   ];
-  const work = isManager(me) ? centre : isTrainer(me) ? [place('batches', UsersIcon)] : [];
+  const visits = isTrainer(me) ? [place('assignments', ClipboardListIcon)] : [];
+  const work = [...visits, ...(isManager(me) ? centre : isTrainer(me) ? [place('batches', UsersIcon)] : [])];
   return [...work, { ...place('messages', BellIcon), count: me.unread }, own];
 }
 

@@ -1,4 +1,5 @@
 // The built API with a database in memory, for the browser tests: the demo centres, and one invited trainee.
+import { readFileSync } from 'node:fs';
 import { MongoClient } from 'mongodb';
 import { localSettings, startBrowserDatabase } from '../tools/memory-database.mjs';
 
@@ -126,6 +127,37 @@ for (const [n, [name, places]] of trainees.entries()) {
   const theirs = { _id: { $in: places.map(batchId) } };
   await db.collection('batches').updateMany(theirs, { $push: { memberIds: userId } });
 }
+// The three scenarios, open to trainees, by Kavita. "Found on the floor" is not approved in Marathi.
+const kavita = await db.collection('users').findOne({ login: 'kavita@example.org' });
+const at = new Date('2026-12-20T06:00:00.000Z');
+const stamp = { rev: 0, changedBy: kavita._id, changedAt: at };
+for (const [n, name] of ['bath', 'tablet', 'floor'].entries()) {
+  const file = new URL(`../content/scenarios/${name}.json`, import.meta.url);
+  const { content, goals } = JSON.parse(readFileSync(file, 'utf8'));
+  const [scenarioId, ofCentre] = [`0193f2a0-6666-7abc-8def-01234567890${n}`, { centreId: centre._id }];
+  const status = 'published';
+  const words = Object.entries(content.text);
+  await db.collection('scenarios').insertOne({
+    ...{ _id: scenarioId, ...ofCentre, authorId: kavita._id, status, lastNumber: 1, wasCritical: false, ...stamp },
+    title: Object.fromEntries(words.map(([language, { title }]) => [language, title])),
+    ...{ safetyCritical: content.meta.safetyCritical, criterionIds: content.criteria.map(({ id }) => id) },
+    versions: [{ n: 1, status, updated: at }],
+  });
+  await db.collection('scenarioVersions').insertOne({
+    ...{ _id: `0193f2a0-7777-7abc-8def-01234567890${n}`, ...ofCentre, scenarioId, n: 1, status, content, ...stamp },
+    ...{ authorId: kavita._id, writerIds: [kavita._id], findings: [], decisions: [] },
+    languages: words.map(([language]) => ({ language, approved: name !== 'floor' || language !== 'mr' })),
+  });
+  for (const { id, text } of goals)
+    await db
+      .collection('goals')
+      .updateOne(
+        { _id: id },
+        { $setOnInsert: { ...ofCentre, text, criterionIds: [], active: true, ...stamp } },
+        { upsert: true },
+      );
+}
+
 // Somebody who chose Marathi while it could still be chosen.
 await db.collection('users').updateOne({ login: 'SHAKTI-0412' }, { $set: { settings: { language: 'mr' } } });
 const reader = await db.collection('users').findOne({ login: 'SHAKTI-0417' });
