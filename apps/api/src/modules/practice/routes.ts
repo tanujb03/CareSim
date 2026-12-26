@@ -1,8 +1,9 @@
 import type { Handlers } from '../../http/router.ts';
 import type { Practice } from './service.ts';
 
-export const practiceRoutes = ({ start, attempts, turn }: Practice) =>
+export const practiceRoutes = ({ start, library, attempts, turn, sharing }: Practice) =>
   ({
+    'library.list': ({ session, signIn, query }) => library(session, signIn, query),
     'attempts.start': ({ session, signIn, body }) => start(session, signIn, body),
     'attempts.list': ({ session, query }) => attempts.list(session, query),
     'attempts.get': ({ session, params, device }) => attempts.get(session, params.id, device),
@@ -17,4 +18,8 @@ export const practiceRoutes = ({ start, attempts, turn }: Practice) =>
     'attempts.resume': ({ session, params, device }) => attempts.resume(session, params.id, device),
     'attempts.finish': ({ session, params, device }) => attempts.finish(session, params.id, device),
     'attempts.abandon': ({ session, params, device }) => attempts.abandon(session, params.id, device),
+    'attempts.transcript': ({ session, params }) => attempts.transcript(session, params.id),
+    'attempts.share': ({ session, params, audit }) => sharing.share(session, params.id, audit),
+    'attempts.unshare': ({ session, params, audit }) => sharing.unshare(session, params.id, audit),
+    'attempts.delete': ({ session, params, audit }) => sharing.remove(session, params.id, audit),
   }) satisfies Handlers;

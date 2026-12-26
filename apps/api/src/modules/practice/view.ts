@@ -6,13 +6,16 @@ import type {
   FullAttempt,
   LiveTurn,
   ScenarioContent,
+  TurnView,
 } from '@caresim/contracts';
-import type { State } from '@caresim/engine';
+import { type State, startState } from '@caresim/engine';
 import type { z } from 'zod';
 import type { AttemptDoc, TurnDoc } from '../../data/collections.ts';
+import { ApiError } from '../../http/errors.ts';
+import { maySee, maySeeLockedFacts, type Viewer } from './who-sees.ts';
 
 /** A line in the language of the visit. In a draft it may still be missing there, and then the English one is shown. */
-function inLanguage(
+export function lineIn(
   { text }: ScenarioContent,
   language: string,
   find: (words: ScenarioContent['text'][string]) => string | undefined,
@@ -41,14 +44,14 @@ function stageOf({ stages }: ScenarioContent, { stage }: State) {
 /** What his body does after a turn, also in words, and the mood of the room (API 5.1). */
 export function cueOf(content: ScenarioContent, state: State, language: string) {
   const { id, cue } = stageOf(content, state);
-  return { cue, description: inLanguage(content, language, (words) => words.stages?.[id]?.cue), mood: moodOf(state) };
+  return { cue, description: lineIn(content, language, (words) => words.stages?.[id]?.cue), mood: moodOf(state) };
 }
 
 /** What his body does if nothing is said for a while. */
 function nudgeOf(content: ScenarioContent, state: State, language: string) {
   const { id, nudge } = stageOf(content, state);
   if (!nudge) return {};
-  return { nudge: { ...nudge, description: inLanguage(content, language, (words) => words.stages?.[id]?.nudge) } };
+  return { nudge: { ...nudge, description: lineIn(content, language, (words) => words.stages?.[id]?.nudge) } };
 }
 
 export const endedAs = ({ endings }: ScenarioContent, { ending }: State): z.infer<typeof EndingKind> | undefined =>
@@ -58,14 +61,65 @@ export const endedAs = ({ endings }: ScenarioContent, { ending }: State): z.infe
 export const fallbackLines = ({ text }: ScenarioContent, { stage }: State, language: string): readonly string[] =>
   text[language]?.stages?.[stage]?.fallback ?? text.en?.stages?.[stage]?.fallback ?? [];
 
-/** A saved turn, while the visit goes on: nothing about events, scores or reasons (API 6). */
-export const turnView = (turn: TurnDoc, content: ScenarioContent, language: string): z.infer<typeof LiveTurn> => ({
-  ...{ turnId: turn.turnId, n: turn.n, at: turn.at.toISOString(), cue: turn.cue },
-  ...(turn.text === undefined ? {} : { text: turn.text }),
-  ...(turn.body === undefined ? {} : { body: turn.body }),
-  ...(turn.reply ? { reply: { text: turn.reply.text, language: turn.reply.language } } : {}),
-  ...nudgeOf(content, turn.state, language),
-});
+/**
+ * A saved turn for one viewer (API 6). During a visit that is nothing about events, scores or reasons. `before`: the
+ * state the turn began with. `unlocked`: the facts he has told by the end of the visit.
+ */
+export function turnFor(
+  viewer: Viewer,
+  turn: TurnDoc,
+  content: ScenarioContent,
+  language: string,
+  { before, unlocked }: { before: State; unlocked: readonly string[] },
+): TurnView {
+  if (!maySee(viewer, 'words')) throw new ApiError('FORBIDDEN');
+  const { events, ran } = turn;
+  // That a guess was right gives away the fact he never told (API 6, "Hidden facts never unlocked").
+  const isGuess = (event: (typeof events)[number]) =>
+    event.from === 'system' && event.fact !== undefined && !unlocked.includes(event.fact);
+  const shown = events.filter((event) => maySeeLockedFacts(viewer) || !isGuess(event));
+  const because = [...new Set(ran.map(({ rule }) => rule))]
+    .map((rule) => lineIn(content, language, (words) => words.because?.[rule]))
+    .filter((line) => line !== '');
+  return {
+    ...{ turnId: turn.turnId, n: turn.n, at: turn.at.toISOString(), cue: turn.cue },
+    ...(turn.text === undefined ? {} : { text: turn.text }),
+    ...(turn.body === undefined ? {} : { body: turn.body }),
+    ...(turn.reply ? { reply: { text: turn.reply.text, language: turn.reply.language } } : {}),
+    ...nudgeOf(content, turn.state, language),
+    ...(maySee(viewer, 'events')
+      ? {
+          events: shown.map((event) => ({
+            event: event.event,
+            ...(event.from === 'words' ? { quote: event.quote } : {}),
+            certainty: event.from === 'words' ? event.certainty : ('clear' as const),
+          })),
+          moodChange: moodOf(turn.state) - moodOf(before),
+          because,
+        }
+      : {}),
+  };
+}
+
+/** A turn for whoever is in the visit now, also just after its last one. */
+export const liveTurn = (turn: TurnDoc, content: ScenarioContent, language: string): z.infer<typeof LiveTurn> =>
+  turnFor('traineeDuring', turn, content, language, { before: turn.state, unlocked: [] });
+
+/** All turns of a visit, in their order, for one viewer. */
+export function turnsFor(
+  viewer: Viewer,
+  { state, language }: Pick<AttemptDoc, 'state' | 'language'>,
+  content: ScenarioContent,
+  turns: readonly TurnDoc[],
+): TurnView[] {
+  const inOrder = turns.toSorted((a, b) => a.n - b.n);
+  return inOrder.map((turn, i) =>
+    turnFor(viewer, turn, content, language, {
+      before: inOrder[i - 1]?.state ?? startState(content),
+      unlocked: state.facts,
+    }),
+  );
+}
 
 /** What anyone may see of an attempt that is still open, on a device that is not the active one (INV-07). */
 export const elsewhere = (doc: AttemptDoc): z.infer<typeof AttemptElsewhere> => ({
@@ -74,19 +128,21 @@ export const elsewhere = (doc: AttemptDoc): z.infer<typeof AttemptElsewhere> => 
   elsewhere: true,
 });
 
-/** The attempt as its own trainee sees it. Who else sees what is S3-02.5. */
-export function fullView(
+/** The one function that prepares an attempt for a viewer (API 6). */
+export function attemptFor(
+  viewer: Viewer,
   doc: AttemptDoc,
   content: ScenarioContent,
   turns: readonly TurnDoc[],
 ): z.infer<typeof FullAttempt> {
+  if (!maySee(viewer, 'words') || !maySee(viewer, 'mood')) throw new ApiError('FORBIDDEN');
   const { state, language } = doc;
   const ended = endedAs(content, state);
   return {
     ...{ id: doc._id, kind: doc.kind, mode: doc.mode, status: doc.status, language, n: doc.n },
     ...{ mood: moodOf(state), cue: stageOf(content, state).cue, spokenTurns: doc.spokenTurns },
     ...nudgeOf(content, state, language),
-    turns: turns.map((turn) => turnView(turn, content, language)),
+    turns: turnsFor(viewer, doc, content, turns),
     ...(ended ? { endedAs: ended } : {}),
   };
 }
@@ -94,14 +150,14 @@ export function fullView(
 /** What the page needs to open the door: the room, who is in it, and his first line. */
 export function startView(doc: AttemptDoc, content: ScenarioContent, deviceKey: string): AttemptStart {
   const { language } = doc;
-  const view = fullView(doc, content, []); // The key is given only before the first turn.
+  const view = attemptFor('traineeDuring', doc, content, []); // The key is given only before the first turn.
   const [first] = content.stages;
   return {
     ...view,
     ...{ deviceKey, deviceNo: doc.device.no },
-    briefing: inLanguage(content, language, (words) => words.briefing),
+    briefing: lineIn(content, language, (words) => words.briefing),
     opening: {
-      text: inLanguage(content, language, (words) => first && words.stages?.[first.id]?.fallback?.[0]),
+      text: lineIn(content, language, (words) => first && words.stages?.[first.id]?.fallback?.[0]),
       cue: view.cue,
     },
     scene: { room: content.meta.setting ?? '', figures: content.characters.flatMap(({ figure }) => figure ?? []) },

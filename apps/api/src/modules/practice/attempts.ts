@@ -1,17 +1,18 @@
 import { createHash } from 'node:crypto';
-import type { AttemptView, ListAttempts } from '@caresim/contracts';
-import type { Db, Filter } from 'mongodb';
+import type { AttemptView, ListAttempts, TurnView } from '@caresim/contracts';
+import type { ClientSession, Db, Filter } from 'mongodb';
 import type { z } from 'zod';
 import { now } from '../../clock.ts';
 import type { AttemptDoc } from '../../data/collections.ts';
 import { scoped } from '../../data/repository.ts';
-import { createScopes } from '../../data/scope.ts';
+import { createScopes, type Way } from '../../data/scope.ts';
 import { attemptsThatAre } from '../../data/time.ts';
 import type { Device } from '../../http/device.ts';
 import { ApiError } from '../../http/errors.ts';
 import type { Session } from '../../http/session.ts';
 import { same } from '../../keyed.ts';
-import { elsewhere, fullView, summaryOf } from './view.ts';
+import { attemptFor, elsewhere, summaryOf, turnsFor } from './view.ts';
+import type { Viewer } from './who-sees.ts';
 
 type Status = AttemptDoc['status'];
 
@@ -48,15 +49,25 @@ export function createAttempts(db: Db) {
   const versions = scoped(db, 'scenarioVersions');
   const turns = scoped(db, 'turns');
 
-  async function shown(caller: Session, doc: AttemptDoc): Promise<AttemptView> {
-    const { content } = await versions.get(scopes.centre(caller), doc.versionId);
-    const saved = await turns.list(await scopes.attempt(caller, doc._id), { attemptId: doc._id });
-    return fullView(
-      doc,
-      content,
-      saved.toSorted((a, b) => a.n - b.n),
-    );
+  /** Whose eyes these are, for an attempt that `scopes.attempt` has let through. */
+  function viewerOf(caller: Session, doc: AttemptDoc, by: Way): Viewer {
+    if (doc.traineeId === caller.userId) return isOpen(doc) ? 'traineeDuring' : 'traineeAfter';
+    return by === 'trainer' ? 'trainer' : 'assessor';
   }
+
+  async function read(caller: Session, id: string) {
+    const scope = await scopes.attempt(caller, id);
+    const doc = await attempts.get(scope, id);
+    return { doc, scope, viewer: viewerOf(caller, doc, scope.by) };
+  }
+  type Read = Awaited<ReturnType<typeof read>>;
+
+  const contentOf = async (caller: Session, { versionId }: AttemptDoc) =>
+    (await versions.get(scopes.centre(caller), versionId)).content;
+  const turnsOf = ({ doc, scope }: Read) => turns.list(scope, { attemptId: doc._id });
+
+  const shown = async (caller: Session, one: Read): Promise<AttemptView> =>
+    attemptFor(one.viewer, one.doc, await contentOf(caller, one.doc), await turnsOf(one));
 
   /**
    * One step of the table in SDD 5.3. The question that allows it is asked again in the very write, so of two at once
@@ -94,12 +105,16 @@ export function createAttempts(db: Db) {
     }
     throw new Error('An attempt changed again and again while one step was taken');
   }
-  const step = async (...asked: Parameters<typeof take>) => shown(asked[0], await take(...asked));
+  /** Read again after the step, because the visit may be over now. */
+  const step = async (...asked: Parameters<typeof take>) => {
+    await take(...asked);
+    return shown(asked[0], await read(asked[0], asked[1]));
+  };
 
   /** For a request sent twice: it is already so. Only the active device hears that. */
-  async function isAlready(caller: Session, id: string, device: Device | undefined, status: Status) {
+  async function isAlready(caller: Session, id: string, device: Device | undefined, status: Status): Promise<boolean> {
     const doc = await attempts.get(scopes.self(caller), id);
-    return doc.status === status && isActiveDevice(doc, device) ? doc : undefined;
+    return doc.status === status && isActiveDevice(doc, device);
   }
 
   return {
@@ -116,23 +131,47 @@ export function createAttempts(db: Db) {
       return { items: items.map(summaryOf), ...(next === undefined ? {} : { next }) };
     },
 
-    /** The caller's own only, until S3-02.5 decides what a trainer sees. */
+    /** While it is open, only the active device sees more than a stub, and a trainer is on another one (INV-07). */
     async get(caller: Session, id: string, device: Device | undefined): Promise<AttemptView> {
-      const doc = await attempts.get(scopes.self(caller), id);
-      return isOpen(doc) && !isActiveDevice(doc, device) ? elsewhere(doc) : shown(caller, doc);
+      const one = await read(caller, id);
+      const isTheirs = one.viewer === 'traineeDuring' && isActiveDevice(one.doc, device);
+      return isOpen(one.doc) && !isTheirs ? elsewhere(one.doc) : shown(caller, one);
+    },
+
+    /** What was said, once the visit is over. */
+    async transcript(caller: Session, id: string): Promise<{ items: TurnView[] }> {
+      const one = await read(caller, id);
+      if (isOpen(one.doc)) throw new ApiError('INVALID_STATE', { details: { status: one.doc.status } });
+      return { items: turnsFor(one.viewer, one.doc, await contentOf(caller, one.doc), await turnsOf(one)) };
     },
 
     async pause(caller: Session, id: string, device: Device | undefined): Promise<AttemptView> {
-      const already = await isAlready(caller, id, device, 'paused');
-      return already ? shown(caller, already) : step(caller, id, device, PAUSE);
+      const isDone = await isAlready(caller, id, device, 'paused');
+      return isDone ? shown(caller, await read(caller, id)) : step(caller, id, device, PAUSE);
     },
 
     async resume(caller: Session, id: string, device: Device | undefined): Promise<AttemptView> {
-      const already = await isAlready(caller, id, device, 'active');
-      return already ? shown(caller, already) : step(caller, id, device, RESUME, { resumedAt: now() });
+      const isDone = await isAlready(caller, id, device, 'active');
+      return isDone ? shown(caller, await read(caller, id)) : step(caller, id, device, RESUME, { resumedAt: now() });
     },
 
     finish: (caller: Session, id: string, device: Device | undefined) => step(caller, id, device, FINISH),
     abandon: (caller: Session, id: string, device: Device | undefined) => step(caller, id, device, ABANDON),
   };
+}
+
+/**
+ * "Saving the draft ends its open previews, because the rules underneath have changed" (SDD 5.3). For the studio, in the
+ * transaction that saves the draft. A turn that is worked on there cannot be saved any more.
+ */
+export function createEndPreviews(db: Db) {
+  const scopes = createScopes(db);
+  const attempts = scoped(db, 'attempts');
+  return async (caller: Session, versionId: string, session: ClientSession): Promise<number> =>
+    attempts.noteAll(
+      await scopes.previews(caller, versionId, session),
+      { kind: 'preview', versionId },
+      { status: 'abandoned', updatedAt: now() },
+      { session, without: CLOSING },
+    );
 }

@@ -1,5 +1,5 @@
 import type { RouteEntry } from '@caresim/contracts';
-import type { Db } from 'mongodb';
+import type { ClientSession, Db } from 'mongodb';
 import { now } from '../clock.ts';
 import { ApiError } from '../http/errors.ts';
 import type { Session } from '../http/session.ts';
@@ -18,6 +18,8 @@ export type Scope<K extends ScopeKind = ScopeKind> = {
   /** The IDs this scope narrows to. "all" is everything in the centre, or everything shared. */
   readonly ids: readonly string[] | 'all';
   readonly mayChange: boolean;
+  /** Only for one attempt. */
+  readonly by?: Way;
 };
 
 const issued = new WeakSet<object>();
@@ -48,6 +50,9 @@ export function visibleTo(guestVisit: string | undefined): { guestVisit: { $in: 
   return { guestVisit: { $in: seen as string[] } };
 }
 
+/** Why somebody reaches an attempt: it is theirs, they train its batch, or a grant covers it. */
+export type Way = 'own' | 'trainer' | 'grant';
+
 export type Scopes = ReturnType<typeof createScopes>;
 
 export function createScopes(db: Db) {
@@ -55,16 +60,21 @@ export function createScopes(db: Db) {
   const attempts = db.collection<AttemptDoc>('attempts');
   const grants = db.collection<GrantDoc>('grants');
 
-  async function mayReach(attempt: AttemptDoc, { userId, centreId, roles }: Session): Promise<boolean> {
-    if (attempt.traineeId === userId) return true;
-    if (centreId === undefined) return false;
+  async function wayTo(attempt: AttemptDoc, { userId, centreId, roles }: Session): Promise<Way | undefined> {
+    if (attempt.traineeId === userId) return 'own';
+    if (centreId === undefined) return undefined;
     // A trainer sees free practice only if the trainee has shared it (API 6).
-    if (roles.includes('trainer') && attempt.batchId && (attempt.kind === 'assigned' || attempt.shared)) {
-      if (await batches.findOne({ _id: attempt.batchId, centreId, trainerIds: userId })) return true;
+    if (roles.includes('trainer') && (attempt.kind === 'assigned' || attempt.shared)) {
+      // What was set belongs to its batch. What was shared belongs to no batch: whoever trains them now sees it.
+      const ofBatch = attempt.batchId === undefined ? [] : [{ _id: attempt.batchId }];
+      const ofTrainee = attempt.shared ? [{ memberIds: attempt.traineeId, status: 'active' as const }] : [];
+      const theirs = { centreId, trainerIds: userId, $or: [...ofBatch, ...ofTrainee] };
+      if (theirs.$or.length > 0 && (await batches.findOne(theirs))) return 'trainer';
     }
-    if (!roles.includes('assessor')) return false;
+    if (!roles.includes('assessor')) return undefined;
     const grant = { centreId, personId: userId, kind: 'assessor', attemptIds: attempt._id } as const;
-    return Boolean(await grants.findOne({ ...grant, until: { $gt: now() }, endedAt: { $exists: false } }));
+    const covers = await grants.findOne({ ...grant, until: { $gt: now() }, endedAt: { $exists: false } });
+    return covers ? 'grant' : undefined;
   }
 
   return {
@@ -95,8 +105,22 @@ export function createScopes(db: Db) {
     async attempt(session: Session, attemptId: string) {
       const centreId = centreOf(session);
       const attempt = await attempts.findOne({ _id: attemptId, centreId, ...visibleTo(session.guestVisit) });
-      if (!attempt || !(await mayReach(attempt, session))) throw new ApiError('NOT_FOUND');
-      return issue('attempt', { ...callerOf(session), ids: [attemptId], mayChange: true });
+      const by = attempt ? await wayTo(attempt, session) : undefined;
+      if (!by) throw new ApiError('NOT_FOUND');
+      const scope = issue('attempt', { ...callerOf(session), ids: [attemptId], mayChange: true, by });
+      return scope as typeof scope & { readonly by: Way };
+    },
+
+    /**
+     * The open previews of one version in the caller's centre, whoever started them. Only to end them, because the
+     * version has changed (SDD 5.3). Whether the caller may change it is for the studio to know.
+     */
+    async previews(session: Session, versionId: string, transaction: ClientSession) {
+      const centreId = centreOf(session);
+      const open = { centreId, versionId, kind: 'preview' as const, openKey: { $exists: true } };
+      const ask = { ...open, ...visibleTo(session.guestVisit) };
+      const found = await attempts.find(ask, { session: transaction, projection: { _id: 1 } }).toArray();
+      return issue('attempt', { ...callerOf(session), ids: found.map(({ _id }) => _id), mayChange: true });
     },
 
     /** Shared things. Changing them needs the operator role. */

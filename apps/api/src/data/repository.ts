@@ -286,6 +286,11 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
       return (await collection.updateMany(within(scope, 'change', ask), to, session ? { session } : {})).modifiedCount;
     },
 
+    /** For a privacy deletion alone (INV-05): the person whose words these are wants them gone. */
+    async erase(scope: S, ask: Filter<D>, { session }: { readonly session: ClientSession }): Promise<number> {
+      return (await collection.deleteMany(within(scope, 'change', ask), { session })).deletedCount;
+    },
+
     /** Only where a new document takes the place of this one, in the same transaction. */
     async replaced(scope: S, id: string, { session }: { readonly session: ClientSession }): Promise<void> {
       const { deletedCount } = await collection.deleteOne(within(scope, 'change', { _id: id }), { session });

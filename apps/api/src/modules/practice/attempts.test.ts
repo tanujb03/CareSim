@@ -4,12 +4,14 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { now, setNow } from '../../clock.ts';
 import type { AssignmentDoc, AttemptDoc, VersionDoc } from '../../data/collections.ts';
 import { migrate } from '../../data/migrations.ts';
+import { together } from '../../data/repository.ts';
 import { newId } from '../../ids.ts';
 import { centreTools, result } from '../../test/centre.ts';
 import { type Phone, signInServer } from '../../test/people.ts';
 import { attemptOf, BATH, saveAssignment, saveVersion } from '../../test/practice.ts';
 import { testDatabase } from '../../test/server.ts';
 import { createAttempts } from './attempts.ts';
+import { createPractice } from './service.ts';
 
 const database = await testDatabase();
 const { db } = database;
@@ -397,6 +399,48 @@ describe('trying a version out', () => {
     expect((await saved(practice.answer.id))?.status).toBe('active');
   });
 
+  test('INV-09 when a draft is saved, its open previews are over, whoever started them, and nothing else is', async () => {
+    const [trainer, reviewer] = [await staff(['trainer', 'trainee']), await staff(['reviewer'])];
+    const { centreId } = trainer;
+    const version = await saveVersion(db, centreId);
+    const make = async (more: Partial<AttemptDoc> & { traineeId: string }) => {
+      const doc = attemptOf(version, { centreId, openKey: `p:${newId()}`, kind: 'preview', ...more });
+      await db.collection<AttemptDoc>('attempts').insertOne(doc);
+      return doc._id;
+    };
+    const claim = { token: 'x', turnId: newId(), until: new Date(Date.now() + MINUTE) };
+    const ends = [
+      await make({ traineeId: trainer.userId, claim }),
+      await make({ traineeId: reviewer.userId, status: 'paused' }),
+    ];
+    const stays = [
+      await make({ traineeId: trainer.userId, kind: 'free' }),
+      await make({ traineeId: trainer.userId, versionId: newId() }),
+      await make({ traineeId: trainer.userId, centreId: newId() }),
+    ];
+    const over = attemptOf(version, { centreId, traineeId: trainer.userId, kind: 'preview', status: 'completed' });
+    await db.collection<AttemptDoc>('attempts').insertOne(over);
+    const { endPreviews } = createPractice({ ...database, identity });
+    const caller = { userId: trainer.userId, centreId, roles: ['trainer' as const] };
+    expect(await together(database.client, (session) => endPreviews(caller, version._id, session))).toBe(2);
+    for (const id of ends) {
+      const doc = await saved(id);
+      expect(doc?.status).toBe('abandoned');
+      expect(doc).not.toHaveProperty('openKey');
+      expect(doc).not.toHaveProperty('claim');
+    }
+    for (const id of stays) expect((await saved(id))?.status).toBe('active');
+    expect((await saved(over._id))?.status).toBe('completed');
+    // It belongs to the change that needs it: if that is not saved, this is not either.
+    const again = await make({ traineeId: trainer.userId });
+    const fails = together(database.client, async (session) => {
+      await endPreviews(caller, version._id, session);
+      throw new Error('The draft was not saved');
+    });
+    await expect(fails).rejects.toThrow('not saved');
+    expect((await saved(again))?.status).toBe('active');
+  });
+
   test('a draft that cannot be played yet says so', async () => {
     const { phone, centreId } = await staff(['trainer']);
     const { stages, ...rest } = BATH;
@@ -418,7 +462,6 @@ describe('trying a version out', () => {
 describe('INV-22: guests', () => {
   test('a new demo ends the one before of the same visit, and never that of another guest', async () => {
     const { version, centreId, userId } = await trainee();
-    const { createPractice } = await import('./service.ts');
     const { start: begin } = createPractice({ ...database, identity });
     const guest = (guestVisit: string) => {
       const session = { userId, centreId, roles: ['trainee' as const], guestVisit };
@@ -573,7 +616,7 @@ describe('INV-07: the active device', () => {
   });
 });
 
-test('somebody else’s attempt does not exist, also for the trainer of the batch until S3-02.5', async () => {
+test('somebody else’s attempt does not exist, also for the trainer of the batch while it is not shared', async () => {
   const { visit, device, centreId, batchId } = await visiting();
   const trainer = await staff(['trainer'], { centreId });
   await raw('batches').updateOne({ _id: batchId }, { $set: { trainerIds: [trainer.userId] } });

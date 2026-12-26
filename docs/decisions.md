@@ -4,6 +4,12 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-184 | 3 | `library.list` shows a paused scenario as a closed door with its reason. Its order is that of the scenario's ID, the newest first | Leaving it out | Screens: "Closed doors say why" |
+| B-183 | 3 | Deleting takes away the visit with its turns and all else about it, the garland too. Only free practice and branches, and only once they are over. The log says who and which, never what was in it | Keeping the garland, as after 90 days | Whoever deletes something themselves wants it gone |
+| B-182 | 3 | What a trainee shares is seen by whoever trains them now, in any active batch. It belongs to no batch. Only a visit that is over can be shared | Asking for a batch | The contract has no field for one |
+| B-181 | 3 | Hidden as "•••••": numbers of 10 digits and more in any script, also with spaces, dashes or signs nobody sees between them; PAN, voter's card and passport; email addresses. Dates stay. Numbers said in words are not found. It happens once, before anything else sees a turn | A word such as "[number]" | No words have to be invented or translated. Punctuation can never be a quote |
+| B-180 | 3 | A trainee does not see the event `named_hidden_fact` for a fact that was never told, after the visit either. An assessor does not either. A trainer does | Showing every event | That the guess was right gives the fact away (API 6: "Only that something was missed") |
+| B-179 | 3 | While a visit is open, its trainer gets the same stub as any other device, and no transcript | Showing it to the trainer at once | INV-07 |
 | B-178 | 3 | A movement without words, sent less than 3 seconds after the last one, says `RATE_LIMITED` with the time to wait. A turn with words never waits for that | Leaving the movement out without a word | The words of a turn must not be lost because of a movement |
 | B-177 | 3 | A turn sends no `audio` event yet, because there is no speech before S4-04. The contract says that it may be missing | An event without a sound | – |
 | B-176 | 3 | Until S3-04 a stand-in takes the place of both AI jobs of a turn: it hears an event when its name is said ("asked permission"), and the reply is a prepared line, marked as one | Refusing every turn until then | S3-04.1: "`pnpm dev` and tests keep the stand-in". It never claims to be an AI |

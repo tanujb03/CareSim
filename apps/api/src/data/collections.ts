@@ -22,6 +22,7 @@ type Doc = { readonly _id: string; readonly guestVisit?: string };
 /** Belongs to one centre. */
 type CentreDoc = Doc & { readonly centreId: string };
 type OfAttempt = CentreDoc & { readonly attemptId: string };
+type EndingKind = ScenarioContent['endings'][number]['kind'];
 type Mode = 'guided' | 'independent' | 'free';
 type Editable = { readonly rev: number; readonly changedBy: string; readonly changedAt: Date };
 
@@ -110,6 +111,8 @@ export type AttemptDoc = CentreDoc & {
   /** The visit was set with a start photo, so no turn is taken before there is one. */
   needsPhoto?: boolean;
   state: State;
+  /** How it ended, once an ending of the scenario was reached. */
+  endedAs?: EndingKind;
   device: DeviceDoc;
   claim?: ClaimDoc;
   /** Free practice is the trainee's own, until they share it. */

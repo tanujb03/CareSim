@@ -21,9 +21,10 @@ import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { newToken } from '../../keyed.ts';
 import { CLOSING, isActiveDevice, isClaimed, isOpen, notClaimed } from './attempts.ts';
+import { masked } from './masks.ts';
 import type { Minds } from './minds.ts';
 import type { PracticeParts } from './service.ts';
-import { cueOf, endedAs, fallbackLines, turnView } from './view.ts';
+import { cueOf, endedAs, fallbackLines, liveTurn } from './view.ts';
 
 // Saving a turn safely: design, section 9.1. The eight steps below are its eight steps, in the same order. An AI call
 // takes seconds, and a database transaction must not stay open that long. So a turn is claimed, worked on, then saved.
@@ -43,7 +44,7 @@ export const TURN_TIMES: TurnTimes = { claim: CLAIM, ai: AI_WORK };
 
 type Cue = ReturnType<typeof cueOf>;
 export type TurnReply = {
-  readonly turn: ReturnType<typeof turnView>;
+  readonly turn: ReturnType<typeof liveTurn>;
   readonly ended: NonNullable<ReturnType<typeof endedAs>> | null;
 };
 /** What the browser hears while the turn is worked on (API 5.1). `routes` makes a stream of it. */
@@ -169,7 +170,12 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
    * Step 7: "Save in a transaction: add the turn, update the attempt. Succeeds only if the claim token still matches."
    * Moving, giving up and a pause take the claim away, so nothing unfinished is saved after them.
    */
-  async function save(caller: Session, doc: Claimed, turn: NewTurn, ends: boolean): Promise<TurnDoc> {
+  async function save(
+    caller: Session,
+    doc: Claimed,
+    turn: NewTurn,
+    { ends, endedAs }: { ends: boolean; endedAs: AttemptDoc['endedAs'] },
+  ): Promise<TurnDoc> {
     const time = now();
     const scope = await scopes.attempt(caller, doc._id);
     return together(client, async (session) => {
@@ -183,6 +189,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
           ...(turn.text === undefined ? {} : { spokenTurns: doc.spokenTurns + 1 }),
           ...(turn.body === undefined ? {} : { lastMovedAt: time }),
           ...(ends ? { status: 'completed' as const } : {}),
+          ...(endedAs ? { endedAs } : {}),
         },
         { session, without: ends ? CLOSING : ['claim'] },
       );
@@ -197,16 +204,18 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
 
   /** Step 8: "Send the reply." Only what is saved is ever sent (INV-08), so this takes a saved turn and nothing else. */
   const send = ({ content }: VersionDoc, { language }: AttemptDoc, turn: TurnDoc, to: TurnListener): void =>
-    to.reply({ turn: turnView(turn, content, language), ended: endedAs(content, turn.state) ?? null });
+    to.reply({ turn: liveTurn(turn, content, language), ended: endedAs(content, turn.state) ?? null });
 
   return {
     async take(
       caller: Session,
       id: string,
       device: Device | undefined,
-      asked: TurnInput,
+      sent: TurnInput,
       to: TurnListener,
     ): Promise<void> {
+      // Before anything compares, listens or saves: nothing below ever sees what was hidden (SDD 18).
+      const asked = maskedTurn(sent);
       const before = await check(caller, id, device); // 1
       const version = await versions.get(scopes.centre(caller), before.versionId);
       const again = (saved: TurnDoc) => {
@@ -240,7 +249,12 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
           ...{ events: played.events, ran: played.ran.map(({ rule, event }) => ({ rule, event })), state },
           ...{ engine: ENGINE_VERSION, flower: flowerOf(version, doc.state, played), cue: cue.cue },
         };
-        turn = await save(caller, doc, { ...givenIn(asked), ...found, ...(reply ? { reply } : {}) }, ends); // 7
+        turn = await save(
+          caller,
+          doc,
+          { ...givenIn(asked), ...found, ...(reply ? { reply } : {}) },
+          { ends, endedAs: endedAs(version.content, state) },
+        ); // 7
       } catch (error) {
         const freed = release(caller, doc);
         // While the database is away, nobody waits for this too.
@@ -256,13 +270,20 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
       if (!isActiveDevice(doc, device)) throw new ApiError('DEVICE_MOVED');
       const turn = await savedTurn(caller, id, turnId);
       if (!turn) throw new ApiError(isClaimed(doc) && doc.claim?.turnId === turnId ? 'TURN_IN_PROGRESS' : 'NOT_FOUND');
-      return turnView(turn, (await versions.get(scopes.centre(caller), doc.versionId)).content, doc.language);
+      return liveTurn(turn, (await versions.get(scopes.centre(caller), doc.versionId)).content, doc.language);
     },
   };
 }
 /** Long enough since the last movement. */
 const hasStoodStill = (): Filter<AttemptDoc> => ({
   $or: [{ lastMovedAt: { $exists: false } }, { lastMovedAt: { $lte: new Date(now().getTime() - BETWEEN_MOVES) } }],
+});
+
+/** The same turn without phone numbers, card numbers and email addresses. */
+const maskedTurn = (sent: TurnInput): TurnInput => ({
+  ...sent,
+  ...(sent.text === undefined ? {} : { text: masked(sent.text) }),
+  ...(sent.heard === undefined ? {} : { heard: masked(sent.heard) }),
 });
 
 /** What the trainee gave, without what is missing. */

@@ -95,12 +95,24 @@ export function createStart({ client, db, identity }: PracticeParts) {
   }
 
   /** The newest version that was ever open to trainees decides, so pausing it does not open an older one. */
+  const liveOf = (versionsOfOne: readonly VersionDoc[]): VersionDoc | undefined =>
+    versionsOfOne.toSorted((a, b) => b.n - a.n)[0];
+
+  /** The languages somebody may use in a version: approved in it, and taught in this centre. */
+  async function offered(caller: Session): Promise<(version: Pick<VersionDoc, 'languages'>) => string[]> {
+    const centre = await centres.get(scopes.centre(caller), caller.centreId ?? '');
+    return ({ languages }) =>
+      languages.flatMap((one) => (one.approved && centre.languages.includes(one.language) ? [one.language] : []));
+  }
+
+  /** Free practice of a scenario is closed while an independent visit with it is open (SDD 5.4). */
+  const isClosedFor = async (caller: Session, scenarioId: string): Promise<boolean> =>
+    (await setFor(caller, { scenarioId })).some(({ mode, status }) => mode === 'independent' && status === 'open');
+
   async function liveVersion(caller: Session, scenarioId: string): Promise<VersionDoc> {
-    const seen = await versions.list(scopes.centre(caller), {
-      scenarioId,
-      status: { $in: ['published', 'suspended'] },
-    });
-    const live = seen.toSorted((a, b) => b.n - a.n)[0];
+    const live = liveOf(
+      await versions.list(scopes.centre(caller), { scenarioId, status: { $in: ['published', 'suspended'] } }),
+    );
     if (!live) throw new ApiError('NOT_FOUND');
     if (live.status === 'suspended') throw new ApiError('SCENARIO_SUSPENDED');
     return live;
@@ -109,16 +121,9 @@ export function createStart({ client, db, identity }: PracticeParts) {
   async function planOpen(caller: Session, asked: Asked): Promise<Plan> {
     const { scenarioId = '', kind } = asked;
     const version = await liveVersion(caller, scenarioId);
-    const centre = await centres.get(scopes.centre(caller), caller.centreId ?? '');
-    const approved = version.languages.flatMap((one) => (one.approved ? [one.language] : []));
-    mustOffer(
-      approved.filter((language) => centre.languages.includes(language)),
-      asked,
-    );
+    mustOffer((await offered(caller))(version), asked);
     if (kind === 'demo') return { version, mode: 'free', openKey: `d:${caller.guestVisit}` };
-    const set = await setFor(caller, { scenarioId });
-    if (set.some(({ mode, status }) => mode === 'independent' && status === 'open'))
-      throw new ApiError('PRACTICE_CLOSED');
+    if (await isClosedFor(caller, scenarioId)) throw new ApiError('PRACTICE_CLOSED');
     return { version, mode: 'free', openKey: `f:${scenarioId}:${caller.userId}` };
   }
 
@@ -166,7 +171,7 @@ export function createStart({ client, db, identity }: PracticeParts) {
       throw new ApiError('ATTEMPT_LIMIT');
   }
 
-  return async function start(caller: Session, signIn: SignIn, asked: Asked): Promise<AttemptStart> {
+  async function start(caller: Session, signIn: SignIn, asked: Asked): Promise<AttemptStart> {
     const { id, kind, language, classCode } = asked;
     if (!mayStart(caller, kind)) throw new ApiError('FORBIDDEN');
     if (asked[NAMED_BY[kind]] === undefined) throw wrongField(NAMED_BY[kind], 'needed');
@@ -205,5 +210,8 @@ export function createStart({ client, db, identity }: PracticeParts) {
     });
     if (!isNew) return again(caller, signIn, asked, doc);
     return startView(doc, content, identity.attemptKey(id, 1, doc.device.chance));
-  };
+  }
+
+  return { start, offered, liveOf, isClosedFor };
 }
+export type Start = ReturnType<typeof createStart>;

@@ -1,0 +1,198 @@
+import { readFileSync } from 'node:fs';
+import { ROUTES } from '@caresim/contracts';
+import { afterAll, describe, expect, test } from 'vitest';
+import type { AttemptDoc, TurnDoc } from '../../data/collections.ts';
+import { migrate } from '../../data/migrations.ts';
+import { createHandlers } from '../../handlers.ts';
+import { memoryCounts } from '../../http/limits.ts';
+import type { Session } from '../../http/session.ts';
+import { newId } from '../../ids.ts';
+import { attemptOf, BATH, FROM_DEVICE, saveAssignment, saveVersion, turnOf } from '../../test/practice.ts';
+import { TEST_KEYS, testDatabase, testServer } from '../../test/server.ts';
+import { createIdentity } from '../identity/service.ts';
+import { attemptFor, turnsFor } from './view.ts';
+import { maySee, VIEWERS, type Viewer, WHO_SEES } from './who-sees.ts';
+
+const database = await testDatabase();
+const { db } = database;
+await migrate(db);
+const identity = createIdentity({
+  ...database,
+  keys: TEST_KEYS,
+  counts: { short: memoryCounts(), long: memoryCounts() },
+});
+const server = await testServer({ handlers: createHandlers({ ...database, identity }) });
+afterAll(async () => {
+  await server.close();
+  await database.close();
+});
+
+test('the table is that of the contract, cell by cell', () => {
+  const contract = readFileSync(new URL('../../../../../docs/03-api-contract.md', import.meta.url), 'utf8');
+  const section = contract.split('## 6. Who sees what in an attempt')[1]?.split('\n## ')[0] ?? '';
+  const rows = section
+    .split('\n')
+    .filter((line) => line.startsWith('| '))
+    .map((line) =>
+      line
+        .split('|')
+        .slice(1, -1)
+        .map((cell) => cell.trim()),
+    );
+  expect(rows.shift()).toEqual([
+    'Field',
+    'Trainee, during',
+    'Trainee, after',
+    'Trainer',
+    'Assessor',
+    'Care supervisor',
+  ]);
+  expect(Object.values(WHO_SEES).map(([row, cells]) => [row, ...cells])).toEqual(rows);
+});
+
+/** A visit with two turns. He was asked for his fear before he had told it, and never told it. */
+async function visit(more: Partial<AttemptDoc> = {}) {
+  const centreId = newId();
+  const person = (role: Session['roles'][number]): Session => ({ userId: newId(), centreId, roles: [role] });
+  const [trainee, trainer, stranger] = [person('trainee'), person('trainer'), person('trainer')];
+  const version = await saveVersion(db, centreId);
+  const batch = { _id: newId(), centreId, name: 'B', status: 'active', rev: 0, frameworkId: newId() };
+  await db.collection<{ _id: string }>('batches').insertOne({
+    ...batch,
+    ...{ trainerIds: [trainer.userId], memberIds: [trainee.userId] },
+  });
+  const { _id: assignmentId } = await saveAssignment(db, version, { batchId: batch._id });
+  const start = attemptOf(version, { centreId, traineeId: trainee.userId });
+  const fact = BATH.facts.find(({ visibility }) => visibility === 'hidden')?.id ?? '';
+  const [rule = ''] = Object.keys(BATH.text.en?.because ?? {});
+  const state = { ...start.state, vars: { ...start.state.vars, trust: 7 } };
+  const doc: AttemptDoc = {
+    ...start,
+    ...{ kind: 'assigned', mode: 'independent', assignmentId, batchId: batch._id, status: 'completed' },
+    ...{ n: 2, spokenTurns: 2, garland: ['bloom', 'half'], state: { ...state, turn: 2 } },
+    ...more,
+  };
+  if (doc.kind === 'free') delete doc.batchId; // As `start` makes it.
+  const turns: TurnDoc[] = [
+    turnOf(doc, {
+      ...{ n: 1, text: 'May I sit here?', state: { ...state, turn: 1 }, flower: 'bloom', ran: [{ rule, event: 'x' }] },
+      events: [
+        { event: 'asked_permission', from: 'words', quote: 'May I', at: 0, certainty: 'clear', applied: true },
+        { event: 'named_hidden_fact', from: 'system', fact, applied: true },
+      ],
+    }),
+    turnOf(doc, { n: 2, text: 'I see.', state: doc.state }),
+  ];
+  await db.collection<AttemptDoc>('attempts').insertOne(doc);
+  await db.collection<TurnDoc>('turns').insertMany(turns);
+  const path = `/api/v1/attempts/${doc._id}`;
+  const read = (as: Session, headers: Record<string, string> = {}) => server.call(path, { as, headers });
+  const transcript = (as: Session) => server.call(`${path}/turns`, { as });
+  return { doc, turns, fact, rule, trainee, trainer, stranger, person, read, transcript };
+}
+const because = (rule: string) => BATH.text.en?.because?.[rule];
+
+/** What each viewer really gets, as raw text. Whoever may call no route gets a refusal. */
+async function rawFor(viewer: Viewer) {
+  const during = viewer === 'traineeDuring';
+  const one = await visit(during ? { status: 'active' } : {});
+  const as = { traineeDuring: one.trainee, traineeAfter: one.trainee, trainer: one.trainer };
+  const who = viewer in as ? as[viewer as keyof typeof as] : one.person(viewer as 'assessor' | 'supervisor');
+  const [read, transcript] = [await one.read(who, during ? FROM_DEVICE : {}), await one.transcript(who)];
+  return { ...one, raw: read.text + (during ? '' : transcript.text), read, transcript };
+}
+
+describe.each(VIEWERS)('%s', (viewer) => {
+  const callsRoutes = viewer !== 'assessor' && viewer !== 'supervisor';
+
+  test('own words and replies', async () => {
+    const { raw, read } = await rawFor(viewer);
+    expect(read.status).toBe(callsRoutes ? 200 : 403);
+    expect(raw.includes('May I sit here?')).toBe(callsRoutes);
+    expect(raw.includes('Hmm.')).toBe(callsRoutes);
+    if (viewer === 'supervisor') expect(maySee(viewer, 'words')).toBe(false);
+  });
+
+  test('mood, 1 to 5', async () => {
+    const { read } = await rawFor(viewer);
+    expect(read.json().mood).toBe(callsRoutes ? 4 : undefined);
+  });
+
+  test('exact trust and other numbers: in no answer of this chapter', async () =>
+    expect((await rawFor(viewer)).raw).not.toMatch(/"(trust|distress|vars|state)"/));
+
+  test('detected events and reasons', async () => {
+    const { raw, rule, read } = await rawFor(viewer);
+    const seen = callsRoutes && maySee(viewer, 'events');
+    expect([raw.includes('asked_permission'), raw.includes(because(rule) ?? '?')]).toEqual([seen, seen]);
+    if (!seen) expect(raw).not.toMatch(/"(events|because|moodChange)"/);
+    else
+      expect(read.json().turns[0]).toMatchObject({
+        events: expect.arrayContaining([{ event: 'asked_permission', quote: 'May I', certainty: 'clear' }]),
+        ...{ moodChange: 1, because: [because(rule)] },
+      });
+  });
+
+  test('INV-01 hidden facts never unlocked', async () => {
+    const { raw, fact } = await rawFor(viewer);
+    // Even that a guess was right would give it away.
+    expect(raw.includes('named_hidden_fact')).toBe(viewer === 'trainer');
+    expect(raw).not.toContain(fact);
+  });
+
+  test('nothing of the rows that later chapters fill, and nothing that is only the server’s', async () =>
+    expect((await rawFor(viewer)).raw).not.toMatch(
+      /"(feedback|aiResult|signals|photo|strengths|model|prepared|engine|flower|device|claim|openKey|chance|ran|needsPhoto)"/,
+    ));
+});
+
+test('an assessor sees events, but not that a guess was right. A care supervisor is given no attempt at all', async () => {
+  const { doc, turns } = await visit();
+  const [first] = turnsFor('assessor', doc, BATH, turns);
+  expect(first?.events).toEqual([{ event: 'asked_permission', quote: 'May I', certainty: 'clear' }]);
+  expect(() => attemptFor('supervisor', doc, BATH, turns)).toThrow('FORBIDDEN');
+  expect(() => turnsFor('supervisor', doc, BATH, turns)).toThrow('FORBIDDEN');
+});
+
+test('a fact that he has told may be named', async () => {
+  const { fact } = await visit();
+  const told = await visit({
+    state: { ...attemptOf(await saveVersion(db, newId()), { centreId: '', traineeId: '' }).state, facts: [fact] },
+  });
+  expect((await told.transcript(told.trainee)).text).toContain('named_hidden_fact');
+});
+
+test('INV-07 while it is open, a trainer gets the stub, and nobody a transcript', async () => {
+  for (const status of ['active', 'paused'] as const) {
+    const { doc, trainee, trainer, read, transcript } = await visit({ status });
+    const stub = { id: doc._id, title: BATH.text.en?.title, startedAt: doc.startedAt.toISOString(), elsewhere: true };
+    expect((await read(trainer)).json()).toEqual(stub);
+    expect((await read(trainer, FROM_DEVICE)).json()).toEqual(stub);
+    for (const who of [trainee, trainer]) {
+      const { status: http, json } = await transcript(who);
+      expect([http, json().code, json().details]).toEqual([409, 'INVALID_STATE', { status }]);
+    }
+  }
+});
+
+test('a trainer sees free practice only once it is shared, and only while they train that person', async () => {
+  const own = { kind: 'free' as const, mode: 'free' as const };
+  const alone = await visit({ ...own });
+  for (const ask of [alone.read, alone.transcript]) expect((await ask(alone.trainer)).status).toBe(404);
+  const shown = await visit({ ...own, shared: true });
+  for (const ask of [shown.read, shown.transcript]) {
+    expect((await ask(shown.trainer)).status).toBe(200);
+    expect((await ask(shown.stranger)).status).toBe(404);
+  }
+  await db.collection('batches').updateOne({ memberIds: shown.trainee.userId }, { $set: { memberIds: [] } });
+  expect((await shown.transcript(shown.trainer)).status).toBe(404);
+  // What was set stays with its batch, also when the trainee has left it.
+  const set = await visit();
+  await db.collection('batches').updateOne({ memberIds: set.trainee.userId }, { $set: { memberIds: [] } });
+  expect((await set.transcript(set.trainer)).status).toBe(200);
+});
+
+test('no route that gives an attempt is open to an assessor or a care supervisor', () => {
+  for (const id of ['attempts.get', 'attempts.transcript', 'attempts.turn', 'attempts.savedTurn'] as const)
+    expect(ROUTES[id].roles).toEqual(['trainee', 'trainer', 'reviewer']);
+});

@@ -200,7 +200,7 @@ describe('a turn', () => {
     const { reply } = await send(turn);
     expect(reply?.ended).not.toBeNull();
     const doc = await now();
-    expect(doc.status).toBe('completed');
+    expect([doc.status, doc.endedAs]).toEqual(['completed', reply?.ended]);
     expect(doc).not.toHaveProperty('openKey');
     expect((await send(turn)).reply).toEqual(reply);
     expect(await send({ n: 1 })).toMatchObject({ code: 'INVALID_STATE', details: { status: 'completed' } });
@@ -476,6 +476,30 @@ describe('the same turn again', () => {
         code: 'TURN_OUT_OF_ORDER',
         details: { n: 1 },
       });
+    await isWhole(1);
+  });
+
+  test('with a phone number in it: hidden before anybody hears, compares or saves it', async () => {
+    const { send, history, isWhole } = await visit();
+    const heard: string[] = [];
+    const listening = standIn({ hears: { नंबर: 'asked_permission', '९८२००१२३४५': 'commanded' } });
+    const minds: Minds = {
+      ...listening,
+      listen: (asked, signal) => {
+        heard.push(asked.text);
+        return listening.listen(asked, signal);
+      },
+    };
+    const text = 'मेरा नंबर ९८२०० १२३४५ है, asha@example.org';
+    const turn = { turnId: newId(), n: 0, text, heard: `${text}!`, input: 'voice' as const };
+    const first = await send(turn, { minds });
+    const hidden = 'मेरा नंबर ••••• है, •••••';
+    expect([first.code, first.reply?.turn.text, heard]).toEqual(['ok', hidden, [hidden]]);
+    const [saved] = await history();
+    expect(saved).toMatchObject({ text: hidden, events: [{ event: 'asked_permission', quote: 'नंबर' }] });
+    expect(JSON.stringify(saved)).not.toMatch(/९८२|asha|example/);
+    // Its answer was lost, so the page sends the words as they were typed.
+    expect(await send(turn, { minds })).toEqual(first);
     await isWhole(1);
   });
 
