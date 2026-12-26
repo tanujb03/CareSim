@@ -1660,6 +1660,7 @@
   "errors": [
    "BAD_CREDENTIALS",
    "SIGN_IN_LOCKED",
+   "DEVICE_MOVED",
    "INVALID_STATE",
    "CONSENT_REQUIRED"
   ],

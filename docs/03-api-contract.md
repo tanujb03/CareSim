@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.10, locked** |
+| Version | **1.12, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 129 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -26,6 +26,7 @@
 | 1.8 | Day 2 | Section 4.2: new route `people.rename`; `batches.archive` is critical. Section 4.13: `audit.list` leaves out signing in | The lead, delegated by Tanuj |
 | 1.9 | Day 2 | Section 4.4: one more condition in a scenario's rules, `names`. The event carries the fact's ID, but no rule could look at it, so naming one hidden fact could unlock another. Section 3: finding codes up to CHK-23. `people.rename`: an invitation gives no power over a stranger's own name | The lead, delegated by Tanuj |
 | 1.10 | Day 3 | Section 5.1: `closed` in `reply`. The 30th turn closes a visit without an ending, and the page could not know | Agreed by the lead |
+| 1.12 | Day 3 | Sections 4.6 and 7.2: `attempts.move` can answer `DEVICE_MOVED`; `DEVICE_MOVED` says when. Two devices can ask at once; the screen Elsewhere shows the time | Agreed by the lead |
 
 ---
 
@@ -284,7 +285,7 @@ Routes marked **D** need the device headers from section 2.3. A trainee's own at
 | **attempts.resume**<br>`POST /attempts/:id/resume` | trainee, trainer, reviewer | – | AttemptView | `DEVICE_MOVED`, `INVALID_STATE` | **N** **D** |
 | **attempts.finish**<br>`POST /attempts/:id/finish` | trainee, trainer, reviewer | – | AttemptView, `completed` | `TURN_IN_PROGRESS`, `DEVICE_MOVED`, `INVALID_STATE` | **C** **D** |
 | **attempts.abandon**<br>`POST /attempts/:id/abandon` | trainee, trainer, reviewer | – | AttemptView, `abandoned` | `DEVICE_MOVED`, `INVALID_STATE` | **C** **D** |
-| **attempts.move**<br>`POST /attempts/:id/device` | trainee | `secret`, `reason`: closed_tab, battery, network or other | AttemptStart with a new device key | `BAD_CREDENTIALS`, `SIGN_IN_LOCKED`, `INVALID_STATE`, `CONSENT_REQUIRED` | **N** **A** **G** |
+| **attempts.move**<br>`POST /attempts/:id/device` | trainee | `secret`, `reason`: closed_tab, battery, network or other | AttemptStart with a new device key | `BAD_CREDENTIALS`, `SIGN_IN_LOCKED`, `DEVICE_MOVED`, `INVALID_STATE`, `CONSENT_REQUIRED` | **N** **A** **G** |
 | **attempts.photo**<br>`PUT /attempts/:id/photo` | trainee | JPEG, at most 60 KB | Nothing | `CONSENT_REQUIRED`, `DEVICE_MOVED`, `INVALID_STATE` | **N** **D** **G** |
 | **attempts.signals**<br>`POST /attempts/:id/signals` | trainee | 1 to 20 of `kind`, `count`, `ms`, `turn` | Nothing | `DEVICE_MOVED` | **N** **D** |
 | **attempts.transcript**<br>`GET /attempts/:id/turns` | trainee, trainer, reviewer | – | List of TurnView, once no longer in progress | `INVALID_STATE` | – |
@@ -381,7 +382,7 @@ Two health routes sit outside `/api/v1`: `/health` and `/ready`.
 | `attempts.get` | Device headers are optional. Without the right ones, an open attempt gives only the stub |
 | `attempts.abandon` | Clears any turn in progress. A lost phone is handled by moving the attempt first |
 | `attempts.start` | Starting a `preview` or `demo` ends the previous one of the same kind. Nobody should be blocked by a tab they closed |
-| `attempts.move` | A new device needs its own consent for the camera and start photo. If the same browser is only reopening a closed tab, it is recorded as `reopened`, and **not** as a signal |
+| `attempts.move` | A new device needs its own consent for the camera and start photo. If the same browser is only reopening a closed tab, it is recorded as `reopened`, and **not** as a signal. If another device moved the visit while this request was on its way, the answer is `DEVICE_MOVED`. Asking again moves it |
 | `attempts.turn` | `PHOTO_NEEDED` if the assignment asks for a start photo and none has arrived |
 | `debrief.get` | While `preparing`, ask every 2 seconds for 30 seconds, then every 10 |
 | `notifications.list` | Ask once a minute, only while the page is visible |
@@ -508,7 +509,7 @@ Every error has the same shape: `code`, `message` in the person's language, `ret
 | `TURN_IN_PROGRESS` | 409 | later | This attempt is still working on a turn |
 | `TURN_OUT_OF_ORDER` | 409 | no | `details.n` gives the last saved turn. Fetch the attempt |
 | `TURN_LOST` | 409 | no | The turn could not be saved. Fetch the attempt, then decide |
-| `DEVICE_MOVED` | 409 | no | The attempt continues on another device. Clear the screen |
+| `DEVICE_MOVED` | 409 | no | The attempt continues on another device. Clear the screen. `details.at` says when it moved, if it did |
 | `SCORES_FIRST` | 409 | no | Give your own scores before seeing or changing AI results |
 | `RATE_LIMITED` | 429 | later | Too many requests. `Retry-After` says how long |
 | `DEMO_LIMIT` | 429 | no | Demo limit reached. Offer the version that needs no AI |
