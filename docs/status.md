@@ -6,9 +6,11 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 **S3-02**, saving a turn, whatever happens. Done: S3-02.0, what S1-13 left over, and a time limit on every call to the database; S3-02.0a, the first three scenarios joined to `main`; S3-02.1, attempts: starting, reading, pausing, resuming, finishing and giving up, by calling the API. S3-02.0b, an ending waits for something unsafe in the same turn, system design 1.10. It waits for the lead. Next: S3-02.2, claim, work, save.
 
+**S2-05**, the studio's server side, beside it: every step in the life of a scenario, saving, checking, review, publishing, comparing and coverage, by calling the API. It waits for the lead. A save does not answer with quick findings yet. **S2-09**, Mr. Joshi's voice: the notebook is ready and was never run with the real models. Next in it: Tanuj runs it and picks a voice.
+
 ## Next
 
-**S2-05** after S3-02. **S1-11**, part B, once the accounts are there: the image, the real deployment and what can only be measured there.
+**S1-11**, part B, once the accounts are there: the image, the real deployment and what can only be measured there.
 
 ## Done
 
@@ -42,6 +44,9 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | A trainee in scenario 3 will say "ambulance" and "112". The safety stop must not end the visit for that | S2-04 | S3-04.5 |
 | A fallback line cannot say who speaks when two people are in the room, as in scenario 2 | S2-04 | S3-04 |
 | In scenario 3, calling for help late costs nothing | S2-04 | A professional says whether it should |
+| `practice` does not end open try-outs yet when their version is saved, published, paused or thrown away | S2-05 | S3-02 brings `endPreviews` |
+| Setting a visit must look at the state of its version again while it saves, or a scenario could be retired in the same moment | S2-05 | S3-01 |
+| The picture of Quality is older than its words | S2-09 | Made again when the pictures are |
 | The picture of PathNotTaken is older than its words | S2-04 | Made again when the pictures are |
 | The debrief has no field for the steps to the main ending, so some moments cannot be explained yet | S2-03 | S3-08, two optional fields |
 | The quick checker can, very rarely, report CHK-11 for how `named_hidden_fact` feels where nothing leaks: it plays naming a fact he has already told. The slow checker is right. One random scenario in many thousands (seed -339267558 with 4 rules), so `slow.test.ts` can fail by chance | S3-02.0b | The lead decides |
