@@ -44,7 +44,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | In scenario 3, calling for help late costs nothing | S2-04 | A professional says whether it should |
 | The picture of PathNotTaken is older than its words | S2-04 | Made again when the pictures are |
 | The debrief has no field for the steps to the main ending, so some moments cannot be explained yet | S2-03 | S3-08, two optional fields |
-| The quick checker can, very rarely, report CHK-11 for how `named_hidden_fact` feels where nothing leaks: it plays naming a fact he has already told. The slow checker is right. One random scenario in many thousands (seed -339267558 with 4 rules), so `slow.test.ts` can fail by chance | S3-02.0b | The lead decides |
 | Numbers said in words, such as "nine eight two", are not hidden before a turn is saved. Digits of every script are | S3-02.5 | An accepted limit |
 | `RATE_LIMITED` for a second movement within 3 seconds must look calm: the button waits, and nobody is told off | S3-02.4 | S3-06 |
 | If the database falls silent while a turn is saved, MongoDB can hold the attempt for 60 to 90 s, 78 measured twice. The same turn sent again hears "We can't save right now" until then, and is saved once | S3-02.2 | It stays |

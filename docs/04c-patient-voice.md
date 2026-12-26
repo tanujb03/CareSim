@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Version | 1.1 |
-| Written | 23 December 2026 (Day 0) |
+| Version | 1.2 |
+| Written | 23 December 2026 (Day 0). Changed on Day 3: one listener instead of five |
 | Status | Method chosen. **The voice itself has not been made or heard yet** |
 | Rules | Design document section 15.2 and INV-23 |
 | Tanuj's turn | **Day +9**, about 30 minutes. Nothing to do before then |
@@ -98,12 +98,12 @@ Lines 12 to 15 contain hidden facts. In the public demo that is allowed (INV-01)
 
 ### 4.3 What research cannot settle
 
-Written sentences are not speech, and many film subtitles are translated. No source we found records older Marathi speakers with dementia. So on Day +12, five people, at least two native in each language and one over 60 if possible, answer two questions for each line:
+Written sentences are not speech, and many film subtitles are translated. No source we found records older Marathi speakers with dementia. So on Day +12, Tanuj answers two questions for each line:
 
 1. Would an older man at home say this? *Yes, almost, no.*
 2. If not, what would he say?
 
-A line stays if nobody says no. Otherwise their wording replaces ours. This does not depend on Tanuj's own ear.
+A line stays unless the answer is no. Then Tanuj's wording replaces ours. This depends on one person's ear. The lines stay marked "not checked by other native speakers" until somebody has.
 
 ## 5. If a real older voice becomes possible
 

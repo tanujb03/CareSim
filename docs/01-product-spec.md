@@ -1,11 +1,11 @@
-# CareSim: Product Spec v3.4
+# CareSim: Product Spec v3.5
 
 | | |
 |---|---|
-| Written | 23 December 2026 |
+| Written | 23 December 2026. Changed on Day 3: one person scores, records and listens (sections 6 and 9) |
 | Owner | Tanuj |
 | Status | Agreed direction. Technical detail now lives in `02-system-design.md`, which wins if the two differ |
-| Replaces | v3.1, v3.0, v2.0 and the v1.5 handoff |
+| Replaces | v3.4, v3.1, v3.0, v2.0 and the v1.5 handoff |
 | Read with | `01a-problem-map.md`: every sub-problem, its fix and the evidence. IDs like `H4` point there |
 
 This file is written to stand alone, so a new Claude Code session on any account can start from it.
@@ -239,14 +239,14 @@ These are targets, not results. Only measured numbers are published.
 |---|---|
 | Hidden facts revealed early | Scripted attempts to extract them, with and without the locked-facts design |
 | Events correctly identified | Compared with hand-labelled messages, per language |
-| Agreement with people | About 40 conversations scored separately by 3 people and by the AI |
+| Agreement with people | About 40 conversations scored by one person and by the AI, separately. 10 of them scored twice by that person |
 | Safety errors missed | Reported on its own |
 | Language fairness | The same conversation in each tested language should score the same |
 | Speech recognition | Error rate on our own recordings, per language and engine |
 | Copilot task success | About 30 fixed tasks, with failures explained |
 | Copilot resisting hidden instructions | Planted text in transcripts and scenarios |
 
-If the raters are students, the report says so. That shows the grading matches careful readers, not that it is clinically accurate.
+The report says that one person scored, who built the project and is not a clinician. That shows how well the grading matches one careful reader, not that people agree or that it is clinically accurate.
 
 ---
 
@@ -328,11 +328,11 @@ Every earlier "Proposed" item was checked. Two changed as a result.
 | +8 | Open the clay figure on his own phone | 10 min | Decides 3D or still pictures on phones |
 | +8 | Create free Vercel, Render and Atlas accounts, joined to GitHub account `tanujb03` | 40 min | First deployment, when there is a sign-in page to deploy |
 | **+9** | **Hugging Face: accept two models' terms, run the voice script in Colab, pick the best voice** | **30 min, plus waiting** | **The clay figure exists by then, so he can judge voice and face together. The result is needed on +16** |
-| +12 | Send three voice clips and the line list to 5 people, at least 2 native in each language | 15 min | Leaves four days to redo lines |
+| +12 | Listen to every line in Hindi and Marathi, and mark what nobody would say | 40 min | Leaves four days to redo lines |
 | +16 | Create free keys for the AI services | 20 min | S3 is the first stage that calls them |
 | +24 | Try the full demo; approve the first messages to professionals | 1 hour | First complete version |
-| +31 | Record 20 test sentences, and ask two others to | 30 min | Choosing speech services |
-| +39 | Score conversations, with two friends | 4 hours each | AI quality report |
+| +31 | Record 20 test sentences, in a quiet and in a noisy room | 20 min | Choosing speech services |
+| +39 | Score 40 conversations, and 10 again a week later | 5 hours | AI quality report |
 
 **Art track.** Rooms, figures and poses are made alongside, from S1 onwards. They depend on nothing else, so they can run in a separate session.
 
