@@ -115,6 +115,8 @@ const trainees = [
   ['Kiran Lad', [NORTH]],
   ['Jyoti Bane', [NORTH, EAST]],
   ['Datta Wagh', []],
+  // For the Copilot.
+  ['Prakash Dalvi', []],
 ];
 for (const [n, [name, places]] of trainees.entries()) {
   const [userId, login] = [`0193f2a0-1111-7abc-8def-0123456795${nth(n)}`, `SHAKTI-91${nth(n)}`];

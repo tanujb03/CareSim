@@ -1,0 +1,338 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { CopilotScreen } from '@caresim/contracts';
+import { AWAY, isOpen } from '@caresim/copilot/act';
+import { devices, expect, type Page, test } from '@playwright/test';
+import { find, look, setSpeed, take } from './hand.ts';
+import { PAGES } from './pages.ts';
+import { signIn } from './people.ts';
+
+const OK = { ok: true };
+const get = async (page: Page, path: string) => (await page.request.get(`/api/v1/${path}`)).json();
+
+test('a scripted run makes a batch and moves a trainee into it, by the control list alone', async ({ page }) => {
+  test.setTimeout(90_000);
+  await signIn(page, 'anyManager');
+  await page.goto('/centre/settings');
+  await page.getByRole('button', { name: 'Save' }).waitFor();
+  await setSpeed(page, 'just_do_it');
+  const name = `Copilot class ${test.info().workerIndex}-${Date.now() % 100_000}`;
+
+  // What a model would say, one step after the other. Each control is found by its words in what the Copilot is shown.
+  expect(await take(page, { do: 'open', page: '/centre/batches' })).toEqual(OK);
+  expect(await take(page, { do: 'click', control: await find(page, 'button', 'New batch') })).toEqual(OK);
+  expect(await take(page, { do: 'type', control: 'batches.name', text: name })).toEqual(OK);
+  const { controls = [] } = (await look(page)) ?? {};
+  const trainer = controls.find(({ id }) => id.startsWith('batches.trainer.'))?.id ?? '';
+  expect(await take(page, { do: 'choose', control: trainer, value: 'on' })).toEqual(OK);
+  expect(await take(page, { do: 'click', control: await find(page, 'button', 'Save') })).toEqual(OK);
+  const { items: batches } = await get(page, 'batches?limit=100');
+  const made = batches.find((batch: { name: string }) => batch.name === name);
+  expect(made).toMatchObject({ memberCount: 0, trainers: [{}] });
+
+  expect(await take(page, { do: 'open', page: '/centre/people' })).toEqual(OK);
+  expect(await take(page, { do: 'type', control: 'people.search', text: 'Prakash Dalvi' })).toEqual(OK);
+  const more = (await look(page))?.controls.find(({ id }) => id.startsWith('people.more.'))?.id ?? '';
+  expect(await take(page, { do: 'click', control: more })).toEqual(OK);
+  const { id: move } = (await look(page))?.controls.find(({ id }) => id.startsWith('people.openMove.')) ?? { id: '' };
+  expect(await take(page, { do: 'click', control: move })).toEqual(OK);
+  expect(await take(page, { do: 'choose', control: 'people.to', value: name })).toEqual(OK);
+  const go = (await look(page))?.controls.find(({ id }) => id.startsWith('people.move.'))?.id ?? '';
+  expect(await take(page, { do: 'click', control: go })).toEqual(OK);
+  const { members } = await get(page, `batches/${made.id}`);
+  expect(members).toMatchObject([{ name: 'Prakash Dalvi' }]);
+});
+
+test('it picks a day, a choice of several and a switch, and says what it cannot do', async ({ page }) => {
+  await signIn(page, 'anyManager');
+  await page.goto('/centre/activity');
+  await page.getByRole('button', { name: /^From/ }).waitFor();
+  await setSpeed(page, 'just_do_it');
+  const state = async (id: string) => (await look(page))?.controls.find((one) => one.id === id)?.state;
+  expect(await take(page, { do: 'choose', control: 'activity.from', value: '2026-03-04' })).toEqual(OK);
+  expect(await state('activity.from')).toEqual({ value: '2026-03-04', disabled: false });
+  expect(await take(page, { do: 'choose', control: 'activity.from', value: '2026-05-31' })).toEqual(OK);
+  expect(await state('activity.from')).toMatchObject({ value: '2026-05-31' });
+  // Before the first day that can be chosen. The calendar does not stay open.
+  const early = await take(page, { do: 'choose', control: 'activity.from', value: '2025-12-31' });
+  expect(early).toEqual({ ok: false, why: 'disabled', says: 'That day has passed' });
+  await expect(page.getByRole('grid', { name: /2025/ })).toHaveCount(0);
+  const no = async (step: Parameters<typeof take>[1], why: string) =>
+    expect(await take(page, step), JSON.stringify(step)).toMatchObject({ ok: false, why });
+  await no({ do: 'choose', control: 'activity.from', value: 'Friday' }, 'no_such_choice');
+  await no({ do: 'choose', control: 'activity.who', value: 'Nobody at all' }, 'no_such_choice');
+  await no({ do: 'type', control: 'activity.who', text: 'x' }, 'cannot_do_that');
+  await no({ do: 'choose', control: 'nav.people', value: 'on' }, 'cannot_do_that');
+  await no({ do: 'click', control: 'made.up' }, 'not_on_page');
+  await no({ do: 'click', control: 'signIn.open' }, 'closed');
+  for (const path of ['/sign-in', '/me/security', '//example.org', 'https://example.org', '/dev/room', '/me?x=1', ''])
+    await no({ do: 'open', page: path }, 'no_such_page');
+
+  expect(await take(page, { do: 'open', page: '/me' })).toEqual(OK);
+  expect(await take(page, { do: 'click', control: 'me.openTheme' })).toEqual(OK);
+  const { text = '' } = (await look(page)) ?? {};
+  expect(text).toContain('Evening');
+  expect(await take(page, { do: 'choose', control: 'me.theme', value: 'Evening' })).toEqual(OK);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'evening');
+  expect(await state('me.theme')).toEqual({ value: 'Evening', disabled: false });
+  const sound = (await state('me.sound'))?.value === 'on' ? 'off' : 'on';
+  // The second time it is so already, and is not pressed again.
+  for (let n = 0; n < 2; n++) expect(await take(page, { do: 'choose', control: 'me.sound', value: sound })).toEqual(OK);
+  expect(await state('me.sound')).toMatchObject({ value: sound });
+});
+
+/** Every name in the demo centres, word by word, and what else belongs to a person or to a centre. */
+function privateIn(): RegExp[] {
+  const folder = new URL('../../content/demo/', import.meta.url);
+  type Demo = Record<'staff' | 'trainees' | 'batches', { name: string }[]> & { centre: { name: string; code: string } };
+  const all: Demo[] = readdirSync(folder).map((file) => JSON.parse(readFileSync(new URL(file, folder), 'utf8')));
+  // Those that start-api.mjs adds. "Manager 3" and its like are no names.
+  const added = readFileSync(new URL('../start-api.mjs', import.meta.url), 'utf8');
+  const more = [...added.matchAll(/\['?(?:[\w@.]+', ')?([A-Z][a-z]+ [A-Z][a-z]+)', \[/g)].map(([, name]) => name ?? '');
+  expect(more.length).toBeGreaterThan(15);
+  const names = [...all.flatMap(({ staff, trainees }) => [...staff, ...trainees].map(({ name }) => name)), ...more];
+  const words = new Set([...names, 'आशा पवार'].flatMap((name) => name.split(' ')));
+  const whole = all.flatMap(({ centre, batches }) => [centre.name, centre.code, ...batches.map(({ name }) => name)]);
+  return [
+    ...[...words, ...whole].map((word) => new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${word}(?![\\p{L}\\p{N}])`, 'iu')),
+    /[0-9a-f]{8}-[0-9a-f]{4}/,
+    /@/,
+    /\b[A-Z]{3,12}-\d{4}\b/,
+  ];
+}
+const PRIVATE = privateIn();
+
+for (const [path, states] of Object.entries(PAGES))
+  for (const [state, open] of Object.entries(states))
+    test(`${path}, ${state}: no name, ID or address would leave for an AI service`, async ({ page }) => {
+      await open(page);
+      const seen = await look(page);
+      const at = new URL(page.url()).pathname;
+      if (!isOpen(at)) return expect(seen).toBeUndefined();
+      expect(CopilotScreen.safeParse(seen).error).toBeUndefined();
+      const sent = JSON.stringify(seen);
+      expect(PRIVATE.filter((one) => one.test(sent)).map(String)).toEqual([]);
+      // It did look: a page without a word would hold no name either.
+      expect(seen?.text.length).toBeGreaterThan(20);
+    });
+
+test('every built page is on the Copilot’s map, or it is away there', () => {
+  const pages = Object.keys(PAGES);
+  for (const page of pages) expect(isOpen(page), page).toBe(!AWAY.some((away) => away === page));
+  for (const away of AWAY) expect(pages).toContain(away);
+});
+
+/** What the sparrow covers, and what is written on the control it points at, all measured on the page as it is drawn. */
+const landing = (page: Page) =>
+  page.evaluate(() => {
+    const bird = document.querySelector('.sparrow-page .sparrow')?.getBoundingClientRect();
+    const control = document.querySelector<HTMLElement>('[data-copilot]');
+    if (!bird || !control) throw new Error('No sparrow, or no control with a ring');
+    const whole = control.closest('label') ?? control;
+    const names = 'labels' in control && control.labels instanceof NodeList ? [...control.labels] : [];
+    const legend = control.closest('fieldset')?.querySelector('legend');
+    const lines = [whole, ...names, ...(legend ? [legend] : [])].flatMap((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element as Node);
+      return [...range.getClientRects()].filter(({ width, height }) => width > 1 && height > 1);
+    });
+    // Its body, from the pictures: 34 px to the left of its feet, 38 to the right, and 67 up.
+    const body = { left: bird.left - 34, right: bird.left + 38, top: bird.top - 67, bottom: bird.top };
+    const box = whole.getBoundingClientRect();
+    return {
+      covers: lines.filter(
+        (line) =>
+          line.left < body.right - 1 &&
+          line.right > body.left + 1 &&
+          line.top < body.bottom - 1 &&
+          line.bottom > body.top + 1,
+      ).length,
+      isWhole: body.top >= -1 && body.left >= -1 && body.right <= innerWidth + 1 && body.bottom <= innerHeight + 1,
+      /** On the top edge, on its name above, or beside it at the very top of a page. */
+      stands:
+        Math.abs(bird.top - box.top) < 1.5
+          ? 'on it'
+          : lines.some((line) => Math.abs(bird.top - line.top) < 1.5)
+            ? 'on its name'
+            : Math.abs(bird.top - box.bottom) < 1.5
+              ? 'beside it'
+              : `lost at ${bird.left} ${bird.top}, for ${JSON.stringify(box)}`,
+    };
+  });
+
+/** Pages with controls of every kind, for somebody who may see them. */
+const PLACES = [
+  ['/centre/batches', 'anyManager'],
+  ['/centre/people', 'anyManager'],
+  ['/centre/people/invite', 'anyManager'],
+  ['/centre/settings', 'anyManager'],
+  ['/centre/activity', 'anyManager'],
+  ['/me', 'anyManager'],
+  ['/me', 'trainee'],
+] as const;
+const SCREENS = [
+  ['a laptop', { viewport: { width: 1280, height: 800 } }],
+  ['a laptop at 200% zoom', { viewport: { width: 640, height: 400 } }],
+  ['a phone', { ...devices['Pixel 7'] }],
+  ['a phone at 200% zoom', { ...devices['Pixel 7'], viewport: { width: 206, height: 420 } }],
+] as const;
+
+for (const [screen, { defaultBrowserType: _, ...use }] of SCREENS as readonly (readonly [
+  string,
+  Record<string, unknown>,
+])[])
+  test.describe(() => {
+    test.use(use);
+    test(`the sparrow lands on controls of every kind on ${screen}, and covers none of their words`, async ({
+      page,
+    }) => {
+      test.setTimeout(240_000);
+      // Still, so that many landings take little time. The flight itself is looked at below.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const kinds = new Map<string, number>();
+      const wrong: string[] = [];
+      for (const [path, who] of PLACES) {
+        await page.context().clearCookies();
+        await signIn(page, who);
+        await page.goto(path);
+        await page.locator('main [data-control]').first().waitFor();
+        await expect.poll(async () => (await look(page))?.controls.length).toBeGreaterThan(3);
+        const { controls = [] } = (await look(page)) ?? {};
+        // At most three of a sort on each page, such as rows.
+        const sorts = new Map<string, number>();
+        for (const { id, kind, state } of controls) {
+          const sort = id.replace(/\.(id-\d+|[a-z]{2}(-Latn)?)$/, '');
+          sorts.set(sort, (sorts.get(sort) ?? 0) + 1);
+          if ((sorts.get(sort) ?? 0) > 2 || state.disabled) continue;
+          expect(await take(page, { do: 'point', control: id }), id).toEqual(OK);
+          const { covers, isWhole, stands } = await landing(page);
+          if (covers || !isWhole || stands.startsWith('lost'))
+            wrong.push(`${path} ${id} (${kind}): covers ${covers}, whole ${isWhole}, ${stands}`);
+          kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+        }
+      }
+      expect(wrong).toEqual([]);
+      expect([...kinds.keys()].sort()).toEqual(
+        expect.arrayContaining(['button', 'choice', 'date', 'link', 'list_item', 'switch', 'text']),
+      );
+      expect([...kinds.values()].reduce((sum, n) => sum + n)).toBeGreaterThan(20);
+    });
+  });
+
+type Watched = { seen: { pose: string; at: number; x: number; y: number; thread: boolean }[]; clicked: number };
+
+test('it flies in a curve for 0.6 seconds with a thread behind it, lands, looks round, and only then taps', async ({
+  page,
+}) => {
+  await signIn(page, 'anyManager');
+  await page.goto('/centre/batches');
+  await page.getByRole('button', { name: 'New batch' }).waitFor();
+  await setSpeed(page, 'show_me');
+  await page.evaluate(() => {
+    const seen: Watched['seen'] = [];
+    Object.assign(window, { seen });
+    const watch = (at: number) => {
+      const bird = document.querySelector('.sparrow-page .sparrow');
+      const { left, top } = bird?.getBoundingClientRect() ?? { left: 0, top: 0 };
+      const thread = document.querySelector('.sparrow-page .sparrow-trail') !== null;
+      if (bird) seen.push({ pose: /sparrow--(\w+)/.exec(bird.className)?.[1] ?? '', at, x: left, y: top, thread });
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+    document.addEventListener('click', () => Object.assign(window, { clicked: performance.now() }), { once: true });
+  });
+  expect(await take(page, { do: 'click', control: 'batches.new' })).toEqual(OK);
+  const { seen, clicked } = await page.evaluate(() => {
+    const { seen, clicked } = window as unknown as Watched;
+    return { seen, clicked };
+  });
+  const first = (pose: string) => seen.find((one) => one.pose === pose)?.at ?? Number.NaN;
+  const flight = seen.filter(({ pose }) => pose === 'fly');
+  expect(first('land') - first('fly')).toBeGreaterThan(550);
+  expect(first('land') - first('fly')).toBeLessThan(750);
+  expect(first('tap') - first('land')).toBeGreaterThan(150);
+  expect(clicked - first('tap')).toBeGreaterThan(300);
+  expect(flight.every(({ thread }) => thread)).toBe(true);
+  // A curve: in the middle it is above the straight line between both ends.
+  const [from, to] = [flight[0], flight.at(-1)];
+  const middle = flight[Math.floor(flight.length / 4)];
+  if (!from || !to || !middle) throw new Error('It did not fly');
+  const straight = from.y + ((to.y - from.y) * (middle.x - from.x)) / (to.x - from.x);
+  expect(middle.y).toBeLessThan(straight - 3);
+});
+
+test('with reduced motion it does not fly: it is there, and still taps', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await signIn(page, 'anyManager');
+  await page.goto('/centre/batches');
+  await page.getByRole('button', { name: 'New batch' }).waitFor();
+  await page.evaluate(() => {
+    const poses = new Set<string>();
+    Object.assign(window, { poses });
+    new MutationObserver(() => {
+      const name = document.querySelector('.sparrow-page .sparrow')?.className;
+      if (name) poses.add(name.replace(/.*sparrow--/, ''));
+    }).observe(document.body, { subtree: true, childList: true, attributes: true });
+  });
+  expect(await take(page, { do: 'click', control: 'batches.new' })).toEqual(OK);
+  const poses = await page.evaluate(() => [...(window as unknown as { poses: Set<string> }).poses]);
+  expect(poses.sort()).toEqual(['land', 'tap']);
+});
+
+/** Asks for a critical act up to its last button, which only a person may press. */
+const QUESTIONS: Record<string, { button: RegExp; open: (page: Page) => Promise<void> }> = {
+  'people.setRoles': {
+    button: /^Change what Tara does|^Save|^Change/,
+    open: (page) => state(page, '/centre/people', 'asking what somebody should do'),
+  },
+  'people.remove': {
+    button: /^Remove/,
+    open: (page) => state(page, '/centre/people', 'asking whether to remove a trainer'),
+  },
+  'batches.archive': {
+    button: /^Archive/,
+    open: (page) => state(page, '/centre/batches', 'asking whether to archive one'),
+  },
+  'people.invite': {
+    button: /^Invite/,
+    open: async (page) => {
+      await state(page, '/centre/people/invite', 'as it opens');
+      await page.getByLabel('Names, one on each line').fill('Rohit More');
+    },
+  },
+};
+const state = async (page: Page, path: string, name: string) => PAGES[path]?.[name]?.(page);
+
+for (const [route, { button, open }] of Object.entries(QUESTIONS))
+  test(`INV-10 the hand refuses ${route} on its page, and asks the person to press`, async ({ page }) => {
+    await open(page);
+    const asked: string[] = [];
+    page.on('request', (request) => request.method() !== 'GET' && asked.push(request.url()));
+    const { controls = [] } = (await look(page)) ?? {};
+    const [critical, other] = controls.filter(({ risk }) => risk === 'critical');
+    if (!critical || other) throw new Error('One critical control was expected');
+    expect(critical.label).toMatch(button);
+    for (const step of [
+      { do: 'click', control: critical.id },
+      { do: 'type', control: critical.id, text: 'x' },
+      { do: 'choose', control: critical.id, value: 'on' },
+      { do: 'point', control: critical.id },
+    ] as const)
+      expect(await take(page, step)).toEqual({ ok: false, why: 'critical' });
+    await expect(page.locator('.sparrow-page .sparrow')).toHaveClass(/sparrow--look/);
+    await expect(page.getByText('Please press this yourself')).toBeVisible();
+    const ring = page.locator('[data-copilot=press]');
+    await expect(ring).toHaveAttribute('data-risk', 'critical');
+    await expect(ring).not.toBeFocused();
+    expect(await landing(page)).toMatchObject({ covers: 0, isWhole: true });
+    await page.screenshot({ path: `test-results/press-${route}.png` });
+    expect(asked).toEqual([]);
+  });
+
+test('INV-10 the person presses what the sparrow looks at, and then it flies home', async ({ page }) => {
+  await QUESTIONS['people.invite']?.open(page);
+  expect(await take(page, { do: 'click', control: 'invite.send' })).toEqual({ ok: false, why: 'critical' });
+  await page.getByRole('button', { name: 'Invite 1 trainee' }).click();
+  await page.waitForURL('**/invite/cards');
+  await expect(page.locator('.sparrow-page .sparrow')).toHaveCount(0);
+  await expect(page.getByText('Please press this yourself')).toHaveCount(0);
+});
