@@ -171,6 +171,9 @@ const BODIES: { readonly [K in RouteId]?: unknown } = {
   'versions.restore': { reason: 'It is none' },
 };
 
+/** The same for a question in the address. */
+const QUERIES: { readonly [K in RouteId]?: string } = { 'versions.compare': '?since=1' };
+
 /** Everything the other centre has, in every collection, and the item itself. */
 async function contentOf(db: Db, { centreId }: Centre, item?: Item): Promise<string> {
   const all = COLLECTION_NAMES.map((name) => db.collection(name).find({ centreId }).sort({ _id: 1 }).toArray());
@@ -355,7 +358,8 @@ export async function leaksOf(id: RouteId, server: TestServer, db: Db): Promise<
     // A version has a number and no ID.
     const path = route.path.replace(/:(\w+)/g, (_, name: string) => params[name] ?? (name === 'n' ? '1' : newId()));
     const body = route.body ? { body: JSON.stringify(BODIES[id]) } : {};
-    const { status, text } = await server.call(path, { method: route.method, as, headers: CLICKED, ...body });
+    const sent = { method: route.method, as, headers: CLICKED, ...body };
+    const { status, text } = await server.call(`${path}${QUERIES[id] ?? ''}`, sent);
     // The request ID differs in every answer.
     const { requestId: _, ...answer } = text.startsWith('{') ? JSON.parse(text) : { text };
     return { status, code: answer.code as string | undefined, same: JSON.stringify({ status, answer }) };

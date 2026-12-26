@@ -1,4 +1,5 @@
 import type { CheckReport, DecideVersion, SaveVersion, ScenarioContent, Version } from '@caresim/contracts';
+import type { Language } from '@caresim/lang';
 import type { ClientSession } from 'mongodb';
 import type { z } from 'zod';
 import { now } from '../../clock.ts';
@@ -9,10 +10,12 @@ import { ApiError, wrongField } from '../../http/errors.ts';
 import type { AuditOfCall } from '../../http/router.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
+import { changesBetween } from './compare.ts';
+import { contentsWithoutHiddenFacts } from './hide.ts';
 import { type Act, LIFE, UNFINISHED, whyNot } from './life.ts';
 import { mustBeComplete, readyLanguages } from './ready.ts';
 import type { StudioParts } from './service.ts';
-import { createViews, titleOf } from './view.ts';
+import { createViews, liveOf, seesHiddenFacts, titleOf } from './view.ts';
 
 type Found = { readonly scenario: ScenarioDoc; readonly version: VersionDoc };
 type Changes = Partial<Pick<VersionDoc, 'status' | 'content' | 'languages' | 'writerIds' | 'findings' | 'decisions'>> &
@@ -165,9 +168,40 @@ export function createVersions({ client, db, check, quickly, endPreviews }: Stud
     if (lost !== -1) throw wrongField(`content.criteria.${lost}.id`, 'unknown');
   }
 
+  async function wordingOfGoals(caller: Session, contents: readonly ScenarioContent[]): Promise<Map<string, string>> {
+    const ids = contents.flatMap(({ criteria }) => criteria.map(({ id }) => id));
+    const own = await goals.list(scopes.centre(caller), { _id: { $in: ids } });
+    const courses = await frameworks.list(scopes.platform(caller), { 'units.criteria.id': { $in: ids } });
+    const official = courses.flatMap(({ units }) => units.flatMap(({ criteria }) => criteria));
+    return new Map([
+      ...official.map(({ id, text }) => [id, text] as const),
+      ...own.map(({ _id, text }) => [_id, text.en] as const),
+    ]);
+  }
+
   return {
     get: async (caller: Session, id: string, n: number): Promise<Version> =>
       views.version(caller, (await find(caller, id, n)).version),
+
+    /** In plain sentences, in the language of the reader. A manager reads nothing about hidden facts here either. */
+    async compare(caller: Session, id: string, n: number, since: number, reader: Language) {
+      const [older, newer] = [(await find(caller, id, since)).version, (await find(caller, id, n)).version];
+      const [before, after] = seesHiddenFacts(caller)
+        ? [older.content, newer.content]
+        : contentsWithoutHiddenFacts([older.content, newer.content]);
+      if (!before || !after) throw new ApiError('NOT_FOUND');
+      return { items: changesBetween(before, after, await wordingOfGoals(caller, [before, after]), reader) };
+    },
+
+    /** Those that are open to trainees now, and name one of these goals. */
+    async published(caller: Session, criterionIds: readonly string[]): Promise<VersionDoc[]> {
+      const scope = scopes.centre(caller);
+      const ask = { status: 'published' as const, 'content.criteria.id': { $in: [...criterionIds] } };
+      const found = await versions.list(scope, ask);
+      const about = await scenarios.list(scope, { _id: { $in: found.map(({ scenarioId }) => scenarioId) } });
+      const live = new Map(about.map(({ _id, versions: all }) => [_id, liveOf(all)]));
+      return found.filter(({ scenarioId, n }) => live.get(scenarioId) === n);
+    },
 
     /** A new draft with the contents of an older version. Those who wrote that one stay among its writers. */
     create: async (caller: Session, id: string, from: number, audit: AuditOfCall): Promise<Version> => {

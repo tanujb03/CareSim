@@ -17,13 +17,16 @@ import { createStudio } from './modules/studio/service.ts';
 type Parts = { readonly client: MongoClient; readonly db: Db; readonly identity: Identity };
 
 /** Every route that is built. The server and the isolation test both use this list, so neither can miss one. */
-export const createHandlers = (parts: Parts): Handlers => ({
-  ...identityRoutes(parts.identity),
-  ...centresRoutes(createCentres(parts)),
-  ...frameworkRoutes(createFramework(parts)),
-  ...notifyRoutes(createNotify(parts)),
+export const createHandlers = (parts: Parts): Handlers => {
   // `practice` will bring `endPreviews` (S3-02).
-  ...studioRoutes(createStudio(parts)),
-  ...practiceRoutes(createPractice(parts)),
-  ...platformRoutes(parts.db),
-});
+  const studio = createStudio(parts);
+  return {
+    ...identityRoutes(parts.identity),
+    ...centresRoutes(createCentres(parts)),
+    ...frameworkRoutes(createFramework({ ...parts, published: studio.versions.published })),
+    ...notifyRoutes(createNotify(parts)),
+    ...studioRoutes(studio),
+    ...practiceRoutes(createPractice(parts)),
+    ...platformRoutes(parts.db),
+  };
+};

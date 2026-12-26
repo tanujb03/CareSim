@@ -11,8 +11,8 @@ const isId = (text: string) => /^[a-z][a-z0-9_]*$/.test(text);
 
 type Words = ScenarioContent['text'][string];
 
-function hiderFor({ facts }: ScenarioContent) {
-  const hidden = facts.filter(({ visibility }) => visibility === 'hidden');
+function hiderFor(contents: readonly ScenarioContent[]) {
+  const hidden = contents.flatMap(({ facts }) => facts).filter(({ visibility }) => visibility === 'hidden');
   const terms = hidden.flatMap(({ guardTerms }) => Object.values(guardTerms).flat());
   const isTold = (text: string) => terms.some((term) => findQuote(text, term) !== undefined);
   const others = new Map<string, string>();
@@ -56,21 +56,25 @@ function hiderFor({ facts }: ScenarioContent) {
       ]),
     );
   };
-  return { hidden, isTold, id, ids, words };
+  const content = ({ text, facts, ...rest }: ScenarioContent): ScenarioContent => ({
+    ...(ids(rest) as Omit<ScenarioContent, 'text' | 'facts'>),
+    facts: facts.filter(({ visibility }) => visibility !== 'hidden'),
+    text: Object.fromEntries(Object.entries(text).map(([language, given]) => [language, words(given)])),
+  });
+  return { hidden, isTold, id, content };
 }
+
+/** Several versions of one scenario. What is hidden in one of them is hidden in all, and has the same number in all. */
+export const contentsWithoutHiddenFacts = (contents: readonly ScenarioContent[]): ScenarioContent[] =>
+  contents.map(hiderFor(contents).content);
 
 export function withoutHiddenFacts(version: Version): Version {
   const { content, findings, decisions } = version;
-  const { hidden, isTold, id, ids, words } = hiderFor(content);
+  const { hidden, isTold, id, content: hide } = hiderFor([content]);
   if (hidden.length === 0) return version;
-  const { text, facts, ...rest } = content;
   return {
     ...version,
-    content: {
-      ...(ids(rest) as Omit<ScenarioContent, 'text' | 'facts'>),
-      facts: facts.filter(({ visibility }) => visibility !== 'hidden'),
-      text: Object.fromEntries(Object.entries(text).map(([language, given]) => [language, words(given)])),
-    },
+    content: hide(content),
     findings: findings.map(({ place, path, ...one }) => ({
       ...one,
       place: place.replace(/[a-z][a-z0-9_]*/g, id),
