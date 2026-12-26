@@ -1,7 +1,7 @@
 'use client';
 import { useId } from 'react';
 import { type Control, useControl } from './controls.tsx';
-import { type Option, SelectField } from './field.tsx';
+import { optionName, type Option, SelectField } from './field.tsx';
 
 const SHOWN_OPENLY = 5;
 
@@ -20,7 +20,7 @@ export function PickOne(props: PickOneProps) {
 
 function Radios({ control, label, options, value, onChange }: PickOneProps) {
   const name = useId();
-  const registered = useControl(control, { label, kind: 'choice', value });
+  const registered = useControl(control, { label, kind: 'choice', value: optionName(options, value) });
   return (
     <fieldset {...registered} className="field">
       <legend>{label}</legend>

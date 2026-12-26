@@ -40,7 +40,9 @@ export default function NewCodeDialog({ person, code, returnTo, onClose }: NewCo
         </>
       }
     >
-      <p className="code">{spaced(code)}</p>
+      <p className="code" data-private="">
+        {spaced(code)}
+      </p>
     </OpenDialog>
   );
 }
