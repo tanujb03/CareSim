@@ -108,6 +108,8 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
   let unwatch: (() => void) | undefined;
   let onward: { promise: Promise<void>; resolve: () => void } | undefined;
   let ended = false;
+  /** Stopped for good. A step that comes late, such as from a slow answer, does nothing until new work is begun. */
+  let isOver = false;
   let leaving: AbortController | undefined;
   let waitsFor: { element: HTMLElement; label: string } | undefined;
   /** The end of looking after a control that a person must press. */
@@ -161,6 +163,7 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
   }
   /** Ends the work. */
   function stop() {
+    isOver = true;
     takeBackHalf();
     ended = true;
     if (!stretch.signal.aborted) stretch.abort(INTERRUPTED);
@@ -188,6 +191,10 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
     await flight.to(element, signal, true);
     flight.look();
     flight.mark(element, 'press');
+    // It has only just come under their finger. A press in this moment was meant for something else, and counts for nothing.
+    await sleep(TIME.place, signal).catch(() => {});
+    if (isOver) return;
+    flight.hold(false);
     // It is the person's turn: from here on their mouse and keys stop nothing, and their press goes where they mean it.
     unwatch?.();
     unwatch = undefined;
@@ -441,6 +448,7 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
   let isTaking = false;
   async function take(step: Step): Promise<Result> {
     if (isTaking) throw new Error('One step at a time');
+    if (isOver) return { ok: false, why: 'stopped' };
     isTaking = true;
     try {
       return await carryOut(step);
@@ -503,6 +511,10 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
     onDoing: (listener: () => void) => {
       listeners.add(listener);
       return () => void listeners.delete(listener);
+    },
+    /** New work, asked for by a person. Without it nothing begins after "stop" or "end". */
+    start: () => {
+      isOver = false;
     },
     pause,
     goOn,

@@ -18,6 +18,7 @@ export function watchPerson(onPerson: () => void): () => void {
   /** The press that stopped it, until the next one. */
   let swallowing = false;
   let swallowedKey: string | undefined;
+  let isOver = false;
   const stop = () => {
     if (stopped) return;
     stopped = true;
@@ -33,18 +34,30 @@ export function watchPerson(onPerson: () => void): () => void {
   };
   const onPress = (event: Event) => {
     if (!event.isTrusted) return;
-    if (event.type === 'pointerdown') {
+    // A screen reader or voice control may give a click alone.
+    if (event.type === 'pointerdown' || !stopped) {
       swallowing = !stopped && !isOwn(event);
       stop();
+      if (isOver && !swallowing) leave();
     }
     if (!swallowing) return;
     event.stopImmediatePropagation();
     // A finger may still scroll the page.
     if (event.type === 'mousedown' || event.type === 'click') event.preventDefault();
-    if (event.type === 'click') swallowing = false;
+    if (event.type !== 'click') return;
+    swallowing = false;
+    if (isOver) leave();
   };
   const onKey = (event: KeyboardEvent) => {
-    if (!event.isTrusted || stopped) return;
+    if (!event.isTrusted) return;
+    if (stopped) {
+      // Still the same key: held down, it comes again and again.
+      if (event.repeat && event.key === swallowedKey) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+      return;
+    }
     if (!event.ctrlKey && !event.metaKey && !event.altKey && !isOwn(event)) {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -58,6 +71,7 @@ export function watchPerson(onPerson: () => void): () => void {
     swallowedKey = undefined;
     event.preventDefault();
     event.stopImmediatePropagation();
+    if (isOver) leave();
   };
   const onWheel = (event: Event) => void (event.isTrusted && stop());
   // Nobody would see what it does.
@@ -70,12 +84,18 @@ export function watchPerson(onPerson: () => void): () => void {
   window.addEventListener('keyup', onKeyUp, about);
   window.addEventListener('wheel', onWheel, { capture: true, passive: true });
   document.addEventListener('visibilitychange', onHidden);
-  return () => {
+  const leave = () => {
     window.removeEventListener('pointermove', onMove, about);
     for (const type of PRESS) window.removeEventListener(type, onPress, about);
     window.removeEventListener('keydown', onKey, about);
     window.removeEventListener('keyup', onKeyUp, about);
     window.removeEventListener('wheel', onWheel, about);
     document.removeEventListener('visibilitychange', onHidden);
+  };
+  // A press or key that has begun to stop it is swallowed to its end, also when nobody is watched any more.
+  return () => {
+    isOver = true;
+    stopped = true;
+    if (!swallowing && swallowedKey === undefined) leave();
   };
 }

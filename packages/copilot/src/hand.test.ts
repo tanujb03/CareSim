@@ -165,3 +165,13 @@ test('what is closed, off, or covered by something else is left alone, and why i
   expect(await take(under.hand, { do: 'click', control: 'batches.new' })).toMatchObject({ why: 'out_of_reach' });
   expect([closed, off, under].flatMap(({ heard }) => heard)).toEqual([]);
 });
+
+test('after "stop" a step that comes late does nothing, until new work is begun', async () => {
+  const { hand, heard } = put('batches.new');
+  hand.setSpeed('just_do_it');
+  hand.stop();
+  expect(await take(hand, { do: 'click', control: 'batches.new' })).toEqual({ ok: false, why: 'stopped' });
+  expect(heard).toEqual([]);
+  hand.start();
+  expect(await take(hand, { do: 'click', control: 'batches.new' })).toEqual({ ok: true });
+});

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { CopilotScreen } from '@caresim/contracts';
 import { AWAY, isOpen } from '@caresim/copilot/act';
 import { devices, expect, type Page, test } from '@playwright/test';
-import { find, look, setSpeed, take } from './hand.ts';
+import { find, look, setSpeed, take, tell } from './hand.ts';
 import { PAGES } from './pages.ts';
 import { PASSWORD, signIn } from './people.ts';
 
@@ -302,6 +302,12 @@ const coveredWords = (page: Page) =>
           )
             covered.push(texts.currentNode.textContent ?? '');
     }
+    for (const field of root.querySelectorAll('input, select, textarea')) {
+      const { left, right, top, bottom } = field.getBoundingClientRect();
+      for (const box of boxes)
+        if (left < box.right - 1 && right > box.left + 1 && top < box.bottom - 1 && bottom > box.top + 1)
+          covered.push(`the field ${field.getAttribute('data-control')}`);
+    }
     return covered;
   });
 
@@ -390,9 +396,57 @@ test('when somebody else signs in on the same page, nothing of the person before
   expect(await page.evaluate(() => 'sameDocument' in window)).toBe(true);
   // A mark that was given out before stands for nothing now.
   await setSpeed(page, 'just_do_it');
+  expect(await take(page, { do: 'wait' })).toEqual({ ok: false, why: 'stopped' });
+  await tell(page, 'start');
   expect(await take(page, { do: 'type', control: 'people.search', text: '[name 1] [name 9]' })).toEqual(OK);
   await expect(page.getByLabel('Search people')).toHaveValue('[name 1] [name 9]');
   expect(await take(page, { do: 'type', control: 'people.search', text: '' })).toEqual(OK);
   const { text = '' } = (await look(page)) ?? {};
   expect(text).toContain('[name 1]');
+});
+
+for (const [what, delay, codes] of [
+  ['that was meant for something else', 250, 0],
+  ['of a person who has seen it', 1500, 1],
+] as const)
+  test(`INV-10 a press ${what}, ${delay} ms after the page moved, counts ${codes} times`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await QUESTIONS['people.invite']?.open(page);
+    const asked: string[] = [];
+    // Nobody is really invited here.
+    await page.route('**/api/v1/confirmations', (route) => {
+      asked.push('code');
+      return route.abort();
+    });
+    const box = await page.getByRole('button', { name: 'Invite 1 trainee' }).boundingBox();
+    if (!box) throw new Error('No button');
+    await page.mouse.move(box.x + 20, box.y + 10);
+    const taken = take(page, { do: 'click', control: 'invite.send' });
+    await expect(page.locator('.sparrow-page .sparrow')).toHaveCount(1);
+    await page.waitForTimeout(delay);
+    await page.mouse.down();
+    await page.mouse.up();
+    expect(await taken).toEqual({ ok: false, why: 'critical' });
+    await page.waitForTimeout(300);
+    expect(asked).toHaveLength(codes);
+  });
+
+test('two managers changed the same: what neither page nor API has as a name is kept back', async ({ page }) => {
+  await signIn(page, 'anyManager');
+  await page.goto('/centre/batches');
+  await page.getByRole('row', { name: /^Dawn class/ }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Dadar evening group');
+  // Somebody else was first: only the answers are made up.
+  await page.route('**/api/v1/batches/*', async (route) => {
+    if (route.request().method() === 'PATCH')
+      return route.fulfill({ status: 409, json: { code: 'EDIT_CONFLICT', message: '', retry: 'no', requestId: 'x' } });
+    const { json } = { json: await (await route.fetch()).json() };
+    return route.fulfill({ json: { ...json, rev: json.rev + 1, name: 'Dawn class, Thane' } });
+  });
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('radio', { name: 'Theirs: Dawn class, Thane' }).check();
+  await expect(page.getByText('Yours: Dadar evening group')).toBeVisible();
+  const sent = JSON.stringify(await look(page));
+  expect(sent).toContain('batches.settle.name');
+  for (const name of ['Dadar', 'Thane', 'Dawn']) expect(sent).not.toContain(name);
 });

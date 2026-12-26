@@ -52,6 +52,8 @@ export function createPrivateWords(): PrivateWords {
         if (typeof inner !== 'string') walk(inner, name, about && (name === 'before' || name === 'after'));
         else if (name === 'name') add(group ? 'groups' : 'people', inner);
         else if (name === 'centre') add('groups', inner);
+        // The code of the centre is in every sign-in ID: SHAKTI-0417.
+        else if (name === 'login') add('groups', /^([A-Z]{3,12})-\d{4}$/.exec(inner)?.[1] ?? '');
         else if (name === 'code' && 'keepMonths' in value) add('groups', inner);
       }
     }

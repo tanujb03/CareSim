@@ -20,10 +20,10 @@ type Kind = 'name' | 'group' | 'login' | 'email' | 'id';
 const LETTER = String.raw`[\p{L}\p{M}\p{Nd}]`;
 const NOT_BEFORE = `(?<!${LETTER})`;
 const NOT_AFTER = `(?!${LETTER})`;
-/** Endings of Marathi and Hindi that people write right behind a name, also in Latin letters: "Ashala", "Joshiko". */
+/** What people write right behind a name in Marathi and Hindi, also in Latin letters: "Ashala", "Joshiko", "Ashatai". */
 const ENDINGS = {
-  latin: 'chya|sathi|kade|cha|chi|che|la|na|ne|ni|shi|ko|ka|ki|ke|se',
-  indic: 'च्या|साठी|कडे|चा|ची|चे|ला|ना|ने|नी|शी|को|का|की|के|से',
+  latin: 'chya|sathi|kade|saheb|bhai|didi|dada|tai|bai|ben|rao|jee|ji|cha|chi|che|la|na|ne|ni|shi|ko|ka|ki|ke|se',
+  indic: 'च्या|साठी|कडे|ताई|बाई|बेन|भाई|जी|चा|ची|चे|ला|ना|ने|नी|शी|को|का|की|के|से',
 };
 /** Behind a name in Latin letters a letter of another script begins something new: "Joshiको". */
 const AFTER_LATIN = String.raw`(?=(?:${ENDINGS.latin})?(?![\p{Script=Latin}\p{Nd}]))`;
@@ -44,17 +44,26 @@ const COMMON = [...GENERIC, 'the', 'and', 'of', 'for', 'care', 'training', 'cent
 
 const exact = (text: string) => text.replace(/[\\^$.*+?()[\]{}|]/g, String.raw`\$&`).replace(/\s+/g, String.raw`\s+`);
 const key = (text: string) => text.normalize('NFC').toLowerCase().replace(/\s+/g, ' ');
-const tidy = (name: string) => name.trim().normalize('NFC');
+/** Marks that nobody sees, from phones and spreadsheets. The two joiners stay: Marathi needs them. */
+const UNSEEN = /[\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g;
+const seen = (text: string) => text.normalize('NFC').replace(UNSEEN, '');
+const tidy = (name: string) => seen(name).trim();
 const wordsOf = (name: string) =>
   tidy(name)
-    .split(/[\s.,()"“”]+/)
+    .split(/[\s.,()"“”'’-]+/)
     .filter((word) => word.length > 1 && /\p{L}/u.test(word));
 const longestFirst = (a: string, b: string) => b.length - a.length;
 
+/** Before an ending the last vowel of many names changes: कविता, कवितेला. This is the name that such a form belongs to. */
+const nameBefore = (found: string) => found.replace(/े$/u, 'ा').replace(/e$/iu, 'a');
+
 /** In an Indian script a longer word that begins with a name counts too, such as आशाला. */
 function asWord(word: string): string {
-  const after = word.length < 3 ? NOT_AFTER : isIndic(word) ? '' : /\p{L}$/u.test(word) ? AFTER_LATIN : NOT_AFTER;
-  return NOT_BEFORE + exact(word) + after;
+  if (word.length < 3 || !/[\p{L}\p{M}]$/u.test(word)) return NOT_BEFORE + exact(word) + NOT_AFTER;
+  const [stem, last] = [exact(word.slice(0, -1)), word.slice(-1)];
+  if (isIndic(word)) return `${NOT_BEFORE}${stem}${last === 'ा' ? '[ाे]' : exact(last)}`;
+  const changed = last === 'a' && word.length > 3 ? `|e(?=(?:${ENDINGS.latin})${NOT_AFTER})` : '';
+  return `${NOT_BEFORE}${stem}(?:${exact(last)}${AFTER_LATIN}${changed})`;
 }
 
 export function createCover(known: PrivateWords): Cover {
@@ -99,19 +108,22 @@ export function createCover(known: PrivateWords): Cover {
         .map((name) => [key(name), name]),
     );
     const some = (all: Map<string, string>) => [...all.values()].sort(longestFirst).map(asWord).join('|') || '(?!)';
-    const pattern = new RegExp(`(${EMAIL})|(${ID})|(${LOGIN})|(${some(groups)})|(${some(people)})`, 'giu');
+    // "SHAKTI 0417", for a centre whose code is known. Without the code, "December 2026" would be one too.
+    const codes = [...groups.values()].filter((name) => /^[A-Z]{3,12}$/.test(name));
+    const login = [LOGIN, ...codes.map((code) => String.raw`${NOT_BEFORE}${code}\s?\d{4}${NOT_AFTER}`)].join('|');
+    const pattern = new RegExp(`(${EMAIL})|(${ID})|(${login})|(${some(groups)})|(${some(people)})`, 'giu');
     made = { changes, pattern, people, groups };
     return made;
   }
 
   function cover(text: string): string {
     const { pattern, people, groups } = now();
-    const covered = text.normalize('NFC').replace(pattern, (found, email, id, login, group) => {
+    const covered = seen(text).replace(pattern, (found, email, id, login, group) => {
       if (email !== undefined) return markOf('email', found);
       if (id !== undefined) return markOf('id', found);
       if (login !== undefined) return markOf('login', found);
       if (group !== undefined) return markOf('group', groups.get(key(found)) ?? found);
-      const word = people.get(key(found)) ?? found;
+      const word = people.get(key(found)) ?? people.get(key(nameBefore(found))) ?? found;
       // "Om" is a name, and "om" may be any word.
       return word.length === 2 && word !== found ? found : markOf('name', word);
     });
@@ -119,13 +131,15 @@ export function createCover(known: PrivateWords): Cover {
     return masked(covered);
   }
 
-  /** The page says "Asha", and somebody asks about आशा, or the other way round. */
-  function inOtherScript(text: string, people: readonly string[]): string {
+  /** The page says "Asha", and somebody asks about आशा or Aasha. */
+  function bySound(text: string, people: readonly string[]): string {
     return text.replace(MARK_OR_WORD, (found) => {
       if (!/^[\p{L}\p{M}]{2,}$/u.test(found)) return found;
       const script = isIndic(found);
       const [, name = found, ending = ''] = (script ? INDIC_ENDING : LATIN_ENDING).exec(found) ?? [];
-      const others = people.filter((word) => word.length > 2 && isIndic(word) !== script);
+      // In the same script short words sound alike too easily.
+      const least = (word: string) => (isIndic(word) === script ? 4 : 3);
+      const others = people.filter((word) => Math.min(word.length, found.length) >= least(word));
       const whole = others.find((word) => soundsLike(word, found));
       if (whole !== undefined) return markOf('name', whole);
       const part = ending && others.find((word) => soundsLike(word, name));
@@ -139,7 +153,7 @@ export function createCover(known: PrivateWords): Cover {
     for (const name of groups.values())
       for (const word of new Set(name.split(/[\s.,()"“”-]+/).map(key)))
         if (word && !COMMON.includes(word)) owners.set(word, [...(owners.get(word) ?? []), name]);
-    let near = inOtherScript(cover(text), [...people.values()]);
+    let near = bySound(cover(text), [...people.values()]);
     const generic = GENERIC.map(exact).join('|');
     for (const [word, names] of owners) {
       const [only, other] = names;

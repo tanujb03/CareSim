@@ -18,6 +18,8 @@ const PRIVATE = '(private)';
 
 const tidy = (text: string) => text.replace(/\s+/g, ' ').trim();
 const holds = (id: string) => findControl(id)?.entry.holds;
+/** Its words are kept back altogether. */
+const isPrivate = (id: string) => holds(id) === 'words' || findControl(id)?.entry.closed === true;
 
 /** The choices stand under the name of their own field, so that none is taken for something to press. */
 function choicesOf(select: HTMLSelectElement): string {
@@ -28,7 +30,7 @@ function choicesOf(select: HTMLSelectElement): string {
 /** What a person can read on the page, one line for each piece. */
 function wordsOf(element: Element): string[] {
   const id = element instanceof HTMLElement ? element.dataset.control : undefined;
-  if (element.matches(SKIPPED) || (id !== undefined && holds(id) === 'words')) return [];
+  if (element.matches(SKIPPED) || (id !== undefined && isPrivate(id))) return [];
   if (element instanceof HTMLSelectElement) return isThere(element) ? [choicesOf(element)] : [];
   return [...element.childNodes].flatMap((child) => {
     if (child instanceof Element) return wordsOf(child);
@@ -75,7 +77,7 @@ export function lookAt(registry: ControlRegistry, cover: Cover): CopilotScreen |
       ...entry,
       id: cover.coverId(id),
       label: holds(id) === 'words' ? PRIVATE : cover.cover(label),
-      value: value === undefined ? undefined : cover.cover(value),
+      value: value === undefined || holds(id) === 'words' ? undefined : cover.cover(value),
       disabledWhy: disabledWhy === undefined ? undefined : cover.cover(disabledWhy),
     };
   });

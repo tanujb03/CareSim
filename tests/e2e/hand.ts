@@ -22,7 +22,7 @@ async function handIn(page: Page) {
 export const take = async (page: Page, step: Step): Promise<Result> =>
   (await handIn(page)).evaluate((hand, one) => hand.take(one), step);
 /** Pause, Continue and Stop, as the buttons of the panel will call them. */
-export const tell = async (page: Page, what: 'pause' | 'goOn' | 'stop' | 'rest'): Promise<void> =>
+export const tell = async (page: Page, what: 'start' | 'pause' | 'goOn' | 'stop' | 'rest'): Promise<void> =>
   (await handIn(page)).evaluate((hand, one) => hand[one](), what);
 export const doing = async (page: Page) => (await handIn(page)).evaluate((hand) => hand.doing());
 export const look = async (page: Page): Promise<CopilotScreen | undefined> =>

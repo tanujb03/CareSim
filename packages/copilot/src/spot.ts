@@ -43,8 +43,11 @@ function wordsAround(element: HTMLElement): DOMRect[] {
   return [...new Set(all)].flatMap(linesIn);
 }
 /** Everything somebody must be able to read before they press: the whole question, or the page. */
-const wordsBefore = (element: HTMLElement): DOMRect[] =>
-  linesIn(element.closest('[role=dialog]') ?? element.closest('main') ?? document.body);
+function wordsBefore(element: HTMLElement): DOMRect[] {
+  const root = element.closest('[role=dialog]') ?? element.closest('main') ?? document.body;
+  const fields = [...root.querySelectorAll('input, select, textarea')].map((field) => field.getBoundingClientRect());
+  return [...linesIn(root), ...fields.filter(({ width, height }) => width > 1 && height > 1)];
+}
 
 /** How much of the page must be free above a control for the whole bird. */
 export const roomAbove = (): number => BODY.up * sizeOfBird();

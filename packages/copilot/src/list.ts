@@ -16,7 +16,8 @@ type PathOf<K extends RouteId> = Of<K>['critical'] extends true ? { path: Of<K>[
 
 /**
  * What somebody may type there, or what it may say, that no answer of the API has as a name of its own: names of people or
- * of what belongs to a centre. "words": its label may hold a name anywhere, so the Copilot gets none of it (SDD 18).
+ * of what belongs to a centre. "words": a name may stand anywhere in it, also one that is on no other page and that nobody has saved, so the
+ * Copilot gets no word of it (SDD 18).
  */
 type Holds = { readonly holds?: 'people' | 'groups' | 'words' };
 
@@ -135,7 +136,7 @@ export const CONTROLS = {
   'batches.openArchive': { risk: 'safe' },
   'batches.archive': { route: 'batches.archive', path: '/api/v1/batches/:id/archive', risk: 'critical' },
   'batches.keep': { risk: 'safe' },
-  'batches.settle': { risk: 'safe' },
+  'batches.settle': { risk: 'safe', holds: 'words' },
   'batch.choose': { risk: 'safe' },
   'batch.newCode': { route: 'people.resetSecret', risk: 'safe', closed: true },
 
@@ -145,7 +146,7 @@ export const CONTROLS = {
   'settings.tries': { route: 'centre.update', risk: 'change' },
   'settings.publish': { route: 'centre.update', risk: 'change' },
   'settings.save': { route: 'centre.update', risk: 'change' },
-  'settings.settle': { risk: 'safe' },
+  'settings.settle': { risk: 'safe', holds: 'words' },
 
   'activity.who': { route: 'audit.list', risk: 'safe' },
   'activity.from': { route: 'audit.list', risk: 'safe' },

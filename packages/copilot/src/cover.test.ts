@@ -115,3 +115,24 @@ test('when somebody else is here, no mark of before opens, and numbers begin aga
   expect(open('[name 1]')).toBe('[name 1]');
   expect(cover('Usha')).toBe('[name 1]');
 });
+
+test('other spellings of a name that is on the page, forms of address, and names in two parts', () => {
+  const names = ['Asha Pawar', 'Kavita Deshmukh', 'Anne-Marie D’Souza', 'कविता राणे', 'Kala Rane'];
+  const { coverRequest, cover, open } = known({ people: names.map((name) => ({ name })) });
+  const hidden = (text: string) => coverRequest(text).replace(/\[name \d+\]/g, '_');
+  expect(hidden('Aasha, Kavitha and Deshmookh')).toBe('_, _ and _');
+  expect(hidden('Ashatai, Ashaji, Ashabai')).toBe('_tai, _ji, _bai');
+  expect(hidden('कवितेला, Kavitela')).toBe('_ला, _la');
+  expect(open(cover('कवितेला'))).toBe('कविताला');
+  expect(hidden("Anne, Marie, Souza, D'Souza")).toBe("_, _, _, D'_");
+  for (const text of ['I ate a late cake here', 'कल का काम', 'as soon as you can']) expect(hidden(text)).toBe(text);
+});
+
+test('the code of a centre is known from its sign-in IDs, and marks that nobody sees hide nothing', () => {
+  const { cover, typed } = known(PEOPLE);
+  expect(cover('SHAKTI, SHAKTI 0417, SHAKTI0417, December 2026')).toBe(
+    '[group 1], [login 1], [login 2], December 2026',
+  );
+  typed({ people: ['Rohit\u200b More'], groups: [] });
+  expect(cover('Line 1, Rohit More: twice')).toBe('Line 1, [name 1] [name 2]: twice');
+});
