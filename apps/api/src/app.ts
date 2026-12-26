@@ -60,12 +60,15 @@ export function createApp({ log, docs, edgeSecret, ...parts }: AppParts): Expres
     const refusal = toApiError(error);
     const { requestId } = res.locals;
     if (refusal.code === 'INTERNAL' || refusal.code === 'DB_UNAVAILABLE') log.broke({ requestId }, error);
+    const { stream } = res.locals;
     // The answer has begun, so all that is left is to cut it off. Express would print the error's own words.
-    if (res.headersSent) return void res.destroy();
+    if (res.headersSent && !stream) return void res.destroy();
     res.locals.code = refusal.code;
-    if (refusal.retryAfter !== undefined) res.set('Retry-After', String(refusal.retryAfter));
     // Before signing in nobody has told us a language.
     const answer = await errorAnswer(refusal, requestId, res.locals.signIn?.language ?? 'en');
+    // In a stream that has begun, an error is an event (API 5).
+    if (res.headersSent) return stream?.fail(answer);
+    if (refusal.retryAfter !== undefined) res.set('Retry-After', String(refusal.retryAfter));
     res.status(statusOf(refusal.code)).json(answer);
   };
   app.use(onError);

@@ -21,10 +21,14 @@ import { type Device, deviceOf } from './device.ts';
 import { ApiError } from './errors.ts';
 import type { Limiter } from './limits.ts';
 import type { FindSession, OwnDevice, Session, SignIn } from './session.ts';
+import { createStream, type OpenStream, type Stream } from './stream.ts';
 
 type Routes = typeof ROUTES;
-/** Streams come with the first route that has one (S3-02). */
-type Answerable = { [K in RouteId]: Routes[K]['output'] extends { kind: 'stream' } ? never : K }[RouteId];
+type StreamOf<K extends RouteId> = Routes[K]['output'] extends { kind: 'stream'; events: infer E }
+  ? E extends Readonly<Record<string, z.ZodType>>
+    ? Stream<E>
+    : never
+  : undefined;
 
 /** A checked request: everything here has passed the route's own schemas. */
 export type Call<K extends RouteId> = CheckedRequestOf<K> & {
@@ -36,6 +40,8 @@ export type Call<K extends RouteId> = CheckedRequestOf<K> & {
   readonly requestId: string;
   /** Only for the routes that the list marks for the audit log. */
   readonly audit: Routes[K]['audit'] extends true ? AuditOfCall : undefined;
+  /** Only for the routes that answer with events (API 5). Such a handler gives nothing back. */
+  readonly stream: StreamOf<K>;
 };
 export type AuditOfCall = {
   /** In the same transaction as the change. `by` is for signing in, where the call itself has no session yet. */
@@ -46,7 +52,9 @@ export type AuditOfCall = {
   /** For the same request sent again: the first one was recorded. */
   nothingChanged(): void;
 };
-export type Handlers = { readonly [K in Answerable]?: (call: Call<K>) => Promise<AnswerOf<K>> };
+export type Handlers = {
+  readonly [K in RouteId]?: (call: Call<K>) => Promise<StreamOf<K> extends undefined ? AnswerOf<K> : void>;
+};
 
 /** What the server remembers about a request while it works on it. */
 export type Locals = {
@@ -55,6 +63,8 @@ export type Locals = {
   session?: Session | undefined;
   signIn?: SignIn | undefined;
   code?: ErrorCode;
+  /** Once it has begun, an error is told in it. */
+  stream?: OpenStream;
 };
 export type Answer = Response<unknown, Locals>;
 
@@ -70,6 +80,8 @@ export type RouterParts = {
   readonly webOrigin: string;
   /** Says 501 for a route of the list that is not built yet. Otherwise it answers like an address that does not exist. */
   readonly showMissing: boolean;
+  /** Milliseconds between two lines that only keep a stream open. */
+  readonly keepAlive?: number;
 };
 
 /** The visitor's address as our web app reports it. app.ts has already refused every call that skipped the web app. */
@@ -130,11 +142,11 @@ function refuseIfNotAllowed(id: RouteId, session: Session | undefined): void {
 const KEPT_BY_BROWSER: { readonly [K in RouteId]?: string } = { 'frameworks.get': 'private, max-age=86400' };
 
 function send(res: Answer, { id, output, status }: RouteEntry & { id: RouteId }, answer: unknown): void {
-  res.status(status);
+  if (!res.headersSent) res.status(status);
   if ('kind' in output) {
     if (output.kind === 'nothing') res.end();
     else if (output.kind === 'file') res.type(output.type).send(Buffer.from(answer as Uint8Array));
-    else throw new Error('Streams are not built yet');
+    else res.locals.stream?.end();
     return;
   }
   // The last gate: a field the contract does not name fails here, and never reaches a browser.
@@ -169,7 +181,7 @@ export function createRouter(parts: RouterParts): Router {
   for (const id of ROUTE_IDS) {
     const route: RouteEntry = ROUTES[id];
     // The list ties each handler to its own shapes. Inside this loop that tie cannot be written down.
-    const handler = handlers[id as Answerable] as ((call: unknown) => Promise<unknown>) | undefined;
+    const handler = handlers[id] as ((call: unknown) => Promise<unknown>) | undefined;
     if (!handler && !showMissing) continue;
 
     const read = express.raw({ type: () => true, limit: maxRequestBytes(id), inflate: false });
@@ -225,11 +237,14 @@ export function createRouter(parts: RouterParts): Router {
         // Asked again: what was sent may have taken seconds to arrive, and the person may have changed their mind.
         const purpose = NEEDS_CONSENT[id];
         if (purpose && session) await mustConsent(session, purpose);
+        if ('kind' in route.output && route.output.kind === 'stream')
+          res.locals.stream = createStream(res, route.output.events, parts.keepAlive);
         const answer = await handler?.({
           ...{ params, query, body, session, signIn, requestId },
           browser: browserOf(req, res),
           device: deviceOf(req),
           audit: route.audit ? ofCall : undefined,
+          stream: res.locals.stream,
         });
         // Every test of a route's success fails here, so a forgotten record cannot go live.
         if (route.audit && !wasAnswered()) throw new Error(`${id} did not write to the audit log`);

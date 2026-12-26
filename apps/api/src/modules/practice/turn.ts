@@ -42,9 +42,9 @@ export const TURN_TIMES: TurnTimes = { claim: CLAIM, ai: AI_WORK };
 type Cue = ReturnType<typeof cueOf>;
 export type TurnReply = {
   readonly turn: ReturnType<typeof turnView>;
-  readonly ended: ReturnType<typeof endedAs> | null;
+  readonly ended: NonNullable<ReturnType<typeof endedAs>> | null;
 };
-/** What the browser hears while the turn is worked on (API 5.1). S3-02.3 makes a stream of it. */
+/** What the browser hears while the turn is worked on (API 5.1). `routes` makes a stream of it. */
 export type TurnListener = {
   accepted(turnId: string): void;
   cue(cue: Cue): void;

@@ -4,6 +4,7 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-177 | 3 | A turn sends no `audio` event yet, because there is no speech before S4-04. The contract says that it may be missing | An event without a sound | – |
 | B-176 | 3 | Until S3-04 a stand-in takes the place of both AI jobs of a turn: it hears an event when its name is said ("asked permission"), and the reply is a prepared line, marked as one | Refusing every turn until then | S3-04.1: "`pnpm dev` and tests keep the stand-in". It never claims to be an AI |
 | B-175 | 3 | Each turn adds a flower: a knot if an unsafe event was applied, otherwise by how trust moved. The list shows the garland only after the visit, for every kind of visit | Only hiding it for independent ones | Screens: "No garland, score or number is shown during a visit" |
 | B-174 | 3 | A turn ID that comes back with other words says `TURN_OUT_OF_ORDER`, whatever its number | `ID_IN_USE` | The simplest of the route's own codes. It tells the page to fetch the attempt, which is right |

@@ -159,6 +159,7 @@ const BODIES: { readonly [K in RouteId]?: unknown } = {
   'people.remove': {},
   'batches.update': { rev: 0, name: 'New name' },
   'attempts.pause': { break: false },
+  'attempts.turn': { turnId: newId(), n: 1, text: 'Namaste', input: 'text' },
 };
 
 /** Everything the other centre has, in every collection, and the item itself. */
