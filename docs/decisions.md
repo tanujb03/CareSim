@@ -4,6 +4,11 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-176 | 3 | Until S3-04 a stand-in takes the place of both AI jobs of a turn: it hears an event when its name is said ("asked permission"), and the reply is a prepared line, marked as one | Refusing every turn until then | S3-04.1: "`pnpm dev` and tests keep the stand-in". It never claims to be an AI |
+| B-175 | 3 | Each turn adds a flower: a knot if an unsafe event was applied, otherwise by how trust moved. The list shows the garland only after the visit, for every kind of visit | Only hiding it for independent ones | Screens: "No garland, score or number is shown during a visit" |
+| B-174 | 3 | A turn ID that comes back with other words says `TURN_OUT_OF_ORDER`, whatever its number | `ID_IN_USE` | The simplest of the route's own codes. It tells the page to fetch the attempt, which is right |
+| B-173 | 3 | Of the reasons why a turn was not taken, the wrong device comes first | The order of design 9.1, step 3, where a saved turn comes first | The old device may not read what was said (INV-07) |
+| B-172 | 3 | If a save fails because the database is away, the claim is given back without anybody waiting for that. If this fails too, it runs out after 60 seconds | Waiting for it | The answer would take twice as long |
 | B-171 | 3 | The engine's version stays 1 although an ending now waits for something unsafe in the same turn | Version 2 | No visit has been saved yet. In 580,000 random turns only those changed in which something unsafe had been left out after an ending |
 | B-170 | 3 | CHK-11 also looks at the topics, the names of hints, `speechStyle` and `voice` | Only what B-105 and B-139 name | The first two reach a trainee, the others the Patient (INV-01). Decided by the lead |
 | B-169 | 3 | Until their chapters are built: a trainer sees no attempt of a trainee (S3-02.5), and a supervised visit says `CLASS_CODE_INVALID`, because nobody can have a code (S5-05) | Showing everything, or starting without a code | The safe side |

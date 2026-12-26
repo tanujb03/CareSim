@@ -21,10 +21,10 @@ export const hashOfKey = (key: string): string => createHash('sha256').update(ke
 export const CLOSING = ['openKey', 'claim'] as const;
 
 export const isOpen = ({ status }: Pick<AttemptDoc, 'status'>): boolean => status === 'active' || status === 'paused';
-const isActiveDevice = ({ device }: AttemptDoc, sent: Device | undefined): boolean =>
+export const isActiveDevice = ({ device }: AttemptDoc, sent: Device | undefined): boolean =>
   sent !== undefined && sent.no === device.no && same(hashOfKey(sent.key), device.hash);
-const isClaimed = ({ claim }: AttemptDoc): boolean => claim !== undefined && claim.until > now();
-const notClaimed = (): Filter<AttemptDoc> => ({
+export const isClaimed = ({ claim }: AttemptDoc): boolean => claim !== undefined && claim.until > now();
+export const notClaimed = (): Filter<AttemptDoc> => ({
   $or: [{ claim: { $exists: false } }, { 'claim.until': { $lte: now() } }],
 });
 
@@ -46,9 +46,17 @@ export function createAttempts(db: Db) {
   const scopes = createScopes(db);
   const attempts = scoped(db, 'attempts');
   const versions = scoped(db, 'scenarioVersions');
+  const turns = scoped(db, 'turns');
 
-  const shown = async (caller: Session, doc: AttemptDoc): Promise<AttemptView> =>
-    fullView(doc, (await versions.get(scopes.centre(caller), doc.versionId)).content);
+  async function shown(caller: Session, doc: AttemptDoc): Promise<AttemptView> {
+    const { content } = await versions.get(scopes.centre(caller), doc.versionId);
+    const saved = await turns.list(await scopes.attempt(caller, doc._id), { attemptId: doc._id });
+    return fullView(
+      doc,
+      content,
+      saved.toSorted((a, b) => a.n - b.n),
+    );
+  }
 
   /**
    * One step of the table in SDD 5.3. The question that allows it is asked again in the very write, so of two at once

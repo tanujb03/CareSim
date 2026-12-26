@@ -1,14 +1,16 @@
 import type {
   AssignmentSettings,
+  AttemptSummary,
   CentreRole,
   Framework,
   Goal,
   Purpose,
   ScenarioContent,
   Settings,
+  TurnInput,
   Version,
 } from '@caresim/contracts';
-import type { State } from '@caresim/engine';
+import type { PlayedEvent, RuleRun, State } from '@caresim/engine';
 import type { MessageKind } from '@caresim/lang';
 import type { LimitDoc } from '../http/limits.ts';
 import type { Session } from '../http/session.ts';
@@ -63,6 +65,30 @@ export type DeviceDoc = {
 };
 /** Who works on a turn now, and until when nobody else may (SDD 9.1). */
 export type ClaimDoc = { token: string; turnId: string; until: Date };
+/** How trust moved in one turn, or a knot where something unsafe happened (SDD 12.7). */
+export type Flower = AttemptSummary['garland'][number];
+/**
+ * One turn of the history. It is only ever added, and never changed (INV-05). It holds all that is needed to show it
+ * again without an AI, and to play it again by the rules (INV-16).
+ */
+export type TurnDoc = OfAttempt &
+  Pick<TurnInput, 'text' | 'heard' | 'input' | 'body' | 'voice'> & {
+    /** Counted from 1, without gaps (INV-06). */
+    n: number;
+    /** Chosen by the browser, so that the same turn sent twice is one. */
+    turnId: string;
+    at: Date;
+    /** The version of the rules engine. */
+    engine: string;
+    events: readonly PlayedEvent[];
+    ran: readonly RuleRun[];
+    /** After the turn. */
+    state: State;
+    flower: Flower;
+    cue: string;
+    /** `prepared`: one of the scenario's own lines, because no AI could answer. Missing for a turn without words. */
+    reply?: { text: string; language: string; prepared: boolean };
+  };
 export type AttemptDoc = CentreDoc & {
   traineeId: string;
   batchId?: string;
@@ -79,6 +105,10 @@ export type AttemptDoc = CentreDoc & {
   n: number;
   /** Turns with words. Only these count towards 30, and make an attempt count for its assignment (SDD 5.3, 9.4). */
   spokenTurns: number;
+  /** One flower for each saved turn. */
+  garland: Flower[];
+  /** The visit was set with a start photo, so no turn is taken before there is one. */
+  needsPhoto?: boolean;
   state: State;
   device: DeviceDoc;
   claim?: ClaimDoc;
@@ -245,7 +275,7 @@ export type ScopedDocs = {
   scenarioVersions: VersionDoc;
   assignments: AssignmentDoc;
   attempts: AttemptDoc;
-  turns: OfAttempt & { n: number; turnId: string };
+  turns: TurnDoc;
   debriefs: OfAttempt & { version: number };
   reviews: OfAttempt & { createdAt: Date };
   signals: OfAttempt & { kind: string };

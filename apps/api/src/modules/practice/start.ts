@@ -194,9 +194,10 @@ export function createStart({ client, db, identity }: PracticeParts) {
         mine,
         { ...given, versionId: version._id, ...(assignment ? { assignmentId: assignment._id } : {}) },
         {
-          ...{ mode, title: titlesOf(content), state: startState(content), n: 0, spokenTurns: 0, openKey },
+          ...{ mode, title: titlesOf(content), state: startState(content), n: 0, spokenTurns: 0, garland: [], openKey },
           ...{ status: 'active', shared: false, startedAt: time, lastTurnAt: time, updatedAt: time },
           ...(assignment ? { batchId: assignment.batchId } : {}),
+          ...(assignment?.camera === 'presence_photo' ? { needsPhoto: true } : {}),
           device: { no: 1, hash, chance, signInId: signIn.id },
         },
         { session },

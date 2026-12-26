@@ -1,0 +1,284 @@
+import type { TurnInput } from '@caresim/contracts';
+import {
+  ENGINE_VERSION,
+  groupOf,
+  keepProven,
+  MOST_TURNS,
+  playTurn,
+  type State,
+  type TurnEvent,
+  type TurnResult,
+} from '@caresim/engine';
+import type { Filter } from 'mongodb';
+import { now } from '../../clock.ts';
+import type { AttemptDoc, TurnDoc, VersionDoc } from '../../data/collections.ts';
+import { scoped, together } from '../../data/repository.ts';
+import { createScopes } from '../../data/scope.ts';
+import { attemptsThatAre } from '../../data/time.ts';
+import type { Device } from '../../http/device.ts';
+import { ApiError, toApiError } from '../../http/errors.ts';
+import type { Session } from '../../http/session.ts';
+import { newId } from '../../ids.ts';
+import { newToken } from '../../keyed.ts';
+import { CLOSING, isActiveDevice, isClaimed, isOpen, notClaimed } from './attempts.ts';
+import type { Minds } from './minds.ts';
+import type { PracticeParts } from './service.ts';
+import { cueOf, endedAs, fallbackLines, turnView } from './view.ts';
+
+// Saving a turn safely: design, section 9.1. The eight steps below are its eight steps, in the same order. An AI call
+// takes seconds, and a database transaction must not stay open that long. So a turn is claimed, worked on, then saved.
+
+const SECOND = 1000;
+/** "Sets a claim with a random token, valid for 60 seconds." */
+const CLAIM = 60 * SECOND;
+/** "All AI work in a turn has 45 seconds in total, less than the claim." */
+const AI_WORK = 45 * SECOND;
+/** Each time, somebody else was faster or has just finished. More than this cannot happen by chance. */
+const MOST_TRIES = 5;
+
+export type TurnTimes = { readonly claim: number; readonly ai: number };
+export const TURN_TIMES: TurnTimes = { claim: CLAIM, ai: AI_WORK };
+
+type Cue = ReturnType<typeof cueOf>;
+export type TurnReply = {
+  readonly turn: ReturnType<typeof turnView>;
+  readonly ended: ReturnType<typeof endedAs> | null;
+};
+/** What the browser hears while the turn is worked on (API 5.1). S3-02.3 makes a stream of it. */
+export type TurnListener = {
+  accepted(turnId: string): void;
+  cue(cue: Cue): void;
+  reply(reply: TurnReply): void;
+};
+
+/** An attempt with a claim of ours on it. */
+type Claimed = AttemptDoc & { readonly claim: NonNullable<AttemptDoc['claim']> };
+type Played = Extract<TurnResult, { ok: true }>;
+
+export function createTurn({ client, db, minds }: PracticeParts & { readonly minds: Minds }, times = TURN_TIMES) {
+  const scopes = createScopes(db);
+  const attempts = scoped(db, 'attempts');
+  const turns = scoped(db, 'turns');
+  const versions = scoped(db, 'scenarioVersions');
+  const photos = scoped(db, 'photos');
+
+  /** The same words and movements. An ID that comes back with others is not the same turn. */
+  const isSame = (turn: TurnDoc, asked: TurnInput) => JSON.stringify(givenIn(turn)) === JSON.stringify(givenIn(asked));
+
+  /** Step 1: "Check the session, permission and mode." The router has checked the first two. */
+  async function check(caller: Session, id: string, device: Device | undefined): Promise<AttemptDoc> {
+    const doc = await attempts.get(scopes.self(caller), id);
+    if (!isActiveDevice(doc, device)) throw new ApiError('DEVICE_MOVED');
+    if (doc.needsPhoto && isOpen(doc) && (await photos.count(await scopes.attempt(caller, id))) === 0)
+      throw new ApiError('PHOTO_NEEDED');
+    return doc;
+  }
+
+  /**
+   * Step 2: "Claim in one atomic update. Succeeds only if the attempt is active, the device key matches, the turn number
+   * is the expected one and no unexpired claim exists." `attemptsThatAre` also looks at the time of the last turn.
+   */
+  async function claim(caller: Session, { _id, device }: AttemptDoc, asked: TurnInput): Promise<Claimed | undefined> {
+    const ask: Filter<AttemptDoc> = {
+      $and: [
+        attemptsThatAre('active'),
+        { 'device.no': device.no, 'device.hash': device.hash, n: asked.n },
+        notClaimed(),
+      ],
+    };
+    const mine = { token: newToken(), turnId: asked.turnId, until: new Date(now().getTime() + times.claim) };
+    const doc = await attempts.noteIf(scopes.self(caller), _id, ask, { claim: mine });
+    return doc && { ...doc, claim: mine };
+  }
+
+  const savedTurn = async (caller: Session, id: string, turnId: string): Promise<TurnDoc | undefined> =>
+    turns.find(await scopes.attempt(caller, id), { attemptId: id, turnId });
+
+  /**
+   * Step 3: "Work out why." Gives the saved turn if it is this one, and otherwise throws the reason. Nothing: whatever
+   * was in the way is gone, so it is worth another try. The device comes first, although the design names it later:
+   * the old device may not read what was said meanwhile (INV-07).
+   */
+  async function whyNot(
+    caller: Session,
+    id: string,
+    device: Device | undefined,
+    asked: TurnInput,
+  ): Promise<TurnDoc | undefined> {
+    const doc = await attempts.get(scopes.self(caller), id);
+    if (!isActiveDevice(doc, device)) throw new ApiError('DEVICE_MOVED');
+    const saved = await savedTurn(caller, id, asked.turnId);
+    if (saved && isSame(saved, asked)) return saved;
+    // Whatever number it came with: this turn has its place already, with other words.
+    if (saved) throw new ApiError('TURN_OUT_OF_ORDER', { details: { n: doc.n } });
+    if (doc.status !== 'active') throw new ApiError('INVALID_STATE', { details: { status: doc.status } });
+    if (doc.n !== asked.n) throw new ApiError('TURN_OUT_OF_ORDER', { details: { n: doc.n } });
+    if (isClaimed(doc)) throw new ApiError('TURN_IN_PROGRESS');
+    return undefined;
+  }
+
+  /** The claim is given back, so that the same turn can be sent again at once. If that fails, it runs out by itself. */
+  async function release(caller: Session, { _id, claim: { token } }: Claimed): Promise<void> {
+    await attempts
+      .noteIf(scopes.self(caller), _id, { 'claim.token': token }, {}, { without: ['claim'] })
+      .catch(() => undefined);
+  }
+
+  /** Step 4: "Listener, quote check, rules engine." */
+  async function play({ content }: VersionDoc, doc: Claimed, asked: TurnInput, signal: AbortSignal): Promise<Played> {
+    const { text, body = [] } = asked;
+    const moved: TurnEvent[] = body.map(({ event, source }) => ({ event, from: 'body', source }));
+    const listening = { text: text ?? '', language: doc.language, events: content.events.map(({ id }) => id) };
+    const heard =
+      text === undefined
+        ? []
+        : await inTime(minds.listen(listening, signal), signal).catch(() => {
+            throw new ApiError('AI_BUSY');
+          });
+    // Only here do an AI's words become events, and only with their proof (INV-03).
+    const result = playTurn(content, doc.state, [...moved, ...keepProven(listening.text, heard)]);
+    if (!result.ok) throw new Error(`The rules do not settle: ${result.fault.rules.join(', ')}`);
+    return result;
+  }
+
+  /** Step 6: "Patient, reply check." If it fails, a prepared line of this moment, another one each turn. */
+  async function answer(
+    { content }: VersionDoc,
+    { language, n }: Claimed,
+    { state, events }: Played,
+    closing: boolean,
+    signal: AbortSignal,
+  ): Promise<NonNullable<TurnDoc['reply']>> {
+    const seen = events.flatMap(({ event, applied }) => (applied ? [event] : []));
+    try {
+      const said = minds.reply({ language, stage: state.stage, events: seen, closing }, signal);
+      return { text: await inTime(said, signal), language, prepared: false };
+    } catch {
+      const lines = fallbackLines(content, state, language);
+      return { text: lines[n % lines.length] ?? '', language, prepared: true };
+    }
+  }
+
+  /**
+   * Step 7: "Save in a transaction: add the turn, update the attempt. Succeeds only if the claim token still matches."
+   * Moving, giving up and a pause take the claim away, so nothing unfinished is saved after them.
+   */
+  async function save(caller: Session, doc: Claimed, turn: NewTurn, ends: boolean): Promise<TurnDoc> {
+    const time = now();
+    const scope = await scopes.attempt(caller, doc._id);
+    return together(client, async (session) => {
+      const n = doc.n + 1;
+      const saved = await attempts.noteIf(
+        scopes.self(caller),
+        doc._id,
+        { $and: [attemptsThatAre('active'), { 'claim.token': doc.claim.token, n: doc.n }] },
+        {
+          ...{ n, state: turn.state, garland: [...doc.garland, turn.flower], lastTurnAt: time, updatedAt: time },
+          ...(turn.text === undefined ? {} : { spokenTurns: doc.spokenTurns + 1 }),
+          ...(ends ? { status: 'completed' as const } : {}),
+        },
+        { session, without: ends ? CLOSING : ['claim'] },
+      );
+      if (!saved) throw new ApiError('TURN_LOST');
+      const given = { _id: newId(), attemptId: doc._id, turnId: doc.claim.turnId, n };
+      return (await turns.create(scope, given, { ...turn, at: time }, { session })).doc;
+    }).catch((error: { code?: unknown }) => {
+      // The same ID was saved meanwhile, sent with another number. The database allows it once (SDD 16.2).
+      throw error.code === 11000 ? new ApiError('TURN_LOST') : error;
+    });
+  }
+
+  /** Step 8: "Send the reply." Only what is saved is ever sent (INV-08), so this takes a saved turn and nothing else. */
+  const send = ({ content }: VersionDoc, { language }: AttemptDoc, turn: TurnDoc, to: TurnListener): void =>
+    to.reply({ turn: turnView(turn, content, language), ended: endedAs(content, turn.state) ?? null });
+
+  return {
+    async take(
+      caller: Session,
+      id: string,
+      device: Device | undefined,
+      asked: TurnInput,
+      to: TurnListener,
+    ): Promise<void> {
+      const before = await check(caller, id, device); // 1
+      const version = await versions.get(scopes.centre(caller), before.versionId);
+      const again = (saved: TurnDoc) => {
+        to.accepted(saved.turnId);
+        to.cue(cueOf(version.content, saved.state, before.language));
+        send(version, before, saved, to);
+      };
+      if (await savedTurn(caller, id, asked.turnId)) {
+        const saved = await whyNot(caller, id, device, asked);
+        if (saved) return again(saved);
+      }
+      let doc: Claimed | undefined;
+      for (let tries = 0; !doc; tries++) {
+        if (tries === MOST_TRIES) throw new ApiError('TURN_IN_PROGRESS');
+        doc = await claim(caller, before, asked); // 2
+        const saved = doc ? undefined : await whyNot(caller, id, device, asked); // 3
+        if (saved) return again(saved);
+      }
+      to.accepted(asked.turnId);
+      const signal = AbortSignal.timeout(times.ai);
+      let turn: TurnDoc;
+      try {
+        const played = await play(version, doc, asked, signal); // 4
+        const { state } = played;
+        const cue = cueOf(version.content, state, doc.language);
+        to.cue(cue); // 5
+        const isLast = asked.text !== undefined && doc.spokenTurns + 1 >= MOST_TURNS;
+        const ends = state.ending !== undefined || isLast;
+        const reply = asked.text === undefined ? undefined : await answer(version, doc, played, ends, signal); // 6
+        const found = {
+          ...{ events: played.events, ran: played.ran.map(({ rule, event }) => ({ rule, event })), state },
+          ...{ engine: ENGINE_VERSION, flower: flowerOf(version, doc.state, played), cue: cue.cue },
+        };
+        turn = await save(caller, doc, { ...givenIn(asked), ...found, ...(reply ? { reply } : {}) }, ends); // 7
+      } catch (error) {
+        const freed = release(caller, doc);
+        // While the database is away, nobody waits for this too.
+        if (toApiError(error).code !== 'DB_UNAVAILABLE') await freed;
+        throw error;
+      }
+      send(version, doc, turn, to); // 8
+    },
+
+    /** For a page whose stream broke off (API 9.2). "Not found" means: send the same turn again. */
+    async saved(caller: Session, id: string, turnId: string, device: Device | undefined) {
+      const doc = await attempts.get(scopes.self(caller), id);
+      if (!isActiveDevice(doc, device)) throw new ApiError('DEVICE_MOVED');
+      const turn = await savedTurn(caller, id, turnId);
+      if (!turn) throw new ApiError(isClaimed(doc) && doc.claim?.turnId === turnId ? 'TURN_IN_PROGRESS' : 'NOT_FOUND');
+      return turnView(turn, (await versions.get(scopes.centre(caller), doc.versionId)).content, doc.language);
+    },
+  };
+}
+/** What the trainee gave, without what is missing. */
+function givenIn({ text, heard, input, body, voice }: TurnInput | TurnDoc) {
+  return {
+    ...(text === undefined ? {} : { text }),
+    ...(heard === undefined ? {} : { heard }),
+    ...(input === undefined ? {} : { input }),
+    ...(body === undefined ? {} : { body }),
+    ...(voice === undefined ? {} : { voice }),
+  };
+}
+
+type NewTurn = Omit<TurnDoc, '_id' | 'centreId' | 'guestVisit' | 'attemptId' | 'turnId' | 'n' | 'at'>;
+
+/** Stops waiting when the time is over, also if whoever works does not. */
+function inTime<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const stop = () => reject(signal.reason);
+    if (signal.aborted) stop();
+    signal.addEventListener('abort', stop, { once: true });
+    work.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop));
+  });
+}
+
+/** One marigold for each saved turn (SDD 12.7). From the engine, never from an AI. */
+function flowerOf({ content }: VersionDoc, before: State, { state, events }: Played): TurnDoc['flower'] {
+  if (events.some(({ event, applied }) => applied && groupOf(content, event) === 'unsafe')) return 'knot';
+  const change = (state.vars.trust ?? 0) - (before.vars.trust ?? 0);
+  return change > 0 ? 'bloom' : change < 0 ? 'droop' : 'half';
+}

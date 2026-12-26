@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { type ScenarioContent, ScenarioContent as Schema } from '@caresim/contracts';
-import { startState } from '@caresim/engine';
+import { ENGINE_VERSION, startState } from '@caresim/engine';
 import type { Db } from 'mongodb';
-import type { AssignmentDoc, AttemptDoc, VersionDoc } from '../data/collections.ts';
+import type { AssignmentDoc, AttemptDoc, TurnDoc, VersionDoc } from '../data/collections.ts';
 import { newId } from '../ids.ts';
+import { hashOfKey } from '../modules/practice/attempts.ts';
 import { titlesOf } from '../modules/practice/view.ts';
 
 const FILE = new URL('../../../../content/scenarios/bath.json', import.meta.url);
@@ -36,6 +37,10 @@ export const saveAssignment = (
     ...more,
   });
 
+/** The active device of every attempt made below, and what its browser sends. */
+export const DEVICE = { key: 'a'.repeat(64), no: 1 };
+export const FROM_DEVICE = { 'x-device-key': DEVICE.key, 'x-device-no': String(DEVICE.no) };
+
 /** An attempt as the database holds it, just started. */
 export const attemptOf = (
   { _id, scenarioId, content }: VersionDoc,
@@ -44,9 +49,17 @@ export const attemptOf = (
   const time = new Date();
   return {
     ...{ _id: newId(), scenarioId, versionId: _id, title: titlesOf(content), language: 'en', kind: 'free' },
-    ...{ mode: 'free', status: 'active', shared: false, n: 0, spokenTurns: 0, state: startState(content) },
+    ...{ mode: 'free', status: 'active', shared: false, n: 0, spokenTurns: 0, garland: [], state: startState(content) },
     ...{ startedAt: time, lastTurnAt: time, updatedAt: time },
-    device: { no: 1, hash: '', chance: '', signInId: newId() },
+    device: { no: DEVICE.no, hash: hashOfKey(DEVICE.key), chance: '', signInId: newId() },
     ...more,
   };
 };
+
+/** The first turn of an attempt, with words, as the database holds it. */
+export const turnOf = ({ _id, centreId, state }: AttemptDoc, more: Partial<TurnDoc> = {}): TurnDoc => ({
+  ...{ _id: newId(), attemptId: _id, centreId, turnId: newId(), n: 1, at: new Date(), engine: ENGINE_VERSION },
+  ...{ text: 'Namaste', input: 'text', events: [], ran: [], state: { ...state, turn: 1 }, flower: 'half', cue: 'wary' },
+  reply: { text: 'Hmm.', language: 'en', prepared: false },
+  ...more,
+});

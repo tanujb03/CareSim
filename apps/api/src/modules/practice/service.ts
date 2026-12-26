@@ -1,12 +1,16 @@
 import type { Db, MongoClient } from 'mongodb';
 import type { Identity } from '../identity/service.ts';
 import { createAttempts } from './attempts.ts';
+import { type Minds, standIn } from './minds.ts';
 import { createStart } from './start.ts';
+import { createTurn } from './turn.ts';
 
 export type PracticeParts = {
   readonly client: MongoClient;
   readonly db: Db;
   readonly identity: Pick<Identity, 'attemptKey' | 'consents'>;
+  /** The Listener and the Patient. Missing: the stand-in, until S3-04 builds the real ones. */
+  readonly minds?: Minds;
 };
 export type Practice = ReturnType<typeof createPractice>;
 
@@ -14,4 +18,5 @@ export type Practice = ReturnType<typeof createPractice>;
 export const createPractice = (parts: PracticeParts) => ({
   start: createStart(parts),
   attempts: createAttempts(parts.db),
+  turn: createTurn({ minds: standIn(), ...parts }),
 });

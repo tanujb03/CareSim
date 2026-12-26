@@ -206,6 +206,8 @@ describe('starting', () => {
 
   test('a language that is not approved, or that the centre does not have, is not offered', async () => {
     const who = await trainee();
+    // The centre teaches in Hindi. This version is not approved in it.
+    await raw('centres').updateOne({ _id: who.centreId }, { $set: { languages: ['en', 'hi', 'mr'] } });
     for (const language of ['hi', 'kn'])
       expect(await start(who.phone, free(who, { language }))).toMatchObject({
         status: 400,
@@ -365,7 +367,10 @@ describe('starting a visit that was set', () => {
       const agreed = { purpose, wordingVersion, language: 'en' };
       expect((await phone.confirmed('me.giveConsent', '', agreed)).status).toBe(201);
     }
-    expect((await start(phone, assigned(assignment))).status).toBe(201);
+    const { status, answer } = await start(phone, assigned(assignment));
+    expect(status).toBe(201);
+    // Before the first turn it also wants the photo itself.
+    expect((await saved(answer.id))?.needsPhoto).toBe(true);
   });
 });
 
@@ -557,6 +562,9 @@ describe('INV-07: the active device', () => {
     const stub = { id: visit.id, title: BATH.text.en?.title, startedAt: expect.any(String), elsewhere: true };
     expect((await get(other, visit.id)).answer).toEqual(stub);
     expect((await get(phone, visit.id)).answer).toEqual(stub);
+    // Sending something is not enough: it has to be the right key, with the number of today.
+    for (const wrong of [{ 'x-device-key': 'a'.repeat(64) }, { 'x-device-no': '2' }])
+      expect((await get(phone, visit.id, { ...device, ...wrong })).answer).toEqual(stub);
     await does('pause');
     expect((await get(other, visit.id)).answer).toEqual(stub);
     expect((await get(phone, visit.id, device)).answer).toMatchObject({ status: 'paused', cue: 'wary' });
@@ -577,6 +585,17 @@ test('somebody else’s attempt does not exist, also for the trainer of the batc
     for (const name of STEPS) expect(result(await step(who, name, visit.id, device))).toEqual([404, 'NOT_FOUND']);
     expect((await who.get('/attempts')).answer.items).toEqual([]);
   }
+});
+
+test('the garland is shown only after the visit, because it would give hints (SDD 12.7)', async () => {
+  const { phone, visit, does } = await visiting();
+  await change(visit.id, { garland: ['bloom', 'knot'], n: 2 });
+  const garland = async () => (await phone.get('/attempts')).answer.items[0].garland;
+  expect(await garland()).toEqual([]);
+  await does('pause');
+  expect(await garland()).toEqual([]);
+  await does('abandon');
+  expect(await garland()).toEqual(['bloom', 'knot']);
 });
 
 test('the list: one’s own, the newest first, by kind, scenario and what each is now', async () => {
