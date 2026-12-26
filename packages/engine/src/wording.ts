@@ -89,7 +89,7 @@ function* wordingOf(content: Content): Generator<Wording> {
 }
 
 /**
- * IDs that an author makes up, and that reach the Listener or a trainee's browser as they are. Their parts between "_"
+ * IDs that an author makes up, and that reach the Patient, the Listener or a trainee's browser as they are. Their parts between "_"
  * are read as words. The names of the library are free: nobody can change them, and they are the same everywhere. So is
  * "trust", which every scenario has.
  * A trainee can ask for the state after each turn (`attempts.replay`). It holds the stage, the names of all numbers, the
@@ -104,11 +104,19 @@ function* idsShown({
   rules,
   endings,
   perception,
+  hints,
 }: Content): Generator<Wording> {
   if (meta.setting !== undefined) yield { place: 'meta.setting', text: meta.setting, shown: START };
-  for (const { id, figure } of characters) {
-    if (figure !== undefined) yield { place: `characters.${id}.figure`, text: figure, shown: START };
+  for (const topic of meta.topics) yield { place: `meta.topics.${topic}`, text: topic, shown: START };
+  for (const { id, ...character } of characters) {
+    // The Patient model gets the last two.
+    for (const part of ['figure', 'speechStyle', 'voice'] as const) {
+      const text = character[part];
+      if (text !== undefined) yield { place: `characters.${id}.${part}`, text, shown: START };
+    }
   }
+  for (const { id, stage } of hints)
+    yield { place: `hints.${id}`, text: id, shown: stage === undefined ? START : { when: 'stage', id: stage } };
   for (const { id } of vars) {
     if (id !== 'trust') yield { place: `vars.${id}`, text: id, shown: START };
   }

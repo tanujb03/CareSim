@@ -4,6 +4,8 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-171 | 3 | The engine's version stays 1 although an ending now waits for something unsafe in the same turn | Version 2 | No visit has been saved yet. In 580,000 random turns only those changed in which something unsafe had been left out after an ending |
+| B-170 | 3 | CHK-11 also looks at the topics, the names of hints, `speechStyle` and `voice` | Only what B-105 and B-139 name | The first two reach a trainee, the others the Patient (INV-01). Decided by the lead |
 | B-169 | 3 | Until their chapters are built: a trainer sees no attempt of a trainee (S3-02.5), and a supervised visit says `CLASS_CODE_INVALID`, because nobody can have a code (S5-05) | Showing everything, or starting without a code | The safe side |
 | B-168 | 3 | A version that cannot be played, such as a draft with a rule that leads nowhere, is refused as `VALIDATION_FAILED`, problem `not_complete`. So is a language that is not approved, or that the centre does not have: `not_offered`. For trying a version out, any language with words will do | New error codes | Only codes from the contract |
 | B-167 | 3 | Mood is trust in five equal steps: 0 to 1, 2 to 3, 4 to 5, 6 to 7, 8 to 10. The first line of a visit is the first prepared line of the first moment. A preview and a demo have the mode `free` | Waiting for S3-04 and S3-06 | The documents name these fields, but not where they come from |

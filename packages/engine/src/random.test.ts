@@ -1,8 +1,9 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
+import { groupOf } from './library.ts';
 import type { RuleCondition, RuleEffect, Scenario, ScenarioRule } from './scenario.ts';
 import { isSameState, type State, startState } from './state.ts';
-import { playEvent, playTurn, type TurnEvent, type TurnResult } from './turn.ts';
+import { type PlayedEvent, playEvent, playTurn, type TurnEvent, type TurnResult } from './turn.ts';
 
 // Tries to break the engine with random scenarios and random visits. A failure prints the smallest case that breaks it.
 
@@ -14,7 +15,7 @@ const STAGES = ['calm', 'upset', 'open'];
 const VARS = ['trust', 'distress'];
 const FACTS = ['fear', 'grief', 'pain'];
 const ENDINGS = ['well', 'badly'];
-const EVENTS = ['asked', 'rushed', 'waited'];
+const EVENTS = ['asked', 'hurried', 'waited'];
 
 const level = fc.integer({ min: 0, max: 10 });
 const flag = fc.constantFrom('criticalUnsafe' as const, 'repairOffered' as const);
@@ -60,11 +61,14 @@ const rule: fc.Arbitrary<ScenarioRule> = fc.record(
   { requiredKeys: ['id', 'on', 'do'] },
 );
 
+const oneOfGroups = fc.constantFrom('good' as const, 'unsafe' as const);
 const anyScenario: fc.Arbitrary<Scenario> = fc.record({
   stages: fc.constant(STAGES.map((id) => ({ id }))),
   vars: fc.tuple(...VARS.map((id) => fc.record({ id: fc.constant(id), start: level }))),
   facts: fc.constant(FACTS.map((id) => ({ id, visibility: 'hidden' as const }))),
-  events: fc.constant(EVENTS.map((id) => ({ id, group: 'good' as const, own: true }))),
+  events: fc.tuple(
+    ...EVENTS.map((id) => fc.record({ id: fc.constant(id), group: oneOfGroups, own: fc.constant(true) })),
+  ),
   rules: fc.uniqueArray(rule, { maxLength: 12, selector: (one) => one.id }),
   endings: fc.constant(ENDINGS.map((id, i) => ({ id, kind: 'good' as const, main: i === 0 }))),
   text: fc.constant({}),
@@ -236,6 +240,50 @@ describe(`${RUNS.numRuns} random visits`, { timeout: 60_000 }, () => {
       }),
       RUNS,
     );
+  });
+
+  /** Not applied although it was clear and unsafe. */
+  const missed = (scenario: Scenario, events: readonly PlayedEvent[]) =>
+    events.filter(
+      (event) =>
+        !event.applied && !(event.from === 'words' && event.certainty === 'uncertain') && isUnsafe(scenario, event),
+    );
+  const isUnsafe = (scenario: Scenario, { event }: TurnEvent) => groupOf(scenario, event) === 'unsafe';
+
+  test('no turn ends on anything but something unsafe while something unsafe was left out', async () => {
+    let waited = 0;
+    await fc.assert(
+      fc.property(anyScenario, anyVisit, (scenario, visit) => {
+        for (const { before, events, result } of playVisit(scenario, visit)) {
+          if (!result.ok || before.ending !== undefined) continue;
+          expect(result.events.map((event) => event.event).sort()).toEqual(
+            events.length === 0 ? ['quiet'] : events.map((event) => event.event).sort(),
+          );
+          const last = result.events.findLast((event) => event.applied);
+          if (last && !isUnsafe(scenario, last)) expect(missed(scenario, result.events)).toEqual([]);
+          const places = result.events.flatMap((event) => (event.from === 'words' ? [event.at] : []));
+          if (places.some((place, i) => place < (places[i - 1] ?? 0))) waited++;
+        }
+      }),
+      RUNS,
+    );
+    expect(waited).toBeGreaterThan(50);
+  });
+
+  test('a turn that leaves nothing unsafe out is played as if no event were unsafe', async () => {
+    let same = 0;
+    await fc.assert(
+      fc.property(anyScenario, fc.array(anyTurn, { minLength: 1, maxLength: 5 }), (scenario, visit) => {
+        const plain = { ...scenario, events: scenario.events.map((one) => ({ ...one, group: 'good' as const })) };
+        for (const { before, events, result } of playVisit(plain, visit)) {
+          if (result.ok && missed(scenario, result.events).length > 0) continue;
+          same++;
+          expect(text(playTurn(scenario, before, events))).toBe(text(result));
+        }
+      }),
+      RUNS,
+    );
+    expect(same).toBeGreaterThan(10_000);
   });
 
   test('an uncertain event never counts as "quiet", and never changes anything', async () => {
