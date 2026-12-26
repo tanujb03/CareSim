@@ -60,10 +60,10 @@ const HOLDING: Hands = {
   ...FREE,
 };
 const RESTING: Hands = {
-  atR: [-0.105, -0.125, 0.752],
+  atR: [-0.105, -0.125, 0.758],
   turnR: facing([0.62, -0.74, -0.1], [0.05, -0.05, -1]),
   curlR: [0],
-  atL: [0.108, -0.115, 0.754],
+  atL: [0.108, -0.115, 0.772],
   turnL: facing([-0.7, -0.66, -0.1], [-0.05, -0.05, -1]),
   curlL: [0],
   ...ELBOWS_REST,
@@ -73,7 +73,7 @@ const RESTING: Hands = {
 const ON_TOWEL: Hands = {
   ...RESTING,
   atR: [-0.12, -0.13, 0.762],
-  atL: [0.1, -0.15, 0.764],
+  atL: [0.1, -0.15, 0.778],
   curlR: [0.15],
   curlL: [0.2],
 };
@@ -118,7 +118,7 @@ export const HEADS: Partial<Record<PoseName, Head>> = {
 };
 
 const WARY: Head = { head: [-0.55, 0.24, 0], look: [-0.37, 0.3, 0], face: [1, 1] };
-const CALM: Head = { head: [-0.06, -0.05, 0.1], look: [0, 0, 1], face: [-0.45, 0] };
+const CALM: Head = { head: [-0.06, -0.05, 0.1], look: [0, 0, 1], face: [-0.5, -0.35] };
 const TURNED = -0.5;
 const WHOLE = {
   wary: whole('chest', [1, 0, 0, 0], WARY, HOLDING),
@@ -145,11 +145,16 @@ const WHOLE = {
   glances_at_you: whole(
     'chest',
     [0.85, 0, 0, 0],
-    { head: [-0.34, 0.15, 0], look: [0, 0, 1], face: [0.25, 0.85] },
+    { head: [-0.34, 0.15, 0], look: [0, 0, 1], face: [0.25, 1] },
     { ...HOLDING, atR: [-0.077, -0.208, 0.885], atL: [0.087, -0.218, 0.77], curlR: [0.15], curlL: [0.15] },
     { looseAt: [0, -0.183, 0.78] },
   ),
-  looks_up: whole('lap', [0.55, 0, 0, 0], { head: [-0.14, 0.09, 0.05], look: [0, 0, 1], face: [-0.25, 0.7] }, ON_TOWEL),
+  looks_up: whole(
+    'lap',
+    [0.55, 0, 0, 0],
+    { head: [-0.16, 0.17, -0.06], look: [0, 0, 1], face: [-0.15, 0.95] },
+    ON_TOWEL,
+  ),
   thinks: whole(
     'lap',
     [0.7, 0.03, 0, 0],
@@ -183,11 +188,11 @@ const WHOLE = {
       curlL: [0.3],
     },
   ),
-  smiles: whole('aside', [0, 0, 0, 0], { head: [-0.02, -0.06, -0.12], look: [0, 0, 1], face: [-0.2, -0.7] }, ON_THIGHS),
+  smiles: whole('aside', [0, 0, 0, 0], { head: [-0.02, -0.06, -0.12], look: [0, 0, 1], face: [-0.2, -0.8] }, ON_THIGHS),
   open_hands: whole(
     'aside',
     [0, 0.03, 0, 0],
-    { head: [0.03, -0.03, -0.06], look: [0, 0, 1], face: [-0.6, -0.4] },
+    { head: [0.03, -0.03, -0.06], look: [0, 0, 1], face: [-0.6, -0.55] },
     OPEN,
   ),
 } satisfies Partial<Record<PoseName, Whole>>;

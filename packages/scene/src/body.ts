@@ -69,7 +69,11 @@ export function solve(rest: Bones, s: Stance, eye: Vector3): Bones {
   const [yaw = 0, pitch = 0, roll = 0] = s.head;
   const restTurn = turning(HEAD_TURN.pitch, HEAD_TURN.roll, HEAD_TURN.yaw);
   const headTurn = turning(pitch, roll, yaw).multiply(restTurn.clone().invert());
-  const headAt = p('head').applyMatrix4(chest);
+  // Sitting up at ease, the head of an old man settles a little into his shoulders, and forward.
+  const ease = 1 - Math.min(1, Math.max(0, hunch));
+  const headAt = p('head')
+    .applyMatrix4(chest)
+    .add(new Vector3(0, -0.012 * ease, -0.026 * ease));
   const head = at(headAt, headTurn).multiply(new Matrix4().makeTranslation(p('head').negate()));
   put('head', head.clone().multiply(r('head')));
   const neckAt = p('neck').applyMatrix4(chest);
@@ -91,7 +95,7 @@ export function solve(rest: Bones, s: Stance, eye: Vector3): Bones {
 
   for (const k of SIDES) {
     const clav = chest.clone().multiply(about(p(`clav${k}`), turning(0, SIGN[k] * 0.035 * hunch, 0)));
-    clav.premultiply(new Matrix4().makeTranslation(0, 0, 0.022 * shrug));
+    clav.premultiply(new Matrix4().makeTranslation(0, 0, 0.022 * shrug + 0.012 * ease));
     put(`clav${k}`, clav.clone().multiply(r(`clav${k}`)));
 
     const wanted = new Matrix4().compose(
