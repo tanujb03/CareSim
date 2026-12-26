@@ -1,4 +1,4 @@
-import { masked } from '@caresim/contracts';
+import { masked, soundsLike } from '@caresim/contracts';
 import type { PrivateWords } from './private-words.ts';
 
 /** Puts marks in place of names, IDs and addresses before anything leaves for an AI service, and takes them off again. */
@@ -20,11 +20,25 @@ type Kind = 'name' | 'group' | 'login' | 'email' | 'id';
 const LETTER = String.raw`[\p{L}\p{M}\p{Nd}]`;
 const NOT_BEFORE = `(?<!${LETTER})`;
 const NOT_AFTER = `(?!${LETTER})`;
+/** Endings of Marathi and Hindi that people write right behind a name, also in Latin letters: "Ashala", "Joshiko". */
+const ENDINGS = {
+  latin: 'chya|sathi|kade|cha|chi|che|la|na|ne|ni|shi|ko|ka|ki|ke|se',
+  indic: 'च्या|साठी|कडे|चा|ची|चे|ला|ना|ने|नी|शी|को|का|की|के|से',
+};
+/** Behind a name in Latin letters a letter of another script begins something new: "Joshiको". */
+const AFTER_LATIN = String.raw`(?=(?:${ENDINGS.latin})?(?![\p{Script=Latin}\p{Nd}]))`;
+const INDIC_ENDING = new RegExp(`^(.{2,}?)(${ENDINGS.indic})$`, 'u');
+const LATIN_ENDING = new RegExp(`^(.{3,}?)(${ENDINGS.latin})$`, 'iu');
+const isIndic = (word: string) => /[\u0900-\u0d7f]/.test(word);
 const EMAIL = String.raw`[^\s@<>(),;:"“”]+@[^\s@<>(),;:"“”]+\.[^\s@<>(),;:"“”]*[^\s@<>(),;:"“”.]`;
 const LOGIN = String.raw`${NOT_BEFORE}[a-z]{3,12}-\d{4}${NOT_AFTER}`;
 const ID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const EVERY_ID = new RegExp(ID, 'gi');
 const MARK = /\[(?:name|group|login|email) \d+\]|(?<![\p{L}\p{Nd}-])id-\d+(?![\p{L}\p{Nd}])/gu;
+const MARK_OR_WORD = new RegExp(
+  String.raw`\[(?:name|group|login|email) \d+\]|(?<![\p{L}\p{Nd}-])id-\d+(?![\p{L}\p{Nd}])|[\p{L}\p{M}]+`,
+  'gu',
+);
 
 /** What a batch is called besides its own name. It says nothing about which one is meant. */
 const GENERIC = ['batch', 'class', 'group', 'बैच', 'बॅच', 'वर्ग', 'कक्षा', 'क्लास', 'ग्रुप', 'गट'];
@@ -40,14 +54,29 @@ const wordsOf = (name: string) =>
     .filter((word) => word.length > 1 && /\p{L}/u.test(word));
 const longestFirst = (a: string, b: string) => b.length - a.length;
 
-/** Hindi and Marathi put endings right behind a name (आशाला), so there a longer word that begins with it counts too. */
-const asWord = (word: string) =>
-  `${NOT_BEFORE}${exact(word)}${word.length > 2 && /\p{Script=Devanagari}$/u.test(word) ? '' : NOT_AFTER}`;
+/** In an Indian script a longer word that begins with a name counts too, such as आशाला. */
+function asWord(word: string): string {
+  const after = word.length < 3 ? NOT_AFTER : isIndic(word) ? '' : /\p{L}$/u.test(word) ? AFTER_LATIN : NOT_AFTER;
+  return NOT_BEFORE + exact(word) + after;
+}
 
 export function createCover(known: PrivateWords): Cover {
   const marks = new Map<string, string>();
   const meanings = new Map<string, string>();
   const counts = new Map<Kind, number>();
+  let typed: { people: readonly string[]; groups: readonly string[] } = { people: [], groups: [] };
+  let made: { changes: number; pattern: RegExp; people: Map<string, string>; groups: Map<string, string> } | undefined;
+
+  let start = known.starts();
+  /** After somebody has left, no mark may open to what it stood for, on a shared phone least of all. */
+  function forgetOld() {
+    if (start === known.starts()) return;
+    start = known.starts();
+    for (const memory of [marks, meanings, counts]) memory.clear();
+    typed = { people: [], groups: [] };
+    made = undefined;
+  }
+
   function markOf(kind: Kind, found: string): string {
     const about = `${kind} ${key(found)}`;
     const before = marks.get(about);
@@ -60,10 +89,9 @@ export function createCover(known: PrivateWords): Cover {
     return mark;
   }
 
-  let typed: { people: readonly string[]; groups: readonly string[] } = { people: [], groups: [] };
-  let made: { changes: number; pattern: RegExp; people: Map<string, string>; groups: Map<string, string> } | undefined;
   /** Everything in one pass, so that a mark is never taken for a name. */
   function now() {
+    forgetOld();
     const changes = known.changes();
     if (made?.changes === changes) return made;
     const people = new Map([...known.people, ...typed.people].flatMap(wordsOf).map((word) => [key(word), word]));
@@ -94,13 +122,27 @@ export function createCover(known: PrivateWords): Cover {
     return masked(covered);
   }
 
+  /** The page says "Asha", and somebody asks about आशा, or the other way round. */
+  function inOtherScript(text: string, people: readonly string[]): string {
+    return text.replace(MARK_OR_WORD, (found) => {
+      if (!/^[\p{L}\p{M}]{2,}$/u.test(found)) return found;
+      const script = isIndic(found);
+      const [, name = found, ending = ''] = (script ? INDIC_ENDING : LATIN_ENDING).exec(found) ?? [];
+      const others = people.filter((word) => word.length > 2 && isIndic(word) !== script);
+      const whole = others.find((word) => soundsLike(word, found));
+      if (whole !== undefined) return markOf('name', whole);
+      const part = ending && others.find((word) => soundsLike(word, name));
+      return part ? markOf('name', part) + ending : found;
+    });
+  }
+
   function coverRequest(text: string): string {
-    const { groups } = now();
+    const { groups, people } = now();
     const owners = new Map<string, string[]>();
     for (const name of groups.values())
       for (const word of new Set(name.split(/[\s.,()"“”-]+/).map(key)))
         if (word && !COMMON.includes(word)) owners.set(word, [...(owners.get(word) ?? []), name]);
-    let near = cover(text);
+    let near = inOtherScript(cover(text), [...people.values()]);
     const generic = GENERIC.map(exact).join('|');
     for (const [word, names] of owners) {
       const [only, other] = names;
@@ -119,14 +161,21 @@ export function createCover(known: PrivateWords): Cover {
     return near;
   }
 
-  const open = (text: string) => text.replace(MARK, (mark) => meanings.get(mark) ?? mark);
+  function open(text: string): string {
+    forgetOld();
+    return text.replace(MARK, (mark) => meanings.get(mark) ?? mark);
+  }
   return {
     typed: (names) => {
+      forgetOld();
       typed = names;
       made = undefined;
     },
     cover,
-    coverId: (id) => id.replace(EVERY_ID, (found) => markOf('id', found)),
+    coverId: (id) => {
+      forgetOld();
+      return id.replace(EVERY_ID, (found) => markOf('id', found));
+    },
     coverRequest,
     open,
   };

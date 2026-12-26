@@ -3,6 +3,19 @@ import { createPrivateWords } from '@caresim/copilot';
 /** Names from the answers of the API, which no AI service may get (SDD 18). Only in memory, until somebody signs out. */
 export const privateWords = createPrivateWords();
 
+let here: string | undefined;
+/**
+ * Who is signed in, and in which centre. Nothing: they have left. With each change the Copilot begins anew, so that on a
+ * shared phone nothing of the last person comes back.
+ */
+export function isHere(who: string | undefined): void {
+  if (who === here) return;
+  const before = here;
+  here = who;
+  if (who === undefined) privateWords.forget();
+  else if (before !== undefined) privateWords.startAnew();
+}
+
 let open = 0;
 let made = 0;
 /** Calls on their way, and all there have been. The Copilot waits until none is left. */

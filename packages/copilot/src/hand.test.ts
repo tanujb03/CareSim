@@ -131,6 +131,14 @@ test('a control that becomes critical while the sparrow is on its way is not pre
   expect(heard).toEqual([]);
 });
 
+test('a second step does not begin while the first is on its way', async () => {
+  const { hand } = put('batches.new');
+  const first = take(hand, { do: 'click', control: 'batches.new' });
+  await expect(hand.take({ do: 'wait' })).rejects.toThrow('One step at a time');
+  expect(await first).toEqual({ ok: true });
+  expect(await take(hand, { do: 'wait' })).toEqual({ ok: true });
+});
+
 test('a press is heard in the order of a real one, and the control wears the ring', async () => {
   const { hand, element, heard } = put('batches.new');
   hand.setSpeed('just_do_it');

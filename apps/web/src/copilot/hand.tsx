@@ -18,6 +18,7 @@ export function HandProvider({ registry, children }: { registry: ControlRegistry
     loaded.current ??= import('@caresim/copilot/act').then(({ createCover, createHand, SparrowOnPage }) => {
       const go = (path: string) => router.push(path);
       const hand = createHand({ registry, cover: createCover(privateWords), calls, go });
+      privateWords.onNewStart(hand.end);
       setShown({ hand, Bird: SparrowOnPage });
       return hand;
     });

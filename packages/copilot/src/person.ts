@@ -17,6 +17,7 @@ export function watchPerson(onPerson: () => void): () => void {
   let stopped = false;
   /** The press that stopped it, until the next one. */
   let swallowing = false;
+  let swallowedKey: string | undefined;
   const stop = () => {
     if (stopped) return;
     stopped = true;
@@ -47,8 +48,16 @@ export function watchPerson(onPerson: () => void): () => void {
     if (!event.ctrlKey && !event.metaKey && !event.altKey && !isOwn(event)) {
       event.preventDefault();
       event.stopImmediatePropagation();
+      swallowedKey = event.key;
     }
     stop();
+  };
+  // Some browsers press a button only when Space comes up again.
+  const onKeyUp = (event: KeyboardEvent) => {
+    if (!event.isTrusted || event.key !== swallowedKey) return;
+    swallowedKey = undefined;
+    event.preventDefault();
+    event.stopImmediatePropagation();
   };
   const onWheel = (event: Event) => void (event.isTrusted && stop());
   // Nobody would see what it does.
@@ -58,12 +67,14 @@ export function watchPerson(onPerson: () => void): () => void {
   window.addEventListener('pointermove', onMove, about);
   for (const type of PRESS) window.addEventListener(type, onPress, about);
   window.addEventListener('keydown', onKey, about);
+  window.addEventListener('keyup', onKeyUp, about);
   window.addEventListener('wheel', onWheel, { capture: true, passive: true });
   document.addEventListener('visibilitychange', onHidden);
   return () => {
     window.removeEventListener('pointermove', onMove, about);
     for (const type of PRESS) window.removeEventListener(type, onPress, about);
     window.removeEventListener('keydown', onKey, about);
+    window.removeEventListener('keyup', onKeyUp, about);
     window.removeEventListener('wheel', onWheel, about);
     document.removeEventListener('visibilitychange', onHidden);
   };

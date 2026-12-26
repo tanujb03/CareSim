@@ -74,3 +74,44 @@ test('what a person asks may come close to one batch. If two fit, their words st
   expect(coverRequest('batch 3, please, for 3 people')).toBe('[group 2], please, for 3 people');
   expect(coverRequest('class 3')).toBe('[group 2]');
 });
+
+test('endings right behind a name, in either script, do not hide it', () => {
+  const { cover } = known(PEOPLE);
+  expect(cover('Ashala hi batch dya, Pawarko, Ashaला')).toBe('[name 1]la hi batch dya, [name 2]ko, [name 1]ला');
+  // Longer words that only begin like a name are other words.
+  expect(cover('Ashamed, Kaleidoscope')).toBe('Ashamed, Kaleidoscope');
+});
+
+test('a group whose name is drawn in two pieces is one group', () => {
+  const { cover } = known(PEOPLE);
+  expect(cover('Night\nclass')).toBe('[group 1]');
+});
+
+test('somebody asks in the other script than the page is in', () => {
+  const { coverRequest, cover, open } = known({
+    people: ['Asha Pawar', 'Vinod Joshi', 'Kala Rane'].map((name) => ({ name })),
+  });
+  cover('Asha Pawar, Vinod Joshi');
+  expect(coverRequest('आशाला रात्रीच्या बॅचमध्ये हलवा')).toBe('[name 1]ला रात्रीच्या बॅचमध्ये हलवा');
+  expect(coverRequest('विनोद जोशी को कल तक')).toBe('[name 3] [name 4] को कल तक');
+  expect(open('[name 1]?')).toBe('Asha?');
+  const other = known({ people: [{ name: 'आशा पवार' }] });
+  expect(other.coverRequest('Move Asha as soon as possible, and Pawarko too')).toBe(
+    'Move [name 1] as soon as possible, and [name 2]ko too',
+  );
+});
+
+test('when somebody else is here, no mark of before opens, and numbers begin again', () => {
+  const { words, cover, coverId, open } = known(PEOPLE);
+  cover('Asha, Pawar, SHAKTI-0417, om@example.org, Night class');
+  coverId(ID);
+  words.forget();
+  const marks = '[name 1] [name 2] [login 1] [email 1] [group 1] id-1';
+  expect(open(marks)).toBe(marks);
+  words.learn({ name: 'Usha' });
+  expect(cover('Usha')).toBe('[name 1]');
+  // The same person in another centre: the names stay hidden, and the old marks are gone.
+  words.startAnew();
+  expect(open('[name 1]')).toBe('[name 1]');
+  expect(cover('Usha')).toBe('[name 1]');
+});

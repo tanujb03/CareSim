@@ -4,7 +4,7 @@ import { AWAY, isOpen } from '@caresim/copilot/act';
 import { devices, expect, type Page, test } from '@playwright/test';
 import { find, look, setSpeed, take } from './hand.ts';
 import { PAGES } from './pages.ts';
-import { signIn } from './people.ts';
+import { PASSWORD, signIn } from './people.ts';
 
 const OK = { ok: true };
 const get = async (page: Page, path: string) => (await page.request.get(`/api/v1/${path}`)).json();
@@ -364,4 +364,35 @@ test('INV-10 the person presses what the sparrow looks at, and then it flies hom
   await page.waitForURL('**/invite/cards');
   await expect(page.locator('.sparrow-page .sparrow')).toHaveCount(0);
   await expect(page.getByText('Please press this yourself')).toHaveCount(0);
+});
+
+test('when somebody else signs in on the same page, nothing of the person before comes back', async ({ page }) => {
+  test.setTimeout(60_000);
+  await signIn(page, 'signedOutManager');
+  await page.goto('/centre/people');
+  await expect.poll(async () => (await look(page))?.controls.length).toBeGreaterThan(20);
+  await page.evaluate(() => Object.assign(window, { sameDocument: true }));
+  await setSpeed(page, 'show_me');
+  // Under way while the person leaves.
+  const taken = take(page, { do: 'type', control: 'people.search', text: 'a long text that is never finished' });
+  await expect(page.locator('.sparrow-page .sparrow')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Me', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.waitForURL('**/sign-in');
+  expect(await taken).toMatchObject({ ok: false });
+  await expect(page.locator('.sparrow-page .sparrow')).toHaveCount(0);
+
+  await page.getByLabel('Your ID').fill('ila@example.org');
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Open the door' }).click();
+  await page.waitForURL('**/centre/people');
+  await page.getByRole('button', { name: 'More for Tara Mane' }).waitFor();
+  expect(await page.evaluate(() => 'sameDocument' in window)).toBe(true);
+  // A mark that was given out before stands for nothing now.
+  await setSpeed(page, 'just_do_it');
+  expect(await take(page, { do: 'type', control: 'people.search', text: '[name 1] [name 9]' })).toEqual(OK);
+  await expect(page.getByLabel('Search people')).toHaveValue('[name 1] [name 9]');
+  expect(await take(page, { do: 'type', control: 'people.search', text: '' })).toEqual(OK);
+  const { text = '' } = (await look(page)) ?? {};
+  expect(text).toContain('[name 1]');
 });

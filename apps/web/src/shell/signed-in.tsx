@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { Fragment, type ReactNode, useEffect } from 'react';
 import { codeOf, ME } from '../api/data.ts';
-import { privateWords } from '../api/heard.ts';
+import { isHere } from '../api/heard.ts';
 import { useLook } from '../providers.tsx';
 import { Gate } from './gate.tsx';
 
@@ -23,10 +23,14 @@ export function SignedIn({ children }: { children: (me: Me) => ReactNode }) {
     if (!signedOut) return;
     // Nothing of the last person stays in memory.
     data.clear();
-    privateWords.forget();
+    isHere(undefined);
     look(undefined);
     router.replace('/sign-in');
   }, [signedOut, data, router, look]);
+  const who = me && !signedOut ? `${me.id} ${me.active?.id}` : undefined;
+  useEffect(() => {
+    if (who !== undefined) isHere(who);
+  }, [who]);
   useEffect(() => {
     // Not once they are signed out, or a shared phone would keep the light of the last person.
     if (me && !signedOut) look({ ...me.settings, keep: !me.sharedPhone });

@@ -10,7 +10,13 @@ export interface PrivateWords {
   /** Takes every name out of an answer of the API, however deep. */
   learn(answer: unknown): void;
   add(kind: 'people' | 'groups', name: string): void;
+  /** Somebody else is here now, or the same person in another centre. No mark that was given out opens any more. */
+  startAnew(): void;
+  /** Somebody has left. The names go too. */
   forget(): void;
+  /** Goes up with each new start. */
+  readonly starts: () => number;
+  onNewStart(listener: () => void): () => void;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
@@ -22,6 +28,12 @@ const isGroup = (thing: Record<string, unknown>, place: string): boolean =>
 export function createPrivateWords(): PrivateWords {
   const words = { people: new Set<string>(), groups: new Set<string>() };
   let changes = 0;
+  let starts = 0;
+  const listeners = new Set<() => void>();
+  const startAnew = () => {
+    starts += 1;
+    for (const listener of listeners) listener();
+  };
   const add: PrivateWords['add'] = (kind, given) => {
     const name = given.trim().normalize('NFC');
     if (!name || words[kind].has(name)) return;
@@ -53,6 +65,13 @@ export function createPrivateWords(): PrivateWords {
       words.people.clear();
       words.groups.clear();
       changes += 1;
+      startAnew();
+    },
+    startAnew,
+    starts: () => starts,
+    onNewStart: (listener) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
     },
   };
 }

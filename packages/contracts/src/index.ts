@@ -3,6 +3,7 @@ export * from './day.ts';
 export * from './errors.ts';
 export * from './limits.ts';
 export * from './masks.ts';
+export * from './name-key.ts';
 export * from './path.ts';
 export * from './permissions.ts';
 export * from './rate-limits.ts';

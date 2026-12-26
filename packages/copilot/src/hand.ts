@@ -439,7 +439,17 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
     return stateOfPage() === left ? 'same' : 'changed';
   }
 
+  let isTaking = false;
   async function take(step: Step): Promise<Result> {
+    if (isTaking) throw new Error('One step at a time');
+    isTaking = true;
+    try {
+      return await carryOut(step);
+    } finally {
+      isTaking = false;
+    }
+  }
+  async function carryOut(step: Step): Promise<Result> {
     const own: Progress = { acted: false };
     progress = own;
     ended = false;
@@ -500,6 +510,12 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
     stop,
     /** The work is done. */
     rest,
+    /** Somebody else is here now: nothing goes on, and nothing is left on the page. */
+    end: () => {
+      stop();
+      leaving?.abort(INTERRUPTED);
+      flight.hide();
+    },
     flight,
   };
 }
