@@ -1,15 +1,17 @@
 import type { CentreRole } from '@caresim/contracts';
-import type { Db } from 'mongodb';
+import type { ClientSession, Db } from 'mongodb';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { now, setNow } from '../../clock.ts';
 import type { AssignmentDoc, AttemptDoc, VersionDoc } from '../../data/collections.ts';
 import { migrate } from '../../data/migrations.ts';
+import { together } from '../../data/repository.ts';
 import { newId } from '../../ids.ts';
 import { centreTools, result } from '../../test/centre.ts';
 import { type Phone, signInServer } from '../../test/people.ts';
 import { attemptOf, BATH, saveAssignment, saveVersion } from '../../test/practice.ts';
 import { testDatabase } from '../../test/server.ts';
 import { createAttempts } from './attempts.ts';
+import { createPractice } from './service.ts';
 
 const database = await testDatabase();
 const { db } = database;
@@ -206,6 +208,8 @@ describe('starting', () => {
 
   test('a language that is not approved, or that the centre does not have, is not offered', async () => {
     const who = await trainee();
+    // The centre teaches in Hindi. This version is not approved in it.
+    await raw('centres').updateOne({ _id: who.centreId }, { $set: { languages: ['en', 'hi', 'mr'] } });
     for (const language of ['hi', 'kn'])
       expect(await start(who.phone, free(who, { language }))).toMatchObject({
         status: 400,
@@ -365,7 +369,10 @@ describe('starting a visit that was set', () => {
       const agreed = { purpose, wordingVersion, language: 'en' };
       expect((await phone.confirmed('me.giveConsent', '', agreed)).status).toBe(201);
     }
-    expect((await start(phone, assigned(assignment))).status).toBe(201);
+    const { status, answer } = await start(phone, assigned(assignment));
+    expect(status).toBe(201);
+    // Before the first turn it also wants the photo itself.
+    expect((await saved(answer.id))?.needsPhoto).toBe(true);
   });
 });
 
@@ -392,6 +399,71 @@ describe('trying a version out', () => {
     expect((await saved(practice.answer.id))?.status).toBe('active');
   });
 
+  test('begins as the draft is now, also if it was saved after the first look', async () => {
+    const { phone: _, centreId, userId } = await staff(['trainer']);
+    const version = await saveVersion(db, centreId, { status: 'draft' });
+    const vars = BATH.vars.map((one) => ({ ...one, start: 9 }));
+    const change = () =>
+      raw('scenarioVersions').updateOne({ _id: version._id }, { $set: { content: { ...BATH, vars } } });
+    let isFirst = true;
+    const client = Object.create(database.client, {
+      withSession: {
+        value: async (work: (session: ClientSession) => Promise<unknown>) => {
+          if (isFirst) await change();
+          isFirst = false;
+          return database.client.withSession(work);
+        },
+      },
+    });
+    const { start: begin } = createPractice({ client, db, identity });
+    const caller = { userId, centreId, roles: ['trainer' as const] };
+    const asked = { id: newId(), kind: 'preview' as const, language: 'en', versionId: version._id };
+    const { mood } = await begin(caller, { id: newId(), antiForgery: '', language: 'en' }, asked);
+    expect([mood, (await saved(asked.id))?.state.vars.trust]).toEqual([5, 9]);
+  });
+
+  test('INV-09 when a draft is saved, its open previews are over, whoever started them, and nothing else is', async () => {
+    const [trainer, reviewer] = [await staff(['trainer', 'trainee']), await staff(['reviewer'])];
+    const { centreId } = trainer;
+    const version = await saveVersion(db, centreId);
+    const make = async (more: Partial<AttemptDoc> & { traineeId: string }) => {
+      const doc = attemptOf(version, { centreId, openKey: `p:${newId()}`, kind: 'preview', ...more });
+      await db.collection<AttemptDoc>('attempts').insertOne(doc);
+      return doc._id;
+    };
+    const claim = { token: 'x', turnId: newId(), until: new Date(Date.now() + MINUTE) };
+    const ends = [
+      await make({ traineeId: trainer.userId, claim }),
+      await make({ traineeId: reviewer.userId, status: 'paused' }),
+    ];
+    const stays = [
+      await make({ traineeId: trainer.userId, kind: 'free' }),
+      await make({ traineeId: trainer.userId, versionId: newId() }),
+      await make({ traineeId: trainer.userId, centreId: newId() }),
+    ];
+    const over = attemptOf(version, { centreId, traineeId: trainer.userId, kind: 'preview', status: 'completed' });
+    await db.collection<AttemptDoc>('attempts').insertOne(over);
+    const { endPreviews } = createPractice({ ...database, identity });
+    const caller = { userId: trainer.userId, centreId, roles: ['trainer' as const] };
+    expect(await together(database.client, (session) => endPreviews(caller, version._id, session))).toBe(2);
+    for (const id of ends) {
+      const doc = await saved(id);
+      expect(doc?.status).toBe('abandoned');
+      expect(doc).not.toHaveProperty('openKey');
+      expect(doc).not.toHaveProperty('claim');
+    }
+    for (const id of stays) expect((await saved(id))?.status).toBe('active');
+    expect((await saved(over._id))?.status).toBe('completed');
+    // It belongs to the change that needs it: if that is not saved, this is not either.
+    const again = await make({ traineeId: trainer.userId });
+    const fails = together(database.client, async (session) => {
+      await endPreviews(caller, version._id, session);
+      throw new Error('The draft was not saved');
+    });
+    await expect(fails).rejects.toThrow('not saved');
+    expect((await saved(again))?.status).toBe('active');
+  });
+
   test('a draft that cannot be played yet says so', async () => {
     const { phone, centreId } = await staff(['trainer']);
     const { stages, ...rest } = BATH;
@@ -413,7 +485,6 @@ describe('trying a version out', () => {
 describe('INV-22: guests', () => {
   test('a new demo ends the one before of the same visit, and never that of another guest', async () => {
     const { version, centreId, userId } = await trainee();
-    const { createPractice } = await import('./service.ts');
     const { start: begin } = createPractice({ ...database, identity });
     const guest = (guestVisit: string) => {
       const session = { userId, centreId, roles: ['trainee' as const], guestVisit };
@@ -557,6 +628,9 @@ describe('INV-07: the active device', () => {
     const stub = { id: visit.id, title: BATH.text.en?.title, startedAt: expect.any(String), elsewhere: true };
     expect((await get(other, visit.id)).answer).toEqual(stub);
     expect((await get(phone, visit.id)).answer).toEqual(stub);
+    // Sending something is not enough: it has to be the right key, with the number of today.
+    for (const wrong of [{ 'x-device-key': 'a'.repeat(64) }, { 'x-device-no': '2' }])
+      expect((await get(phone, visit.id, { ...device, ...wrong })).answer).toEqual(stub);
     await does('pause');
     expect((await get(other, visit.id)).answer).toEqual(stub);
     expect((await get(phone, visit.id, device)).answer).toMatchObject({ status: 'paused', cue: 'wary' });
@@ -565,7 +639,7 @@ describe('INV-07: the active device', () => {
   });
 });
 
-test('somebody else’s attempt does not exist, also for the trainer of the batch until S3-02.5', async () => {
+test('somebody else’s attempt does not exist, also for the trainer of the batch while it is not shared', async () => {
   const { visit, device, centreId, batchId } = await visiting();
   const trainer = await staff(['trainer'], { centreId });
   await raw('batches').updateOne({ _id: batchId }, { $set: { trainerIds: [trainer.userId] } });
@@ -577,6 +651,17 @@ test('somebody else’s attempt does not exist, also for the trainer of the batc
     for (const name of STEPS) expect(result(await step(who, name, visit.id, device))).toEqual([404, 'NOT_FOUND']);
     expect((await who.get('/attempts')).answer.items).toEqual([]);
   }
+});
+
+test('the garland is shown only after the visit, because it would give hints (SDD 12.7)', async () => {
+  const { phone, visit, does } = await visiting();
+  await change(visit.id, { garland: ['bloom', 'knot'], n: 2 });
+  const garland = async () => (await phone.get('/attempts')).answer.items[0].garland;
+  expect(await garland()).toEqual([]);
+  await does('pause');
+  expect(await garland()).toEqual([]);
+  await does('abandon');
+  expect(await garland()).toEqual(['bloom', 'knot']);
 });
 
 test('the list: one’s own, the newest first, by kind, scenario and what each is now', async () => {

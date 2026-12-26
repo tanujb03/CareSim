@@ -1,4 +1,5 @@
 import type { CheckReport, DecideVersion, SaveVersion, ScenarioContent, Version } from '@caresim/contracts';
+import { quickFindings } from '@caresim/engine';
 import type { Language } from '@caresim/lang';
 import type { ClientSession } from 'mongodb';
 import type { z } from 'zod';
@@ -18,7 +19,9 @@ import type { StudioParts } from './service.ts';
 import { createViews, liveOf, seesHiddenFacts, titleOf } from './view.ts';
 
 type Found = { readonly scenario: ScenarioDoc; readonly version: VersionDoc };
-type Changes = Partial<Pick<VersionDoc, 'status' | 'content' | 'languages' | 'writerIds' | 'findings' | 'decisions'>> &
+type Changes = Partial<
+  Pick<VersionDoc, 'status' | 'content' | 'languages' | 'writerIds' | 'findings' | 'findingsAre' | 'decisions'>
+> &
   Partial<Pick<VersionDoc, 'fingerprint' | 'note' | 'pausedBecause' | 'restoredBecause' | 'goalWording'>>;
 /** Each time, somebody saved between the check and the change. More than this cannot happen by chance. */
 const MOST_TRIES = 3;
@@ -49,7 +52,7 @@ export function summaryOf(
   };
 }
 
-export function createVersions({ client, db, check, quickly, endPreviews }: StudioParts) {
+export function createVersions({ client, db, check, endPreviews }: StudioParts) {
   const scopes = createScopes(db);
   const [scenarios, versions] = [scoped(db, 'scenarios'), scoped(db, 'scenarioVersions')];
   const [memberships, centres] = [scoped(db, 'memberships'), scoped(db, 'centres')];
@@ -245,7 +248,12 @@ export function createVersions({ client, db, check, quickly, endPreviews }: Stud
         await mustBeAllowed(caller, 'save', found, session);
         const { writerIds, _id } = found.version;
         const changes = {
-          ...{ content, languages: noneApproved(content), findings: quickly(content) },
+          ...{
+            content,
+            languages: noneApproved(content),
+            findings: quickFindings(content),
+            findingsAre: 'quick' as const,
+          },
           writerIds: [...new Set([...writerIds, caller.userId])],
         };
         // First, so that an old page hears "someone else saved first" and nothing else.
@@ -293,11 +301,11 @@ export function createVersions({ client, db, check, quickly, endPreviews }: Stud
               if (found.version.content.meta.safetyCritical)
                 await scenarios.note(scopes.centre(caller), id, { wasCritical: true }, { session });
               // An empty one takes the place of what was said the last time.
-              if (!ready) return { findings, note: note ?? '' };
+              if (!ready) return { findings, findingsAre: 'full', note: note ?? '' };
               const languages = found.version.languages.map(({ language }) => ({
                 ...{ language, approved: ready.includes(language) },
               }));
-              return { status: 'approved', findings, languages, note: note ?? '' };
+              return { status: 'approved', findings, findingsAre: 'full', languages, note: note ?? '' };
             },
             ready ? { withoutReviewer: true, languages: ready } : {},
           ),
@@ -357,7 +365,7 @@ export function createVersions({ client, db, check, quickly, endPreviews }: Stud
             const ids = content.criteria.map(({ id }) => id);
             const own = await goals.list(scopes.centre(caller), { _id: { $in: ids } }, { session });
             const goalWording = Object.fromEntries(own.map(({ _id, text }) => [_id, text]));
-            return { findings, fingerprint: fingerprint(content), goalWording };
+            return { findings, findingsAre: 'full', fingerprint: fingerprint(content), goalWording };
           }),
       ),
 

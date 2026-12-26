@@ -1,14 +1,16 @@
 import type {
   AssignmentSettings,
+  AttemptSummary,
   CentreRole,
   Framework,
   Goal,
   Purpose,
   ScenarioContent,
   Settings,
+  TurnInput,
   Version,
 } from '@caresim/contracts';
-import type { State } from '@caresim/engine';
+import type { PlayedEvent, RuleRun, State } from '@caresim/engine';
 import type { MessageKind } from '@caresim/lang';
 import type { LimitDoc } from '../http/limits.ts';
 import type { Session } from '../http/session.ts';
@@ -20,6 +22,7 @@ type Doc = { readonly _id: string; readonly guestVisit?: string };
 /** Belongs to one centre. */
 type CentreDoc = Doc & { readonly centreId: string };
 type OfAttempt = CentreDoc & { readonly attemptId: string };
+type EndingKind = ScenarioContent['endings'][number]['kind'];
 type Mode = 'guided' | 'independent' | 'free';
 type Editable = { readonly rev: number; readonly changedBy: string; readonly changedAt: Date };
 
@@ -61,12 +64,13 @@ export type VersionDoc = CentreDoc &
     authorId: string;
     /** Everybody who wrote a part of it. None of them may approve it. */
     writerIds: string[];
-    /** Of the last check. */
+    /** Of the last look, and whether that was the whole walk. */
     findings: Version['findings'];
+    findingsAre?: Version['findingsAre'];
     decisions: { by: string; at: Date; decision: 'approve' | 'return'; reason: string; languages: string[] }[];
     /** Of the contents, when it was published (INV-04). */
     fingerprint?: string;
-    /** What the author told the reviewer, and why it was paused. API 1.9 has no field that shows them. */
+    /** What the author told the reviewer, and why it was paused. */
     note?: string;
     pausedBecause?: string;
     restoredBecause?: string;
@@ -97,6 +101,32 @@ export type DeviceDoc = {
 };
 /** Who works on a turn now, and until when nobody else may (SDD 9.1). */
 export type ClaimDoc = { token: string; turnId: string; until: Date };
+/** How trust moved in one turn, or a knot where something unsafe happened (SDD 12.7). */
+export type Flower = AttemptSummary['garland'][number];
+/**
+ * One turn of the history. It is only ever added, and never changed (INV-05). It holds all that is needed to show it
+ * again without an AI, and to play it again by the rules (INV-16).
+ */
+export type TurnDoc = OfAttempt &
+  Pick<TurnInput, 'text' | 'heard' | 'input' | 'body' | 'voice'> & {
+    /** Counted from 1, without gaps (INV-06). */
+    n: number;
+    /** Chosen by the browser, so that the same turn sent twice is one. */
+    turnId: string;
+    at: Date;
+    /** The version of the rules engine. */
+    engine: string;
+    events: readonly PlayedEvent[];
+    ran: readonly RuleRun[];
+    /** After the turn. */
+    state: State;
+    flower: Flower;
+    /** The visit was over with this turn. */
+    closes: boolean;
+    cue: string;
+    /** `prepared`: one of the scenario's own lines, because no AI could answer. Missing for a turn without words. */
+    reply?: { text: string; language: string; prepared: boolean };
+  };
 export type AttemptDoc = CentreDoc & {
   traineeId: string;
   batchId?: string;
@@ -113,7 +143,13 @@ export type AttemptDoc = CentreDoc & {
   n: number;
   /** Turns with words. Only these count towards 30, and make an attempt count for its assignment (SDD 5.3, 9.4). */
   spokenTurns: number;
+  /** One flower for each saved turn. */
+  garland: Flower[];
+  /** The visit was set with a start photo, so no turn is taken before there is one. */
+  needsPhoto?: boolean;
   state: State;
+  /** How it ended, once an ending of the scenario was reached. */
+  endedAs?: EndingKind;
   device: DeviceDoc;
   claim?: ClaimDoc;
   /** Free practice is the trainee's own, until they share it. */
@@ -122,6 +158,8 @@ export type AttemptDoc = CentreDoc & {
   /** The last turn, or the start before the first. Idle time is counted from here (SDD 5.3), in time.ts. */
   lastTurnAt: Date;
   resumedAt?: Date;
+  /** The last turn with a movement in it, such as sitting down. */
+  lastMovedAt?: Date;
   updatedAt: Date;
   /** Only while it is open (SDD 16.2). So the database itself allows one, and a closed one blocks nobody. */
   openKey?: string;
@@ -279,7 +317,7 @@ export type ScopedDocs = {
   scenarioVersions: VersionDoc;
   assignments: AssignmentDoc;
   attempts: AttemptDoc;
-  turns: OfAttempt & { n: number; turnId: string };
+  turns: TurnDoc;
   debriefs: OfAttempt & { version: number };
   reviews: OfAttempt & { createdAt: Date };
   signals: OfAttempt & { kind: string };

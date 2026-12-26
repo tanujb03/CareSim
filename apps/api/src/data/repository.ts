@@ -79,6 +79,11 @@ function reachable(name: ScopedName, scope: Scope, to: 'read' | 'change'): Docum
   };
 }
 
+/** "Turns are only ever added. No turn is edited or removed, except by a privacy deletion" (INV-05). */
+function neverChanged(name: ScopedName): void {
+  if (name === 'turns') throw new Error('A saved turn never changes');
+}
+
 export type Page<D> = { items: D[]; next?: string };
 export type Repository<N extends ScopedName> = ReturnType<typeof scoped<N>>;
 
@@ -135,6 +140,7 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
 
   /** A change of what nobody edits, checked like every other. */
   function noted(scope: S, changes: Changes<D>, without: readonly string[]): Document {
+    neverChanged(name);
     const { within: limit } = limitOf(name, scope);
     const stamped = STAMPED.find((field) => field in changes || without.includes(field));
     if (stamped) throw new Error(`"${stamped}" is set by the repository only`);
@@ -227,6 +233,7 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
       changes: Changes<D>,
       { session }: InTransaction = {},
     ): Promise<D> {
+      neverChanged(name);
       const scope = editable as S; // "never" above only keeps out collections without a rev.
       const stamped = STAMPED.find((field) => field in changes);
       if (stamped) throw new Error(`"${stamped}" is set by the repository only`);
@@ -290,8 +297,15 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
       return (await collection.updateMany(asked, to, session ? { session } : {})).modifiedCount;
     },
 
+    /** For a privacy deletion alone (INV-05): the person whose words these are wants them gone. */
+    async erase(scope: S, ask: Filter<D>, { session }: { readonly session: ClientSession }): Promise<number> {
+      const asked = within(scope, 'change', { $and: [ask, removableFrom(name)] });
+      return (await collection.deleteMany(asked, { session })).deletedCount;
+    },
+
     /** Only where a new document takes the place of this one, or a draft is thrown away, in the same transaction. */
     async replaced(scope: S, id: string, { session }: { readonly session: ClientSession }): Promise<void> {
+      neverChanged(name);
       const { deletedCount } = await collection.deleteOne(
         within(scope, 'change', { $and: [{ _id: id }, removableFrom(name)] }),
         { session },

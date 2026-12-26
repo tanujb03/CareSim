@@ -221,6 +221,29 @@ describe('the scope of an attempt', () => {
   });
 });
 
+test('INV-05 a saved turn is never changed or taken over, by no function of the shared layer', async () => {
+  const trainee = person(newId(), 'trainee');
+  const id = newId();
+  await attempts.create(scopes.self(trainee), { _id: id, traineeId: trainee.userId, kind: 'free', status: 'active' });
+  const scope = await scopes.attempt(trainee, id);
+  const turns = scoped(database.db, 'turns');
+  const turn = { _id: newId(), attemptId: id, turnId: newId(), n: 1, text: 'Namaste' };
+  await turns.create(scope, turn);
+  const change = { text: 'Something else' };
+  const never = 'A saved turn never changes';
+  await expect(turns.note(scope, turn._id, change)).rejects.toThrow(never);
+  await expect(turns.noteIf(scope, turn._id, {}, change)).rejects.toThrow(never);
+  await expect(turns.noteIf(scope, turn._id, {}, {}, { without: ['text'] })).rejects.toThrow(never);
+  await expect(turns.noteAll(scope, {}, change)).rejects.toThrow(never);
+  const replacing = together(database.client, (session) => turns.replaced(scope, turn._id, { session }));
+  await expect(replacing).rejects.toThrow(never);
+  // @ts-expect-error A turn has no "rev", so editing it does not even compile.
+  await expect(turns.edit(scope, turn._id, 0, change)).rejects.toThrow(never);
+  // Creating it again gives the first one.
+  expect(await code(turns.create(scope, { ...turn, ...change }))).toBe('ID_IN_USE');
+  expect((await turns.get(scope, turn._id)).text).toBe('Namaste');
+});
+
 describe('INV-22: guests share one centre', () => {
   test('a visit sees the prepared demo and its own work, and changes only its own', async () => {
     const centreId = newId();

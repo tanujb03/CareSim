@@ -75,11 +75,13 @@ export const contentsWithoutHiddenFacts = (contents: readonly ScenarioContent[])
 export const givesAway = (content: ScenarioContent, text: string): boolean => hiderFor([content]).isTold(text);
 
 export function withoutHiddenFacts(version: Version): Version {
-  const { content, findings, decisions } = version;
+  const { content, findings, decisions, note, pausedBecause, ...others } = version;
   const { hidden, isTold, id, content: hide } = hiderFor([content]);
   if (hidden.length === 0) return version;
   return {
-    ...version,
+    ...others,
+    ...(note && !isTold(note) ? { note } : {}),
+    ...(pausedBecause && !isTold(pausedBecause) ? { pausedBecause } : {}),
     content: hide(content),
     findings: findings.map(({ place, path, ...one }) => ({
       ...one,

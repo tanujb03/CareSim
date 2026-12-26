@@ -18,7 +18,7 @@ const database = await testDatabase();
 const { db, client } = database;
 await migrate(db);
 const { server, person } = await signInServer(database);
-const { staff, saved } = centreTools({ db, server, person });
+const { staff, saved, newVisitor } = centreTools({ db, server, person });
 afterAll(async () => {
   await server.close();
   await database.close();
@@ -102,6 +102,37 @@ describe('saving a draft', () => {
   });
 });
 
+test('a try-out is over once its draft is saved, and a free visit of the open version goes on', async () => {
+  const { phone, userId, centreId, version } = await own();
+  const trainee = await person({ centreId });
+  const free = newVisitor();
+  await free.signIn(trainee.login);
+  const { scenarioId } = version;
+  const draft = (await phone.post(`/scenarios/${scenarioId}/versions`, { from: 1 })).answer;
+  const start = async (who: typeof phone, more: object) => {
+    const { status, answer } = await who.post('/attempts', { id: newId(), language: 'en', ...more });
+    expect(status).toBe(201);
+    return answer.id as string;
+  };
+  const tryOut = await start(phone, { kind: 'preview', versionId: draft.id });
+  const visit = await start(free, { kind: 'free', scenarioId });
+  const statusOf = async (_id: string) => (await saved('attempts', _id))?.status;
+  // A save that is refused ends nothing.
+  const path = `/scenarios/${scenarioId}/versions/2`;
+  expect((await phone.call('PUT', path, { rev: draft.rev + 1, content: WITHOUT_GOALS })).status).toBe(409);
+  expect(await statusOf(tryOut)).toBe('active');
+  expect((await phone.call('PUT', path, { rev: draft.rev, content: WITHOUT_GOALS })).status).toBe(200);
+  expect([await statusOf(tryOut), await statusOf(visit)]).toEqual(['abandoned', 'active']);
+  // Another one can be started at once, and is over when the draft is thrown away.
+  const second = await start(phone, { kind: 'preview', versionId: draft.id });
+  expect((await phone.confirmed('versions.discard', scenarioId, undefined, {}, 2)).status).toBe(204);
+  expect([await statusOf(second), await statusOf(visit), userId === trainee.userId]).toEqual([
+    'abandoned',
+    'active',
+    false,
+  ]);
+});
+
 describe('INV-04: a published version never changes', () => {
   const STATES = ['in_review', 'approved', 'published', 'suspended', 'retired'] as const;
 
@@ -160,6 +191,7 @@ describe('INV-04: a published version never changes', () => {
       }
       expect(await versions.noteIf(scope, version._id, {}, {}, { without: ['fingerprint'] })).toBeUndefined();
       expect(await versions.noteAll(scope, {}, {}, { without: ['content'] })).toBe(0);
+      expect(await client.withSession((session) => versions.erase(scope, { _id: version._id }, { session }))).toBe(0);
       await client.withSession((session) =>
         expect(versions.replaced(scope, version._id, { session })).rejects.toThrow('NOT_FOUND'),
       );
@@ -191,6 +223,18 @@ describe('INV-04: a published version never changes', () => {
     expect([answer.status, answer.fingerprint]).toEqual(['published', expected]);
     expect(await saved('scenarioVersions', version._id)).toMatchObject({ fingerprint: expected });
   });
+});
+
+test('a save says what is seen at once, and that this is not the whole check', async () => {
+  const { phone, path, version } = await own({ status: 'draft', content: WITHOUT_GOALS });
+  expect((await phone.get(path)).answer.findingsAre).toBeUndefined(); // Nobody has looked yet.
+  const endings = BATH.endings.map((one) => ({ ...one, main: true }));
+  const { answer } = await phone.call('PUT', path, { rev: 0, content: { ...WITHOUT_GOALS, endings } });
+  expect(answer.findingsAre).toBe('quick');
+  expect(answer.findings.map((one: { code: string }) => one.code)).toContain('CHK-18');
+  await db.collection<VersionDoc>('scenarioVersions').updateOne({ _id: version._id }, { $set: { content: BATH } });
+  const sent = (await phone.post(`${path}/submit`, { note: 'Please check the ending' })).answer;
+  expect([sent.findingsAre, sent.note]).toEqual(['full', 'Please check the ending']);
 });
 
 describe('the server checks for itself', () => {
