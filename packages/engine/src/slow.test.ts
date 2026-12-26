@@ -33,7 +33,7 @@ function compare(content: ScenarioContent, most: number): string[] | undefined {
     JSON.stringify([
       [stage, ending],
       Object.entries(vars).filter(([name]) => isKept(name)),
-      facts.filter((fact) => kept.facts.has(fact)).sort(),
+      facts.filter((fact) => kept.facts.has(fact) || (hidden.includes(fact) && !quick.ignored.includes(fact))).sort(),
       fired.toSorted(),
       flags.filter((flag) => kept.flags.has(flag)).sort(),
     ]),
@@ -44,6 +44,14 @@ function compare(content: ScenarioContent, most: number): string[] | undefined {
 
 test('scenario 1: neither finds anything', () => {
   expect(compare(complete(bath), 5_000)).toEqual([]);
+});
+
+test('how naming a fact feels counts only while that fact can still be named', () => {
+  // Found by the lead. No rule listens for "grief", and the quick checker played naming it after he had told it.
+  const content = randomContent(-339267558, 4, true);
+  expect(compare(content, 400)).toBeDefined();
+  const places = checkScenario(content, APPROVED).findings.map((one) => one.place);
+  expect(places).not.toContain('text.en.perception.named_hidden_fact');
 });
 
 test('500 random tiny scenarios with rules that ask which fact was named: both find the same', {

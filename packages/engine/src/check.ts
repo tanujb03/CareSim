@@ -1,6 +1,6 @@
 import type { CheckReport, ScenarioContent } from '@caresim/contracts';
 import { CHECKS, type Finding, type FindingCode, finding } from './findings.ts';
-import { betterEvents, groupOf, libraryGroup } from './library.ts';
+import { betterEvents, groupOf, libraryGroup, NAMING } from './library.ts';
 import {
   createPlayer,
   idsOf,
@@ -52,7 +52,7 @@ export function* checkInSteps(content: Content, approved: readonly string[] = []
   const lost = findLost(content);
   const suspects = findSuspects(content);
   const moves = movesOf(content, hiddenFacts(content));
-  const kept = keepForChecks(content, moves);
+  const kept = keepForChecks(content, moves, suspects);
   const found = [...lost, ...findWithoutWalking(content, approved)];
   let size = 0;
 
@@ -88,14 +88,18 @@ export function checkScenario(content: Content, approved?: readonly string[]): C
 }
 
 /** What counts, and trust too if a poor event could raise it (CHK-14), even if no rule ever looks at trust. */
-function keepForChecks(content: Content, moves: readonly Move[]): Kept {
+function keepForChecks(content: Content, moves: readonly Move[], suspects: readonly Suspect[]): Kept {
   const kept = keepWhatCounts(content, moves);
   const mayRaise = content.rules.some(
     ({ on, do: effects }) =>
       groupOf(content, on) === 'poor' &&
       effects.some((one) => ('add' in one && one.add === TRUST && one.by > 0) || ('set' in one && one.set === TRUST)),
   );
-  return mayRaise ? { ...kept, numbers: new Set([...kept.numbers, TRUST]) } : kept;
+  const numbers = mayRaise ? new Set([...kept.numbers, TRUST]) : kept.numbers;
+  // How naming feels may give a fact away (CHK-11). Then it counts whether a fact can still be named at that moment.
+  if (!suspects.some(({ shown }) => shown.when === 'event' && shown.id === NAMING)) return { ...kept, numbers };
+  const named = moves.flatMap((move) => move.fact ?? []);
+  return { ...kept, numbers, facts: new Set([...kept.facts, ...named]), allNaming: true };
 }
 
 function* walkAll(
