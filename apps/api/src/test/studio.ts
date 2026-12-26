@@ -15,7 +15,15 @@ export async function saveScenario(
   const version = await saveVersion(db, centreId, { authorId, writerIds: [authorId], ...more });
   const { scenarioId, n, status, content, changedAt } = version;
   await db.collection<ScenarioDoc>('scenarios').insertOne({
-    ...{ _id: scenarioId, centreId, authorId, status, lastNumber: n, title: { en: 'Mr. Joshi doesn’t want a bath' } },
+    ...{
+      _id: scenarioId,
+      centreId,
+      authorId,
+      status,
+      lastNumber: n,
+      wasCritical: content.meta.safetyCritical,
+      title: { en: 'Mr. Joshi doesn’t want a bath' },
+    },
     ...{ safetyCritical: content.meta.safetyCritical, criterionIds: content.criteria.map(({ id }) => id) },
     versions: [{ n, status, updated: changedAt }],
     ...(more.guestVisit === undefined ? {} : { guestVisit: more.guestVisit }),

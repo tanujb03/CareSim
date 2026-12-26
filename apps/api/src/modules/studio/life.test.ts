@@ -157,6 +157,13 @@ test.each([
   expect((await call(trainer, 'discard', version)).status).toBe(204);
 });
 
+test('what somebody who has left had published is still not everybody’s to pause or retire', async () => {
+  const [, trainer] = PEOPLE[1] ?? [];
+  if (!trainer) throw new Error('Nobody');
+  const version = await saveScenario(db, { centreId, authorId: newId(), status: 'published', content: SMALL });
+  for (const act of ['suspend', 'retire'] as const) expect((await call(trainer, act, version)).code).toBe('FORBIDDEN');
+});
+
 const CRITICAL = ['approve', 'return', 'publish', 'suspend', 'restore', 'retire', 'discard'] as const;
 test.each(CRITICAL)('INV-10: %s needs a person’s press, and the Copilot never completes it', async (act) => {
   const status = LIFE[act].from[0] ?? 'draft';

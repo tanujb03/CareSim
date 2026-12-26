@@ -160,6 +160,51 @@ describe('a manager reads everything but hidden facts', () => {
   });
 });
 
+test('INV-01: a reason that tells a secret is saved, and the manager’s log only says that there is one', async () => {
+  const manager = await staff(['manager']);
+  const { centreId } = manager;
+  const reviewer = await staff(['reviewer'], { centreId });
+  const SECRET = 'He slipped in the bathroom, and that comes out too early';
+  const { scenarioId, _id } = await saveScenario(db, { centreId, authorId: newId(), status: 'in_review' });
+  const act = async (name: 'decide' | 'suspend' | 'restore', status: VersionDoc['status'], reason: string) => {
+    await db.collection<VersionDoc>('scenarioVersions').updateOne({ _id }, { $set: { status } });
+    const body = name === 'decide' ? { decision: 'return', languages: [], reason } : { reason };
+    expect((await reviewer.phone.confirmed(`versions.${name}`, scenarioId, body)).status).toBe(200);
+  };
+  await act('decide', 'in_review', SECRET);
+  await act('suspend', 'published', SECRET);
+  await act('restore', 'suspended', SECRET);
+  await act('suspend', 'published', 'A joke at turn 4');
+  const saved = await db.collection<VersionDoc>('scenarioVersions').findOne({ _id });
+  expect([saved?.decisions.at(-1)?.reason, saved?.restoredBecause]).toEqual([SECRET, SECRET]);
+  const { items } = (await manager.phone.get('/audit')).answer as { items: { action: string; after?: object }[] };
+  const seen = items.filter(({ action }) => action.startsWith('versions.')).map(({ after }) => after);
+  expect(JSON.stringify(seen)).not.toContain('slipped');
+  expect(seen).toEqual([
+    { version: 1, status: 'suspended', reason: 'A joke at turn 4' },
+    { version: 1, status: 'published', reasonHidden: true },
+    { version: 1, status: 'suspended', reasonHidden: true },
+    { version: 1, status: 'draft', reasonHidden: true },
+  ]);
+});
+
+test('a published version keeps the words of the centre’s goals, though the goal changes (API 4.3)', async () => {
+  const { centreId, phone, userId: authorId } = await staff(['trainer']);
+  const own = BATH.criteria.filter(({ kind }) => kind === 'centre').map(({ id }) => id);
+  const goal = (_id: string) => ({ _id, centreId, criterionIds: [], active: true, rev: 0, text: { en: 'Asks first' } });
+  // Their IDs are those of scenario 1. Another test's centre does not have them.
+  await db.collection<{ _id: string }>('goals').insertMany(own.map(goal));
+  const version = await saveScenario(db, { centreId, authorId, status: 'approved' });
+  await phone.confirmed('versions.publish', version.scenarioId);
+  expect((await phone.call('PATCH', `/goals/${own[0]}`, { rev: 0, text: { en: 'Something else' } })).status).toBe(200);
+  const content = { ...BATH, rubric: BATH.rubric.map((row) => ({ ...row, shownBy: [] })) };
+  const { scenarioId } = version;
+  await db.collection<VersionDoc>('scenarioVersions').insertOne({ ...version, _id: newId(), n: 2, content });
+  const changes = (await phone.get(`/scenarios/${scenarioId}/versions/2/changes?since=1`)).answer.items.join();
+  expect(changes).toContain('“Asks first”');
+  expect(changes).not.toContain('Something else');
+});
+
 test('what the course asks, and which open scenarios can show it', async () => {
   const { centreId, phone, userId: authorId } = await staff(['trainer']);
   const names = Object.fromEntries(Object.entries(ALL).map(([name, { text }]) => [text.en?.title ?? '', name]));

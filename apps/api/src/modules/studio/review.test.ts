@@ -141,6 +141,34 @@ describe('the way without a reviewer', () => {
       'in_review',
     );
   });
+
+  test('nor for a draft that a reviewer sent back, nor for a copy, once the mark is off', async () => {
+    const { version, phone, centreId } = await submit(TABLET, true);
+    const { scenarioId, _id } = version;
+    const reviewer = await staff(['reviewer'], { centreId });
+    const back = { decision: 'return', reason: 'Not safe to teach', languages: [] };
+    expect((await reviewer.phone.confirmed('versions.decide', scenarioId, back)).answer.status).toBe('draft');
+    const takeOff = (id: string) =>
+      db
+        .collection<VersionDoc>('scenarioVersions')
+        .updateOne({ scenarioId: id }, { $set: { 'content.meta.safetyCritical': false } });
+    const copy = async () => {
+      const id = newId();
+      expect((await phone.post('/scenarios', { id, title: { en: 'A copy' }, copyFrom: _id })).status).toBe(201);
+      await takeOff(id);
+      return id;
+    };
+    // Copied while the mark is on, and after it was taken off.
+    const first = await copy();
+    await takeOff(scenarioId);
+    for (const id of [scenarioId, first, await copy()])
+      expect((await phone.post(`/scenarios/${id}/versions/1/submit`, {})).answer.status).toBe('in_review');
+  });
+
+  test('a mark that nobody ever sent can be taken off again', async () => {
+    const { answer } = await submit({ ...BATH, meta: { ...BATH.meta, safetyCritical: false } }, true);
+    expect(answer.status).toBe('approved');
+  });
 });
 
 describe('a language is on only if a reviewer has read it and nothing in it is missing', () => {

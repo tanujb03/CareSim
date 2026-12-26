@@ -24,7 +24,7 @@ const LOCKS: { readonly [N in ScopedName]?: Locks<ScopedDocs[N]> } = {
   scenarioVersions: {
     fields: {
       ...{ scenarioId: NEVER, n: NEVER, authorId: NEVER, content: DRAFT, writerIds: DRAFT },
-      ...{ languages: NOT_YET_OPEN, fingerprint: NOT_YET_OPEN, decisions: NOT_YET_OPEN },
+      ...{ languages: NOT_YET_OPEN, fingerprint: NOT_YET_OPEN, decisions: NOT_YET_OPEN, goalWording: NOT_YET_OPEN },
     },
     onlyBefore: NOT_YET_OPEN,
     removed: DRAFT,
@@ -35,7 +35,8 @@ const LOCKS: { readonly [N in ScopedName]?: Locks<ScopedDocs[N]> } = {
 export function unlockedFor(name: ScopedName, changes: object, without: readonly string[] = []): Document {
   const locks: Locks<Record<string, unknown>> | undefined = LOCKS[name];
   if (!locks) return {};
-  const fields = [...Object.keys(changes), ...without];
+  // "content.text" is a part of "content".
+  const fields = [...Object.keys(changes), ...without].map((field) => field.split('.')[0] ?? '');
   const states = fields.flatMap((field) => {
     const allowed = locks.fields[field];
     return allowed ? [allowed] : [];

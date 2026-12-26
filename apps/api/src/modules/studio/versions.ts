@@ -11,7 +11,7 @@ import type { AuditOfCall } from '../../http/router.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { changesBetween } from './compare.ts';
-import { contentsWithoutHiddenFacts } from './hide.ts';
+import { contentsWithoutHiddenFacts, givesAway } from './hide.ts';
 import { type Act, LIFE, UNFINISHED, whyNot } from './life.ts';
 import { mustBeComplete, readyLanguages } from './ready.ts';
 import type { StudioParts } from './service.ts';
@@ -19,7 +19,7 @@ import { createViews, liveOf, seesHiddenFacts, titleOf } from './view.ts';
 
 type Found = { readonly scenario: ScenarioDoc; readonly version: VersionDoc };
 type Changes = Partial<Pick<VersionDoc, 'status' | 'content' | 'languages' | 'writerIds' | 'findings' | 'decisions'>> &
-  Partial<Pick<VersionDoc, 'fingerprint' | 'note' | 'pausedBecause'>>;
+  Partial<Pick<VersionDoc, 'fingerprint' | 'note' | 'pausedBecause' | 'restoredBecause' | 'goalWording'>>;
 /** Each time, somebody saved between the check and the change. More than this cannot happen by chance. */
 const MOST_TRIES = 3;
 
@@ -69,10 +69,13 @@ export function createVersions({ client, db, check, quickly, endPreviews }: Stud
     // The prepared demo is read-only for a guest (SDD 17.1).
     if (scenario.guestVisit !== caller.guestVisit) throw new ApiError('FORBIDDEN');
     const { status, authorId, writerIds } = version;
-    // The draft of somebody who has left would otherwise stay for ever, and block every new one.
+    // The draft of somebody who has left would otherwise stay for ever, and block every new one. Nothing else of theirs
+    // needs anybody: a reviewer or a manager can pause it, and a manager can retire it.
     const works = { userId: authorId, status: 'active', roles: 'trainer' } as const;
     const isLeft = async () =>
-      !(await memberships.find(scopes.centre(caller), works, session ? { session } : {})) && !caller.guestVisit;
+      status === 'draft' &&
+      !(await memberships.find(scopes.centre(caller), works, session ? { session } : {})) &&
+      !caller.guestVisit;
     const isAuthor = authorId === caller.userId || (await isLeft());
     // One guest plays every role in turn. Only there may they judge their own (SDD 17.1).
     const hasWritten = caller.guestVisit === undefined && writerIds.includes(caller.userId);
@@ -110,7 +113,11 @@ export function createVersions({ client, db, check, quickly, endPreviews }: Stud
       const changes = { status: LIFE[act].to as VersionDoc['status'], ...(await more(found, session)) };
       const doc = await change(caller, found, changes, session);
       const before = { status: found.version.status };
-      const after = { version: n, status: doc.status, ...log };
+      // Managers read the log, and no hidden facts. The reason itself is saved with the version.
+      const { reason, ...others } = log;
+      const isSecret = typeof reason === 'string' && givesAway(found.version.content, reason);
+      const why = reason === undefined ? {} : isSecret ? { reasonHidden: true } : { reason };
+      const after = { version: n, status: doc.status, ...others, ...why };
       await audit.record({ target: { kind: 'scenario', id: scenarioId }, before, after }, { session });
       return doc;
     });
@@ -168,14 +175,18 @@ export function createVersions({ client, db, check, quickly, endPreviews }: Stud
     if (lost !== -1) throw wrongField(`content.criteria.${lost}.id`, 'unknown');
   }
 
-  async function wordingOfGoals(caller: Session, contents: readonly ScenarioContent[]): Promise<Map<string, string>> {
-    const ids = contents.flatMap(({ criteria }) => criteria.map(({ id }) => id));
+  /** As the newer version words them. A published one keeps the words it was published with (API 4.3). */
+  async function wordingOfGoals(caller: Session, both: readonly VersionDoc[]): Promise<Map<string, string>> {
+    const ids = both.flatMap(({ content }) => content.criteria.map(({ id }) => id));
     const own = await goals.list(scopes.centre(caller), { _id: { $in: ids } });
     const courses = await frameworks.list(scopes.platform(caller), { 'units.criteria.id': { $in: ids } });
     const official = courses.flatMap(({ units }) => units.flatMap(({ criteria }) => criteria));
     return new Map([
       ...official.map(({ id, text }) => [id, text] as const),
       ...own.map(({ _id, text }) => [_id, text.en] as const),
+      ...both.flatMap(({ goalWording = {} }) =>
+        Object.entries(goalWording).map(([id, text]) => [id, text.en] as const),
+      ),
     ]);
   }
 
@@ -190,7 +201,7 @@ export function createVersions({ client, db, check, quickly, endPreviews }: Stud
         ? [older.content, newer.content]
         : contentsWithoutHiddenFacts([older.content, newer.content]);
       if (!before || !after) throw new ApiError('NOT_FOUND');
-      return { items: changesBetween(before, after, await wordingOfGoals(caller, [before, after]), reader) };
+      return { items: changesBetween(before, after, await wordingOfGoals(caller, [older, newer]), reader) };
     },
 
     /** Those that are open to trainees now, and name one of these goals. */
@@ -261,15 +272,14 @@ export function createVersions({ client, db, check, quickly, endPreviews }: Stud
         caller,
         [id, n],
         'submit',
-        async ({ version: { content } }) => {
+        async ({ scenario, version: { content } }) => {
           mustBeComplete(content);
           const report = await check(content, []);
           mustBeSound(report);
           const scope = scopes.centre(caller);
           const { trainersPublishDirectly } = await centres.get(scope, scope.centreId ?? '');
           // Taking the mark off must not take the reviewer away from a scenario that was about safety before.
-          const wasCritical = { scenarioId: id, 'content.meta.safetyCritical': true };
-          const isDirect = trainersPublishDirectly && !(await versions.find(scope, wasCritical));
+          const isDirect = trainersPublishDirectly && !content.meta.safetyCritical && !scenario.wasCritical;
           return { findings: report.findings, ready: isDirect ? await readyLanguages(content, check) : undefined };
         },
         ({ findings, ready }, stillSo) =>
@@ -278,13 +288,16 @@ export function createVersions({ client, db, check, quickly, endPreviews }: Stud
             [id, n],
             'submit',
             audit,
-            (found) => {
+            async (found, session) => {
               stillSo(found);
-              if (!ready) return { findings, ...(note === undefined ? {} : { note }) };
+              if (found.version.content.meta.safetyCritical)
+                await scenarios.note(scopes.centre(caller), id, { wasCritical: true }, { session });
+              // An empty one takes the place of what was said the last time.
+              if (!ready) return { findings, note: note ?? '' };
               const languages = found.version.languages.map(({ language }) => ({
                 ...{ language, approved: ready.includes(language) },
               }));
-              return { status: 'approved', findings, languages };
+              return { status: 'approved', findings, languages, note: note ?? '' };
             },
             ready ? { withoutReviewer: true, languages: ready } : {},
           ),
@@ -338,9 +351,13 @@ export function createVersions({ client, db, check, quickly, endPreviews }: Stud
           return report.findings;
         },
         (findings, stillSo) =>
-          step(caller, [id, n], 'publish', audit, (found) => {
+          step(caller, [id, n], 'publish', audit, async (found, session) => {
             stillSo(found);
-            return { findings, fingerprint: fingerprint(found.version.content) };
+            const { content } = found.version;
+            const ids = content.criteria.map(({ id }) => id);
+            const own = await goals.list(scopes.centre(caller), { _id: { $in: ids } }, { session });
+            const goalWording = Object.fromEntries(own.map(({ _id, text }) => [_id, text]));
+            return { findings, fingerprint: fingerprint(content), goalWording };
           }),
       ),
 
@@ -348,7 +365,7 @@ export function createVersions({ client, db, check, quickly, endPreviews }: Stud
       step(caller, [id, n], 'suspend', audit, () => ({ pausedBecause: reason }), { reason }),
 
     restore: (caller: Session, id: string, n: number, reason: string, audit: AuditOfCall) =>
-      step(caller, [id, n], 'restore', audit, undefined, { reason }),
+      step(caller, [id, n], 'restore', audit, () => ({ restoredBecause: reason }), { reason }),
 
     retire: (caller: Session, id: string, n: number, audit: AuditOfCall) =>
       step(caller, [id, n], 'retire', audit, async ({ scenario }, session) => {

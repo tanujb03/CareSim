@@ -163,6 +163,9 @@ describe('INV-04: a published version never changes', () => {
       await client.withSession((session) =>
         expect(versions.replaced(scope, version._id, { session })).rejects.toThrow('NOT_FOUND'),
       );
+      // A part of the contents, by the name the database knows it under.
+      const part = { 'content.text.en.title': 'Changed' } as Partial<VersionDoc>;
+      await expect(versions.note(scope, version._id, part)).rejects.toThrow('NOT_FOUND');
       expect(await docOf(version._id)).toEqual(before);
       // Pausing and retiring are still possible, or this would prove nothing.
       expect((await versions.edit(scope, version._id, 0, { status: 'retired' })).status).toBe('retired');

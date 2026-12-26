@@ -71,6 +71,9 @@ function hiderFor(contents: readonly ScenarioContent[]) {
 export const contentsWithoutHiddenFacts = (contents: readonly ScenarioContent[]): ScenarioContent[] =>
   contents.map(hiderFor(contents).content);
 
+/** Whether a text, such as a reason, gives a hidden fact away. Managers read the log too. */
+export const givesAway = (content: ScenarioContent, text: string): boolean => hiderFor([content]).isTold(text);
+
 export function withoutHiddenFacts(version: Version): Version {
   const { content, findings, decisions } = version;
   const { hidden, isTold, id, content: hide } = hiderFor([content]);

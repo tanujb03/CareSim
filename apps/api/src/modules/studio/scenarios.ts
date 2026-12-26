@@ -1,15 +1,17 @@
 import type { CreateScenario, ListScenarios, Scenario, ScenarioContent } from '@caresim/contracts';
-import type { Filter } from 'mongodb';
+import type { ClientSession, Filter } from 'mongodb';
 import type { z } from 'zod';
-import type { ScenarioDoc } from '../../data/collections.ts';
+import type { ScenarioDoc, VersionDoc } from '../../data/collections.ts';
 import { scoped, together } from '../../data/repository.ts';
-import { createScopes } from '../../data/scope.ts';
+import { createScopes, type Scope } from '../../data/scope.ts';
 import { ApiError } from '../../http/errors.ts';
 import type { AuditOfCall } from '../../http/router.ts';
 import type { Session } from '../../http/session.ts';
 import type { StudioParts } from './service.ts';
 import { newVersion, summaryOf } from './versions.ts';
 import { createViews } from './view.ts';
+
+type CentreScope = Scope<'centre'>;
 
 /** Trust is always there (SDD 6). It starts in the middle, until the author chooses. */
 const EMPTY: ScenarioContent = {
@@ -41,6 +43,13 @@ export function createScenarios({ client, db }: StudioParts) {
     if (!scenario) throw new ApiError('NOT_FOUND');
     return scenario;
   };
+
+  /** A copy goes the same way to a reviewer as what it was copied from, whatever its author changes in it. */
+  async function isAboutSafety(source: VersionDoc | '' | undefined, scope: CentreScope, session: ClientSession) {
+    if (!source) return false;
+    if (source.content.meta.safetyCritical) return true;
+    return (await scenarios.get(scope, source.scenarioId, { session })).wasCritical;
+  }
 
   return {
     async list(caller: Session, { status, criterionId, q, limit, cursor }: z.infer<typeof ListScenarios>) {
@@ -79,7 +88,7 @@ export function createScenarios({ client, db }: StudioParts) {
         const given = { _id: id, title, ...(copyFrom ? { copyFrom } : {}) };
         const extra = {
           ...summaryOf([], { ...first, changedAt: new Date(0) }, title),
-          ...{ authorId: caller.userId, lastNumber: 1 },
+          ...{ authorId: caller.userId, lastNumber: 1, wasCritical: await isAboutSafety(source, scope, session) },
         };
         const { doc, isNew } = await scenarios.create(scope, given, extra, { session });
         if (!isNew) {

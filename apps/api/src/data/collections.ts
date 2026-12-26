@@ -43,6 +43,8 @@ export type ScenarioDoc = CentreDoc & {
   safetyCritical: boolean;
   criterionIds: string[];
   versions: { n: number; status: Version['status']; updated: Date }[];
+  /** A version about safety was sent to review once, here or in the scenario this was copied from. It stays so. */
+  wasCritical: boolean;
   /** The highest number ever given, also to a draft that was thrown away. */
   lastNumber: number;
   copyFrom?: string;
@@ -67,6 +69,9 @@ export type VersionDoc = CentreDoc &
     /** What the author told the reviewer, and why it was paused. API 1.9 has no field that shows them. */
     note?: string;
     pausedBecause?: string;
+    restoredBecause?: string;
+    /** The centre's own goals in it, as they were worded when it was published (API 4.3). */
+    goalWording?: Record<string, Goal['text']>;
   };
 /** S3-01 adds what setting a visit needs. People are named by the IDs of their logins, as in a batch. */
 export type AssignmentDoc = CentreDoc &
