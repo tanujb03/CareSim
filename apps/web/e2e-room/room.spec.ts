@@ -1,36 +1,148 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
+
+const room = (page: Page) => page.locator('[data-room]');
+const moving = async (page: Page) => expect(room(page)).toHaveAttribute('data-room', 'moving', { timeout: 40_000 });
+const pictureIsThere = (page: Page, name: string) =>
+  expect
+    .poll(() =>
+      room(page)
+        .locator(`img[data-still="${name}"]`)
+        .evaluateAll((all) =>
+          (all as HTMLImageElement[]).some((i) => i.naturalWidth > 0 && getComputedStyle(i).opacity === '1'),
+        ),
+    )
+    .toBe(true);
 
 test('INV-19 when the device takes the 3D away, the still picture is there', async ({ page }) => {
-  await page.goto('/dev/room');
-  const room = page.locator('[data-room]');
-  await expect(room).toHaveAttribute('data-room', 'moving', { timeout: 40_000 });
-  await expect(room.locator('img')).toHaveCount(0);
+  await page.goto('/dev/room?level=medium');
+  await moving(page);
+  await expect(room(page).locator('img')).toHaveCount(0);
 
-  await room.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
-    canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
-  });
+  await room(page)
+    .locator('canvas')
+    .evaluate((canvas: HTMLCanvasElement) => {
+      canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+    });
 
-  await expect(room).toHaveAttribute('data-room', 'still');
-  await expect(room.locator('canvas')).toHaveCount(0);
-  const picture = room.getByAltText('Mr. Joshi sits on his bed, holding a towel to his chest, looking away.');
-  await expect(picture).toBeVisible();
-  await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(room(page)).toHaveAttribute('data-room', 'still');
+  await expect(room(page).locator('canvas')).toHaveCount(0);
+  await pictureIsThere(page, '1-wary-phone');
 });
 
-test('at most 110,000 triangles are drawn, counting his shadow', async ({ page }) => {
-  for (const warmth of [0, 1]) {
-    await page.goto(`/dev/room?warmth=${warmth}`);
+test('INV-19 with 3D blocked completely the whole visit can be seen, and nothing of the 3D is loaded', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return kind.startsWith('webgl') ? null : (get as (...all: unknown[]) => unknown).call(this, kind, ...rest);
+    } as typeof get;
+  });
+  const loaded: string[] = [];
+  page.on('request', (r) => loaded.push(r.url()));
+  await page.goto('/dev/room');
+  await pictureIsThere(page, '1-wary-phone');
+  const trust = page.getByLabel('Wary to trusting');
+  const cue = page.getByLabel('What his body does');
+  for (const [warmth, name] of [
+    ['0.25', 'looks_to_window'],
+    ['0.5', 'looks_up'],
+    ['0.5', 'looks_down'],
+    ['1', 'open_hands'],
+    ['1', 'settled'],
+  ] as const) {
+    await trust.fill(warmth);
+    await cue.selectOption(name);
+    await pictureIsThere(page, `${Number(warmth) * 4 + 1}-${name}-phone`);
+    await expect(room(page)).toHaveAttribute('aria-label', `Mr. Joshi: ${name}`);
+  }
+  expect(loaded.filter((url) => url.includes('.glb') || url.includes('light-'))).toEqual([]);
+  // Only what was needed: six pictures, or one more while two choices were made one after the other.
+  expect(new Set(loaded.filter((url) => url.includes('-phone'))).size).toBeLessThanOrEqual(11);
+  expect(loaded.filter((url) => url.includes('-wide'))).toEqual([]);
+});
+
+test('when pictures come too slowly he goes from High to Medium to still pictures by himself, and nothing is lost', async ({
+  page,
+}) => {
+  test.slow();
+  await page.addInitScript(() => {
+    // First the page is told that pictures come 60 times a second, whatever this computer can do. Then they really come late.
+    const state = { late: false, clock: 0, before: 0 };
+    Object.assign(window, { state });
+    const next = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (draw) =>
+      next((now) => {
+        const tell = () => {
+          // Everybody who asked for the same picture is told the same time.
+          if (now !== state.before) state.clock += state.late ? 60 : 1000 / 60;
+          state.before = now;
+          draw(state.clock);
+        };
+        if (state.late) setTimeout(tell, 60);
+        else tell();
+      });
+    const seen: { levels: string[]; empty: number; words: string[] } = { levels: [], empty: 0, words: [] };
+    Object.assign(window, { seen });
+    setInterval(() => {
+      const room = document.querySelector<HTMLElement>('[data-room]');
+      if (!room) return;
+      const level = room.dataset['level'] ?? '';
+      if (seen.levels.at(-1) !== level) seen.levels.push(level);
+      const words = room.getAttribute('aria-label') ?? '';
+      if (seen.words.at(-1) !== words) seen.words.push(words);
+      const canvas = room.querySelector('canvas');
+      const holder = canvas?.closest<HTMLElement>('[style*="opacity"]');
+      const drawn = holder ? Number(getComputedStyle(holder).opacity) : 0;
+      const still = [...room.querySelectorAll('img')].some(
+        (i) => i.naturalWidth > 0 && getComputedStyle(i).opacity === '1',
+      );
+      if (room.dataset['began'] === undefined && (drawn === 1 || still)) room.dataset['began'] = '';
+      if (room.dataset['began'] !== undefined && drawn < 1 && !still) seen.empty++;
+    }, 15);
+  });
+  await page.goto('/dev/room?warmth=0.5');
+  await expect(room(page)).toHaveAttribute('data-level', 'high', { timeout: 40_000 });
+  await page.evaluate(() => {
+    (window as unknown as { state: { late: boolean } }).state.late = true;
+  });
+  await expect(room(page)).toHaveAttribute('data-level', 'medium', { timeout: 15_000 });
+  await expect(room(page)).toHaveAttribute('data-room', 'moving');
+  await expect(room(page)).toHaveAttribute('data-level', 'low', { timeout: 15_000 });
+  await expect(room(page).locator('canvas')).toHaveCount(0);
+  await pictureIsThere(page, '3-looks_up-phone');
+  const seen = await page.evaluate(() => (window as unknown as { seen: object }).seen);
+  expect(seen).toEqual({
+    levels: ['low', 'medium', 'high', 'medium', 'low'],
+    empty: 0,
+    words: ['Mr. Joshi: as his trust says'],
+  });
+
+  // The next visit begins where this one ended.
+  await page.reload();
+  await page.evaluate(() => {
+    (window as unknown as { state: { late: boolean } }).state.late = false;
+  });
+  await pictureIsThere(page, '3-looks_up-phone');
+  await expect(room(page)).toHaveAttribute('data-level', 'low');
+});
+
+test('at most 110,000 triangles are drawn in 60 calls, counting his shadow, at both levels', async ({ page }) => {
+  for (const [level, warmth] of [
+    ['medium', 0],
+    ['high', 1],
+  ]) {
+    await page.goto(`/dev/room?level=${level}&warmth=${warmth}`);
     const load = page.locator('[data-load]');
     await expect
       .poll(async () => JSON.parse((await load.getAttribute('data-load')) ?? '{}').triangles ?? 0, { timeout: 40_000 })
       .toBeGreaterThan(50_000);
-    // Between two poses the shadow is not drawn again, so the largest of several counts is the one that matters.
-    let most = 0;
-    for (let i = 0; i < 6; i++) {
-      most = Math.max(most, JSON.parse((await load.getAttribute('data-load')) ?? '{}').triangles);
+    for (let i = 0; i < 4; i++) {
+      const { triangles, drawCalls } = JSON.parse((await load.getAttribute('data-load')) ?? '{}');
+      expect(triangles).toBeLessThanOrEqual(110_000);
+      expect(drawCalls).toBeLessThanOrEqual(60);
       await page.waitForTimeout(500);
     }
-    expect(most).toBeLessThanOrEqual(110_000);
   }
 });
 
@@ -38,8 +150,8 @@ test('for somebody who asked for less movement nothing moves by itself, and a ne
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/dev/room?warmth=1');
-  await expect(page.locator('[data-room]')).toHaveAttribute('data-room', 'moving', { timeout: 40_000 });
+  await page.goto('/dev/room?warmth=1&level=medium');
+  await moving(page);
   const canvas = page.locator('canvas').first();
   await page.waitForTimeout(1500);
   const before = await canvas.screenshot();

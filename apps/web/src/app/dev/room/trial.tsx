@@ -1,12 +1,8 @@
 'use client';
-import { GESTURES, type Load, POSES, Room } from '@caresim/scene';
+import { type Choice, GESTURES, type Load, POSES, Room } from '@caresim/scene';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Result, resultOf } from './result.ts';
 
-const DESCRIBE = {
-  wary: 'Mr. Joshi sits on his bed, holding a towel to his chest, looking away.',
-  trusting: 'Mr. Joshi sits on his bed and looks at you. The towel lies folded on his lap.',
-};
 const TURN = 4;
 
 /** The name the browser gives its graphics chip, if it tells. */
@@ -19,7 +15,8 @@ function chip() {
 }
 
 interface TrialProps {
-  still: boolean;
+  level: Choice;
+  home: string | undefined;
   warmth: number;
   cue: string | undefined;
   stop: { from: string; ms: number } | undefined;
@@ -34,7 +31,8 @@ export function RoomTrial(props: TrialProps) {
   const [turn, setTurn] = useState(0);
   const [sound, setSound] = useState(false);
   const [speaking, setSpeaking] = useState(false);
-  const [still, setStill] = useState(props.still);
+  const [level, setLevel] = useState(props.level);
+  const still = level === 'low' || props.home !== undefined;
   const [load, setLoad] = useState<Load>();
   const [ready, setReady] = useState(false);
   const [left, setLeft] = useState<number>();
@@ -73,7 +71,8 @@ export function RoomTrial(props: TrialProps) {
     <main className="wall relative flex h-dvh flex-col overflow-hidden" data-ready={still || ready}>
       <div className={`relative shrink-0 ${bare ? 'h-full' : 'h-2/3'}`}>
         <Room
-          level={still ? 'still' : 'moving'}
+          level={level}
+          home={props.home}
           warmth={warmth}
           cue={cue}
           turn={turn}
@@ -81,7 +80,9 @@ export function RoomTrial(props: TrialProps) {
           speaking={speaking}
           stop={props.stop}
           always={running}
-          describe={{ ...DESCRIBE, now: `Mr. Joshi: ${cue ?? 'as his trust says'}` }}
+          describe={
+            props.home ? 'Meera holds out the strip of tablets to you.' : `Mr. Joshi: ${cue ?? 'as his trust says'}`
+          }
           onLoad={take}
           onReady={() => setReady(true)}
         />
@@ -140,18 +141,23 @@ export function RoomTrial(props: TrialProps) {
             <button type="button" className="min-h-12 underline" disabled={still || !ready || running} onClick={start}>
               {running ? `Testing: ${left} s left` : `Test for ${seconds} s`}
             </button>
-            <button
-              type="button"
-              className="min-h-12 underline"
-              disabled={running}
-              onClick={() => {
-                setReady(false);
-                setLoad(undefined);
-                setStill(!still);
-              }}
-            >
-              {still ? 'Show him moving' : 'Show still pictures'}
-            </button>
+            <label>
+              <span className="small">Room quality </span>
+              <select
+                className="min-h-12"
+                value={level}
+                disabled={running}
+                onChange={(e) => {
+                  setReady(false);
+                  setLoad(undefined);
+                  setLevel(e.target.value as Choice);
+                }}
+              >
+                {['auto', 'high', 'medium', 'low'].map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+            </label>
           </div>
           {result && (
             <p role="status" data-result={JSON.stringify(result)}>

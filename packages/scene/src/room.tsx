@@ -1,8 +1,11 @@
 'use client';
+import { TIME } from '@caresim/ui';
 import { Component, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { RoomSound } from './hear.ts';
+import { begin, type Choice, isLaptop, Judge, type Level, remember } from './levels.ts';
+import { PlainWall } from './plain-wall.tsx';
 import type { Load, Room3DProps } from './room-3d.tsx';
-import { StillRoom, type StillRoomProps } from './still.tsx';
+import { StillRoom } from './still.tsx';
 
 export type { Load };
 
@@ -33,13 +36,15 @@ class OrStill extends Component<{ children: ReactNode; onFail: () => void }, { f
   }
 }
 
-export interface RoomProps extends Omit<Room3DProps, 'onLost'>, StillRoomProps {
+export interface RoomProps extends Omit<Room3DProps, 'onLost' | 'level' | 'judge' | 'onLevel'> {
+  /** The setting "Room quality" in Me. With "auto" the device decides, and is asked again when pictures come slowly. */
+  level: Choice;
+  /** What his body does now, in the words of the scenario, for people who cannot see it. */
+  describe: string;
+  /** Which home: "scene.room" of the visit. A home without a room of its own yet is a plain wall with the words on it. */
+  home?: string | undefined;
   /** Can the room be heard? Only turn it on after a press: a browser plays nothing before. It works without 3D too. */
   sound?: boolean;
-  /** What his body does now, in the words of the scenario, for people who cannot see it. Beside the still pictures. */
-  describe: StillRoomProps['describe'] & { now: string };
-  /** "still" never loads 3D. "moving" shows 3D when the device can, and the still picture when it cannot. */
-  level: 'moving' | 'still';
 }
 
 function useSound(on: boolean, warmth: number, speaking: boolean) {
@@ -66,40 +71,84 @@ function useSound(on: boolean, warmth: number, speaking: boolean) {
   useEffect(() => room.current?.hush(speaking), [speaking]);
 }
 
-/** Mr. Joshi's room. The still picture is there first, and stays whenever 3D is missing, slow to load or broken. */
-export function Room({ level, warmth, describe, onReady, sound = false, ...rest }: RoomProps) {
-  const { speaking = false } = rest;
+/**
+ * The room of a visit. The still picture is there first, and stays or comes back whenever 3D is missing, slow or broken.
+ * What it shows is always said in the same words, in the same place, so a change of level loses nothing.
+ */
+export function Room({ home = 'joshi_room', ...props }: RoomProps) {
+  if (home !== 'joshi_room') return <PlainWall warmth={props.warmth} words={props.describe} />;
+  return <JoshisRoom {...props} />;
+}
+
+function JoshisRoom({ level: choice, describe, onReady, sound = false, ...rest }: Omit<RoomProps, 'home'>) {
+  const { warmth, cue, speaking = false } = rest;
   useSound(sound, warmth, speaking);
-  const [able, setAble] = useState(false);
+  const [level, setLevel] = useState<Level>('low');
+  const [judge, setJudge] = useState<Judge>();
+  /** Is 3D there at all, has it drawn its first picture, and has the still picture taken its place again? */
+  const [live, setLive] = useState(false);
   const [ready, setReady] = useState(false);
+  const [covered, setCovered] = useState(true);
+
   useEffect(() => {
+    const { level: first, choosing } = begin(choice, choice !== 'low' && has3D());
+    setLevel(first);
+    setLive(first !== 'low');
     setReady(false);
-    setAble(level === 'moving' && has3D());
-  }, [level]);
+    // Whoever chose a level keeps it. Only "auto" is watched.
+    setJudge(choice === 'auto' && first !== 'low' ? new Judge(first, choosing, isLaptop()) : undefined);
+  }, [choice]);
+
   const giveUp = () => {
-    setAble(false);
+    setLevel('low');
+    setLive(false);
     setReady(false);
   };
-  const live = level === 'moving' && able;
+  const moving = live && ready;
+  const still = level === 'low' || !moving;
+  // The moving picture stays until the still one is there to take its place, and goes with a short fade.
+  const goes = level === 'low' && live && covered;
+  useEffect(() => {
+    if (!goes) return;
+    const timer = setTimeout(giveUp, TIME.open);
+    return () => clearTimeout(timer);
+  });
   return (
-    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} data-room={live && ready ? 'moving' : 'still'}>
-      {live && ready ? (
-        <div role="img" aria-label={describe.now} style={{ position: 'absolute', inset: 0 }} />
-      ) : (
-        <StillRoom warmth={warmth} describe={describe} />
-      )}
+    <div
+      role="img"
+      aria-label={describe}
+      data-room={moving && level !== 'low' ? 'moving' : 'still'}
+      data-level={level}
+      style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}
+    >
+      {still && <StillRoom warmth={warmth} cue={cue} onShown={setCovered} />}
       {live && (
         <OrStill onFail={giveUp}>
           <Suspense fallback={null}>
-            <Room3D
-              {...rest}
-              warmth={warmth}
-              onLost={giveUp}
-              onReady={() => {
-                setReady(true);
-                onReady?.();
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                opacity: ready && !goes ? 1 : 0,
+                transition: goes ? 'opacity var(--time-open)' : 'none',
               }}
-            />
+            >
+              <Room3D
+                {...rest}
+                level={level === 'high' ? 'high' : 'medium'}
+                judge={judge}
+                onLevel={(next) => {
+                  if (next !== 'high') remember(next);
+                  setCovered(false);
+                  setLevel(next);
+                }}
+                onLost={giveUp}
+                onReady={() => {
+                  setReady(true);
+                  onReady?.();
+                }}
+              />
+            </div>
           </Suspense>
         </OrStill>
       )}

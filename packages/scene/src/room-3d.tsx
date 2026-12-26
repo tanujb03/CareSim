@@ -16,15 +16,18 @@ import {
   SRGBColorSpace,
   Texture,
   TextureLoader,
+  Vector3,
 } from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { type GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Actor } from './actor.ts';
-import { frame, point } from './camera.ts';
+import { frame, point, wideness } from './camera.ts';
 import { clayMaterial, fingerprints, type Mood, newMood, roomMaterial } from './clay.ts';
 import { isGesture, isPose } from './cues.ts';
 import { dress, Figure } from './figure.ts';
+import { Focus } from './focus.ts';
 import { smooth } from './gestures.ts';
+import type { Judge, Level } from './levels.ts';
 import { calendar, curtain } from './life.ts';
 import { between, blink, breath, glancing, poseStep } from './movement.ts';
 import { withTrust } from './poses.ts';
@@ -50,6 +53,12 @@ export interface Room3DProps {
   cue?: string | undefined;
   /** A new value plays the same gesture once more, for example the number of the turn. */
   turn?: number | string | undefined;
+  /** High softens what lies behind him. Medium draws no extras, and moves the camera 30 times a second. */
+  level?: 'high' | 'medium' | undefined;
+  /** The device has to show what it can do: draws at every chance until the judge has decided. */
+  judge?: Judge | undefined;
+  /** The judge says another level fits this device better. */
+  onLevel?: ((level: Level) => void) | undefined;
   /** Somebody speaks: nothing in the room moves then, except himself. */
   speaking?: boolean | undefined;
   /** For pictures: stops the clock this many ms after he began to go from one cue to the other. */
@@ -75,6 +84,9 @@ const SKY = { low: new Color(0.62, 0.76, 0.92), high: new Color(1, 0.94, 0.85) }
 // What is seen of the sky through the bars of the window.
 const DAY = { low: new Color(0.56, 0.65, 0.74), high: new Color(1, 0.92, 0.76) };
 const GROUND = { low: new Color(0.3, 0.4, 0.42), high: new Color(0.62, 0.5, 0.4) };
+
+/** Where his face and chest are, for the focus. */
+const HIM = new Vector3(0.02, 1.1, 0.05);
 
 const withMeshopt = (loader: GLTFLoader) => {
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -155,7 +167,8 @@ function fadeFromCopy(canvas: HTMLCanvasElement) {
   fade.onfinish = fade.oncancel = () => copy.remove();
 }
 
-function Stage({ warmth, cue, turn, speaking, stop, always = false, onLoad, onReady, onLost }: Room3DProps) {
+function Stage(props: Room3DProps) {
+  const { warmth, cue, turn, speaking, stop, level, judge, always = false, onLoad, onReady, onLost, onLevel } = props;
   const [room, joshi] = useLoader(GLTFLoader, [ROOM, JOSHI], withMeshopt);
   const [wary, trusting] = useLoader(TextureLoader, LIGHTS);
   const { gl, scene, size, camera } = useThree();
@@ -167,8 +180,10 @@ function Stage({ warmth, cue, turn, speaking, stop, always = false, onLoad, onRe
   const stopped = useRef(stop);
   const hushed = useRef(speaking);
   hushed.current = speaking;
-  const reports = useRef({ onLoad, onReady, onLost });
-  reports.current = { onLoad, onReady, onLost };
+  const fine = useRef(level);
+  fine.current = level;
+  const reports = useRef({ onLoad, onReady, onLost, onLevel });
+  reports.current = { onLoad, onReady, onLost, onLevel };
 
   if (!room || !joshi || !wary || !trusting) throw new Error('The room did not load');
   const { mood, figure, shade } = furnish(room, joshi, wary, trusting);
@@ -200,6 +215,8 @@ function Stage({ warmth, cue, turn, speaking, stop, always = false, onLoad, onRe
     const canvas = gl.domElement;
     const outside = new Color();
     scene.background = outside;
+    const focus = new Focus();
+    let aimed = 0;
 
     const draw = (now: number) => {
       const step = poseStep(now);
@@ -209,7 +226,12 @@ function Stage({ warmth, cue, turn, speaking, stop, always = false, onLoad, onRe
       const ms = step * TIME.frame;
       const quiet = still || hold !== undefined;
       const { stance, folded, towel } = actor.at(now, shown, quiet);
-      point(camera as PerspectiveCamera, screen.current, still ? 0.5 : shown);
+      const high = fine.current === 'high';
+      // Medium moves the camera 30 times a second. He himself always follows every picture.
+      if (high || redraw.current || now - aimed > 32) {
+        aimed = now;
+        point(camera as PerspectiveCamera, screen.current, still ? 0.5 : shown);
+      }
       figure.place(withTrust(stance, shown), folded, camera.position, {
         blink: quiet ? 0 : blink(ms),
         breath: quiet ? 0 : breath(ms),
@@ -224,7 +246,6 @@ function Stage({ warmth, cue, turn, speaking, stop, always = false, onLoad, onRe
       shade.rotation.z = 0.3;
       shade.material.opacity = 0.5 * smooth(0.66, 0.6, z);
       if (!quiet) mood.shift.value.set(((step % 3) - 1) * 0.012, ((step % 2) - 0.5) * 0.014);
-      gl.shadowMap.needsUpdate = true;
       if (sun.current && sky.current) {
         sun.current.color.lerpColors(SUN.low, SUN.high, shown);
         // Softer while he is wary: the dim light has no hard edges.
@@ -236,7 +257,27 @@ function Stage({ warmth, cue, turn, speaking, stop, always = false, onLoad, onRe
       }
       outside.lerpColors(DAY.low, DAY.high, shown);
       gl.toneMappingExposure = 2 ** between(0.3, 0.12, shown);
+      gl.info.reset();
+      if (high) {
+        // The room alone, softened as a picture. Then he, sharp, in front of and behind the same things as before.
+        const wide = wideness(screen.current.width, screen.current.height);
+        const far = camera.position.distanceTo(HIM);
+        mood.sharp.value.set(far + 0.35, far + 2);
+        joshi.scene.visible = false;
+        gl.render(scene, camera);
+        focus.soften(gl, between(0.0075, 0.0028, wide));
+        joshi.scene.visible = true;
+        room.scene.visible = false;
+        scene.background = null;
+        gl.autoClear = false;
+      } else mood.sharp.value.set(0, 0);
+      gl.shadowMap.needsUpdate = true;
       gl.render(scene, camera);
+      if (high) {
+        room.scene.visible = true;
+        scene.background = outside;
+        gl.autoClear = true;
+      }
       redraw.current = false;
       drawn++;
     };
@@ -246,6 +287,8 @@ function Stage({ warmth, cue, turn, speaking, stop, always = false, onLoad, onRe
       if (lastTick) longest = Math.max(longest, now - lastTick);
       lastTick = now;
       ready++;
+      const better = judge?.frame(now);
+      if (better) reports.current.onLevel?.(better);
       const next = target.current;
       if (next.cue !== asked.cue) report(next.cue);
       if (next.warmth !== to || next.cue !== asked.cue || next.turn !== asked.turn) {
@@ -278,7 +321,8 @@ function Stage({ warmth, cue, turn, speaking, stop, always = false, onLoad, onRe
       // Camera and light move smoothly. While he only breathes and blinks, 12 pictures
       // a second are enough and spare the battery.
       const busy = actor.moves(now) || (actor.glances(now) && glancing(now, shown));
-      if (always || moving || redraw.current || (!still && (busy || poseStep(now) !== lastStep))) draw(now);
+      if (always || judge?.trying || moving || redraw.current || (!still && (busy || poseStep(now) !== lastStep)))
+        draw(now);
       if (now - second >= 1000) {
         if (second && reports.current.onLoad) {
           let graphics = 0;
@@ -316,6 +360,7 @@ function Stage({ warmth, cue, turn, speaking, stop, always = false, onLoad, onRe
     const back = () => {
       // Time spent in the background is not the phone's fault.
       lastTick = second = 0;
+      judge?.again();
       drawn = ready = longest = 0;
       redraw.current = true;
     };
@@ -335,10 +380,11 @@ function Stage({ warmth, cue, turn, speaking, stop, always = false, onLoad, onRe
     });
     return () => {
       cancelAnimationFrame(request);
+      focus.dispose();
       canvas.removeEventListener('webglcontextlost', lost);
       document.removeEventListener('visibilitychange', back);
     };
-  }, [gl, scene, camera, mood, figure, shade, still, always, wary, trusting]);
+  }, [gl, scene, camera, mood, figure, shade, still, always, wary, trusting, judge, joshi, room]);
 
   return (
     <>
@@ -385,6 +431,8 @@ export default function Room3D(props: Room3DProps) {
         gl.toneMapping = AgXToneMapping;
         // His own shadow changes only when his pose does.
         gl.shadowMap.autoUpdate = false;
+        // One picture may be drawn in two parts. The counts are for the whole.
+        gl.info.autoReset = false;
       }}
       style={{ position: 'absolute', inset: 0 }}
     >

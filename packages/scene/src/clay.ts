@@ -24,12 +24,15 @@ export interface Mood {
   touch: IUniform<number>;
   /** How far the wind lifts the curtain, and how far the calendar swings, in metres. */
   air: IUniform<Vector2>;
+  /** For the High level: from which distance on the room is out of focus, and where fully. 0 and 0: never. */
+  sharp: IUniform<Vector2>;
 }
 export const newMood = (): Mood => ({
   warmth: { value: 0 },
   shift: { value: new Vector2() },
   touch: { value: 1 },
   air: { value: new Vector2() },
+  sharp: { value: new Vector2() },
 });
 
 // Blender's pictures were made with a little more contrast when he trusts you. This brings the browser close to them.
@@ -55,6 +58,10 @@ if (placed.z < -1.32 && placed.z > -1.345 && placed.x > 0.14 && placed.x < 0.46 
 vec4 mvPosition = viewMatrix * placed;
 gl_Position = projectionMatrix * mvPosition;`;
 
+// How soft each point should become, kept in alpha for focus.ts.
+const SOFTNESS = /* glsl */ `
+if (sharp.y > 0.0) gl_FragColor.a = 1.0 - smoothstep(sharp.x, sharp.y, 1.0 / gl_FragCoord.w);`;
+
 export function roomMaterial(
   map: Texture | null,
   mood: Mood,
@@ -65,6 +72,7 @@ export function roomMaterial(
     Object.assign(shader.uniforms, {
       warmth: mood.warmth,
       air: mood.air,
+      sharp: mood.sharp,
       lightWary: { value: light.wary },
       lightTrusting: { value: light.trusting },
       scales: { value: new Vector2(light.waryScale, light.trustingScale) },
@@ -79,6 +87,7 @@ export function roomMaterial(
         `#include <common>
 varying vec2 vLight;
 uniform float warmth;
+uniform vec2 sharp;
 uniform vec2 scales;
 uniform sampler2D lightWary;
 uniform sampler2D lightTrusting;`,
@@ -88,7 +97,7 @@ uniform sampler2D lightTrusting;`,
         `#include <map_fragment>
 diffuseColor.rgb *= mix(texture2D(lightWary, vLight).rgb * scales.x, texture2D(lightTrusting, vLight).rgb * scales.y, warmth);`,
       )
-      .replace('#include <colorspace_fragment>', FINISH);
+      .replace('#include <colorspace_fragment>', `${FINISH}\n${SOFTNESS}`);
   };
   return material;
 }

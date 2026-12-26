@@ -120,6 +120,8 @@ export const HEADS: Partial<Record<PoseName, Head>> = {
 const WARY: Head = { head: [-0.55, 0.24, 0], look: [-0.37, 0.3, 0], face: [1, 1] };
 const CALM: Head = { head: [-0.06, -0.05, 0.1], look: [0, 0, 1], face: [-0.5, -0.35] };
 const TURNED = -0.5;
+/** Turned to the side, the towel would hang into his knee. So he holds it a little higher. */
+const HIGHER = 0.05;
 const WHOLE = {
   wary: whole('chest', [1, 0, 0, 0], WARY, HOLDING),
   grips_towel: whole(
@@ -205,7 +207,7 @@ const SETTLED = {
 function turnedPlace([x = 0, y = 0, z = 0]: Numbers, angle: number): Numbers {
   const c = Math.cos(angle);
   const s = Math.sin(angle);
-  return [x * c - (y - 0.22) * s, x * s + (y - 0.22) * c + 0.22, z];
+  return [x * c - (y - 0.22) * s, x * s + (y - 0.22) * c + 0.22, z + HIGHER];
 }
 function turnedTurn([x = 0, y = 0, z = 0, w = 1]: Numbers, angle: number): Numbers {
   const c = Math.cos(angle / 2);
