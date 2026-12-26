@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { COLLECTION_NAMES } from '../data/migrations.ts';
 import type { Session } from '../http/session.ts';
 import { newId } from '../ids.ts';
+import { attemptOf, saveAssignment, saveVersion } from './practice.ts';
 import type { TestServer } from './server.ts';
 
 /** The names of the IDs in a route's path. A version number or a purpose is not an ID. */
@@ -115,8 +116,9 @@ const ITEMS: Readonly<Record<string, (db: Db, centre: Centre) => Promise<Item>>>
   attempts: async (db, centre) => {
     await ITEMS.batches?.(db, centre);
     const { centreId, batchId, people } = centre;
-    const attempt = { _id: newId(), centreId, batchId, traineeId: people.trainee.userId, kind: 'assigned' };
-    return save(db, 'attempts', { ...attempt, shared: false, status: 'completed', lastTurnAt: new Date() });
+    const version = await saveVersion(db, centreId);
+    const attempt = attemptOf(version, { centreId, batchId, traineeId: people.trainee.userId, kind: 'assigned' });
+    return save(db, 'attempts', { ...attempt, status: 'completed' });
   },
 };
 
@@ -150,6 +152,7 @@ const BODIES: { readonly [K in RouteId]?: unknown } = {
   'people.setRoles': { rev: 0, roles: ['trainee'] },
   'people.remove': {},
   'batches.update': { rev: 0, name: 'New name' },
+  'attempts.pause': { break: false },
 };
 
 /** Everything the other centre has, in every collection, and the item itself. */
@@ -161,12 +164,14 @@ async function contentOf(db: Db, { centreId }: Centre, item?: Item): Promise<str
 
 /** For each route with an ID inside: what to send, naming things of the given centre. */
 export type Inside = {
-  readonly [K in RouteId]?: (db: Db, centre: Centre) => Promise<Sent>;
+  readonly [K in RouteId]?: (db: Db, centre: Centre, field: string) => Promise<Sent>;
 };
 type Sent = {
   readonly params?: Readonly<Record<string, string>>;
   readonly body?: unknown;
   readonly query?: Readonly<Record<string, string>>;
+  /** Only these roles may name such a thing. The others are refused before anybody looks at the ID. */
+  readonly by?: readonly Role[];
 };
 const INSIDE: Inside = {
   'people.list': async (db, centre) => {
@@ -196,6 +201,27 @@ const INSIDE: Inside = {
     const by = { centreId, actorId: people.trainer.userId, createdAt: new Date() };
     await save(db, 'audit', { _id: newId(), ...entry, ...by });
     return { query: { actorId: memberOf.trainer } };
+  },
+  // Exactly one of the three, and each is for other roles.
+  'attempts.start': async (db, centre, field) => {
+    await ITEMS.batches?.(db, centre);
+    const { centreId, batchId } = centre;
+    const version = await saveVersion(db, centreId);
+    const body = { id: newId(), language: 'en' };
+    if (field === 'versionId')
+      return { by: ['trainer', 'reviewer'], body: { ...body, kind: 'preview', versionId: version._id } };
+    if (field === 'scenarioId')
+      return { by: ['trainee'], body: { ...body, kind: 'free', scenarioId: version.scenarioId } };
+    const { _id: assignmentId } = await saveAssignment(db, version, { batchId });
+    return { by: ['trainee'], body: { ...body, kind: 'assigned', assignmentId } };
+  },
+  // One's own list: a scenario of another centre finds what one that does not exist finds.
+  'attempts.list': async (db, centre) => {
+    const { centreId, people } = centre;
+    const version = await saveVersion(db, centreId);
+    for (const role of ['trainee', 'trainer', 'reviewer'] as const)
+      await save(db, 'attempts', attemptOf(version, { centreId, traineeId: people[role].userId }));
+    return { query: { scenarioId: version.scenarioId } };
   },
   'notifications.read': async (db, { people }) => {
     const message = { kind: 'visit_ready', values: {}, link: '/', read: false, createdAt: new Date() };
@@ -263,7 +289,8 @@ export async function leaksInside(id: RouteId, server: TestServer, db: Db, insid
   for (const field of fields) {
     let works = false;
     for (const role of roles) {
-      const [foreign, own] = [await make(db, theirs), await make(db, mine)];
+      const [foreign, own] = [await make(db, theirs, field), await make(db, mine, field)];
+      if (own.by && !own.by.includes(role)) continue;
       const ids = idsAt(foreign, field);
       if (ids === undefined) {
         leaks.push(`${id}: INSIDE sends no ${field}`);
@@ -277,7 +304,7 @@ export async function leaksInside(id: RouteId, server: TestServer, db: Db, insid
       if (route.method !== 'GET' && found.code !== 'NOT_FOUND')
         leaks.push(`${where}: ${found.status} ${found.code ?? ''}, not NOT_FOUND`);
       if ((await everything()) !== before) leaks.push(`${where}: something changed`);
-      const right = await call(mine.people[role], await make(db, mine));
+      const right = await call(mine.people[role], await make(db, mine, field));
       works ||= right.status < 400 && right.same !== nothing.same;
     }
     // Without this, a route that never finds anything would pass.

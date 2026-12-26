@@ -313,7 +313,7 @@ export function createPeople({ client, db, identity }: CentresParts) {
         const left = await leaveBatches(caller, before, { trainer: true, trainee: true, heir: heir?.userId }, session);
         if (left.orphans.length > 0) {
           const ids = left.orphans.map(({ _id }) => _id);
-          const open = { status: 'open', batchId: { $in: ids } };
+          const open = { status: 'open', batchId: { $in: ids } } as const;
           const set = await assignments.list(await scopes.batch(caller), open, { session });
           throw new ApiError('HAS_OPEN_WORK', {
             details: {

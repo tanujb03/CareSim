@@ -1,0 +1,13 @@
+import type { Handlers } from '../../http/router.ts';
+import type { Practice } from './service.ts';
+
+export const practiceRoutes = ({ start, attempts }: Practice) =>
+  ({
+    'attempts.start': ({ session, signIn, body }) => start(session, signIn, body),
+    'attempts.list': ({ session, query }) => attempts.list(session, query),
+    'attempts.get': ({ session, params, device }) => attempts.get(session, params.id, device),
+    'attempts.pause': ({ session, params, device }) => attempts.pause(session, params.id, device),
+    'attempts.resume': ({ session, params, device }) => attempts.resume(session, params.id, device),
+    'attempts.finish': ({ session, params, device }) => attempts.finish(session, params.id, device),
+    'attempts.abandon': ({ session, params, device }) => attempts.abandon(session, params.id, device),
+  }) satisfies Handlers;

@@ -4,7 +4,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-**S3-02**, saving a turn, whatever happens. Done: S3-02.0, what S1-13 left over, and a time limit on every call to the database; S3-02.0a, the first three scenarios joined to `main`. Next: S3-02.0b, something unsafe in the last turn, and S3-02.1, attempts.
+**S3-02**, saving a turn, whatever happens. Done: S3-02.0, what S1-13 left over, and a time limit on every call to the database; S3-02.0a, the first three scenarios joined to `main`; S3-02.1, attempts: starting, reading, pausing, resuming, finishing and giving up, by calling the API. Next: S3-02.0b, something unsafe in the last turn. Then S3-02.2.
 
 ## Next
 

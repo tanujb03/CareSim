@@ -1,4 +1,14 @@
-import type { CentreRole, Framework, Goal, Purpose, Settings } from '@caresim/contracts';
+import type {
+  AssignmentSettings,
+  CentreRole,
+  Framework,
+  Goal,
+  Purpose,
+  ScenarioContent,
+  Settings,
+  Version,
+} from '@caresim/contracts';
+import type { State } from '@caresim/engine';
 import type { MessageKind } from '@caresim/lang';
 import type { LimitDoc } from '../http/limits.ts';
 import type { Session } from '../http/session.ts';
@@ -10,6 +20,7 @@ type Doc = { readonly _id: string; readonly guestVisit?: string };
 /** Belongs to one centre. */
 type CentreDoc = Doc & { readonly centreId: string };
 type OfAttempt = CentreDoc & { readonly attemptId: string };
+type Mode = 'guided' | 'independent' | 'free';
 type Editable = { readonly rev: number; readonly changedBy: string; readonly changedAt: Date };
 
 export type BatchDoc = CentreDoc &
@@ -20,10 +31,57 @@ export type BatchDoc = CentreDoc &
     memberIds: string[];
     status: 'active' | 'archived';
   };
+/** S2-05 adds what the studio needs. `languages`: those a trainee may use are the approved ones. */
+export type VersionDoc = CentreDoc & {
+  scenarioId: string;
+  n: number;
+  status: Version['status'];
+  content: ScenarioContent;
+  languages: Version['languages'];
+};
+/** S3-01 adds what setting a visit needs. People are named by the IDs of their logins, as in a batch. */
+export type AssignmentDoc = CentreDoc &
+  Editable &
+  Pick<AssignmentSettings, 'batchId' | 'mode' | 'languages' | 'limit' | 'camera' | 'supervised' | 'hints' | 'due'> & {
+    scenarioId: string;
+    version: number;
+    /** Missing: everybody in the batch. */
+    recipients?: string[];
+    exceptions?: AssignmentSettings['exceptions'];
+    status: 'draft' | 'open' | 'closed';
+  };
+/** The one device that may act on an attempt (SDD 9.3). */
+export type DeviceDoc = {
+  /** Goes up by one at each move. */
+  no: number;
+  /** Of the key. The key itself is only in the browser. */
+  hash: string;
+  /** What makes the key impossible to guess. Without the server's own key it says nothing about it. */
+  chance: string;
+  /** The sign-in that got the key. */
+  signInId: string;
+};
+/** Who works on a turn now, and until when nobody else may (SDD 9.1). */
+export type ClaimDoc = { token: string; turnId: string; until: Date };
 export type AttemptDoc = CentreDoc & {
   traineeId: string;
   batchId?: string;
   kind: 'assigned' | 'free' | 'branch' | 'preview' | 'demo';
+  mode: Mode;
+  assignmentId?: string;
+  scenarioId: string;
+  versionId: string;
+  /** Of the scenario, in every language it has. */
+  title: Record<string, string>;
+  language: string;
+  startedAt: Date;
+  /** The number of the last saved turn. */
+  n: number;
+  /** Turns with words. Only these count towards 30, and make an attempt count for its assignment (SDD 5.3, 9.4). */
+  spokenTurns: number;
+  state: State;
+  device: DeviceDoc;
+  claim?: ClaimDoc;
   /** Free practice is the trainee's own, until they share it. */
   shared: boolean;
   status: 'active' | 'paused' | 'completed' | 'debriefed' | 'reviewed' | 'abandoned' | 'stopped';
@@ -31,6 +89,7 @@ export type AttemptDoc = CentreDoc & {
   lastTurnAt: Date;
   resumedAt?: Date;
   updatedAt: Date;
+  /** Only while it is open (SDD 16.2). So the database itself allows one, and a closed one blocks nobody. */
   openKey?: string;
 };
 export type GrantDoc = CentreDoc & {
@@ -183,8 +242,8 @@ export type ScopedDocs = {
   batches: BatchDoc;
   goals: CentreDoc & Editable & Pick<Goal, 'text' | 'criterionIds' | 'active'>;
   scenarios: CentreDoc & { title: string; authorId: string; status: string };
-  scenarioVersions: CentreDoc & { scenarioId: string; n: number };
-  assignments: CentreDoc & Editable & { batchId: string; recipients?: string[]; status: string; due: string };
+  scenarioVersions: VersionDoc;
+  assignments: AssignmentDoc;
   attempts: AttemptDoc;
   turns: OfAttempt & { n: number; turnId: string };
   debriefs: OfAttempt & { version: number };

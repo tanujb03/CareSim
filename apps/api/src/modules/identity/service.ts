@@ -205,6 +205,12 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
     consents,
     languageOf,
     meNow,
+    /**
+     * The key of an attempt's active device (SDD 9.3). It can be worked out again only with the server's own key, so
+     * the same request sent twice gets the same one, and the database alone never gives it away.
+     */
+    attemptKey: (attemptId: string, no: number, chance: string): string =>
+      keyed(keys.fingerprint, 'attempt-device', attemptId, String(no), chance),
     /** A new one-time code for one login: the code itself, to be shown once, and what is saved of it. */
     newCode(
       login: string,

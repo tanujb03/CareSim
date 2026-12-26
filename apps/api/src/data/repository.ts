@@ -28,6 +28,7 @@ type Given<D> = Omit<D, Exclude<Stamped, '_id'>>;
 type Changes<D> = Partial<Omit<D, Stamped>>;
 type EditableName = { [N in ScopedName]: ScopedDocs[N] extends { rev: number } ? N : never }[ScopedName];
 type InTransaction = { readonly session?: ClientSession };
+type Without<D> = { readonly without?: readonly (keyof Omit<D, Stamped> & string)[] };
 type New<D> = Partial<Given<D>> & { _id: string };
 
 /** The same contents always give the same text, whatever the order of their fields. */
@@ -130,6 +131,16 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
     return found ? { id: found._id, name: found.name } : undefined;
   }
 
+  /** A change of what nobody edits, checked like every other. */
+  function noted(scope: S, changes: Changes<D>, without: readonly string[]): Document {
+    const { within: limit } = limitOf(name, scope);
+    const stamped = STAMPED.find((field) => field in changes || without.includes(field));
+    if (stamped) throw new Error(`"${stamped}" is set by the repository only`);
+    if (limit !== 'all' && (limit.field in changes || without.includes(limit.field))) mustBeWithin(limit, changes);
+    const gone = Object.fromEntries(without.map((field) => [field, '']));
+    return { $set: changes as Document, ...(without.length > 0 ? { $unset: gone } : {}) };
+  }
+
   return {
     find,
     get,
@@ -141,7 +152,8 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
     },
 
     /** How many there are. */
-    count: (scope: S, ask: Filter<D> = {}): Promise<number> => collection.countDocuments(within(scope, 'read', ask)),
+    count: (scope: S, ask: Filter<D> = {}, { session }: InTransaction = {}): Promise<number> =>
+      collection.countDocuments(within(scope, 'read', ask), session ? { session } : {}),
 
     /** Newest first: IDs sort by time. `next` is where the following page starts. */
     async page(scope: S, ask: Filter<D>, { limit, cursor }: { limit: number; cursor?: string }): Promise<Page<D>> {
@@ -235,26 +247,42 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
 
     /** What the server keeps for itself, such as a counter. Nobody edits it, so `rev` and "who saved last" stay. */
     async note(scope: S, id: string, changes: Changes<D>, { session }: InTransaction = {}): Promise<D> {
-      const { within: limit } = limitOf(name, scope);
-      const stamped = STAMPED.find((field) => field in changes);
-      if (stamped) throw new Error(`"${stamped}" is set by the repository only`);
-      if (limit !== 'all' && limit.field in changes) mustBeWithin(limit, changes);
-      const saved = await collection.findOneAndUpdate(
-        within(scope, 'change', { _id: id }),
-        { $set: changes as Document },
-        { returnDocument: 'after', ignoreUndefined: true, ...(session ? { session } : {}) },
-      );
+      const saved = await collection.findOneAndUpdate(within(scope, 'change', { _id: id }), noted(scope, changes, []), {
+        returnDocument: 'after',
+        ignoreUndefined: true,
+        ...(session ? { session } : {}),
+      });
       if (!saved) throw new ApiError('NOT_FOUND');
       return asOfNow(name, saved as unknown as D);
     },
 
+    /**
+     * Like `note`, but only if the question still finds it at the moment of writing. Nothing if it does not: then
+     * somebody else was faster. `without` takes fields away.
+     */
+    async noteIf(
+      scope: S,
+      id: string,
+      ask: Filter<D>,
+      changes: Changes<D>,
+      { session, without = [] }: InTransaction & Without<D> = {},
+    ): Promise<D | undefined> {
+      const saved = await collection.findOneAndUpdate(
+        within(scope, 'change', { $and: [{ _id: id }, ask] }),
+        noted(scope, changes, without),
+        { returnDocument: 'after', ignoreUndefined: true, ...(session ? { session } : {}) },
+      );
+      return saved ? asOfNow(name, saved as unknown as D) : undefined;
+    },
+
     /** Every one that the question finds, such as all messages of a person. For what nobody edits, like `note`. */
-    async noteAll(scope: S, ask: Filter<D>, changes: Changes<D>, { session }: InTransaction = {}): Promise<number> {
-      const { within: limit } = limitOf(name, scope);
-      const stamped = STAMPED.find((field) => field in changes);
-      if (stamped) throw new Error(`"${stamped}" is set by the repository only`);
-      if (limit !== 'all' && limit.field in changes) mustBeWithin(limit, changes);
-      const to = { $set: changes as Document };
+    async noteAll(
+      scope: S,
+      ask: Filter<D>,
+      changes: Changes<D>,
+      { session, without = [] }: InTransaction & Without<D> = {},
+    ): Promise<number> {
+      const to = noted(scope, changes, without);
       return (await collection.updateMany(within(scope, 'change', ask), to, session ? { session } : {})).modifiedCount;
     },
 

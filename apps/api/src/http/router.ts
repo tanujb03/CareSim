@@ -17,6 +17,7 @@ import { same } from '../keyed.ts';
 import { type Browser, browserOf } from './browser.ts';
 import type { UseConfirmation } from './confirmation.ts';
 import { type MustConsent, NEEDS_CONSENT } from './consent.ts';
+import { type Device, deviceOf } from './device.ts';
 import { ApiError } from './errors.ts';
 import type { Limiter } from './limits.ts';
 import type { FindSession, OwnDevice, Session, SignIn } from './session.ts';
@@ -30,6 +31,8 @@ export type Call<K extends RouteId> = CheckedRequestOf<K> & {
   readonly session: Routes[K]['scope'] extends 'public' ? undefined : Session;
   readonly signIn: Routes[K]['scope'] extends 'public' ? undefined : SignIn;
   readonly browser: Browser;
+  /** What the browser sent to show that it is the active device of an attempt (API 2.3). Not checked yet. */
+  readonly device: Device | undefined;
   readonly requestId: string;
   /** Only for the routes that the list marks for the audit log. */
   readonly audit: Routes[K]['audit'] extends true ? AuditOfCall : undefined;
@@ -225,6 +228,7 @@ export function createRouter(parts: RouterParts): Router {
         const answer = await handler?.({
           ...{ params, query, body, session, signIn, requestId },
           browser: browserOf(req, res),
+          device: deviceOf(req),
           audit: route.audit ? ofCall : undefined,
         });
         // Every test of a route's success fails here, so a forgotten record cannot go live.
