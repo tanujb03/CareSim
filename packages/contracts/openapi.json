@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.9",
+    "version": "1.10",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -8823,6 +8823,9 @@
                             }
                           ]
                         },
+                        "closed": {
+                          "type": "boolean"
+                        },
                         "safetyStop": {
                           "type": "object",
                           "properties": {
@@ -8838,7 +8841,8 @@
                       },
                       "required": [
                         "turn",
-                        "ended"
+                        "ended",
+                        "closed"
                       ],
                       "additionalProperties": false
                     },

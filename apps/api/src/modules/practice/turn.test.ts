@@ -115,7 +115,11 @@ describe('a turn', () => {
     expect(said.map(({ event }) => event)).toEqual(['accepted', 'cue', 'reply']);
     expect(said[1]?.data).toEqual({ cue: 'wary', description: BATH.text.en?.stages?.refusing?.cue, mood: 3 });
     const line = BATH.text.en?.stages?.refusing?.fallback?.[0];
-    expect(reply).toMatchObject({ turn: { n: 1, cue: 'wary', reply: { text: line, language: 'en' } }, ended: null });
+    expect(reply).toMatchObject({
+      turn: { n: 1, cue: 'wary', reply: { text: line, language: 'en' } },
+      ended: null,
+      closed: false,
+    });
     const [turn] = await history();
     expect(turn).toMatchObject({
       ...{ n: 1, engine: '1', flower: 'bloom', reply: { text: line, prepared: true } },
@@ -199,6 +203,7 @@ describe('a turn', () => {
     const turn = { turnId: newId(), n: 0, ...words(event.replaceAll('_', ' ')) };
     const { reply } = await send(turn);
     expect(reply?.ended).not.toBeNull();
+    expect(reply?.closed).toBe(true);
     const doc = await now();
     expect([doc.status, doc.endedAs]).toEqual(['completed', reply?.ended]);
     expect(doc).not.toHaveProperty('openKey');
@@ -220,10 +225,13 @@ describe('a turn', () => {
       turn: 60,
     };
     const { send, now } = await visit({ spokenTurns: 28, state });
-    await send({ n: 0, ...words('Hello') }, { minds });
+    const before = { turnId: newId(), n: 0, ...words('Hello') };
+    expect((await send(before, { minds })).reply?.closed).toBe(false);
     expect((await now()).status).toBe('active');
     const { reply } = await send({ n: 1, ...words('Hello') }, { minds });
-    expect(reply).toMatchObject({ ended: null, turn: { reply: { text: 'Hmm.' } } });
+    expect(reply).toMatchObject({ ended: null, closed: true, turn: { reply: { text: 'Hmm.' } } });
+    // The one before it, sent again now, was not the last.
+    expect((await send(before, { minds })).reply?.closed).toBe(false);
     expect(await now()).toMatchObject({ status: 'completed', spokenTurns: 30 });
     expect(closings).toEqual([false, true]);
   });
@@ -329,7 +337,7 @@ describe('why this is safe (SDD 9.1)', () => {
     await isWhole(1);
   });
 
-  test('Server crashes mid-turn: the claim expires; a retry works', LIMIT, async () => {
+  test('INV-21 Server crashes mid-turn: the claim expires; a retry works', LIMIT, async () => {
     const { send, isWhole } = await visit();
     const start = Date.now();
     setNow(new Date(start));
@@ -510,6 +518,21 @@ describe('the same turn again', () => {
     await move();
     expect(await send(turn, { device })).toEqual({ code: 'DEVICE_MOVED', said: [] });
     expect(await send(turn, { device: undefined })).toEqual({ code: 'DEVICE_MOVED', said: [] });
+  });
+
+  test('a turn that was claimed in time is saved, also if the 30 minutes run out while he thinks', LIMIT, async () => {
+    const start = Date.now();
+    setNow(new Date(start));
+    const { send, isWhole, now } = await visit();
+    setNow(new Date(start + 30 * 60_000 - 10_000));
+    const { minds, listening, go } = held();
+    const sent = send({ n: 0 }, { minds });
+    await listening;
+    setNow(new Date(start + 30 * 60_000 + 5_000));
+    go();
+    expect((await sent).code).toBe('ok');
+    await isWhole(1);
+    expect((await now()).status).toBe('active');
   });
 
   test('an idle visit is paused, and says so. After resuming, the same turn goes through', async () => {

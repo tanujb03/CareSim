@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.9, locked** |
+| Version | **1.10, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 129 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -25,6 +25,7 @@
 | 1.7 | Day 2 | Section 3: `secret` in Me. The page chose between PIN and password by the role, the server by the login, so a trainee whose login is an email could not change their password | Tanuj, with the lead |
 | 1.8 | Day 2 | Section 4.2: new route `people.rename`; `batches.archive` is critical. Section 4.13: `audit.list` leaves out signing in | The lead, delegated by Tanuj |
 | 1.9 | Day 2 | Section 4.4: one more condition in a scenario's rules, `names`. The event carries the fact's ID, but no rule could look at it, so naming one hidden fact could unlock another. Section 3: finding codes up to CHK-23. `people.rename`: an invitation gives no power over a stranger's own name | The lead, delegated by Tanuj |
+| 1.10 | Day 3 | Section 5.1: `closed` in `reply`. The 30th turn closes a visit without an ending, and the page could not know | Agreed by the lead |
 
 ---
 
@@ -408,7 +409,7 @@ Three routes answer with server-sent events: `attempts.turn`, `copilot.start` an
 |---|---|---|
 | 1 | `accepted` | `turnId` |
 | 2 | `cue` | `cue`, `description` in words, `mood`: 1 to 5 |
-| 3 | `reply` | TurnView with the new `n`; `ended`: empty, or the ending's kind; `safetyStop` with its message, if one happened |
+| 3 | `reply` | TurnView with the new `n`; `ended`: empty, or the ending's kind; `closed`: yes, if the visit is over with this turn; `safetyStop` with its message, if one happened |
 | 4 | `audio` | `url`, if voice is on. It may be missing; the text is never delayed for it |
 
 `audio` is the one event that may follow `reply`. The page waits for it at most 3 seconds, then uses the device's voice.
@@ -570,7 +571,7 @@ event: cue
 data: {"cue":"looks_up","description":"He looks up. His hands loosen on the towel.","mood":3}
 
 event: reply
-data: {"turn":{"n":5,"reply":{"text":"Hmm. Baitho.","language":"hi-Latn"}},"ended":null}
+data: {"turn":{"n":5,"reply":{"text":"Hmm. Baitho.","language":"hi-Latn"}},"ended":null,"closed":false}
 
 event: audio
 data: {"url":"/api/v1/speech/audio/9f2c…"}

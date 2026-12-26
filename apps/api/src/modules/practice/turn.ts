@@ -14,7 +14,7 @@ import { now } from '../../clock.ts';
 import type { AttemptDoc, TurnDoc, VersionDoc } from '../../data/collections.ts';
 import { scoped, together } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
-import { attemptsThatAre } from '../../data/time.ts';
+import { attemptsSavedAsActive, attemptsThatAre } from '../../data/time.ts';
 import type { Device } from '../../http/device.ts';
 import { ApiError, toApiError } from '../../http/errors.ts';
 import type { Session } from '../../http/session.ts';
@@ -46,6 +46,7 @@ type Cue = ReturnType<typeof cueOf>;
 export type TurnReply = {
   readonly turn: ReturnType<typeof liveTurn>;
   readonly ended: NonNullable<ReturnType<typeof endedAs>> | null;
+  readonly closed: boolean;
 };
 /** What the browser hears while the turn is worked on (API 5.1). `routes` makes a stream of it. */
 export type TurnListener = {
@@ -170,12 +171,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
    * Step 7: "Save in a transaction: add the turn, update the attempt. Succeeds only if the claim token still matches."
    * Moving, giving up and a pause take the claim away, so nothing unfinished is saved after them.
    */
-  async function save(
-    caller: Session,
-    doc: Claimed,
-    turn: NewTurn,
-    { ends, endedAs }: { ends: boolean; endedAs: AttemptDoc['endedAs'] },
-  ): Promise<TurnDoc> {
+  async function save(caller: Session, doc: Claimed, turn: NewTurn, endedAs: AttemptDoc['endedAs']): Promise<TurnDoc> {
     const time = now();
     const scope = await scopes.attempt(caller, doc._id);
     return together(client, async (session) => {
@@ -183,15 +179,15 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
       const saved = await attempts.noteIf(
         scopes.self(caller),
         doc._id,
-        { $and: [attemptsThatAre('active'), { 'claim.token': doc.claim.token, n: doc.n }] },
+        { $and: [attemptsSavedAsActive(), { 'claim.token': doc.claim.token, n: doc.n }] },
         {
           ...{ n, state: turn.state, garland: [...doc.garland, turn.flower], lastTurnAt: time, updatedAt: time },
           ...(turn.text === undefined ? {} : { spokenTurns: doc.spokenTurns + 1 }),
           ...(turn.body === undefined ? {} : { lastMovedAt: time }),
-          ...(ends ? { status: 'completed' as const } : {}),
+          ...(turn.closes ? { status: 'completed' as const } : {}),
           ...(endedAs ? { endedAs } : {}),
         },
-        { session, without: ends ? CLOSING : ['claim'] },
+        { session, without: turn.closes ? CLOSING : ['claim'] },
       );
       if (!saved) throw new ApiError('TURN_LOST');
       const given = { _id: newId(), attemptId: doc._id, turnId: doc.claim.turnId, n };
@@ -204,7 +200,11 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
 
   /** Step 8: "Send the reply." Only what is saved is ever sent (INV-08), so this takes a saved turn and nothing else. */
   const send = ({ content }: VersionDoc, { language }: AttemptDoc, turn: TurnDoc, to: TurnListener): void =>
-    to.reply({ turn: liveTurn(turn, content, language), ended: endedAs(content, turn.state) ?? null });
+    to.reply({
+      turn: liveTurn(turn, content, language),
+      ended: endedAs(content, turn.state) ?? null,
+      closed: turn.closes,
+    });
 
   return {
     async take(
@@ -247,13 +247,13 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
         const reply = asked.text === undefined ? undefined : await answer(version, doc, played, ends, signal); // 6
         const found = {
           ...{ events: played.events, ran: played.ran.map(({ rule, event }) => ({ rule, event })), state },
-          ...{ engine: ENGINE_VERSION, flower: flowerOf(version, doc.state, played), cue: cue.cue },
+          ...{ engine: ENGINE_VERSION, flower: flowerOf(version, doc.state, played), cue: cue.cue, closes: ends },
         };
         turn = await save(
           caller,
           doc,
           { ...givenIn(asked), ...found, ...(reply ? { reply } : {}) },
-          { ends, endedAs: endedAs(version.content, state) },
+          endedAs(version.content, state),
         ); // 7
       } catch (error) {
         const freed = release(caller, doc);

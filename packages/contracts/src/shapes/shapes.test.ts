@@ -366,7 +366,7 @@ describe('while a visit goes on', () => {
     const told = { ...turnView, [field]: value };
     const seen = (status: string) => SHAPES.AttemptView.safeParse({ ...attempt, status, turns: [told] }).success;
     expect([seen('active'), seen('paused'), seen('completed')]).toEqual([false, false, true]);
-    expect(TurnEvents.reply.safeParse({ turn: told, ended: null }).success).toBe(false);
+    expect(TurnEvents.reply.safeParse({ turn: told, ended: null, closed: false }).success).toBe(false);
   });
   test('INV-07 the stub refuses any conversation', () => {
     const stub = { id, title: 'Bath', startedAt: at, elsewhere: true };
@@ -516,6 +516,8 @@ describe('what goes together', () => {
     expect(pageOf(Ref).safeParse({ items: [kavita] }).success).toBe(true);
     expect(pageOf(Ref).safeParse({ items: [{}] }).success).toBe(false);
   });
-  test('the reply event of a turn', () =>
-    expect(TurnEvents.reply.safeParse({ turn: turnView, ended: null }).success).toBe(true));
+  test('the reply event of a turn always says whether the visit is over', () => {
+    expect(TurnEvents.reply.safeParse({ turn: turnView, ended: null, closed: true }).success).toBe(true);
+    expect(TurnEvents.reply.safeParse({ turn: turnView, ended: null }).success).toBe(false);
+  });
 });

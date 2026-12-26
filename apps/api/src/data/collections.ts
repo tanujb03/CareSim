@@ -86,6 +86,8 @@ export type TurnDoc = OfAttempt &
     /** After the turn. */
     state: State;
     flower: Flower;
+    /** The visit was over with this turn. */
+    closes: boolean;
     cue: string;
     /** `prepared`: one of the scenario's own lines, because no AI could answer. Missing for a turn without words. */
     reply?: { text: string; language: string; prepared: boolean };

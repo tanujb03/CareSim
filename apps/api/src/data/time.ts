@@ -28,6 +28,16 @@ export function attemptsThatAre(status: AttemptDoc['status']): Filter<AttemptDoc
   return ask;
 }
 
+/**
+ * For the save of a turn that was claimed in time. The 30 minutes may run out while he thinks, and that is not the
+ * trainee's fault: the time was looked at with the claim (SDD 9.1, step 2).
+ */
+export function attemptsSavedAsActive(): Filter<AttemptDoc> {
+  const ask: Filter<AttemptDoc> = { status: 'active' };
+  answersForNow.add(ask);
+  return ask;
+}
+
 /** Refuses a search for a saved status that time may have changed. Join attemptsThatAre() to others with $and. */
 export function knowsTheTime<T>(name: ScopedName, ask: T): T {
   const asksForSaved = (part: unknown): boolean =>

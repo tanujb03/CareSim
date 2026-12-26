@@ -122,6 +122,7 @@ describe('the stream of a turn (API 5.1)', () => {
           event: 'reply',
           data: {
             ended: null,
+            closed: false,
             turn: expect.objectContaining({ n: 1, reply: { text: 'दादाजी\nसुनते हैं।', language: 'en' } }),
           },
         },
@@ -205,6 +206,7 @@ describe('the stream of a turn (API 5.1)', () => {
 });
 
 describe('errors of a stream', () => {
+  const handlers: { -readonly [K in keyof Handlers]: Handlers[K] } = {};
   test('before the first event they are ordinary answers', LIMIT, async () => {
     const { send, turn } = await visit();
     const res = await send(turn('Hello', 4));
@@ -259,6 +261,32 @@ describe('errors of a stream', () => {
       vi.restoreAllMocks();
     },
   );
+
+  test('no line is kept going for a browser that left before the first event', LIMIT, async () => {
+    const started = vi.spyOn(globalThis, 'setInterval');
+    let done: Promise<void> | undefined;
+    const arrived = new Promise<void>((resolve) => {
+      done = new Promise<void>((finished) => {
+        handlers['attempts.turn'] = async ({ body, stream }) => {
+          resolve();
+          await new Promise((later) => setTimeout(later, 150));
+          stream.send('accepted', { turnId: body.turnId });
+          finished();
+        };
+      });
+    });
+    const KEEP = 4322;
+    const { send, turn, server } = await visit(standIn(), {}, { handlers, keepAlive: KEEP });
+    const cut = new AbortController();
+    const res = send(turn('Hello'), cut.signal).catch(() => undefined);
+    await arrived;
+    cut.abort();
+    await res;
+    await done;
+    expect(started.mock.calls.filter(([, time]) => time === KEEP)).toEqual([]);
+    expect(server.lines.filter((line) => line.includes('"error"'))).toEqual([]);
+    vi.restoreAllMocks();
+  });
 
   test('a field that the contract does not name reaches no browser', LIMIT, async () => {
     const handlers: Handlers = {

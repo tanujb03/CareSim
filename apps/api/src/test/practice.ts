@@ -63,7 +63,16 @@ export const attemptOf = (
 /** The first turn of an attempt, with words, as the database holds it. */
 export const turnOf = ({ _id, centreId, state }: AttemptDoc, more: Partial<TurnDoc> = {}): TurnDoc => ({
   ...{ _id: newId(), attemptId: _id, centreId, turnId: newId(), n: 1, at: new Date(), engine: ENGINE_VERSION },
-  ...{ text: 'Namaste', input: 'text', events: [], ran: [], state: { ...state, turn: 1 }, flower: 'half', cue: 'wary' },
+  ...{
+    text: 'Namaste',
+    input: 'text',
+    events: [],
+    ran: [],
+    state: { ...state, turn: 1 },
+    flower: 'half',
+    cue: 'wary',
+    closes: false,
+  },
   reply: { text: 'Hmm.', language: 'en', prepared: false },
   ...more,
 });

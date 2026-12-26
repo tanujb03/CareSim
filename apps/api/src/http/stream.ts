@@ -20,11 +20,14 @@ export type OpenStream = Stream & { fail(answer: ErrorAnswer): void; end(): void
  * the page asks for its result later.
  */
 export function createStream(res: Response, shapes: Shapes, keepAlive = KEEP_ALIVE): OpenStream {
+  let timer: NodeJS.Timeout | undefined;
+  // At the end, after an error, and when the browser goes away. Asked for now, because it may leave before the first event.
+  res.on('close', () => clearInterval(timer));
   const write = (text: string) => {
     if (!res.destroyed && !res.writableEnded) res.write(text);
   };
   const begin = () => {
-    if (res.headersSent) return;
+    if (res.headersSent || res.destroyed) return;
     res.status(200).set({
       'Content-Type': 'text/event-stream; charset=utf-8',
       // "no-transform": whoever squeezes it holds lines back until there are enough of them.
@@ -32,9 +35,7 @@ export function createStream(res: Response, shapes: Shapes, keepAlive = KEEP_ALI
       'X-Accel-Buffering': 'no',
     });
     res.flushHeaders();
-    const timer = setInterval(() => write(': keep\n\n'), keepAlive);
-    // At the end, after an error, and when the browser goes away.
-    res.on('close', () => clearInterval(timer));
+    timer = setInterval(() => write(': keep\n\n'), keepAlive);
   };
   const send = (event: string, data: unknown) => {
     const shape = shapes[event];
