@@ -117,7 +117,7 @@ for (const [path, states] of Object.entries(PAGES))
 
 test('every built page is on the Copilot’s map, or it is away there', () => {
   const pages = Object.keys(PAGES);
-  for (const page of pages) expect(isOpen(page), page).toBe(!AWAY.some((away) => away === page));
+  for (const page of pages) expect(isOpen(page.replace('[id]', '7')), page).toBe(!AWAY.some((away) => away === page));
   for (const away of AWAY) expect(pages).toContain(away);
 });
 
@@ -153,7 +153,7 @@ const landing = (page: Page) =>
           ? 'on it'
           : lines.some((line) => Math.abs(bird.top - line.top) < 1.5)
             ? 'on its name'
-            : Math.abs(bird.top - box.bottom) < 1.5
+            : Math.abs(bird.top - Math.max(box.bottom, 67)) < 1.5
               ? 'beside it'
               : `lost at ${bird.left} ${bird.top}, for ${JSON.stringify(box)}`,
     };
@@ -278,6 +278,33 @@ test('with reduced motion it does not fly: it is there, and still taps', async (
   expect(poses.sort()).toEqual(['land', 'tap']);
 });
 
+/** Words of the question, or of the page, that the sparrow or its note lies on. */
+const coveredWords = (page: Page) =>
+  page.evaluate(() => {
+    const bird = document.querySelector('.sparrow-page .sparrow')?.getBoundingClientRect();
+    const note = document.querySelector('.sparrow-note')?.getBoundingClientRect();
+    const root = document.querySelector('[role=dialog]') ?? document.querySelector('main');
+    if (!bird || !note || !root) throw new Error('Nothing to look at');
+    const boxes = [note, { left: bird.left - 34, right: bird.left + 38, top: bird.top - 67, bottom: bird.top }];
+    const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const covered: string[] = [];
+    while (texts.nextNode()) {
+      const range = document.createRange();
+      range.selectNodeContents(texts.currentNode);
+      for (const line of range.getClientRects())
+        for (const box of boxes)
+          if (
+            line.width > 1 &&
+            line.left < box.right - 1 &&
+            line.right > box.left + 1 &&
+            line.top < box.bottom - 1 &&
+            line.bottom > box.top + 1
+          )
+            covered.push(texts.currentNode.textContent ?? '');
+    }
+    return covered;
+  });
+
 /** Asks for a critical act up to its last button, which only a person may press. */
 const QUESTIONS: Record<string, { button: RegExp; open: (page: Page) => Promise<void> }> = {
   'people.setRoles': {
@@ -324,6 +351,8 @@ for (const [route, { button, open }] of Object.entries(QUESTIONS))
     await expect(ring).toHaveAttribute('data-risk', 'critical');
     await expect(ring).not.toBeFocused();
     expect(await landing(page)).toMatchObject({ covers: 0, isWhole: true });
+    // Whoever is to press must be able to read the whole question first.
+    expect(await coveredWords(page)).toEqual([]);
     await page.screenshot({ path: `test-results/press-${route}.png` });
     expect(asked).toEqual([]);
   });

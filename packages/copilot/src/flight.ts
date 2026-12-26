@@ -9,7 +9,7 @@ export interface Flight {
   now(): SparrowProps | undefined;
   onChange(listener: () => void): () => void;
   /** Flies to a control and lands. */
-  to(element: HTMLElement, signal: AbortSignal): Promise<void>;
+  to(element: HTMLElement, signal: AbortSignal, asks?: boolean): Promise<void>;
   /** Pecks, and calls "beakIsDown" at the right moment. */
   tap(beakIsDown: () => void, signal: AbortSignal): Promise<void>;
   /** Stands still and looks down at what a person must press. */
@@ -26,6 +26,7 @@ export interface Flight {
 export function createFlight(): Flight {
   let state: SparrowProps | undefined;
   let perch: HTMLElement | undefined;
+  let isAsking = false;
   let marked: HTMLElement | undefined;
   const listeners = new Set<() => void>();
   const set = (next: SparrowProps | undefined) => {
@@ -40,7 +41,7 @@ export function createFlight(): Flight {
   /** The page moved under it. */
   const follow = () => {
     if (!state || state.pose === 'fly' || !perch?.isConnected || !isThere(perch)) return;
-    const at = spotOn(perch);
+    const at = spotOn(perch, isAsking);
     if (at.x !== state.at.x || at.y !== state.at.y) set({ ...state, from: at, at });
   };
   const watch = (on: boolean) => {
@@ -72,10 +73,11 @@ export function createFlight(): Flight {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    async to(element, signal) {
+    async to(element, signal, asks = false) {
       mark(undefined);
       perch = element;
-      await fly(spotOn(element), signal);
+      isAsking = asks;
+      await fly(spotOn(element, asks), signal);
       follow();
       await sleep(WAIT.landed, signal);
     },

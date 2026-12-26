@@ -25,8 +25,8 @@ test('a name is kept back word by word, so its parts still belong together, and 
 });
 
 test('IDs, sign-in IDs, emails and long numbers are kept back, also inside the name of a control', () => {
-  const { cover, open } = known();
-  expect(cover(`people.more.${ID}`)).toBe('people.more.id-1');
+  const { cover, coverId, open } = known({ name: 'Rohit More' });
+  expect(coverId(`people.more.${ID}`)).toBe('people.more.id-1');
   expect(open('people.more.id-1')).toBe(`people.more.${ID}`);
   expect(open('id-1 but not id-12, nor paid-1')).toBe(`${ID} but not id-12, nor paid-1`);
   expect(cover('SHAKTI-0417, om@example.org. Call 98200 12345')).toBe('[login 1], [email 1]. Call •••••');

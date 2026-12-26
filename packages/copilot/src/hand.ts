@@ -9,7 +9,7 @@ import { elementOf, isCritical, isThere, pressPoint, wholeOf } from './on-page.t
 import { isOpen } from './pages.ts';
 import { watchPerson } from './person.ts';
 import type { ControlRegistry } from './registry.ts';
-import { type Calls, settled, sleep } from './settle.ts';
+import { AFTER_TYPING, type Calls, settled, sleep } from './settle.ts';
 import { roomAbove } from './spot.ts';
 
 /** One step. The controls, the words and the pages are as the Copilot was shown them, so with marks for names and IDs. */
@@ -109,11 +109,11 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
   let onward: { promise: Promise<void>; resolve: () => void } | undefined;
   let ended = false;
   let leaving: AbortController | undefined;
-  let waitsFor = '';
+  let waitsFor: { element: HTMLElement; label: string } | undefined;
   /** The end of looking after a control that a person must press. */
   let stopWaiting: (() => void) | undefined;
   let progress: Progress = { acted: false };
-  let left: Promise<string> | undefined;
+  let left = '';
 
   /** What is on the page and in its fields, apart from the Copilot's own controls. */
   const stateOfPage = () =>
@@ -134,8 +134,8 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
       resolve = done;
     });
     onward = { promise, resolve };
-    // React may still be showing the last letter.
-    left = new Promise((done) => setTimeout(() => done(stateOfPage()), TIME.frame));
+    // At once: whatever comes after this may be the person's.
+    left = stateOfPage();
     setDoing('paused');
   }
   function begin() {
@@ -185,13 +185,13 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
     const element = elementOf(id);
     if (!element || !isThere(element)) return;
     await bringIntoView(wholeOf(element), signal, true);
-    await flight.to(element, signal);
+    await flight.to(element, signal, true);
     flight.look();
     flight.mark(element, 'press');
     // It is the person's turn: from here on their mouse and keys stop nothing, and their press goes where they mean it.
     unwatch?.();
     unwatch = undefined;
-    waitsFor = registry.find(id)?.label ?? '';
+    waitsFor = { element, label: registry.find(id)?.label ?? '' };
     setDoing('waiting');
     const onPress = (event: Event) => {
       if (event.isTrusted && event.target instanceof Node && element.contains(event.target)) rest();
@@ -298,6 +298,8 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
     if (!isTypable(field)) throw new Refused('cannot_do_that');
     const all = Array.from(letters.segment(text), ({ segment }) => segment);
     const atOnce = speed === 'just_do_it' ? Math.max(1, all.length) : Math.ceil(all.length / STROKES) || 1;
+    if (own.typed && own.typed.field.isConnected && own.typed.field.value !== own.typed.now)
+      throw new Refused('page_changed');
     const goesOn = own.typed?.field === field && own.typed.now === field.value && all.length > 0;
     const { before } = (goesOn && own.typed) || { before: field.value };
     let n = 0;
@@ -309,6 +311,8 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
       if (!isFirst) await sleep(TIME.frame, signal);
       allowed(id);
       if (!field.isConnected) throw new Refused('not_on_page');
+      // Changed without a key, such as by voice typing: these are the person's words.
+      if (!isFirst && field.value !== own.typed?.now) throw new Refused('page_changed');
       const now = all.slice(0, n + atOnce).join('');
       type(field, now, all.slice(n, n + atOnce).join(''));
       own.typed = { field, before, now, whole: n + atOnce >= all.length };
@@ -430,10 +434,9 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
 
   /** The person has stopped it. Waits until they say "Continue", and tells whether the page is still as it was. */
   async function untilGoOn(): Promise<'same' | 'changed' | 'stopped'> {
-    const was = await left;
     await onward?.promise;
     if (ended) return 'stopped';
-    return stateOfPage() === was ? 'same' : 'changed';
+    return stateOfPage() === left ? 'same' : 'changed';
   }
 
   async function take(step: Step): Promise<Result> {
@@ -455,6 +458,7 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
         }
         if (!own.acted) await act(step, own, signal);
         own.acted = true;
+        if (step.do === 'type') await sleep(AFTER_TYPING, signal);
         return (await settled(calls, signal)) ? { ok: true } : { ok: false, why: 'not_settled' };
       } catch (problem) {
         if (problem instanceof Refused) {
@@ -485,7 +489,7 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
     /** Does one step and waits until the page is at rest. The next one is given when this has ended. */
     take,
     doing: () => doing,
-    /** The words on the button that a person must press. */
+    /** What a person must press, while it waits for that. */
     waitsFor: () => waitsFor,
     onDoing: (listener: () => void) => {
       listeners.add(listener);

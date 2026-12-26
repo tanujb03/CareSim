@@ -1,5 +1,13 @@
 'use client';
-import { type ComponentType, type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  type ComponentType,
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { classes } from './classes.ts';
 import { type Control, useControl } from './controls.tsx';
 import {
@@ -268,24 +276,25 @@ export const PECK = 7;
 export const BEAK_DOWN = 5;
 
 export interface SparrowNoteProps {
-  /** Where the sparrow stands. Nothing: there is nothing to say. */
-  at?: Spot | undefined;
-  /** The words on the button, for whoever cannot see where the sparrow stands. */
-  about: string;
+  /** The words on the button, for whoever cannot see where the sparrow stands. Nothing: there is nothing to say. */
+  about: string | undefined;
+  /** Where its upper left corner goes, once its size is known. */
+  place: (size: { width: number; height: number }) => Spot;
 }
 
-/** What it says beside a button that only a person may press. It is there from the start, so that a screen reader hears it come. */
-export function SparrowNote({ at, about }: SparrowNoteProps) {
+/** What it says near a button that only a person may press. Its place is there from the start, so that a screen reader hears it come. */
+export function SparrowNote({ about, place }: SparrowNoteProps) {
   const say = useWords();
-  // On the side where there is more room. Above the button, like the bird, so it covers none of its words.
-  const toTheLeft = at && at.x > window.innerWidth / 2;
+  const note = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    if (!note.current) return;
+    const { x, y } = place(note.current.getBoundingClientRect());
+    note.current.style.translate = `${x}px ${y}px`;
+  });
   return (
-    <div className="sparrow-note-place" aria-live="polite" style={at && { top: at.y }}>
-      {at && (
-        <p
-          className={classes('sparrow-note', toTheLeft && 'sparrow-note--left')}
-          style={toTheLeft ? { right: window.innerWidth - at.x } : { left: at.x }}
-        >
+    <div aria-live="polite">
+      {about !== undefined && (
+        <p ref={note} className="sparrow-note">
           <span className="vh">{about}. </span>
           {say('copilot.pressYourself')}
         </p>

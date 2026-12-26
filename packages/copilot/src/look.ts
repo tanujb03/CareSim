@@ -22,7 +22,7 @@ const holds = (id: string) => findControl(id)?.entry.holds;
 /** The choices stand under the name of their own field, so that none is taken for something to press. */
 function choicesOf(select: HTMLSelectElement): string {
   const open = [...select.options].filter((one) => !one.disabled).map((one) => tidy(one.label));
-  return `Choices of ${select.dataset.control ?? 'a field'}: ${open.filter(Boolean).join(' | ')}`;
+  return `Choices of ${tidy(select.labels[0]?.textContent ?? '')}: ${open.filter(Boolean).join(' | ')}`;
 }
 
 /** What a person can read on the page, one line for each piece. */
@@ -73,14 +73,14 @@ export function lookAt(registry: ControlRegistry, cover: Cover): CopilotScreen |
     const { id, label, value, disabledWhy } = entry;
     return {
       ...entry,
-      id: cover.cover(id),
+      id: cover.coverId(id),
       label: holds(id) === 'words' ? PRIVATE : cover.cover(label),
       value: value === undefined ? undefined : cover.cover(value),
       disabledWhy: disabledWhy === undefined ? undefined : cover.cover(disabledWhy),
     };
   });
   return {
-    page: cover.cover(pathname),
+    page: cover.coverId(pathname),
     controls: shownControls(covered),
     text: shorten(cover.cover(wordsOf(document.body).join('\n')), LIMITS.pageText),
     language: document.documentElement.lang || 'en',

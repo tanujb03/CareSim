@@ -7,6 +7,8 @@ export interface Cover {
   typed(names: { people: readonly string[]; groups: readonly string[] }): void;
   /** "Move Asha to Night class" becomes "Move [name 1] to [group 1]". An ID becomes "id-1". */
   cover(text: string): string;
+  /** Only the IDs, for the name of a control: "people.more" says nothing about somebody called More. */
+  coverId(id: string): string;
   /** The same for what a person asks. Words that come close to one group only, such as "the night batch", get its mark. */
   coverRequest(text: string): string;
   /** The other way round, for what comes back: a control to press, words to type, or a question to show. */
@@ -21,6 +23,7 @@ const NOT_AFTER = `(?!${LETTER})`;
 const EMAIL = String.raw`[^\s@<>(),;:"“”]+@[^\s@<>(),;:"“”]+\.[^\s@<>(),;:"“”]*[^\s@<>(),;:"“”.]`;
 const LOGIN = String.raw`${NOT_BEFORE}[a-z]{3,12}-\d{4}${NOT_AFTER}`;
 const ID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+const EVERY_ID = new RegExp(ID, 'gi');
 const MARK = /\[(?:name|group|login|email) \d+\]|(?<![\p{L}\p{Nd}-])id-\d+(?![\p{L}\p{Nd}])/gu;
 
 /** What a batch is called besides its own name. It says nothing about which one is meant. */
@@ -123,6 +126,7 @@ export function createCover(known: PrivateWords): Cover {
       made = undefined;
     },
     cover,
+    coverId: (id) => id.replace(EVERY_ID, (found) => markOf('id', found)),
     coverRequest,
     open,
   };

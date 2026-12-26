@@ -34,12 +34,18 @@ export default defineConfig({
   fullyParallel: true,
   use: { ...devices['Desktop Chrome'], baseURL: web },
   webServer: [
-    { command: 'node start-api.mjs', url: `${api}/ready`, env: { PORT: apiPort, WEB_ORIGIN: web, EDGE_SECRET } },
+    {
+      command: 'node start-api.mjs',
+      url: `${api}/ready`,
+      env: { PORT: apiPort, WEB_ORIGIN: web, EDGE_SECRET },
+      reuseExistingServer: !isWhole,
+    },
     {
       command: `node node_modules/next/dist/bin/next start --port ${TEST_PORT}`,
       cwd: '../apps/web',
       url: web,
       env: { API_ORIGIN: api, EDGE_SECRET },
+      reuseExistingServer: !isWhole,
     },
     ...(isWhole ? OTHERS : []),
   ],

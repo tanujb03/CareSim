@@ -26,7 +26,8 @@ export function watchPerson(onPerson: () => void): () => void {
     if (!event.isTrusted || stopped) return;
     // On the screen, not on the page: a page that moves under a mouse at rest is no movement of the person.
     const at = { x: event.screenX, y: event.screenY };
-    from ??= at;
+    // The first move that is seen may be a long one already.
+    from ??= { x: at.x - event.movementX, y: at.y - event.movementY };
     if (Math.hypot(at.x - from.x, at.y - from.y) > FAR) stop();
   };
   const onPress = (event: Event) => {

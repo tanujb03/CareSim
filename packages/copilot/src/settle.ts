@@ -17,7 +17,9 @@ export function sleep(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-/** Looking twice with this between. Longer than the page waits after the last letter before it searches (250 ms). */
+/** After the last letter a page may wait before it searches: People waits 250 ms. */
+export const AFTER_TYPING = 300;
+/** Looking twice with this between. */
 const APART = 300;
 /** Longer than any answer of a server that is awake. */
 const LONGEST = 15_000;
