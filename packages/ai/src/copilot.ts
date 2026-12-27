@@ -29,8 +29,11 @@ const Step = z.strictObject({
   control: z.string(),
   value: z.string().nullable(),
 });
+/** Why it cannot. Our own words stand behind each, because a model's words could claim what is not true. */
+const WHY_NOT = ['not_on_page', 'only_the_person', 'not_understood', 'not_in_caresim', 'none'] as const;
 const Thought = z.strictObject({
   next: z.enum(['steps', 'ask', 'done', 'cannot', 'health']),
+  why: z.enum(WHY_NOT),
   steps: z.array(Step),
   words: z.string(),
   choices: z.array(z.string()),

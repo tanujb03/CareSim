@@ -22,7 +22,7 @@ const thinking = (more: Partial<Thinking> = {}): Thinking => ({
   ...{ request: 'Make a batch for [name 1]', screen, done: [], answers: [] },
   ...more,
 });
-const THOUGHT = { next: 'steps', words: '', choices: [], changes: 1, plan: [] };
+const THOUGHT = { next: 'steps', why: 'none', words: '', choices: [], changes: 1, plan: [] };
 const step = { action: 'click', control: 'batches.new', value: null };
 
 /** An AI whose service gives this answer, and what it was sent. */

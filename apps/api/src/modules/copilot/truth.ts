@@ -8,8 +8,10 @@ import type { Session } from '../../http/session.ts';
 // "The result reported is what the server confirmed, not what the model believes" (SDD 14.3). The log of changes knows
 // what was really saved, and which of it came from the Copilot. What a step says of itself is only what was seen.
 
-/** "cannot": the page has no way to do it. */
-export type Ending = 'finished' | 'stopped' | 'cannot';
+const CANNOT = ['cannot', 'notOnPage', 'onlyYou', 'notUnderstood', 'notInCareSim'] as const;
+/** "replaced": the person has started another run. The others say why it cannot go on. */
+export type Ending = 'finished' | 'stopped' | 'replaced' | (typeof CANNOT)[number];
+const isCannot = (end: Ending) => CANNOT.some((one) => one === end);
 export type StepDone = CopilotRunDoc['steps'][number];
 
 /**
@@ -34,9 +36,9 @@ export function createTruth(db: Db) {
   const [audit, batches, memberships] = [scoped(db, 'audit'), scoped(db, 'batches'), scoped(db, 'memberships')];
 
   /** What this person's Copilot has saved since the run began. Not what they did by hand meanwhile. */
-  async function savedIn(caller: Session, { createdAt }: Pick<CopilotRunDoc, 'createdAt'>): Promise<AuditDoc[]> {
-    if (caller.centreId === undefined) return [];
-    const ask = { actorId: caller.userId, byCopilot: true, createdAt: { $gte: createdAt } };
+  async function savedIn(caller: Session, run: Pick<CopilotRunDoc, 'createdAt' | 'begunIn'>): Promise<AuditDoc[]> {
+    if (caller.centreId === undefined || caller.centreId !== run.begunIn) return [];
+    const ask = { actorId: caller.userId, byCopilot: true, createdAt: { $gte: run.createdAt } };
     return audit.list(scopes.centre(caller), ask);
   }
 
@@ -66,20 +68,26 @@ export function createTruth(db: Db) {
    */
   async function summary(
     caller: Session,
-    run: Pick<CopilotRunDoc, 'createdAt' | 'steps' | 'left'>,
+    run: Pick<CopilotRunDoc, 'createdAt' | 'begunIn' | 'steps' | 'left'>,
     end: Ending,
     language: Language,
   ): Promise<string> {
     const done = await sayEach(caller, await savedIn(caller, run), language);
-    const seen = onlySeen(run.steps).map(({ did }) => did);
+    // Ended from another centre, the log cannot be asked, so nothing counts as confirmed.
+    const isHere = caller.centreId === run.begunIn;
+    const seen = onlySeen(isHere ? run.steps : run.steps.map((one) => ({ ...one, confirmed: false }))).map(
+      ({ did }) => did,
+    );
     const say = (word: 'saved' | 'seen' | 'left', all: readonly string[]) =>
       all.length > 0 ? [copilotText(word, language, { list: all.join('; ') })] : [];
-    const left = [...new Set([...neverWorked(run.steps), ...(end === 'stopped' ? run.left : [])])];
+    const left = [
+      ...new Set([...neverWorked(run.steps), ...(end === 'stopped' || end === 'replaced' ? run.left : [])]),
+    ];
     const parts = [
       ...(end === 'finished' ? [] : [copilotText(end, language)]),
       ...say('saved', done),
       ...say('seen', seen),
-      ...(end !== 'cannot' && done.length + seen.length === 0 ? [copilotText('nothing', language)] : []),
+      ...(!isCannot(end) && done.length + seen.length === 0 ? [copilotText('nothing', language)] : []),
       ...say('left', left),
     ];
     return parts.join(' ');

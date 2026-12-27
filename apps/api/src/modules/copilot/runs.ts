@@ -1,3 +1,4 @@
+import type { Thought } from '@caresim/ai';
 import type {
   CopilotEvents,
   CopilotRun,
@@ -21,8 +22,8 @@ import { newToken } from '../../keyed.ts';
 import type { Identity } from '../identity/service.ts';
 import type { CopilotMind } from './mind.ts';
 import { createNames, type Hidden, openAll } from './names.ts';
-import { createTruth, type Ending } from './truth.ts';
 import { CHANGES_WITHOUT_PLAN, changesIn, type Kept, MOST_KEPT, type Move, nextMove, type Result } from './steps.ts';
+import { createTruth, type Ending } from './truth.ts';
 
 // A run of the Copilot (SDD 14.3): a request, and what became of it, step by step. The model proposes. What goes out is
 // decided here, by the list of controls that the browser has just sent.
@@ -63,6 +64,15 @@ const BECAUSE: Readonly<Record<(Move & { do: 'think' })['because'], string | und
   critical: 'Only a person may press the next control.',
   not_for_this: 'That cannot be done with the next control.',
 };
+
+const CANNOT = {
+  not_on_page: 'notOnPage',
+  only_the_person: 'onlyYou',
+  not_understood: 'notUnderstood',
+  not_in_caresim: 'notInCareSim',
+  none: 'cannot',
+} as const satisfies Record<Thought['why'], Ending>;
+const OPEN = { status: { $nin: ['done', 'stopped'] satisfies Status[] } };
 
 export function createRuns({ db, identity, mind, counts, budget = BUDGET }: CopilotParts) {
   const scopes = createScopes(db);
@@ -156,7 +166,7 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
     const { next, words, choices, plan } = thought;
     if (next === 'health') return with_(end('done', copilotText('health', language)));
     if (next === 'done') return with_(await endTruly(caller, doc, 'finished', language));
-    if (next === 'cannot') return with_(await endTruly(caller, doc, 'cannot', language));
+    if (next === 'cannot') return with_(await endTruly(caller, doc, CANNOT[thought.why], language));
     if (next === 'ask') {
       const question = words.trim();
       if (question === '') return with_(await endTruly(caller, doc, 'cannot', language));
@@ -213,6 +223,29 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
     }
   }
 
+  /** Ends a run from outside, also in the middle of a thought. */
+  async function close(caller: Session, before: CopilotRunDoc, how: 'stopped' | 'replaced') {
+    // It may have been saved in the moment before.
+    const confirmed = (await truth.savedIn(caller, before)).length > before.saved;
+    const steps = before.steps.map((one) => (one.result === '' ? { ...one, confirmed } : one));
+    const { changes } = await endTruly(caller, { ...before, steps }, how, await identity.languageOf(caller));
+    return runs.noteIf(scopes.self(caller), before._id, OPEN, changes, { without: ['claim', 'asked'] });
+  }
+
+  /**
+   * One person has one run: what the Copilot saves can then be told apart. The newer of two goes on. Each looks after it
+   * is saved itself, so of two that start in one moment at least one sees the other, and both choose the same.
+   */
+  async function onlyThis(caller: Session, doc: CopilotRunDoc): Promise<void> {
+    const others = await runs.list(scopes.self(caller), { $and: [OPEN, { _id: { $ne: doc._id } }] });
+    const isNewer = (one: CopilotRunDoc) =>
+      one.createdAt.getTime() === doc.createdAt.getTime() ? one._id > doc._id : one.createdAt > doc.createdAt;
+    for (const one of others) if (!isNewer(one)) await close(caller, one, 'replaced');
+    if (!others.some(isNewer)) return;
+    await close(caller, doc, 'replaced');
+    throw new ApiError('INVALID_STATE', { details: { status: 'stopped' } });
+  }
+
   /** Saves first, and tells then. The same question sent again hears the same. */
   type Known = { readonly token: string; readonly key: string; readonly hidden: Hidden };
   async function save(caller: Session, id: string, { token, key, hidden }: Known, outcome: Outcome, tell: Tell) {
@@ -257,7 +290,10 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
       const { doc, isNew } = await runs.create(
         scope,
         { _id: id, request },
-        { userId: caller.userId, createdAt: now(), page: screen.page, claim, hidden: { ...hidden }, ...empty },
+        {
+          ...{ userId: caller.userId, createdAt: now(), page: screen.page, claim, hidden: { ...hidden }, ...empty },
+          ...(caller.centreId === undefined ? {} : { begunIn: caller.centreId }),
+        },
       );
       if (!isNew) {
         if (doc.last?.key !== 'start') throw new ApiError('INVALID_STATE', { details: { status: doc.status } });
@@ -265,6 +301,7 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
       }
       try {
         await mustHaveRequestsLeft(caller);
+        await onlyThis(caller, doc);
         const outcome = await answer(caller, doc, screen, undefined, await identity.languageOf(caller));
         await save(caller, id, { token: claim.token, key: 'start', hidden }, outcome, tell);
       } catch (error) {
@@ -319,16 +356,12 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
     /** Also in the middle of a thought: what comes of it is then not told any more. */
     async stop(caller: Session, id: string, { by }: z.infer<typeof StopCopilot>): Promise<CopilotRun> {
       const scope = scopes.self(caller);
-      const status = by === 'critical' ? ('waiting_for_person' as const) : ('stopped' as const);
-      const open = { status: { $nin: ['done', 'stopped'] satisfies Status[] } };
       const before = await runs.get(scope, id);
-      // It may have been saved in the moment before the person stopped it.
-      const confirmed = (await truth.savedIn(caller, before)).length > before.saved;
-      const steps = before.steps.map((one) => (one.result === '' ? { ...one, confirmed } : one));
-      const { changes } = await endTruly(caller, { ...before, steps }, 'stopped', await identity.languageOf(caller));
-      const summary = status === 'stopped' && changes.summary !== undefined ? { summary: changes.summary } : {};
-      const ended = { status, kept: [], ...summary };
-      const saved = await runs.noteIf(scope, id, open, ended, { without: ['claim', 'asked'] });
+      const waits = { status: 'waiting_for_person' as const, kept: [] };
+      const saved =
+        by === 'critical'
+          ? await runs.noteIf(scope, id, OPEN, waits, { without: ['claim', 'asked'] })
+          : await close(caller, before, 'stopped');
       return view(saved ?? (await runs.get(scope, id)));
     },
 

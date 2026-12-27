@@ -213,6 +213,8 @@ export type CopilotRunDoc = Doc & {
     /** The log has an entry that came with it. */
     confirmed: boolean;
   }[];
+  /** The centre the person was in when it began: the log of another one is not theirs to read from here. */
+  begunIn?: string;
   /** Entries that the Copilot has made in the log during this run. */
   saved: number;
   /** What was meant to be done since the last save and was not, in words. */

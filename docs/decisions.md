@@ -4,6 +4,8 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-363 | 4 | One person has one run of the Copilot. A newer one stops the older, which says so. If two start in one moment, both choose the same one to go on | Several at once, each with its number in the log | What the Copilot saved can then be told apart without a change to the log |
+| B-362 | 4 | When the Copilot cannot do something, the model only chooses a reason from a list of five, and our words stand behind each | Showing the model's words | They could claim something that is not true |
 | B-361 | 4 | A step of the Copilot that failed is named at the end, also when the model says that all is done. If it was stopped in the middle of a change, it says that this is not confirmed | Trusting "done" | A form can be saved without the choice that did not work, and nobody would notice |
 | B-360 | 4 | The Copilot's last sentence is made from the log: what this person's Copilot has saved since the run began. What was only seen on the page is called not confirmed. The model's own words are not used in it | Repeating what the model says it did | Design 14.3: "what the server confirmed, not what the model believes" |
 | B-299 | 4 | A name in a request that no page has shown is hidden by the server, which looks it up among the people of the caller's own centre: `[person 1]`. It goes back as the person typed it. A word of the app in small letters, such as "more", stays a word | Asking about every unknown word, or sending it | Design 18. The browser cannot know who works in a centre |

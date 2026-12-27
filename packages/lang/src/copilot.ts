@@ -19,13 +19,19 @@ const en = {
   handover: 'Please press this yourself',
   health:
     'I can’t help with health, medicine or treatment. Please ask your care supervisor. If someone is in danger, call 112.',
+  /** Why it cannot. */
   cannot: 'I can’t do that here.',
+  notOnPage: 'I can’t find that on this page.',
+  onlyYou: 'Only you can do that.',
+  notUnderstood: 'I didn’t understand what you’d like.',
+  notInCareSim: 'That isn’t something I can do in CareSim.',
   /** What the server has saved, what was only seen on the page, and what is missing. */
   saved: 'Done: {list}.',
   seen: 'On the page, but not confirmed: {list}.',
   nothing: 'Nothing was changed.',
   left: 'Not done: {list}.',
   stopped: 'I stopped before it was finished.',
+  replaced: 'I stopped, because you started something new.',
 } as const;
 export type CopilotWord = keyof typeof en;
 

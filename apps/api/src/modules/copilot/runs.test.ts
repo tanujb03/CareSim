@@ -224,7 +224,7 @@ test('stopped while the model thinks: what it thought is not told, and nothing g
   expect(await told).toEqual([{ event: 'INVALID_STATE', data: { status: 'stopped' } }]);
   expect(await step(0)).toMatchObject([{ event: 'INVALID_STATE' }]);
 });
-const EMPTY: Thought = { next: 'cannot', steps: [], words: '', choices: [], changes: 0, plan: [] };
+const EMPTY: Thought = { next: 'cannot', why: 'none', steps: [], words: '', choices: [], changes: 0, plan: [] };
 
 test('a person has 5 requests a day, and everybody together 60 calls. It says when, and not why', async () => {
   const thoughts = Array<Partial<Thought>>(20).fill({ next: 'done' });
@@ -409,4 +409,85 @@ test('when it cannot go on, what a model says of it is not repeated, and what wa
   await log(caller, 'batches.create', await batch(caller, 'Dawn'));
   const summary = 'I can’t do that here. Done: Made Dawn.';
   expect(await step(1)).toEqual([{ event: 'done', data: { summary } }]);
+});
+
+test('why it cannot is said in our words, one for each reason', async () => {
+  const said = {
+    not_on_page: 'I can’t find that on this page.',
+    only_the_person: 'Only you can do that.',
+    not_understood: 'I didn’t understand what you’d like.',
+    not_in_caresim: 'That isn’t something I can do in CareSim.',
+    none: 'I can’t do that here.',
+  } satisfies Record<Thought['why'], string>;
+  for (const [why, summary] of Object.entries(said) as [Thought['why'], string][]) {
+    const { start } = person([{ next: 'cannot', why, words: 'All done!' }]);
+    expect(await start()).toEqual([{ event: 'done', data: { summary } }]);
+  }
+});
+
+test('one person has one run: a second one stops the first, which says so and keeps what it had saved', async () => {
+  const steps = [press(SAVE.id), press(NEW.id)];
+  const { caller, start, step, runs, id, saved } = person([
+    { next: 'steps', steps },
+    { next: 'steps', steps: [press(NEW.id)] },
+  ]);
+  await start(FORM);
+  await log(caller, 'batches.create', await batch(caller, 'Dawn'));
+  const second = newId();
+  expect(await start(FORM, second)).toMatchObject([{ event: 'step' }]);
+  const summary = 'I stopped, because you started something new. Done: Made Dawn. Not done: press “New batch”.';
+  expect(await saved()).toMatchObject({ status: 'stopped', summary });
+  expect(await step(1)).toEqual([{ event: 'INVALID_STATE', data: { status: 'stopped' } }]);
+  // The browser that had the first one can still ask what became of it.
+  expect(await runs.stop(caller, id, { by: 'person' })).toMatchObject({ status: 'stopped', summary });
+  const { items } = await runs.list(caller, { limit: 5 });
+  expect(items.map((one) => [one.id === second, one.status])).toEqual([
+    [true, 'working'],
+    [false, 'stopped'],
+  ]);
+});
+
+test('of two that start in one moment exactly one goes on, and nobody else is touched', async () => {
+  const other = person([{ next: 'steps', steps: [press(NEW.id)] }]);
+  await other.start();
+  for (let round = 0; round < 10; round++) {
+    const thought = { next: 'steps' as const, steps: [press(NEW.id)] };
+    const { caller, start, runs } = person([thought, thought]);
+    await Promise.all([start(BATCHES, newId()), start(BATCHES, newId())]);
+    const { items } = await runs.list(caller, { limit: 5 });
+    expect(items.map(({ status }) => status).sort()).toEqual(['stopped', 'working']);
+  }
+  expect(await other.saved()).toMatchObject({ status: 'working' });
+});
+
+test('a request over the limit of the day does not stop the one that is going on', async () => {
+  const thoughts = [{ next: 'steps' as const, steps: [press(NEW.id)] }];
+  const { start, saved } = person(thoughts, { budget: { requests: 1, calls: 60 } });
+  await start();
+  expect(await start(BATCHES, newId())).toMatchObject([{ event: 'AI_BUSY' }]);
+  expect(await saved()).toMatchObject({ status: 'working' });
+});
+
+test('ended from another centre, it reads no log there and does not say that nothing was changed', async () => {
+  const { caller, start, runs, id } = person([{ next: 'steps', steps: [press(SAVE.id)] }]);
+  await start(FORM);
+  await log(caller, 'batches.create', await batch(caller, 'Dawn'));
+  const { summary } = await runs.stop({ ...caller, centreId: newId() }, id, { by: 'person' });
+  expect(summary).toBe('I stopped before it was finished. On the page, but not confirmed: Pressed “Save”.');
+});
+
+test('a run that is saved late, with a newer one already going on, gives way by itself', async () => {
+  const thought = { next: 'steps' as const, steps: [press(NEW.id)] };
+  const { caller, start, runs, id, saved } = person([thought, thought]);
+  await start();
+  setNow(new Date(Date.now() - 5_000));
+  const late = newId();
+  expect(await start(BATCHES, late)).toEqual([{ event: 'INVALID_STATE', data: { status: 'stopped' } }]);
+  setNow();
+  expect(await saved()).toMatchObject({ _id: id, status: 'working' });
+  const { items } = await runs.list(caller, { limit: 5 });
+  expect(items.find((one) => one.id === late)).toMatchObject({
+    status: 'stopped',
+    summary: 'I stopped, because you started something new. Nothing was changed.',
+  });
 });
