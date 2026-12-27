@@ -3,7 +3,7 @@ import { createAsk } from './ask.ts';
 import { format } from './format.ts';
 import { listener } from './listener.ts';
 
-// pnpm eval <job> [provider:model]. Asks real services with real keys and few free calls a day, so only when a chapter says so.
+// pnpm eval <job> [provider:model] [set]. Asks real services with real keys and few free calls a day, so only when a chapter says so.
 const JOBS = { format, listener };
 
 const job = process.argv[2] ?? '';
@@ -16,4 +16,5 @@ const folder = process.env.EVAL_ANSWERS ?? fileURLToPath(new URL('../../private/
 await JOBS[job as keyof typeof JOBS](
   createAsk({ folder, limits: { groq: 100, gemini: 200 }, pace: { groq: 20_000, gemini: 4500 } }),
   process.argv[3],
+  process.argv[4],
 );

@@ -3,6 +3,7 @@ import { LIBRARY } from '@caresim/engine';
 import { expect, test } from 'vitest';
 import { contentOf, score } from './listener.ts';
 import { LISTENER_EN, type Line } from './sets/listener-en.ts';
+import { LISTENER_EN_FRESH } from './sets/listener-en-fresh.ts';
 
 const line = (hears: string[], may: string[] = []): Line => ({ scenario: 'bath', said: 'x', hears, may });
 
@@ -23,10 +24,10 @@ test('the score: what must be heard, what may be, and what is false', () => {
   expect(f1).toBeCloseTo(0.75);
 });
 
-test('60 lines, every label is an event that can be heard in that scenario, and no line stands in the examples', async () => {
-  expect(LISTENER_EN).toHaveLength(60);
+test('170 lines, every label is an event that can be heard in that scenario, and no line stands in the examples', async () => {
+  expect([LISTENER_EN.length, LISTENER_EN_FRESH.length]).toEqual([60, 110]);
   const examples = Object.values(await listeningWords('en')).flatMap(({ yes, not }) => [...yes, ...not]);
-  for (const { scenario, said, hears, may = [] } of LISTENER_EN) {
+  for (const { scenario, said, hears, may = [] } of [...LISTENER_EN, ...LISTENER_EN_FRESH]) {
     const events = contentOf(scenario).events.map(({ id }) => id);
     for (const event of [...hears, ...may]) {
       expect(events, `${said} ${event}`).toContain(event);

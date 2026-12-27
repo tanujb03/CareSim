@@ -4,6 +4,7 @@ import type { ScenarioContent } from '@caresim/contracts';
 import { keepProven } from '@caresim/engine';
 import type { createAsk } from './ask.ts';
 import { LISTENER_EN, type Line } from './sets/listener-en.ts';
+import { LISTENER_EN_FRESH } from './sets/listener-en-fresh.ts';
 
 const contents = new Map(
   ['bath', 'tablet', 'floor'].map((name) => {
@@ -18,6 +19,8 @@ export const contentOf = (name: string): ScenarioContent => {
   if (!content) throw new Error(`There is no scenario called ${name}`);
   return content;
 };
+/** What the trainee sees when the visit begins. */
+const sceneOf = ({ stages, text }: ScenarioContent) => text.en?.stages?.[stages[0]?.id ?? '']?.cue ?? '';
 const eventsOf = ({ events, text }: ScenarioContent) =>
   events.map(({ id }) => ({ id, means: text.en?.events?.[id]?.meaning }));
 const isUnsafe = ({ scenario }: Line) => {
@@ -42,16 +45,34 @@ export function score(results: readonly Result[]) {
   return { ...sum, precision, recall, f1: part(2 * precision * recall, precision + recall) };
 }
 
-/** pnpm eval listener [provider:model]: the labelled lines, one call for each that is not saved yet. */
-export async function listener({ ask, calls }: ReturnType<typeof createAsk>, model?: string): Promise<void> {
+const SETS: Readonly<Record<string, readonly Line[]>> = {
+  own: LISTENER_EN,
+  fresh: LISTENER_EN_FRESH.filter(({ unseen }) => !unseen),
+  unseen: LISTENER_EN_FRESH.filter(({ unseen }) => unseen),
+};
+
+/** pnpm eval listener [provider:model] [own|fresh|unseen]: labelled lines, one call for each that is not saved yet. */
+export async function listener(
+  { ask, calls }: ReturnType<typeof createAsk>,
+  model?: string,
+  set = 'own',
+): Promise<void> {
+  const lines = SETS[set];
+  if (!lines) throw new Error(`Say which lines: ${Object.keys(SETS).join(', ')}`);
   const [provider, ...name] = (model ?? 'gemini:gemini-3.5-flash-lite').split(':');
   if (provider !== 'groq' && provider !== 'gemini') throw new Error('Say groq:<model> or gemini:<model>');
   const link: Link = { provider, model: name.join(':') };
   const results: Result[] = [];
   let failed = 0;
-  for (const line of LISTENER_EN) {
+  for (const line of lines) {
     const events = eventsOf(contentOf(line.scenario));
-    const messages = await listenerMessages({ text: line.said, language: 'en', before: [], events });
+    const messages = await listenerMessages({
+      text: line.said,
+      language: 'en',
+      scene: sceneOf(contentOf(line.scenario)),
+      before: [],
+      events,
+    });
     const answer = await ask({ job: 'listener', link, messages, shape: ListenerAnswer, prompt: LISTENER_PROMPT });
     if (!answer.ok) {
       failed += 1;
@@ -71,7 +92,7 @@ export async function listener({ ask, calls }: ReturnType<typeof createAsk>, mod
   const times = calls.map(({ ms }) => ms).sort((a, b) => a - b);
   const outcomes = Object.groupBy(calls, ({ outcome }) => String(outcome));
   console.log({
-    ...{ model: link.model, prompt: LISTENER_PROMPT, lines: results.length, of: LISTENER_EN.length, ...score(results) },
+    ...{ model: link.model, prompt: LISTENER_PROMPT, lines: results.length, of: lines.length, set, ...score(results) },
     ...{ calls: Object.fromEntries(Object.entries(outcomes).map(([name, all]) => [name, all?.length])) },
     typicalMs: times[Math.floor(times.length / 2)],
     tokens: calls.at(-1)?.tokens,

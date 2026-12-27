@@ -7,7 +7,7 @@ const EVENTS = ['greeted', 'rushed', 'gave_time', 'commanded', 'threatened', 'ar
   }),
 );
 const about = (more: Partial<Listening> = {}): Listening => ({
-  ...{ text: 'Good morning.', language: 'en', before: [], events: EVENTS, ...more },
+  ...{ text: 'Good morning.', language: 'en', scene: 'He sits in his chair.', before: [], events: EVENTS, ...more },
 });
 const heard = (event: string, confidence = 0.9, quote = 'x') => ({ event, quote, confidence });
 

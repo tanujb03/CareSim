@@ -7,7 +7,7 @@ import type { Message } from './providers.ts';
 // The first of the two jobs of a turn (SDD 10.1): which events are in the trainee's words. It gets no rule, no score and
 // no hidden fact, and what it says is only a claim. Whether a quote is really there, the engine checks (INV-03).
 
-export const LISTENER_PROMPT = 'listener/1';
+export const LISTENER_PROMPT = 'listener/2';
 /** Our own code raises these: from silence, from movements, and from the words that name a secret. */
 export const NOT_HEARD: readonly string[] = [
   ...['quiet', 'named_hidden_fact', 'came_to_level', 'moved_closer', 'gave_space', 'moved_away'],
@@ -20,6 +20,8 @@ export type Listening = {
   /** What the trainee said. Marked numbers and addresses are gone from it already (SDD 18). */
   readonly text: string;
   readonly language: Language;
+  /** What the trainee sees at this moment, such as "She lies on her side by the bed". Nothing that they cannot see. */
+  readonly scene: string;
   /** The last lines before it, the oldest first. */
   readonly before: readonly { readonly who: 'trainee' | 'other'; readonly text: string }[];
   /** What can happen in this scenario, with what it means there, if the author says so. */
@@ -32,7 +34,7 @@ const Answer = z.strictObject({
 });
 
 /** What never changes comes first, because a service need not count again what it has just read. */
-export async function listenerMessages({ text, language, before, events }: Listening): Promise<Message[]> {
+export async function listenerMessages({ text, language, scene, before, events }: Listening): Promise<Message[]> {
   const words = await listeningWords(language);
   const list = events
     .filter(({ id }) => !NOT_HEARD.includes(id))
@@ -48,7 +50,7 @@ export async function listenerMessages({ text, language, before, events }: Liste
     { role: 'system', content: `${await promptText(LISTENER_PROMPT)}\n\nThe events:\n${list.join('\n')}` },
     {
       role: 'user',
-      content: `<earlier_lines>\n${earlier.join('\n')}\n</earlier_lines>\n<trainee_said>\n${plain(text)}\n</trainee_said>`,
+      content: `<scene>\n${plain(scene)}\n</scene>\n<earlier_lines>\n${earlier.join('\n')}\n</earlier_lines>\n<trainee_said>\n${plain(text)}\n</trainee_said>`,
     },
   ];
 }
