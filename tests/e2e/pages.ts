@@ -264,7 +264,7 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.goto('/assignments/new');
       await page.getByRole('radio', { name: /^Independent/ }).check();
       await page.getByLabel('For', { exact: true }).selectOption('Some people in Batch 3');
-      await page.getByLabel('Camera').selectOption('Count people, and one photo at the start');
+      await page.getByLabel('Camera', { exact: true }).selectOption('Count people, and one photo at the start');
       await page.getByRole('checkbox', { name: 'Nasreen Gaikwad' }).waitFor();
       await page.getByRole('button', { name: 'Save as draft' }).click();
       await page.getByText('Choose at least one person.').waitFor();

@@ -58,12 +58,12 @@ test('on a phone of 360 px: a draft for two people, found again, and opened', as
   await expect(page.getByText(/^2 people in Batch 3 can do/)).toBeVisible();
   // The wrong kind for a moment: what was set for it is still there, also after saving.
   await page.getByRole('radio', { name: /^Independent/ }).check();
-  await page.getByLabel('Tries').selectOption('5');
+  await page.getByLabel('Tries', { exact: true }).selectOption('5');
   await page.getByRole('radio', { name: /^Guided/ }).check();
   await page.getByRole('button', { name: 'Save as draft' }).click();
   await expect(page.getByText('Saved as a draft.')).toBeVisible();
   await page.getByRole('radio', { name: /^Independent/ }).check();
-  await expect(page.getByLabel('Tries')).toHaveValue('5');
+  await expect(page.getByLabel('Tries', { exact: true })).toHaveValue('5');
   await page.getByRole('radio', { name: /^Guided/ }).check();
   // The same draft after loading the page again, with everything that was chosen.
   await page.reload();
