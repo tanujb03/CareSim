@@ -90,7 +90,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | Hidden facts must not reach the Copilot when a trainer opens it in the studio. No schema can stop that | S1-03 | S4-02 |
 | `pnpm sizes` measures JavaScript only | S1-01 | 3D, sound and fonts with the chapters that add them |
 | The moving room was tried on one phone, a strong one. The fall to still pictures is proven by a browser test that slows the pictures down, not by a weak phone | S1-12 | When somebody has one |
-| Nobody has listened to the room's sound yet. The radio stays silent until somebody has | S3-05 | Tanuj, with two short films |
+| Mr. Joshi's room has no radio and no pressure cooker, though design 12.1 names them: no free recording was good enough. A Hindi song of the 80s or 90s, heard softly, is what Tanuj would like | S3-05 | When a free one is found |
 | Two small blue spots of his pyjama show through the kurta on his lap in `open_hands` | S3-05 | With the next run of Blender |
 | After a change to his poses or the light, the still pictures have to be taken again: `node apps/web/stills.mjs` | S3-05 | – |
 | The browser test of the room is not part of `pnpm check` | S1-12 | Run it after every change to `packages/scene` |

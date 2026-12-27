@@ -1,6 +1,6 @@
 /**
- * What the room does without you: a breath of wind lifts the curtain, the fan stirs the calendar, a bird calls, a
- * neighbour's pressure cooker whistles. Only sums of the time, so a test can listen for hours.
+ * What the room does without you: a breath of wind lifts the curtain, the fan stirs the calendar, birds call, a clock is
+ * heard for a while, a street far away. Only sums of the time, so a test can listen for hours.
  */
 import { smooth } from './gestures.ts';
 
@@ -26,9 +26,11 @@ interface Kind {
 }
 export const KINDS = {
   wind: { id: 1, stretch: 19_000, often: 0.85, lasts: [6000, 9000] },
-  whistle: { id: 2, stretch: 70_000, often: 0.7, lasts: [1500, 2600] },
-  bird: { id: 3, stretch: 9000, often: 0.6, lasts: [500, 1400] },
-  horn: { id: 4, stretch: 38_000, often: 0.55, lasts: [300, 700] },
+  // As long as the longest piece of each in assets/sound. In the mix that Tanuj chose, birds came twice in 40 seconds,
+  // clock and street once.
+  birds: { id: 2, stretch: 17_000, often: 0.8, lasts: [3500, 3500] },
+  clock: { id: 3, stretch: 37_000, often: 0.8, lasts: [7000, 7000] },
+  street: { id: 4, stretch: 41_000, often: 0.85, lasts: [7000, 7000] },
 } as const satisfies Record<string, Kind>;
 export type HappeningKind = keyof typeof KINDS;
 

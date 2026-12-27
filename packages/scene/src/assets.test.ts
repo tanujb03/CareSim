@@ -1,4 +1,4 @@
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 import { ASSETS, BUDGET, FILES, measure } from '../tools/measure.mjs';
@@ -24,4 +24,13 @@ test('INV-19 every still picture is there and small, and none is left over', () 
   expect(sizes).toHaveLength(128);
   expect(Math.max(...sizes)).toBeLessThanOrEqual(60_000);
   expect(readdirSync(`${ASSETS}stills`)).toHaveLength(sizes.length);
+});
+
+test('the sound of the room is at most 600 KB, and every recording in it is credited', () => {
+  const sounds = readdirSync(`${ASSETS}sound`);
+  const sizes = sounds.map((name) => statSync(`${ASSETS}sound/${name}`).size);
+  expect(sounds).toHaveLength(6);
+  expect(sizes.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(600_000);
+  const credits = readFileSync(`${ASSETS}../../../art/CREDITS.md`, 'utf8');
+  for (const name of sounds) expect(credits, name).toContain(`\`${name}\``);
 });
