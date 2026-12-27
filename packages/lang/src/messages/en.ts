@@ -388,7 +388,7 @@ export const en = {
     guided: 'Guided',
     guidedSays: 'Hints on. Any number of tries',
     independent: 'Independent',
-    independentSays: 'No hints. Everything on the right can apply',
+    independentSays: 'No hints. You can also set tries, the camera and a class code',
     inClassToo: 'Independent, in class',
     which: 'Which visit',
     version: '{title} (version {n})',

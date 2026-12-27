@@ -20,7 +20,7 @@ import { useDueDay } from '../language/day.ts';
 import { useProblem } from '../language/problems.ts';
 import { Gate } from '../shell/gate.tsx';
 import { ASSIGNMENTS, assignment, languagesOf, liveScenarios } from './data.ts';
-import { bodyOf, fitting, savedOf, type Values } from './values.ts';
+import { bodyOf, fitting, keeping, savedOf, type Values } from './values.ts';
 
 const WEEK = 7 * 86_400_000;
 /** As the screen offers them. A centre with another number has that one too. */
@@ -121,7 +121,7 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
         },
       });
       setSaved(made);
-      setDraft({ base: savedOf(made), values: savedOf(made).values });
+      setDraft({ base: savedOf(made), values: keeping(savedOf(made).values, draft.values) });
       return made;
     }
     let last = saved;
@@ -139,11 +139,11 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
       },
     );
     if ('chooseFirst' in end) {
-      setDraft(end.chooseFirst);
+      setDraft({ ...end.chooseFirst, values: keeping(end.chooseFirst.values, draft.values) });
       return undefined;
     }
     setSaved(last);
-    setDraft({ base: end.saved, values: end.saved.values });
+    setDraft({ base: end.saved, values: keeping(end.saved.values, draft.values) });
     return last;
   }
   const [tried, setTried] = useState(false);

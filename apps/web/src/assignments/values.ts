@@ -19,6 +19,13 @@ type Body = NonNullable<RequestOf<'assignments.update'>['body']>;
 export const fitting = (values: Values): Values =>
   values.mode === 'independent' ? values : { ...values, limit: null, camera: 'off', supervised: false };
 
+/**
+ * After saving: what the API has now. What only an independent visit has stays in the form of a guided one, so that
+ * somebody who chose the wrong kind for a moment loses nothing.
+ */
+export const keeping = (saved: Values, { limit, camera, supervised }: Values): Values =>
+  saved.mode === 'independent' ? saved : { ...saved, limit, camera, supervised };
+
 /** What the API gets of some of them. Hints go with the kind. */
 export const bodyOf = (some: Partial<Values>): Omit<Body, 'rev'> => ({
   ...some,
