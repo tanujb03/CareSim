@@ -612,7 +612,7 @@ The Debrief may see hidden facts, because it runs after the attempt. Any fact th
 | Model names | Only in settings, never in code. Providers retire models at short notice |
 | Moving on | After a timeout, rate limit, server error, or two invalid answers |
 | Circuit breaker | A provider failing 5 times in a minute is skipped for 2 minutes |
-| Budget | Calls counted per provider per day in the database; at 90% it moves to last place |
+| Budget | Calls counted per model per day in the database; at 90% a model moves to last place |
 | Recorded | Job, provider, model, prompt version, time, tokens, retries. Never the text in ordinary logs |
 | Local model | Any server with the common chat format. Used for bulk tests |
 

@@ -56,6 +56,15 @@ function parsed(text: unknown): unknown {
   }
 }
 
+const NO_TOKENS: Tokens = { in: 0, out: 0, cached: 0 };
+/** Groq checks the shape itself. Its model answered, only wrongly: no fault of the service. */
+const MISSED_SHAPE = 'json_validate_failed';
+/** Only the short code of an error. Beside it stands what the model wrote, which may repeat our words. */
+async function codeOf(answer: Response): Promise<unknown> {
+  const said: unknown = await answer.json().catch(() => undefined);
+  return Reflect.get(Object(Reflect.get(Object(said), 'error')), 'code');
+}
+
 /** One request to one model. Follows no redirect, because the key must reach nobody else. */
 export async function ask(call: Call, signal: AbortSignal, send: typeof fetch): Promise<Answer | Failure> {
   const { address, extras } = PROVIDERS[call.provider];
@@ -71,7 +80,9 @@ export async function ask(call: Call, signal: AbortSignal, send: typeof fetch): 
     });
     if (!answer.ok) {
       const wait = Number(answer.headers.get('retry-after'));
-      await answer.body?.cancel();
+      if (answer.status === 400 && (await codeOf(answer)) === MISSED_SHAPE)
+        return { ok: true, content: undefined, tokens: NO_TOKENS };
+      await answer.body?.cancel().catch(() => undefined);
       return { ok: false, why: answer.status, ...(wait > 0 ? { waitSeconds: wait } : {}) };
     }
     const given: unknown = await answer.json();

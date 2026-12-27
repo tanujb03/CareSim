@@ -106,6 +106,13 @@ test('an answer of another shape: once more, then the next one', async () => {
       [1, 'answered'],
     ]);
   }
+  // Groq looks at the shape itself and says 400, with what the model wrote. That is no fault of the service either.
+  const missed = () =>
+    Response.json({ error: { code: 'json_validate_failed', failed_generation: SAID } }, { status: 400 });
+  const own = setUp([BIG], (_, n) => (n % 2 === 0 ? HELLO() : missed()), { limits: { groq: 1000 } });
+  for (let i = 0; i < 6; i++) expect(await own.run()).toMatchObject({ ok: true });
+  expect(own.records.slice(0, 2).map((one) => one.outcome)).toEqual(['invalid', 'answered']);
+  expect(JSON.stringify(own.records)).not.toContain('Joshi');
   const { run } = setUp([BIG, SPARE], () => says('never'));
   expect(await run()).toEqual({ ok: false, why: 'failing' });
 });
