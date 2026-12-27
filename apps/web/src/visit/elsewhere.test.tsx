@@ -24,7 +24,7 @@ async function show(standing: Extract<Standing, { at: 'elsewhere' }>, who: Parti
   render(
     <QueryClientProvider client={data}>
       <Words language="en" messages={await loadMessages('en')}>
-        <Elsewhere standing={standing} visit={{ move } as unknown as Visit} />
+        <Elsewhere standing={standing} visit={{ move } as unknown as Visit} isNews={false} />
       </Words>
     </QueryClientProvider>,
   );
@@ -67,6 +67,30 @@ test('a wrong PIN says so, empties the field and keeps the reason', async () => 
   expect(reason().value).toBe('battery');
 });
 
+test('no connection: it says so, and the same press again is enough', async () => {
+  const move = await show(AWAY);
+  move.mockRejectedValueOnce(new CallFailed('UNREACHABLE', 'x'));
+  fireEvent.change(reason(), { target: { value: 'battery' } });
+  fireEvent.change(screen.getByLabelText(/^Your PIN/), { target: { value: PIN } });
+  press('Bring it here');
+  await screen.findByText(/^We can’t reach CareSim/);
+  press('Bring it here');
+  await waitFor(() => expect(move).toHaveBeenCalledTimes(2));
+  expect(move).toHaveBeenLastCalledWith({ secret: PIN, reason: 'battery' });
+});
+
+test('half a PIN: the field is marked, and has the focus', async () => {
+  const move = await show(AWAY);
+  const fields = [{ field: 'secret', problem: 'invalid_format' }];
+  move.mockRejectedValueOnce(new CallFailed('VALIDATION_FAILED', 'x', { fields }));
+  fireEvent.change(reason(), { target: { value: 'battery' } });
+  fireEvent.change(screen.getByLabelText(/^Your PIN/), { target: { value: '482' } });
+  press('Bring it here');
+  const box = screen.getByLabelText<HTMLInputElement>(/^Your PIN/);
+  await waitFor(() => expect(box.getAttribute('aria-invalid')).toBe('true'));
+  expect([document.activeElement, box.value]).toEqual([box, '482']);
+});
+
 test('the same browser: no question about the reason, and it says that a tab was closed', async () => {
   const move = await show({ ...AWAY, sameBrowser: true });
   expect(screen.queryByLabelText('Why are you moving it?')).toBeNull();
@@ -81,8 +105,14 @@ test('somebody with an email is asked for the password', async () => {
   expect(screen.getByLabelText('Your password').getAttribute('type')).toBe('password');
 });
 
-test('whoever is no trainee cannot move it', async () => {
+test('a trainee who is a trainer as well may move it', async () => {
+  await show(AWAY, { active: { id: 'a', centre: 'Shakti', roles: ['trainee', 'trainer'] } });
+  expect(screen.getByRole('button', { name: 'Bring it here' })).toBeDefined();
+});
+
+test('whoever is no trainee cannot move it, and finds a way out', async () => {
   await show(AWAY, { active: { id: 'a', centre: 'Shakti', roles: ['trainer'] } });
   expect(screen.getByRole('heading').textContent).toBe('This visit is open somewhere else');
   expect(screen.queryByRole('button')).toBeNull();
+  expect(screen.getByRole('link').getAttribute('href')).toBe('/');
 });

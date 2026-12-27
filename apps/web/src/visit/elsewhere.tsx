@@ -6,42 +6,50 @@ import { flushSync } from 'react-dom';
 import { useTranslations } from 'use-intl';
 import { useAction } from '../api/action.ts';
 import { codeOf, useMe } from '../api/data.ts';
-import { toFirstWrong } from '../door/form.ts';
+import { toFirstWrong, wrongFields } from '../door/form.ts';
 import { SecretField } from '../door/secret-field.tsx';
 import { useProblem } from '../language/problems.ts';
 import { FootBar } from '../shell/foot-bar.tsx';
-import { isTrainee } from '../shell/roles.ts';
 import { useClock, useStarted } from './started.ts';
 import type { Reason, Standing, Visit } from './visit.ts';
 
 const REASONS = ['battery', 'closed_tab', 'network', 'other'] as const satisfies readonly Reason[];
 
-/** A shut door, and what is going on behind it. Not one word of the visit (INV-07). */
-function Shut({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * A shut door, and what is going on behind it. Not one word of the visit (INV-07). `isNews`: the page has changed by
+ * itself, and what had the focus is gone. So the heading takes it, and a screen reader says what happened.
+ */
+function Shut({ title, isNews, children }: { title: string; isNews: boolean; children: ReactNode }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (isNews) heading.current?.focus();
+  }, [isNews]);
   return (
     <div className="grid max-w-[var(--width-text)] grow content-start gap-4 px-4 pt-8 pb-6">
       <div className="door">
         <span className="clay door-shut" />
       </div>
-      <h1 className="title">{title}</h1>
+      <h1 ref={heading} tabIndex={-1} className="title">
+        {title}
+      </h1>
       {children}
     </div>
   );
 }
 
-export function InOtherTab() {
+export function InOtherTab({ isNews }: { isNews: boolean }) {
   const t = useTranslations('elsewhere');
   return (
-    <Shut title={t('otherTab')}>
+    <Shut title={t('otherTab')} isNews={isNews}>
       <p className="body">{t('goOnThere')}</p>
     </Shut>
   );
 }
 
-type ElsewhereProps = { standing: Extract<Standing, { at: 'elsewhere' }>; visit: Visit };
+type ElsewhereProps = { standing: Extract<Standing, { at: 'elsewhere' }>; visit: Visit; isNews: boolean };
 
 /** The screen Elsewhere: the visit is on another device, or it was in a tab of this browser that is closed. */
-export function Elsewhere({ standing: { startedAt, movedAt, sameBrowser = false }, visit }: ElsewhereProps) {
+export function Elsewhere({ standing: { startedAt, movedAt, sameBrowser = false }, visit, isNews }: ElsewhereProps) {
   const t = useTranslations('elsewhere');
   const problem = useProblem();
   const me = useMe();
@@ -51,12 +59,14 @@ export function Elsewhere({ standing: { startedAt, movedAt, sameBrowser = false 
   const [reason, setReason] = useState<Reason>();
   const [secret, setSecret] = useState('');
   const [tried, setTried] = useState(false);
-  const { run, busy, error } = useAction(async () => {
+  const { run, busy, error, clear } = useAction(async () => {
     try {
       const why = sameBrowser ? 'closed_tab' : reason;
       if (why) await visit.move({ secret, reason: why });
-    } finally {
-      setSecret('');
+    } catch (problem) {
+      // After a connection that failed, the same press is enough.
+      if (codeOf(problem) === 'BAD_CREDENTIALS') setSecret('');
+      throw problem;
     }
   });
   useEffect(() => {
@@ -66,31 +76,36 @@ export function Elsewhere({ standing: { startedAt, movedAt, sameBrowser = false 
   const isPassword = me.secret === 'password';
   const general = useTranslations('errors');
   const security = useTranslations('security');
+  const trouble = useTranslations('trouble');
   const wrong =
     codeOf(error) === 'BAD_CREDENTIALS'
       ? security(isPassword ? 'wrongPassword' : 'wrongPin')
-      : tried && !secret && !busy && error === undefined
+      : wrongFields(error).has('secret') || (tried && !secret && !busy && error === undefined)
         ? general('VALIDATION_FAILED')
         : undefined;
   const title = movedAt ? t('moved', { time: clock(movedAt) }) : t(sameBrowser ? 'stillOpen' : 'title');
   const words = [...(sameBrowser ? [] : [t('fair')]), ...(startedAt ? [started(startedAt)] : [])].join(' ');
   // Only a trainee may move a visit. Whoever tries a scenario out begins again.
-  if (!isTrainee(me))
+  if (!me.active?.roles.includes('trainee'))
     return (
-      <Shut title={title}>
+      <Shut title={title} isNews={isNews}>
         <p className="body">{words}</p>
+        <Button control={control('trouble.home')} label={trouble('home')} href="/" />
       </Shut>
     );
   const submit = (event: FormEvent) => {
     event.preventDefault();
     // Drawn at once, so that the first field that is missing can be found and gets the focus.
-    flushSync(() => setTried(true));
+    flushSync(() => {
+      setTried(true);
+      clear();
+    });
     if (secret && (sameBrowser || reason)) void run();
     else toFirstWrong(form.current);
   };
   return (
     <form ref={form} className="flex grow flex-col" onSubmit={submit} aria-busy={busy} noValidate>
-      <Shut title={title}>
+      <Shut title={title} isNews={isNews}>
         <p className="body">{words}</p>
         {!sameBrowser && (
           <SelectField
