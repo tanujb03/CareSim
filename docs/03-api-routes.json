@@ -1299,7 +1299,8 @@
   "scope": "batch",
   "errors": [
    "EDIT_CONFLICT",
-   "INVALID_STATE"
+   "INVALID_STATE",
+   "LANGUAGE_NOT_READY"
   ],
   "critical": false,
   "copilot": "allowed",
@@ -1318,7 +1319,8 @@
   ],
   "scope": "batch",
   "errors": [
-   "INVALID_STATE"
+   "INVALID_STATE",
+   "LANGUAGE_NOT_READY"
   ],
   "critical": false,
   "copilot": "allowed",
@@ -1356,7 +1358,8 @@
   ],
   "scope": "batch",
   "errors": [
-   "INVALID_STATE"
+   "INVALID_STATE",
+   "LANGUAGE_NOT_READY"
   ],
   "critical": false,
   "copilot": "allowed",

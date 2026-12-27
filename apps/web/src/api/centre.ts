@@ -6,7 +6,7 @@ import { of } from './data.ts';
 
 type Page<T> = { items: T[]; next?: string | undefined };
 /** Asks for one page after the other, at most this many. "more": there are others after them. */
-async function pages<T>(ask: (cursor?: string) => Promise<Page<T>>, most = Number.POSITIVE_INFINITY) {
+export async function pages<T>(ask: (cursor?: string) => Promise<Page<T>>, most = Number.POSITIVE_INFINITY) {
   const items: T[] = [];
   let cursor: string | undefined;
   for (let n = 0; n < most; n++) {

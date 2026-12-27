@@ -111,6 +111,7 @@ export function Elsewhere({ standing: { startedAt, movedAt, sameBrowser = false 
       <FootBar problem={error === undefined || wrong ? undefined : problem(error)}>
         <Button
           control={control('elsewhere.move')}
+          kind="chalk"
           type="submit"
           label={t(sameBrowser ? 'carryOn' : 'bring')}
           className="w-full"

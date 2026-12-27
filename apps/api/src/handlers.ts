@@ -1,5 +1,7 @@
 import type { Db, MongoClient } from 'mongodb';
 import type { Handlers } from './http/router.ts';
+import { assignmentsRoutes } from './modules/assignments/routes.ts';
+import { createAssignments } from './modules/assignments/service.ts';
 import { centresRoutes } from './modules/centres/routes.ts';
 import { createCentres } from './modules/centres/service.ts';
 import { frameworkRoutes } from './modules/framework/routes.ts';
@@ -34,6 +36,7 @@ export const createHandlers = (parts: Parts): Handlers => {
     ...frameworkRoutes(createFramework({ ...parts, published: studio.versions.published })),
     ...notifyRoutes(createNotify(parts)),
     ...studioRoutes(studio),
+    ...assignmentsRoutes(createAssignments(parts)),
     ...practiceRoutes(practice),
     ...platformRoutes(parts.db),
   };

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.13, locked** |
+| Version | **1.14, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -39,6 +39,7 @@
 | 1.11 | Day 3 | 10.5, 24 | One person scores the 40 conversations, 10 of them twice. SP-7 asks Tanuj alone | Nobody else can help. The documents say so, and say what that does not prove | Tanuj, with the lead |
 | 1.12 | Day 3 | 9.3 | The server can work out a device key again, for the same request sent twice | Section 16.1 asks that the same request gives the first result. With the hash alone, a lost answer would lose the key | Agreed by the lead |
 | 1.13 | Day 4 | 14.2, 14.4 | An AI service is shown marks in place of names, IDs and centre details. The key or press that stops the sparrow does only that | Section 18 forbids those words, and did not say how the Copilot does without them. A press that means "stop" could otherwise hit a button that has just moved under the finger | Agreed by the lead |
+| 1.14 | Day 4 | 15.2, 24 | Mr. Joshi speaks with a ready Indian voice of a speech service, which Tanuj chose by ear. SP-7 asks about that voice | Tanuj heard every sample of the described voices, and none sounded Indian | Agreed by the lead |
 
 ---
 
@@ -982,13 +983,13 @@ The provider for each language is chosen after spike SP-2 (section 24).
 
 | Step | What happens |
 |---|---|
-| 1 | Describe the voice in words to Indic Parler-TTS (open, Apache-2.0): age, pace, roughness, warmth. It creates a voice that belongs to nobody |
-| 2 | Make many short samples in Hindi and Marathi; keep the best 10 to 15 seconds as his **reference voice** |
-| 3 | Make every prepared line from that reference, so he always sounds like the same man |
-| 4 | If the chosen live speech service can build a voice from a sample, give it the same reference, so live replies match too |
+| 1 | He speaks with a ready Indian voice that a speech service offers for such use: Sarvam Bulbul v3, speaker `rahul`. Tanuj chose it by ear on Day 4 |
+| 2 | Every prepared line, in Hindi and Marathi, is made once with it, at a pace that Tanuj chose by ear, and kept as our own file |
+| 3 | Live replies use the same voice as long as the free allowance lasts. Then the device's own voice speaks. SP-2 decides |
+| 4 | This voice is never used as a sample for another model (INV-23), and never described as made up or as belonging to nobody |
 | Better, if found | A real older voice artist or volunteer, with signed permission that names this use |
 
-**Why not copy a speaker from a public recording set?** Suitable sets exist, with speakers over 60 who agreed to be recorded. But their published consent does not mention copying their voice, and the open voice-copying model we would use forbids it without explicit permission. An unknown grandfather should not find his voice playing a man with dementia.
+**Why not copy a speaker from a public recording set?** Suitable sets exist, with speakers over 60 who agreed to be recorded. But their published consent does not mention copying their voice, and the open voice-copying model we looked at forbids it without explicit permission. An unknown grandfather should not find his voice playing a man with dementia.
 
 **How he speaks.** `04c-patient-voice.md` section 4 gives rules drawn from research: for example, he says *tum* to a young carer, never *aap*, and *beta* only once he trusts them. The Patient prompt and its tests follow the same rules, so prepared lines and live replies sound like one man.
 
@@ -1306,7 +1307,7 @@ Small experiments, each with a deadline and a fallback, so none can block the pr
 | SP-4 | Does lowering your head register reliably from a laptop and a phone? | Middle of S5 | Button and key only |
 | SP-5 | Does the Copilot reach 85% on its 30 tasks? | End of S4 | Fewer supported tasks |
 | SP-6 | Does the real free server behave like our memory test? It passed locally, at 246 MB of 512 MB | End of S1 | Run jobs on request |
-| SP-7 | Does the described voice sound like a real older man, and do his lines sound natural, to Tanuj? Not tested with other listeners, and said so wherever the voice is described | End of S2 | A voice artist with permission; until then, the best ordinary voice |
+| SP-7 | Does the chosen ready voice sound like a real older man, and do his lines sound natural, to Tanuj? Not tested with other listeners, and said so wherever the voice is described | End of S2 | A voice artist with permission; until then, the best ordinary voice |
 
 **Unknown and stated plainly:** whether training centres want this, whether the scenarios are clinically sound, and whether practice here improves care in real homes. The project makes no claim about any of them.
 

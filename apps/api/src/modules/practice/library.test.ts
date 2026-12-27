@@ -32,7 +32,15 @@ async function trainee() {
   };
   return { ...who, phone, batchId, past };
 }
-type Item = { scenarioId: string; open: boolean; whyClosed?: string; myBest?: string; languages: string[] };
+type Item = {
+  scenarioId: string;
+  title: string;
+  briefing: string;
+  open: boolean;
+  whyClosed?: string;
+  myBest?: string;
+  languages: string[];
+};
 
 describe('the library', () => {
   test('gives the live version of each scenario, with its words in the language that was asked for', async () => {
@@ -50,6 +58,22 @@ describe('the library', () => {
       { ...item, title: mr?.title, briefing: mr?.briefing, contentNote: mr?.contentNote },
     ]);
     expect((await phone.get('/library?language=hi')).answer.items).toEqual([]); // Not approved in it yet.
+  });
+
+  test('a language that is not approved is not read either, also by somebody whose app speaks it', async () => {
+    const { centreId, userId } = await trainee();
+    const languages = ['en', 'hi', 'mr'].map((one) => ({ language: one, approved: one === 'en' }));
+    await saveVersion(db, centreId, { languages });
+    await saveVersion(db, centreId);
+    // Nobody can choose Marathi for the app yet, so this asks the service itself.
+    const { library } = createPractice({ ...database, identity });
+    const caller = { userId, centreId, roles: ['trainee' as const] };
+    const { items } = await library(caller, { id: newId(), antiForgery: '', language: 'mr' }, { limit: 20 });
+    const { mr, en } = BATH.text;
+    expect(items.map(({ title, briefing }) => [title, briefing])).toEqual([
+      [mr?.title, mr?.briefing],
+      [en?.title, en?.briefing],
+    ]);
   });
 
   test('INV-01 nothing hidden, and no rule, is in it', async () => {

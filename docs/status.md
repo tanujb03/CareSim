@@ -6,7 +6,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 **S3-02**, saving a turn, whatever happens. Built, and waiting for the lead. By calling the API, a trainee starts a visit, speaks, moves, and hears him answer in a stream; pauses, finishes, gives up; shares or deletes free practice. Each turn is saved once, whatever fails on the way. A stand-in takes the place of the AI until S3-04. No screens yet.
 
-**S2-05**, the studio's server side, beside it: every step in the life of a scenario, saving, checking, review, publishing, comparing and coverage, by calling the API. It waits for the lead. **S2-09**, Mr. Joshi's voice: the notebook ran on Day 3, and Tanuj kept none of its voices, because they sound foreign. So there is no voice yet, and the lead decides how it goes on.
+**S2-09**, Mr. Joshi's voice: Tanuj chose a ready one by ear on Day 4, Sarvam Bulbul v3, speaker `rahul`. `tools/voice-lines.mjs` makes the lines. Tanuj chose 40 lines one by one; the "hmm" is left out. The files stay outside the repository, because its terms forbid handing them out, so S5 needs a place for them.
 
 ## Next
 
@@ -17,6 +17,8 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | Chapter | What works |
 |---|---|
 | S4-01 | The sparrow can use the page: it finds controls by the control list alone, flies there, presses, types, chooses and picks days, and waits until the page is at rest. Any mouse move, key or touch stops it at once, and it never types over a person's words. It lands at critical buttons, looks down and asks the person to press. What an AI service will be shown of a page holds no names, IDs or addresses. Nothing in the app starts it yet: the panel is S4-03 |
+| S3-01 | A trainer sets a published scenario for a batch or for some people in it: guided or independent, until a day, in the languages that are ready. They see where everybody is, without a word of any visit, and give everybody or one person more time or more tries. Trainees are told once, and read what will be recorded before they start. Everything stays with the version that was set. Activity says what happened to set visits and scenarios. API contract 1.12, screens 1.7. S5-05 adds the class code, and S3-10 the way to each review |
+| S2-05 | By calling the API, a scenario goes through its whole life: a draft is saved with what can be seen at once, checked in full, sent to a reviewer, given back or approved, published, paused, started again and retired. Nobody approves what they wrote a part of. What was published never changes (INV-04). Two versions are compared in sentences, and coverage says which criteria of the course have a scenario. A manager reads all of it without the hidden facts. API contract 1.11. No screens yet; S2-06 builds them |
 | S3-05 | Mr. Joshi's room follows his trust in five steps: light, colour, camera, posture, gaze and quiet sound, with 14 poses and 10 gestures. He folds the towel, lays it aside, and takes it back when trust falls. Three quality levels, chosen by the device and lowered by themselves; still pictures for every step and cue of scenario 1 always lie ready under the moving room. You can come down to his level. A home without a room is a plain wall with the cue's words. `/dev/room` shows it all, in development only. S3-06 puts it on a visit |
 | S2-04 | Three complete scenarios in English, Hindi and Marathi: the bath, the extra tablet, found on the floor. The checker finds nothing in them. A rule can ask which hidden fact was named, and the checker has four more codes, CHK-20 to CHK-23. None is clinically reviewed, and their words always come with the label. No screens yet |
 | S2-03 | The engine finds the path not taken: at most two moments where another event would have been better, with the numbers that show it. It also sends 2,000 made-up trainees through a scenario in under a tenth of a second once warm, and says where they end and where they get stuck. A hidden fact can be named only while it is locked. No screens yet |
@@ -58,13 +60,11 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | A trainee in scenario 3 will say "ambulance" and "112". The safety stop must not end the visit for that | S2-04 | S3-04.5 |
 | A fallback line cannot say who speaks when two people are in the room, as in scenario 2 | S2-04 | S3-04 |
 | In scenario 3, calling for help late costs nothing | S2-04 | A professional says whether it should |
-| Setting a visit must look at the state of its version again while it saves, or a scenario could be retired in the same moment | S2-05 | S3-01 |
 | What a manager may not read is found by the guard terms. The same secret in other words still reaches them, such as "The floor… it's always wet there" | S2-05 | S3-04 makes a second, broad list, and looks at `studio/hide.ts` again |
 | No open visit is marked `contentSuspended` when its scenario is paused | S2-05 | S2-08 |
 | The picture of Quality is older than its words | S2-09 | Made again when the pictures are |
 | The picture of PathNotTaken is older than its words | S2-04 | Made again when the pictures are |
 | The debrief has no field for the steps to the main ending, so some moments cannot be explained yet | S2-03 | S3-08, two optional fields |
-| A preview can still begin on the draft before the last one, if both are saved within the same few milliseconds: it reads the draft inside its transaction, but does not change it | S3-02 | S2-05, when `endPreviews` is connected |
 | Numbers said in words, such as "nine eight two", are not hidden before a turn is saved. Digits of every script are | S3-02.5 | An accepted limit |
 | `RATE_LIMITED` for a second movement within 3 seconds must look calm: the button waits, and nobody is told off | S3-02.4 | S3-06 |
 | If the database falls silent while a turn is saved, MongoDB can hold the attempt for 60 to 90 s, 78 measured twice. The same turn sent again hears "We can't save right now" until then, and is saved once | S3-02.2 | It stays |
@@ -76,8 +76,8 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | Ten wrong tries a minute, by anybody, keep the owner of a login from using a code or signing in from a new device for that minute | S1-05 | It stays. Devices the owner has used before have their own count |
 | Node.js 22 gets no more fixes after April 2027 | S1-11 | S6-07 |
 | "Keeping for less time: says how many visits will be removed, and when": the API gives neither. The page says what will be removed, without a number | S1-10 | With the first route that counts visits |
-| "Close 2 assignments first" has no links yet: there are no pages for assignments | S1-10 | S3-01 |
-| A chapter that writes a new kind of change to the log adds its sentence under `activity.did` in the language packs | S1-10 | Each chapter |
+| "Close 2 assignments first" has no links. The pages for assignments are for trainers, and a manager reads this sentence | S1-10 | With the first page of a visit that a manager may open |
+| A chapter that writes a new kind of change to the log adds its sentence under `activity.did` in the language packs. A test fails without it | S1-10 | Each chapter |
 | Privacy cannot be shown again when its wording changes: nothing saves which version somebody has read | S1-09 | S6-03, with its own contract change |
 | Whoever belongs to two centres and corrects their own name in one of them still reads the old one beside their role. The page cannot say why | S1-13 | Follows from the contract |
 | Without internet, going to another page can show the browser's own page | S1-09 | S6-05 |
@@ -85,10 +85,9 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | Taking back a consent must also end what it allowed: a supervisor's access to strengths, and a start photo that is still kept | S1-07 | S6-03, S5-04 |
 | A database that was filled before S1-07 needs `pnpm seed` once more, or reading the course fails | S1-07 | Only local databases have this |
 | A supervisor's read must ask for the trainee's consent to `share_strengths`, not the caller's | S1-07 | S6-03 |
-| `createMessages` trusts its caller to name only people of the centre. The first chapter that sends a message adds an INV-09 test | S1-07 | S3-01 |
 | A guest cannot mark a prepared message as read: the unread number stays | S1-07 | S3-11 |
 | Audit entries older than 24 months are not removed yet | S1-07 | S6-05 |
-| Archiving a batch looks at open assignments. Opening one at that same moment is not guarded yet, nor are visits still in progress | S1-06 | S3-01, S3-02 |
+| Archiving a batch looks at open assignments, and not at visits that somebody is still in after theirs was closed | S1-06 | S3-02 |
 | Assessors and care supervisors get a sign-in code like everybody else. Design 17.1 gives them a link | S1-06 | S6-03 |
 | A centre can give out 9,999 IDs. After that, inviting trainees fails | S1-06 | Not planned |
 | `pnpm dev` usually starts in 7 to 15 s, but sometimes Next.js waits 10 s or more first. Cause not found | S1-01 | Not watched in S1-09: the browser tests use the built app. S1-10 |
@@ -106,7 +105,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | Hidden facts must not reach the Copilot when a trainer opens it in the studio. No schema can stop that | S1-03 | S4-02 |
 | `pnpm sizes` measures JavaScript only | S1-01 | 3D, sound and fonts with the chapters that add them |
 | The moving room was tried on one phone, a strong one. The fall to still pictures is proven by a browser test that slows the pictures down, not by a weak phone | S1-12 | When somebody has one |
-| Nobody has listened to the room's sound yet. The radio stays silent until somebody has | S3-05 | Tanuj, with two short films |
+| Mr. Joshi's room has no radio and no pressure cooker, though design 12.1 names them: no free recording was good enough. A Hindi song of the 80s or 90s, heard softly, is what Tanuj would like | S3-05 | When a free one is found |
 | Two small blue spots of his pyjama show through the kurta on his lap in `open_hands` | S3-05 | With the next run of Blender |
 | After a change to his poses or the light, the still pictures have to be taken again: `node apps/web/stills.mjs` | S3-05 | – |
 | The browser test of the room is not part of `pnpm check` | S1-12 | Run it after every change to `packages/scene` |
@@ -119,4 +118,3 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 |---|---|
 | Any | Read the Hindi and Marathi of scenario 1 aloud, about 20 minutes, and mark anything nobody would say. The list is in the report of S2-04 |
 | +8 | Free Vercel, Render and Atlas accounts |
-| +9 | Hugging Face terms, then the voice script |

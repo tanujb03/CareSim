@@ -21,11 +21,14 @@ test('nothing the room does comes back in a rhythm somebody could notice', () =>
   }
 });
 
-test('a pressure cooker whistles now and then: 15 to 50 times an hour, and never in the first minute', () => {
-  const whistles = all('whistle');
-  expect(whistles.length).toBeGreaterThan(15);
-  expect(whistles.length).toBeLessThan(50);
-  expect(whistles[0]?.at).toBeGreaterThan(60_000);
+test('birds, clock and street come and go, with quiet between them more than half of the time', () => {
+  const sounds = (['birds', 'clock', 'street'] as const).flatMap(all);
+  let quiet = 0;
+  for (let ms = 60_000; ms < HOUR; ms += 100) if (!sounds.some((h) => ms >= h.at && ms < h.at + h.lasts)) quiet++;
+  const part = quiet / ((HOUR - 60_000) / 100);
+  expect(part).toBeGreaterThan(0.5);
+  expect(part).toBeLessThan(0.8);
+  for (const kind of ['birds', 'clock', 'street'] as const) expect(all(kind).length, kind).toBeGreaterThan(50);
 });
 
 test('curtain and calendar move softly, and the curtain hangs still in between', () => {

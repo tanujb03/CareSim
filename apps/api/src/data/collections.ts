@@ -35,6 +35,8 @@ export type BatchDoc = CentreDoc &
     trainerIds: string[];
     memberIds: string[];
     status: 'active' | 'archived';
+    /** Another value with each visit that is opened for it, so that opening one and archiving it never pass each other. */
+    openedVisit?: string;
   };
 /**
  * One scenario, with what its list shows. Only `studio` writes it, in the same step as the version it is about, so that
@@ -53,6 +55,8 @@ export type ScenarioDoc = CentreDoc & {
   /** The highest number ever given, also to a draft that was thrown away. */
   lastNumber: number;
   copyFrom?: string;
+  /** As in a batch: opening a visit and retiring the scenario never pass each other. */
+  openedVisit?: string;
 };
 /** `languages`: those a trainee may use are the approved ones. */
 export type VersionDoc = CentreDoc &
@@ -78,13 +82,20 @@ export type VersionDoc = CentreDoc &
     restoredBecause?: string;
     /** The centre's own goals in it, as they were worded when it was published (API 4.3). */
     goalWording?: Record<string, Goal['text']>;
+    /** Another value with each preview of a draft, so that starting one and saving the draft never pass each other. */
+    openedPreview?: string;
   };
-/** S3-01 adds what setting a visit needs. People are named by the IDs of their logins, as in a batch. */
+/** People are named by the IDs of their logins, as in a batch. */
 export type AssignmentDoc = CentreDoc &
   Editable &
-  Pick<AssignmentSettings, 'batchId' | 'mode' | 'languages' | 'limit' | 'camera' | 'supervised' | 'hints' | 'due'> & {
+  Pick<
+    AssignmentSettings,
+    'batchId' | 'mode' | 'languages' | 'inputs' | 'limit' | 'camera' | 'supervised' | 'hints' | 'due'
+  > & {
     scenarioId: string;
     version: number;
+    /** Of that version, in every language it has. */
+    title: Record<string, string>;
     /** Missing: everybody in the batch. */
     recipients?: string[];
     exceptions?: AssignmentSettings['exceptions'];
@@ -377,7 +388,9 @@ export const RULES = {
   scenarioVersions: { ofCentre: true, reach: { centre: 'all' } },
   // The whole centre only to ask whether a scenario is still in use.
   assignments: { ofCentre: true, reach: { batch: 'batchId', centre: 'all' } },
-  attempts: { ofCentre: true, reach: { self: 'traineeId', attempt: '_id' } },
+  // A whole batch only to see where everybody is with a visit that was set for it. Who reads what was said is decided
+  // by the scope "attempt". S3-10 decides anew before it uses this for the contents of attempts.
+  attempts: { ofCentre: true, reach: { self: 'traineeId', attempt: '_id', batch: 'batchId' } },
   turns: { ofCentre: true, reach: { attempt: 'attemptId' } },
   debriefs: { ofCentre: true, reach: { attempt: 'attemptId' } },
   reviews: { ofCentre: true, reach: { attempt: 'attemptId' } },

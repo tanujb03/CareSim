@@ -11,7 +11,7 @@ const MOVED = /^This visit moved to another device at \d{1,2}:\d{2}$/;
 const NAMES = ['copy', 'two tabs', 'middle', 'back', 'network', 'drop', 'fast'] as const;
 type Name = (typeof NAMES)[number];
 const loginOf = (name: Name) => `SHAKTI-0${370 + NAMES.indexOf(name)}`;
-const scenarioOf = (round: number) => `0193f2a0-6666-7abc-8def-0123456789${String(round % 40).padStart(2, '0')}`;
+const scenarioOf = (round: number) => `0193f2a0-6688-7abc-8def-0123456789${String(round % 40).padStart(2, '0')}`;
 
 const phones: BrowserContext[] = [];
 test.afterEach(async () => {

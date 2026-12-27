@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { ScenarioContent } from '@caresim/contracts';
 import { afterAll, describe, expect, test } from 'vitest';
-import type { VersionDoc } from '../../data/collections.ts';
+import type { AttemptDoc, VersionDoc } from '../../data/collections.ts';
 import { migrate } from '../../data/migrations.ts';
 import { scoped } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
@@ -133,6 +133,36 @@ test('a try-out is over once its draft is saved, and a free visit of the open ve
     'active',
     false,
   ]);
+});
+
+test('a try-out and a save at the same moment, twenty times: none that is open holds an older draft', {
+  timeout: 60_000,
+}, async () => {
+  const goal = newId();
+  const rubric = BATH.rubric.slice(0, 1).map((one) => ({ ...one, criterionId: goal }));
+  const at = (trust: number): ScenarioContent => ({
+    ...{ ...BATH, criteria: [{ id: goal, kind: 'centre' }], rubric },
+    vars: BATH.vars.map((one) => (one.id === 'trust' ? { ...one, start: trust } : one)),
+  });
+  const { phone, path, version, centreId } = await own({ status: 'draft', content: at(1) });
+  await db
+    .collection<{ _id: string }>('goals')
+    .insertOne({ _id: goal, ...{ centreId, text: { en: 'Goal' }, active: true } });
+  const asked = { kind: 'preview', language: 'en', versionId: version._id };
+  for (let i = 0; i < 20; i++) {
+    const trust = 2 + (i % 2);
+    const [begun, kept] = await Promise.all([
+      phone.post('/attempts', { ...asked, id: newId() }),
+      phone.call('PUT', path, { rev: i, content: at(trust) }),
+    ]);
+    expect([begun.status, kept.status]).toEqual([201, 200]);
+    const open = await db
+      .collection<AttemptDoc>('attempts')
+      .find({ versionId: version._id, status: 'active' })
+      .toArray();
+    // It was ended by the save, or it began after it.
+    expect(open.map(({ state }) => state.vars.trust)).toEqual(open.map(() => trust));
+  }
 });
 
 describe('INV-04: a published version never changes', () => {

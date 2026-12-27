@@ -165,7 +165,7 @@ test('somebody in two centres always sees which one is active, and can switch', 
 });
 
 test('messages: how many are waiting, one opened, then all read', async ({ page }) => {
-  await comeIn(page, 'SHAKTI-0417');
+  await comeIn(page, 'SHAKTI-9150');
   await page.getByRole('link', { name: '2 new messages' }).click();
   await expect(page.locator('[aria-current=page]')).toHaveText(['Visits']);
   await expect(page.getByRole('listitem').first()).toHaveText('Kavita reviewed your visitMr. Joshi, 2 hours ago');

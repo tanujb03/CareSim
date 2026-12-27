@@ -9,6 +9,7 @@ import { createScopes } from '../../data/scope.ts';
 import { attemptsThatAre } from '../../data/time.ts';
 import { ApiError, wrongField } from '../../http/errors.ts';
 import type { Session, SignIn } from '../../http/session.ts';
+import { newId } from '../../ids.ts';
 import { newToken } from '../../keyed.ts';
 import { CLOSING, hashOfKey, isOpen } from './attempts.ts';
 import type { PracticeParts } from './service.ts';
@@ -143,6 +144,15 @@ export function createStart({ client, db, identity }: PracticeParts) {
     return { version, mode: 'free', openKey: `p:${version._id}:${caller.userId}` };
   }
 
+  /**
+   * Saving a draft ends the previews it can see. So that one that begins in the same moment never passes it by, this
+   * writes on the version too: the later of the two looks again. What was once open is never written on (INV-04).
+   */
+  async function holdDraft(caller: Session, versionId: string, session: ClientSession): Promise<void> {
+    const canStillChange = { status: { $nin: [...WERE_OPEN] } };
+    await versions.noteIf(scopes.centre(caller), versionId, canStillChange, { openedPreview: newId() }, { session });
+  }
+
   /** The first result again, if it is the same request from the same browser and nothing has happened since. */
   async function again(caller: Session, signIn: SignIn, asked: Asked, doc: AttemptDoc): Promise<AttemptStart> {
     const field = NAMED_BY[asked.kind];
@@ -200,7 +210,10 @@ export function createStart({ client, db, identity }: PracticeParts) {
       const meanwhile = await attempts.find(mine, { _id: id }, { session });
       if (meanwhile) return { doc: meanwhile, isNew: false };
       // A draft may have been saved since: read again, so that the visit begins as the draft is now.
-      if (kind === 'preview') version = (await planPreview(caller, asked, session)).version;
+      if (kind === 'preview') {
+        version = (await planPreview(caller, asked, session)).version;
+        await holdDraft(caller, version._id, session);
+      }
       const { content } = version;
       await makeRoom(caller, kind, openKey, session);
       await mustHaveTriesLeft(caller, plan, session);

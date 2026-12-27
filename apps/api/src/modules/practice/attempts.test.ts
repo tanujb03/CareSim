@@ -422,6 +422,20 @@ describe('trying a version out', () => {
     expect([mood, (await saved(asked.id))?.state.vars.trust]).toEqual([5, 9]);
   });
 
+  test('INV-04 trying out a version that was once open to trainees writes nothing on it', async () => {
+    const { phone, centreId } = await staff(['trainer']);
+    for (const status of ['draft', 'in_review', 'approved', 'published', 'suspended', 'retired'] as const) {
+      const version = await saveVersion(db, centreId, { status });
+      const before = await raw('scenarioVersions').findOne({ _id: version._id });
+      const asked = { id: newId(), kind: 'preview', language: 'en', versionId: version._id };
+      expect((await start(phone, asked)).status).toBe(201);
+      const after = await raw('scenarioVersions').findOne({ _id: version._id });
+      const canStillChange = ['draft', 'in_review', 'approved'].includes(status);
+      if (canStillChange) expect(after, status).toHaveProperty('openedPreview');
+      else expect(after, status).toEqual(before);
+    }
+  });
+
   test('INV-09 when a draft is saved, its open previews are over, whoever started them, and nothing else is', async () => {
     const [trainer, reviewer] = [await staff(['trainer', 'trainee']), await staff(['reviewer'])];
     const { centreId } = trainer;

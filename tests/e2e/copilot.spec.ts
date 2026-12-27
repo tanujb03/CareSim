@@ -103,6 +103,14 @@ function privateIn(): RegExp[] {
   ];
 }
 const PRIVATE = privateIn();
+/**
+ * The titles of the scenarios may leave: Mr. Joshi is made up (SDD 18). Somebody in the second demo centre is called Joshi
+ * too, so the titles are taken out as a whole, and his name anywhere else is still found.
+ */
+const TITLES = ['bath', 'tablet', 'floor'].map((name): string => {
+  const file = new URL(`../../content/scenarios/${name}.json`, import.meta.url);
+  return JSON.parse(readFileSync(file, 'utf8')).content.text.en.title;
+});
 
 for (const [path, states] of Object.entries(PAGES))
   for (const [state, open] of Object.entries(states))
@@ -112,7 +120,7 @@ for (const [path, states] of Object.entries(PAGES))
       const at = new URL(page.url()).pathname;
       if (!isOpen(at)) return expect(seen).toBeUndefined();
       expect(CopilotScreen.safeParse(seen).error).toBeUndefined();
-      const sent = JSON.stringify(seen);
+      const sent = TITLES.reduce((text, title) => text.replaceAll(title, ''), JSON.stringify(seen));
       expect(PRIVATE.filter((one) => one.test(sent)).map(String)).toEqual([]);
       // It did look: a page without a word would hold no name either.
       expect(seen?.text.length).toBeGreaterThan(10);

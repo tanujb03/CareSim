@@ -118,10 +118,16 @@ const trainees = [
   ['Datta Wagh', []],
   // For the Copilot.
   ['Prakash Dalvi', []],
+  // For the test that counts messages. In no batch, because the tests that set a visit send one to everybody in theirs.
+  ['Sarita Naik', []],
 ];
+// Of these only Sarita Naik signs in, so only she has a PIN.
+const pinHash = await hashSecret('482915');
 for (const [n, [name, places]] of trainees.entries()) {
   const [userId, login] = [`0193f2a0-1111-7abc-8def-0123456795${nth(n)}`, `SHAKTI-91${nth(n)}`];
-  await db.collection('users').insertOne({ _id: userId, login, name, secretHash });
+  await db
+    .collection('users')
+    .insertOne({ _id: userId, login, name, secretHash: login === 'SHAKTI-9150' ? pinHash : secretHash });
   await db.collection('memberships').insertOne({
     ...{ _id: `0193f2a0-3333-7abc-8def-0123456795${nth(n)}`, userId, centreId: centre._id, login, name },
     ...{ nameKey: nameKey(name), rev: 0, roles: ['trainee'], status: 'active' },
@@ -129,9 +135,40 @@ for (const [n, [name, places]] of trainees.entries()) {
   const theirs = { _id: { $in: places.map(batchId) } };
   await db.collection('batches').updateMany(theirs, { $push: { memberIds: userId } });
 }
+// The three scenarios, open to trainees, by Kavita. "Found on the floor" is not approved in Marathi.
+const kavita = await db.collection('users').findOne({ login: 'kavita@example.org' });
+const at = new Date('2026-12-20T06:00:00.000Z');
+const stamp = { rev: 0, changedBy: kavita._id, changedAt: at };
+for (const [n, name] of ['bath', 'tablet', 'floor'].entries()) {
+  const file = new URL(`../content/scenarios/${name}.json`, import.meta.url);
+  const { content, goals } = JSON.parse(readFileSync(file, 'utf8'));
+  const [scenarioId, ofCentre] = [`0193f2a0-6666-7abc-8def-01234567890${n}`, { centreId: centre._id }];
+  const status = 'published';
+  const words = Object.entries(content.text);
+  await db.collection('scenarios').insertOne({
+    ...{ _id: scenarioId, ...ofCentre, authorId: kavita._id, status, lastNumber: 1, wasCritical: false, ...stamp },
+    title: Object.fromEntries(words.map(([language, { title }]) => [language, title])),
+    ...{ safetyCritical: content.meta.safetyCritical, criterionIds: content.criteria.map(({ id }) => id) },
+    versions: [{ n: 1, status, updated: at }],
+  });
+  await db.collection('scenarioVersions').insertOne({
+    ...{ _id: `0193f2a0-7777-7abc-8def-01234567890${n}`, ...ofCentre, scenarioId, n: 1, status, content, ...stamp },
+    ...{ authorId: kavita._id, writerIds: [kavita._id], findings: [], decisions: [] },
+    languages: words.map(([language]) => ({ language, approved: name !== 'floor' || language !== 'mr' })),
+  });
+  for (const { id, text } of goals)
+    await db
+      .collection('goals')
+      .updateOne(
+        { _id: id },
+        { $setOnInsert: { ...ofCentre, text, criterionIds: [], active: true, ...stamp } },
+        { upsert: true },
+      );
+}
+
 // Somebody who chose Marathi while it could still be chosen.
 await db.collection('users').updateOne({ login: 'SHAKTI-0412' }, { $set: { settings: { language: 'mr' } } });
-const reader = await db.collection('users').findOne({ login: 'SHAKTI-0417' });
+const reader = await db.collection('users').findOne({ login: 'SHAKTI-9150' });
 await db.collection('notifications').insertMany(
   [
     { kind: 'visit_ready', values: {}, about: { en: 'The extra tablet' } },
@@ -141,17 +178,17 @@ await db.collection('notifications').insertMany(
     createdAt: new Date(Date.now() - (2 - n) * 7_200_000),
   })),
 );
-// Mr. Joshi and his bath, open for free practice. For the visits on two phones there are 40, one for each repeat.
-const { content } = JSON.parse(readFileSync(new URL('../content/scenarios/bath.json', import.meta.url), 'utf8'));
+// For the visits on two phones (../visit): the bath 40 times, one for each repeat.
 const { STAND_IN_DELAY } = process.env;
-await db.collection('scenarioVersions').insertMany(
-  Array.from({ length: STAND_IN_DELAY ? 40 : 1 }, (_, n) => ({
-    ...{ _id: `0193f2a0-7777-7abc-8def-0123456789${String(n).padStart(2, '0')}`, centreId: centre._id },
-    ...{ scenarioId: `0193f2a0-6666-7abc-8def-0123456789${String(n).padStart(2, '0')}`, n: 1, status: 'published' },
-    ...{ content, languages: [{ language: 'en', approved: true }], rev: 0, findings: [], decisions: [], writerIds: [] },
-    ...{ authorId: centreManager.userId, changedBy: centreManager.userId, changedAt: new Date() },
-  })),
-);
+if (STAND_IN_DELAY) {
+  const bath = await db.collection('scenarioVersions').findOne({ _id: '0193f2a0-7777-7abc-8def-012345678900' });
+  await db.collection('scenarioVersions').insertMany(
+    Array.from({ length: 40 }, (_, n) => {
+      const end = `7abc-8def-0123456789${String(n).padStart(2, '0')}`;
+      return { ...bath, _id: `0193f2a0-7788-${end}`, scenarioId: `0193f2a0-6688-${end}`, status: 'published' };
+    }),
+  );
+}
 await client.close();
 
 await import(STAND_IN_DELAY ? './slow-api.mjs' : '../apps/api/dist/main.js');

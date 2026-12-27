@@ -12,7 +12,7 @@ const DAY = 86_400_000; // India has no summer time, so every day is this long.
  * In the log, but not on the page. Signing in changes nothing (API 1.8). What a person agrees to is their own matter,
  * and they see it under Privacy (API 1.6).
  */
-const NOT_SHOWN: readonly RouteId[] = ['auth.signIn', 'me.giveConsent', 'me.withdrawConsent'];
+export const NOT_SHOWN: readonly RouteId[] = ['auth.signIn', 'me.giveConsent', 'me.withdrawConsent'];
 
 /** What people changed in one centre, for its managers. */
 export function createActivity(db: Db) {

@@ -7,6 +7,10 @@ export const PAGES = {
   '/visits': 'For trainees. The visits that wait for them.',
   '/messages': 'What happened since this person was last here.',
   '/me': 'Language, day or evening, sound, movement and the centre of this person.',
+  '/assignments': 'For trainers. The visits that were set: open, drafts and closed, and how many are done.',
+  '/assignments/new': 'For trainers. Setting a visit: which one, for whom, until when, and in which languages.',
+  '/assignments/[id]':
+    'For trainers. One visit that was set: where everybody is, more time, closing it, opening it again.',
   '/batches': 'For trainers. Leads on to one of their batches.',
   '/batches/[id]': 'For trainers. The people of one batch.',
   '/centre/people': 'For managers. Everybody in the centre, what they do, and moving a trainee to another batch.',
