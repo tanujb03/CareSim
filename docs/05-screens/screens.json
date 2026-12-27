@@ -1190,6 +1190,7 @@
    }
   ],
   "states": [
+   "No reason is chosen at first, so that nobody sends one they did not give. Without one, “Bring it here” marks the field",
    "Same browser, tab closed by accident: one button, “Carry on”, and no signal is recorded. The title is “Your visit is still open”, then “It started at 4:10 this afternoon.” and the PIN",
    "A second tab of the same browser: “This visit is open in another tab”, and “Go on there. If you close that tab, it goes on here.” No button",
    "The first device shows: “This visit moved to another device at 4:32”, and nothing of the conversation. Below it stands the same form, with the reason, because bringing it back is a move too",
