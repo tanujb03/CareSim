@@ -130,7 +130,17 @@ const ITEMS: Readonly<Record<string, (db: Db, centre: Centre) => Promise<Item>>>
     return save(db, 'assignments', await saveAssignment(db, version, { batchId, languages: ['en'] }));
   },
   copilot: async (db, { people }) => {
-    const run = { status: 'working', steps: [], answers: [], kept: [], n: 0, calls: 0, fails: 0, page: '/batches' };
+    const run = {
+      status: 'working',
+      steps: [],
+      answers: [],
+      kept: [],
+      hidden: {},
+      n: 0,
+      calls: 0,
+      fails: 0,
+      page: '/batches',
+    };
     const { userId } = people.trainee;
     return save(db, 'copilotRuns', { _id: newId(), userId, createdAt: new Date(), request: 'Help me', ...run });
   },

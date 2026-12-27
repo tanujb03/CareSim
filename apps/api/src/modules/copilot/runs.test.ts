@@ -1,5 +1,5 @@
 import type { Thought } from '@caresim/ai';
-import type { CopilotScreen } from '@caresim/contracts';
+import { type CopilotScreen, nameKey } from '@caresim/contracts';
 import { afterAll, afterEach, expect, test } from 'vitest';
 import { setNow } from '../../clock.ts';
 import type { CopilotRunDoc } from '../../data/collections.ts';
@@ -262,4 +262,26 @@ test('no text of a page is saved', async () => {
   const { start, saved } = person([{ next: 'steps', steps: [press('batches.new')] }]);
   await start({ ...BATCHES, text: 'Something private on the page' });
   expect(JSON.stringify(await saved())).not.toContain('private');
+});
+
+test('a name that is on no page goes to the model as a mark, and to the browser as it was typed', async () => {
+  const { caller, start, step, asked, runs, id } = person([
+    { next: 'steps', steps: [type('people.search', '[person 1]')] },
+    { next: 'ask', words: 'Is it [name 4] or [person 1]?', choices: ['[person 1]'] },
+    { next: 'done' },
+  ]);
+  const { centreId = '' } = caller;
+  const rohit = { _id: newId(), centreId, userId: newId(), name: 'Rohit Sane', nameKey: nameKey('Rohit Sane') };
+  await db.collection<{ _id: string }>('memberships').insertOne(rohit);
+  const search = control('people.search', 'Search people', { kind: 'text' });
+  const screen = { ...BATCHES, page: '/centre/people', controls: [search] };
+  expect(await start(screen, id, 'Find Rohit')).toMatchObject([{ event: 'step', data: { value: 'Rohit' } }]);
+  expect(await step(1, screen)).toEqual([
+    { event: 'ask', data: { question: 'Is it [name 4] or Rohit?', options: ['Rohit'] } },
+  ]);
+  expect(await step(1, screen, OK, 'Rohit Sane')).toMatchObject([{ event: 'done' }]);
+  const seen = JSON.stringify(asked);
+  expect(seen).toContain('Find [person 1]');
+  for (const name of ['Rohit', 'Sane']) expect(seen).not.toContain(name);
+  expect(await runs.list(caller, { limit: 1 })).toMatchObject({ items: [{ request: 'Find Rohit' }] });
 });

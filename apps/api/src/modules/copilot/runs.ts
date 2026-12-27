@@ -20,6 +20,7 @@ import type { Session } from '../../http/session.ts';
 import { newToken } from '../../keyed.ts';
 import type { Identity } from '../identity/service.ts';
 import type { CopilotMind } from './mind.ts';
+import { createNames, type Hidden, openAll } from './names.ts';
 import { CHANGES_WITHOUT_PLAN, changesIn, type Kept, MOST_KEPT, type Move, nextMove, type Result } from './steps.ts';
 
 // A run of the Copilot (SDD 14.3): a request, and what became of it, step by step. The model proposes. What goes out is
@@ -66,6 +67,7 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
   const scopes = createScopes(db);
   const runs = scoped(db, 'copilotRuns');
   const attempts = scoped(db, 'attempts');
+  const { hide } = createNames(db);
 
   /** "Refused while the person has an independent attempt open" (API 4.11, INV-11). */
   async function mustBeOn(caller: Session): Promise<void> {
@@ -179,7 +181,8 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
   }
 
   /** Saves first, and tells then. The same question sent again hears the same. */
-  async function save(caller: Session, id: string, token: string, key: string, outcome: Outcome, tell: Tell) {
+  type Known = { readonly token: string; readonly key: string; readonly hidden: Hidden };
+  async function save(caller: Session, id: string, { token, key, hidden }: Known, outcome: Outcome, tell: Tell) {
     const { first = [], last, changes } = outcome;
     const saved = await runs.noteIf(
       scopes.self(caller),
@@ -190,26 +193,28 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
     );
     // Stopped meanwhile: whatever was thought out is not wanted any more.
     if (!saved) throw new ApiError('INVALID_STATE', { details: { status: 'stopped' } });
-    for (const { event, data } of [...first, last]) tell(event as keyof Events & string, data as never);
+    for (const { event, data } of [...first, last])
+      tell(event as keyof Events & string, openAll(data, hidden) as never);
   }
   const release = (caller: Session, id: string, token: string) =>
     runs.noteIf(scopes.self(caller), id, { 'claim.token': token }, {}, { without: ['claim'] }).catch(() => undefined);
   const claimOf = () => ({ token: newToken(), until: new Date(now().getTime() + CLAIM_MS) });
-  const retell = ({ last }: CopilotRunDoc, tell: Tell) => {
-    if (last) tell(last.event as keyof Events & string, last.data as never);
+  const retell = ({ last, hidden }: CopilotRunDoc, tell: Tell) => {
+    if (last) tell(last.event as keyof Events & string, openAll(last.data, hidden) as never);
   };
 
   return {
     async start(caller: Session, given: z.infer<typeof StartCopilot>, tell: Tell): Promise<void> {
-      const { id, request, speed: _, ...screen } = given;
+      const { id, request: asked, speed: _, ...screen } = given;
       await mustBeOn(caller);
+      const { text: request, hidden } = await hide(caller, asked);
       const scope = scopes.self(caller);
       const claim = claimOf();
       const empty = { status: 'working' as const, steps: [], answers: [], kept: [], n: 0, calls: 0, fails: 0 };
       const { doc, isNew } = await runs.create(
         scope,
         { _id: id, request },
-        { userId: caller.userId, createdAt: now(), page: screen.page, claim, ...empty },
+        { userId: caller.userId, createdAt: now(), page: screen.page, claim, hidden: { ...hidden }, ...empty },
       );
       if (!isNew) {
         if (doc.last?.key !== 'start') throw new ApiError('INVALID_STATE', { details: { status: doc.status } });
@@ -218,7 +223,7 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
       try {
         await mustHaveRequestsLeft(caller);
         const outcome = await answer(doc, screen, undefined, await identity.languageOf(caller));
-        await save(caller, id, claim.token, 'start', outcome, tell);
+        await save(caller, id, { token: claim.token, key: 'start', hidden }, outcome, tell);
       } catch (error) {
         // Nothing was done yet, so the run ends here and the person may ask again.
         await runs.noteIf(scope, id, { 'claim.token': claim.token }, { status: 'stopped' }, { without: ['claim'] });
@@ -247,10 +252,12 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
         const steps = doc.steps.map((one) =>
           one.n === n && one.result === '' ? { ...one, result: copilotText(word, language) } : one,
         );
-        const answers =
-          said === undefined ? doc.answers : [...doc.answers, { question: doc.asked ?? '', answer: said }];
+        const heard = said === undefined ? undefined : await hide(caller, said, doc.hidden);
+        const hidden = heard?.hidden ?? doc.hidden;
+        const answers = heard ? [...doc.answers, { question: doc.asked ?? '', answer: heard.text }] : doc.answers;
         const outcome = await answer({ ...doc, steps, answers }, screen, result, language);
-        await save(caller, id, claim.token, key, { ...outcome, changes: { steps, answers, ...outcome.changes } }, tell);
+        const changes = { steps, answers, hidden: { ...hidden }, ...outcome.changes };
+        await save(caller, id, { token: claim.token, key, hidden }, { ...outcome, changes }, tell);
       } catch (error) {
         await release(caller, id, claim.token);
         throw error;
@@ -277,7 +284,5 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
   };
 }
 
-const view = ({ _id, request, status, steps, summary }: CopilotRunDoc): CopilotRun => ({
-  ...{ id: _id, request, status, steps },
-  ...(summary === undefined ? {} : { summary }),
-});
+const view = ({ _id, request, status, steps, summary, hidden }: CopilotRunDoc): CopilotRun =>
+  openAll({ id: _id, request, status, steps, ...(summary === undefined ? {} : { summary }) }, hidden);

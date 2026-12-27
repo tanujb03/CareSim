@@ -191,11 +191,13 @@ export type AuditDoc = CentreDoc & {
   before?: Record<string, unknown>;
   after?: Record<string, unknown>;
 };
-/** One request to the Copilot. Names of people stand in it as marks only, and no text of any page (SDD 18). */
+/** One request to the Copilot. Names stand in it as marks, and no text of any page is kept (SDD 18). */
 export type CopilotRunDoc = Doc & {
   userId: string;
   createdAt: Date;
   request: string;
+  /** What marks such as "[person 1]" stand for: words that this person typed. */
+  hidden: Record<string, string>;
   status: 'working' | 'asking' | 'waiting_for_person' | 'done' | 'stopped';
   steps: { n: number; did: string; result: string }[];
   answers: { question: string; answer: string }[];

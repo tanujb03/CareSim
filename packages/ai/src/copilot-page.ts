@@ -34,7 +34,7 @@ const cut = (text: string, most: number) => {
   return line.length <= most ? line : `${line.slice(0, most - 1)}…`;
 };
 
-const MARKS = /\[(?:name|group|login|email) \d+\]|\bid-\d+\b/g;
+const MARKS = /\[(?:name|person|group|login|email) \d+\]|\bid-\d+\b/g;
 const marksIn = (text: string) => new Set(text.match(MARKS) ?? []);
 
 function lineOf({ id, kind, label, state }: Control, most: number): string {
