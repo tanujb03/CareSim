@@ -7,7 +7,7 @@ export function Said({ attempt: { turns, language } }: { attempt: Attempt }) {
   const t = useTranslations('ui.path');
   return (
     <section className="grid gap-4 px-4 pt-6 pb-6">
-      <h1 className="title">{t('yours')}</h1>
+      <h1 className="heading">{t('yours')}</h1>
       <ol className="grid gap-4" lang={language}>
         {turns.map(({ turnId, text, reply }) => (
           <li key={turnId} className="grid gap-2">
