@@ -4,9 +4,9 @@
 |---|---|
 | Version | 1.2 |
 | Written | 23 December 2026 (Day 0). Changed on Day 3: one listener instead of five |
-| Status | Method chosen. **The voice itself has not been made or heard yet** |
+| Status | **Voice chosen by ear on Day 4:** Sarvam Bulbul v3, speaker `rahul`. All lines are made once Tanuj has chosen the pace |
 | Rules | Design document section 15.2 and INV-23 |
-| Tanuj's turn | **Day +9**, about 30 minutes. Nothing to do before then |
+| Tanuj's turn | Choose the pace, and listen to all lines |
 
 ## 1. Who we are listening for
 
@@ -25,23 +25,28 @@ Mr. Joshi, about 75, a retired schoolteacher from Pune. He has dementia, but he 
 |---|---|---|---|
 | IndicVoices-R recordings: Hindi, Marathi and others, with an age group for each speaker. The project's age groups include over 60 | Yes | The licence is open (CC BY 4.0) and speakers agreed to be recorded. The published consent does not mention copying a voice | **Not used to copy a person** |
 | Mozilla Common Voice, Marathi | One speaker in their sixties, 64 clips | Public domain, but identifying speakers is forbidden, and copying is not mentioned | **Not used** |
-| IndicF5, copying from a sample | Whoever is in the sample | Its terms allow only voices with explicit permission | **Used only with our own created voice** |
-| Indic Parler-TTS, a voice described in words | No. Belongs to nobody | Apache-2.0 | **Chosen** |
+| IndicF5, copying from a sample | Whoever is in the sample | Its terms allow only voices with explicit permission | **Tried, sounded foreign.** Not used |
+| Indic Parler-TTS, a voice described in words | No. Belongs to nobody | Apache-2.0 | **Tried, sounded foreign:** Tanuj heard every sample, and none sounded Indian |
+| Sarvam Bulbul v3, a ready voice of a speech service | We don't know. The service does not say who stands behind `rahul` | Its licensing page, read on Day 4, allows published apps, also with free credit. Its terms do not allow handing out the files on their own | **Chosen** |
 | A voice artist or volunteer over 65 | Yes | With signed permission | **Better, if found.** Section 5 |
 
 ## 3. How to make it
 
-Both models ask you to accept their terms on Hugging Face first. **Tanuj does this with his own account on Day +9.** Then run `concept/voice/make_voice.py` in a free Google Colab notebook with a GPU.
+Tanuj puts the service's key at `%USERPROFILE%\.caresim\sarvam.txt`, encrypted by Windows for his account. No other place holds it.
 
 | Step | Command | Result | Then |
 |---|---|---|---|
-| 1 | `python make_voice.py try` | 6 descriptions × 3 takes, in Hindi | Listen. Pick the best one |
-| 2 | Rename the pick to `reference.wav` | Mr. Joshi's voice, about 10 seconds | Keep it safe. Everything depends on it |
-| 3 | `python make_voice.py lines` | All lines in section 4.2, in Hindi and Marathi | Listen for skipped words. Make a bad line again |
+| 1 | `node tools/voice-lines.mjs try` | Five lines at three slower paces | Listen. Choose the pace |
+| 2 | `node tools/voice-lines.mjs lines <pace>` | All lines in section 4.2, in Hindi and Marathi | Listen for wrong or skipped words |
+| 3 | The same with `--only hi-03 --again` | That one line anew | The voice varies a little each time, so a file that sounds right is kept and never made again |
 
-**The script has not been run yet**, because the models need that account. Expect small fixes on the first run.
+The script says the price before it sends anything. All lines together cost about ₹3 of the free ₹100.
 
-**Test (SP-7).** Five people hear three lines, without being told anything, and say how old the speaker is. Pass: at least four say over 65, and nobody says "computer" first. The line check in section 4.3 happens at the same time.
+**The files stay out of the public repository.** The terms forbid handing out the sound on its own, as separate files or samples. Playing it inside the app is allowed. Where the app fetches the files from is decided in S5.
+
+**Test (SP-7).** Tanuj says whether the voice sounds like a real older man, and whether the lines sound natural. Not tested with other listeners.
+
+Wherever he is heard, the app says that the voice is made by a computer.
 
 ## 4. How he speaks
 
@@ -124,6 +129,9 @@ Local theatre groups, senior citizens' clubs and radio artists are good places t
 | Marathi speakers in Common Voice | https://datacollective.mozillafoundation.org/datasets/cmn2cxubn01ebo107piypnoix |
 | IndicF5 terms | https://huggingface.co/ai4bharat/IndicF5 |
 | Indic Parler-TTS | https://huggingface.co/ai4bharat/indic-parler-tts |
+| Sarvam: speech, speakers, limits | https://docs.sarvam.ai/api-reference/text-to-speech/convert, read on 27 December 2026 |
+| Sarvam: use in published apps, free credit | https://docs.sarvam.ai/api/getting-started/commercial-licensing, read on 27 December 2026 |
+| Sarvam: terms, sections 9, 10.2 and 17, and the licence agreement | https://www.sarvam.ai/terms-of-service and https://www.sarvam.ai/eula, read on 27 December 2026 |
 | Hindi dementia dialogues | https://saisia.ca/wp-content/uploads/2022/04/%5BHindi%5D%20Interacting%20with%20person%20with%20Dementia.pdf |
 | Speech of Bengali speakers with Alzheimer's | https://www.frontiersin.org/journals/aging-neuroscience/articles/10.3389/fnagi.2021.707628/full |
 | Words used for bathing | https://dementiahindi.com/caregivers/toolkit/adl/ |

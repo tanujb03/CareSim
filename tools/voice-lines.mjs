@@ -2,6 +2,9 @@
 //   node tools/voice-lines.mjs try            five lines at three slower paces, and a page to listen to them
 //   node tools/voice-lines.mjs lines <pace>   every line at the pace that was chosen
 //   --most <characters>  sends more than 1,000 characters      --again  makes lines anew that are there already
+//   --only hi-03         this one line and nothing else
+// Their terms do not allow handing out the finished files on their own, and this repository is public. So the files stay in
+// private/, which git ignores.
 // It sends only the lines in docs/concept/voice/lines.csv, never anything of a user.
 // Docs read on 27 December 2026: docs.sarvam.ai/api-reference/text-to-speech/convert and .../commercial-licensing.
 import { spawnSync } from 'node:child_process';
@@ -112,7 +115,16 @@ ${wanted.map((w) => `<li><p lang="${w.language}">${escaped(w.text)}</p><p>${w.la
 `;
 
 /** What each step makes, in the order of the page. */
-export function plan(step, lines, pace) {
+export function plan(step, lines, pace, only) {
+  const all = everything(step, lines, pace);
+  if (only === undefined) return all;
+  const chosen = all.filter((w) => w.name.startsWith(`${only}-`));
+  if (!/^(hi|mr)-\d\d$/.test(only) || chosen.length === 0)
+    throw new Error('--only needs a line of this step, such as hi-03');
+  return chosen;
+}
+
+function everything(step, lines, pace) {
   const one = (language, line, at) => {
     const row = lines.find((l) => Number(l.n) === line);
     if (!row?.[language]) throw new Error(`lines.csv has no line ${line} in ${language}`);
@@ -138,13 +150,13 @@ export function plan(step, lines, pace) {
 
 async function main([step, ...rest]) {
   const lines = readLines(readFileSync(join(ROOT, 'docs/concept/voice/lines.csv'), 'utf8'));
-  const wanted = plan(step, lines, Number(rest[0]));
-  const mostAt = rest.indexOf('--most');
-  const most = mostAt < 0 ? MOST : Number(rest[mostAt + 1]);
+  const after = (name) => (rest.includes(name) ? (rest[rest.indexOf(name) + 1] ?? '') : undefined);
+  const wanted = plan(step, lines, Number(rest[0]), after('--only'));
+  const most = Number(after('--most') ?? MOST);
   if (!Number.isInteger(most) || most < 1) throw new Error('--most needs a number of characters');
   const folder = join(ROOT, 'private/voice', step);
   await make({ wanted, folder, most, again: rest.includes('--again'), key: readKey, say: console.log });
-  if (step === 'try') writeFileSync(join(folder, 'listen.html'), listeningPage(wanted));
+  if (step === 'try') writeFileSync(join(folder, 'listen.html'), listeningPage(plan(step, lines)));
   console.log(`They are in ${folder}`);
 }
 

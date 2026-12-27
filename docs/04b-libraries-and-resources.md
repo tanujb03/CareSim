@@ -98,6 +98,7 @@ Good, but not needed yet. Each has a clear trigger.
 | Poly Pizza | Mostly CC BY | Rare objects | Credit every item |
 | Freesound | Different for each file | Ceiling fan, pressure cooker, radio, birds, traffic | CC0 files only |
 | Sonniss game audio bundles | Free for commercial use | Cloth, paper and footsteps | Do not republish raw files |
+| Sarvam Bulbul v3, a speech service. Read on 27 December 2026 | Ours to use in the app, also with free credit. Not to be handed out as files on their own | Mr. Joshi's prepared lines | Files stay out of the public repository. Say that the voice is made by a computer. ₹3 for 1,000 characters, ₹100 free. `04c-patient-voice.md`, section 3 |
 
 **Every outside file is listed in `art/CREDITS.md`** with source, licence and date. A test fails if a file in the art folder is missing from the list.
 

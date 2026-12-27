@@ -115,6 +115,17 @@ test('what is there is not paid for again, unless asked, or unless the line has 
   expect(asked).toHaveLength(31);
 });
 
+test('one line can be made again alone, and the old file stays until the new one is there', async () => {
+  await run();
+  const one = plan('try', LINES, undefined, 'hi-03');
+  expect(one.map((w: { name: string }) => w.name)).toEqual(['hi-03-pace-0.9', 'hi-03-pace-0.8', 'hi-03-pace-0.7']);
+  answer = () => ({ status: 500, body: {} });
+  await expect(run({ wanted: one, again: true })).rejects.toThrow('500');
+  expect(readdirSync(folder).filter((name) => name.endsWith('.wav'))).toHaveLength(15);
+  for (const wrong of ['hi-04', 'hi-3', '', '../x'])
+    expect(() => plan('try', LINES, undefined, wrong)).toThrow('--only');
+});
+
 test('it stops at the first refusal and does not try again, and keeps what it has', async () => {
   for (const status of [402, 429, 500]) {
     asked = [];
