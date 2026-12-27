@@ -191,6 +191,29 @@ export type AuditDoc = CentreDoc & {
   before?: Record<string, unknown>;
   after?: Record<string, unknown>;
 };
+/** One request to the Copilot. Names of people stand in it as marks only, and no text of any page (SDD 18). */
+export type CopilotRunDoc = Doc & {
+  userId: string;
+  createdAt: Date;
+  request: string;
+  status: 'working' | 'asking' | 'waiting_for_person' | 'done' | 'stopped';
+  steps: { n: number; did: string; result: string }[];
+  answers: { question: string; answer: string }[];
+  /** What it has asked and not heard yet. */
+  asked?: string;
+  summary?: string;
+  /** Steps that went out, calls of the model, and steps in a row that did not work. */
+  n: number;
+  calls: number;
+  fails: number;
+  /** The steps that the model has named and that wait, and the page they are for. */
+  kept: { action: 'click' | 'type' | 'choose'; controlId: string; value?: string }[];
+  page: string;
+  /** While a model thinks, no second answer is worked out. */
+  claim?: { token: string; until: Date };
+  /** The last question of the browser and what it was told, for when the same is sent again. */
+  last?: { key: string; event: string; data: Record<string, unknown> };
+};
 export type JobDoc = Doc & {
   kind: string;
   payload: Record<string, unknown>;
@@ -337,7 +360,7 @@ export type ScopedDocs = {
   audit: AuditDoc;
   consents: ConsentDoc;
   notifications: NotificationDoc;
-  copilotRuns: Doc & { userId: string; createdAt: Date };
+  copilotRuns: CopilotRunDoc;
   centres: Doc &
     Editable &
     CentreSettings & {

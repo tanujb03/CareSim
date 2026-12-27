@@ -1,0 +1,283 @@
+import type {
+  CopilotEvents,
+  CopilotRun,
+  CopilotScreen,
+  StartCopilot,
+  StepCopilot,
+  StopCopilot,
+} from '@caresim/contracts';
+import { copilotText, type Language } from '@caresim/lang';
+import type { Db } from 'mongodb';
+import type { z } from 'zod';
+import { now } from '../../clock.ts';
+import type { AttemptDoc, CopilotRunDoc } from '../../data/collections.ts';
+import { scoped } from '../../data/repository.ts';
+import { createScopes } from '../../data/scope.ts';
+import { attemptsThatAre } from '../../data/time.ts';
+import { ApiError } from '../../http/errors.ts';
+import { type CountStore, secondsUntil } from '../../http/limits.ts';
+import type { Session } from '../../http/session.ts';
+import { newToken } from '../../keyed.ts';
+import type { Identity } from '../identity/service.ts';
+import type { CopilotMind } from './mind.ts';
+import { CHANGES_WITHOUT_PLAN, changesIn, type Kept, MOST_KEPT, type Move, nextMove, type Result } from './steps.ts';
+
+// A run of the Copilot (SDD 14.3): a request, and what became of it, step by step. The model proposes. What goes out is
+// decided here, by the list of controls that the browser has just sent.
+
+const DAY = 24 * 60 * 60;
+/** One call of a model takes 10 seconds at most, and it may be asked three times. */
+const CLAIM_MS = 45_000;
+export type Budget = {
+  /** Requests of one person in a day. */
+  readonly requests: number;
+  /** Calls of the model in a day, for everybody together. The rest of the day's calls is for visits. */
+  readonly calls: number;
+};
+export const BUDGET: Budget = { requests: 5, calls: 60 };
+
+type Events = typeof CopilotEvents;
+type Sent = { [E in keyof Events]: { readonly event: E; readonly data: z.input<Events[E]> } }[keyof Events];
+export type Tell = <E extends keyof Events & string>(event: E, data: z.input<Events[E]>) => void;
+type Status = CopilotRunDoc['status'];
+/** What this answer changes in the run, and what the browser hears. Only the last event ends the answer. */
+type Outcome = { readonly changes: Partial<CopilotRunDoc>; readonly first?: readonly Sent[]; readonly last: Sent };
+
+export type CopilotParts = {
+  readonly db: Db;
+  readonly identity: Pick<Identity, 'languageOf'>;
+  readonly mind: CopilotMind;
+  readonly counts: CountStore;
+  readonly budget?: Budget;
+};
+
+const BECAUSE: Readonly<Record<(Move & { do: 'think' })['because'], string | undefined>> = {
+  begin: undefined,
+  done_here: 'The steps for the last page are done. This is the page now.',
+  failed: 'The last step did not work.',
+  changed: 'The person stopped you and changed something. Look at the page again.',
+  gone: 'The next control is not on the page any more.',
+  off: 'The next control cannot be used now.',
+  critical: 'Only a person may press the next control.',
+  not_for_this: 'That cannot be done with the next control.',
+};
+
+export function createRuns({ db, identity, mind, counts, budget = BUDGET }: CopilotParts) {
+  const scopes = createScopes(db);
+  const runs = scoped(db, 'copilotRuns');
+  const attempts = scoped(db, 'attempts');
+
+  /** "Refused while the person has an independent attempt open" (API 4.11, INV-11). */
+  async function mustBeOn(caller: Session): Promise<void> {
+    const open = { $or: [attemptsThatAre('active'), attemptsThatAre('paused')] };
+    const mine = { $and: [open, { mode: 'independent' as AttemptDoc['mode'] }] };
+    if (caller.centreId !== undefined && (await attempts.count(scopes.self(caller), mine)) > 0)
+      throw new ApiError('COPILOT_OFF');
+  }
+  /** Used up: says when, and never why. */
+  const busyUntil = (until: Date) =>
+    new ApiError('AI_BUSY', { retryAfter: secondsUntil(until), details: { until: until.toISOString() } });
+
+  async function mustHaveRequestsLeft({ userId }: Session): Promise<void> {
+    const { count, until } = await counts.add('copilot_requests', userId, DAY);
+    if (count > budget.requests) throw busyUntil(until);
+  }
+
+  async function think(doc: CopilotRunDoc, screen: CopilotScreen, move: Move & { do: 'think' }) {
+    const { count, until } = await counts.add('copilot_calls', 'everybody', DAY);
+    if (count > budget.calls) throw busyUntil(until);
+    const because = BECAUSE[move.because];
+    const done = doc.steps.map(({ did, result }) => `${did}: ${result}`);
+    const { request, answers } = doc;
+    const thought = await mind(
+      { request, screen, done, answers, ...(because === undefined ? {} : { because }) },
+      AbortSignal.timeout(CLAIM_MS),
+    );
+    // Nobody is there to ask, or every one of them is failing: it may be better in a minute.
+    if (!thought.ok) throw new ApiError('AI_BUSY', { retryAfter: 60 });
+    return thought.data;
+  }
+
+  const didText = ({ action, controlId, value = '' }: Kept, screen: CopilotScreen, language: Language) => {
+    const what = screen.controls.find(({ id }) => id === controlId)?.label ?? controlId;
+    return copilotText(action, language, { what, value });
+  };
+
+  function sendStep(doc: CopilotRunDoc, screen: CopilotScreen, step: Kept, language: Language): Outcome {
+    const n = doc.n + 1;
+    const steps = [...doc.steps, { n, did: didText(step, screen, language), result: '' }];
+    return { changes: { n, steps, status: 'working' }, last: { event: 'step', data: { n, ...step } } };
+  }
+  function handOver(screen: CopilotScreen, controlId: string, language: Language): Outcome {
+    const id = screen.controls.find((one) => one.id === controlId)?.id ?? controlId;
+    const why = copilotText('handover', language);
+    return {
+      changes: { status: 'waiting_for_person', kept: [] },
+      last: { event: 'handover', data: { controlId: id, why } },
+    };
+  }
+  function end(status: Status, summary: string): Outcome {
+    return { changes: { status, summary, kept: [] }, last: { event: 'done', data: { summary } } };
+  }
+
+  /** Turns what a model thinks into one answer. Nothing goes out that the page does not allow (INV-10). */
+  async function follow(doc: CopilotRunDoc, screen: CopilotScreen, move: Move & { do: 'think' }, language: Language) {
+    const thought = await think(doc, screen, move);
+    const counted = { calls: doc.calls + 1, fails: move.fails, page: screen.page };
+    const with_ = ({ changes, ...rest }: Outcome): Outcome => ({ changes: { ...counted, ...changes }, ...rest });
+    const { next, words, choices, plan } = thought;
+    if (next === 'health') return with_(end('done', copilotText('health', language)));
+    if (next === 'done') return with_(end('done', copilotText('finished', language)));
+    if (next === 'cannot') return with_(end('stopped', words.trim() || copilotText('cannot', language)));
+    if (next === 'ask') {
+      const question = words.trim();
+      if (question === '') return with_(end('stopped', copilotText('cannot', language)));
+      return with_({
+        changes: { status: 'asking', asked: question, kept: [] },
+        last: { event: 'ask', data: { question, options: choices } },
+      });
+    }
+    const kept = thought.steps
+      .slice(0, MOST_KEPT)
+      .map(
+        ({ action, control, value }): Kept => ({ action, controlId: control, ...(value === null ? {} : { value }) }),
+      );
+    const now_ = nextMove({ ...doc, ...counted, kept, startedAt: doc.createdAt }, screen, { ok: true }, now());
+    if (now_.do === 'handover') return with_(handOver(screen, now_.control.id, language));
+    if (now_.do === 'stop') return with_(end('stopped', copilotText('stopped', language)));
+    // It named nothing that the page allows. Counted as a step that did not work, so that it cannot go on for ever.
+    if (now_.do === 'think') return undefined;
+    const sent = sendStep({ ...doc, ...counted }, screen, now_.step, language);
+    // "For tasks with more than two changes, the Copilot shows a short plan first." We count too, and do not only trust.
+    const isLong = Math.max(thought.changes, changesIn(kept, screen.controls)) > CHANGES_WITHOUT_PLAN;
+    const lines = plan.length > 0 ? plan : kept.map((one) => didText(one, screen, language));
+    const isFirst = doc.steps.length === 0;
+    return with_({
+      ...sent,
+      changes: { ...sent.changes, kept: [...now_.rest] },
+      ...(isLong && isFirst ? { first: [{ event: 'plan' as const, data: { steps: lines } }] } : {}),
+    });
+  }
+
+  /** The next answer for this page: a kept step, or what a model thinks about it. */
+  async function answer(doc: CopilotRunDoc, screen: CopilotScreen, result: Result | undefined, language: Language) {
+    let run = doc;
+    let told = result;
+    for (;;) {
+      const move = nextMove({ ...run, startedAt: run.createdAt }, screen, told, now());
+      if (move.do === 'step') {
+        const sent = sendStep(run, screen, move.step, language);
+        return { ...sent, changes: { ...sent.changes, kept: [...move.rest], fails: move.fails, calls: run.calls } };
+      }
+      if (move.do === 'handover') return handOver(screen, move.control.id, language);
+      if (move.do === 'stop') return end('stopped', copilotText('stopped', language));
+      const outcome = await follow(run, screen, move, language);
+      if (outcome) return outcome;
+      run = { ...run, calls: run.calls + 1, fails: move.fails, kept: [] };
+      told = { ok: false, why: 'not_on_page' };
+    }
+  }
+
+  /** Saves first, and tells then. The same question sent again hears the same. */
+  async function save(caller: Session, id: string, token: string, key: string, outcome: Outcome, tell: Tell) {
+    const { first = [], last, changes } = outcome;
+    const saved = await runs.noteIf(
+      scopes.self(caller),
+      id,
+      { 'claim.token': token },
+      { ...changes, last: { key, event: last.event, data: last.data as Record<string, unknown> } },
+      { without: changes.asked === undefined ? ['claim', 'asked'] : ['claim'] },
+    );
+    // Stopped meanwhile: whatever was thought out is not wanted any more.
+    if (!saved) throw new ApiError('INVALID_STATE', { details: { status: 'stopped' } });
+    for (const { event, data } of [...first, last]) tell(event as keyof Events & string, data as never);
+  }
+  const release = (caller: Session, id: string, token: string) =>
+    runs.noteIf(scopes.self(caller), id, { 'claim.token': token }, {}, { without: ['claim'] }).catch(() => undefined);
+  const claimOf = () => ({ token: newToken(), until: new Date(now().getTime() + CLAIM_MS) });
+  const retell = ({ last }: CopilotRunDoc, tell: Tell) => {
+    if (last) tell(last.event as keyof Events & string, last.data as never);
+  };
+
+  return {
+    async start(caller: Session, given: z.infer<typeof StartCopilot>, tell: Tell): Promise<void> {
+      const { id, request, speed: _, ...screen } = given;
+      await mustBeOn(caller);
+      const scope = scopes.self(caller);
+      const claim = claimOf();
+      const empty = { status: 'working' as const, steps: [], answers: [], kept: [], n: 0, calls: 0, fails: 0 };
+      const { doc, isNew } = await runs.create(
+        scope,
+        { _id: id, request },
+        { userId: caller.userId, createdAt: now(), page: screen.page, claim, ...empty },
+      );
+      if (!isNew) {
+        if (doc.last?.key !== 'start') throw new ApiError('INVALID_STATE', { details: { status: doc.status } });
+        return retell(doc, tell);
+      }
+      try {
+        await mustHaveRequestsLeft(caller);
+        const outcome = await answer(doc, screen, undefined, await identity.languageOf(caller));
+        await save(caller, id, claim.token, 'start', outcome, tell);
+      } catch (error) {
+        // Nothing was done yet, so the run ends here and the person may ask again.
+        await runs.noteIf(scope, id, { 'claim.token': claim.token }, { status: 'stopped' }, { without: ['claim'] });
+        throw error;
+      }
+    },
+
+    async step(caller: Session, id: string, given: z.infer<typeof StepCopilot>, tell: Tell): Promise<void> {
+      const { n, result, answer: said, ...screen } = given;
+      await mustBeOn(caller);
+      const scope = scopes.self(caller);
+      const before = await runs.get(scope, id);
+      const key = JSON.stringify([n, result.ok, result.why ?? '', said ?? '']);
+      if (before.last?.key === key) return retell(before, tell);
+      const refuse = (status: Status) => new ApiError('INVALID_STATE', { details: { status } });
+      const isOpen = before.status !== 'done' && before.status !== 'stopped';
+      if (!isOpen || before.n !== n || (before.status === 'asking') !== (said !== undefined))
+        throw refuse(before.status);
+      const claim = claimOf();
+      const free = { $or: [{ claim: { $exists: false } }, { 'claim.until': { $lte: now() } }] };
+      const doc = await runs.noteIf(scope, id, { $and: [{ n, status: before.status }, free] }, { claim });
+      if (!doc) throw refuse('working');
+      try {
+        const language = await identity.languageOf(caller);
+        const word = result.ok ? 'worked' : result.why === 'page_changed' ? 'changed' : 'failed';
+        const steps = doc.steps.map((one) =>
+          one.n === n && one.result === '' ? { ...one, result: copilotText(word, language) } : one,
+        );
+        const answers =
+          said === undefined ? doc.answers : [...doc.answers, { question: doc.asked ?? '', answer: said }];
+        const outcome = await answer({ ...doc, steps, answers }, screen, result, language);
+        await save(caller, id, claim.token, key, { ...outcome, changes: { steps, answers, ...outcome.changes } }, tell);
+      } catch (error) {
+        await release(caller, id, claim.token);
+        throw error;
+      }
+    },
+
+    /** Also in the middle of a thought: what comes of it is then not told any more. */
+    async stop(caller: Session, id: string, { by }: z.infer<typeof StopCopilot>): Promise<CopilotRun> {
+      const scope = scopes.self(caller);
+      const status = by === 'critical' ? ('waiting_for_person' as const) : ('stopped' as const);
+      const open = { status: { $nin: ['done', 'stopped'] satisfies Status[] } };
+      const saved = await runs.noteIf(scope, id, open, { status, kept: [] }, { without: ['claim', 'asked'] });
+      return view(saved ?? (await runs.get(scope, id)));
+    },
+
+    async list(caller: Session, { limit, cursor }: { limit: number; cursor?: string | undefined }) {
+      const { items, next } = await runs.page(
+        scopes.self(caller),
+        {},
+        { limit, ...(cursor === undefined ? {} : { cursor }) },
+      );
+      return { items: items.map(view), ...(next === undefined ? {} : { next }) };
+    },
+  };
+}
+
+const view = ({ _id, request, status, steps, summary }: CopilotRunDoc): CopilotRun => ({
+  ...{ id: _id, request, status, steps },
+  ...(summary === undefined ? {} : { summary }),
+});

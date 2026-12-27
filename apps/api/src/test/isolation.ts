@@ -129,6 +129,11 @@ const ITEMS: Readonly<Record<string, (db: Db, centre: Centre) => Promise<Item>>>
     const version = await saveScenario(db, { centreId, authorId: people.trainer.userId });
     return save(db, 'assignments', await saveAssignment(db, version, { batchId, languages: ['en'] }));
   },
+  copilot: async (db, { people }) => {
+    const run = { status: 'working', steps: [], answers: [], kept: [], n: 0, calls: 0, fails: 0, page: '/batches' };
+    const { userId } = people.trainee;
+    return save(db, 'copilotRuns', { _id: newId(), userId, createdAt: new Date(), request: 'Help me', ...run });
+  },
   attempts: async (db, centre) => {
     await ITEMS.batches?.(db, centre);
     const { centreId, batchId, people } = centre;
@@ -183,6 +188,10 @@ const BODIES: { readonly [K in RouteId]?: unknown } = {
   'versions.decide': { decision: 'approve', reason: 'Safe to teach', languages: ['en'] },
   'versions.suspend': { reason: 'A joke at turn 4' },
   'versions.restore': { reason: 'It is none' },
+  'copilot.stop': { by: 'person' },
+  'copilot.step': {
+    ...{ n: 0, result: { ok: true }, page: '/batches', controls: [], text: '', language: 'en' },
+  },
   'attempts.turn': { turnId: newId(), n: 1, text: 'Namaste', input: 'text' },
 };
 

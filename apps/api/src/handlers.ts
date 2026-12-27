@@ -1,9 +1,13 @@
 import type { Db, MongoClient } from 'mongodb';
+import { memoryCounts } from './http/limits.ts';
 import type { Handlers } from './http/router.ts';
 import { assignmentsRoutes } from './modules/assignments/routes.ts';
 import { createAssignments } from './modules/assignments/service.ts';
 import { centresRoutes } from './modules/centres/routes.ts';
 import { createCentres } from './modules/centres/service.ts';
+import { noMind } from './modules/copilot/mind.ts';
+import { copilotRoutes } from './modules/copilot/routes.ts';
+import { type CopilotParts, createRuns } from './modules/copilot/runs.ts';
 import { frameworkRoutes } from './modules/framework/routes.ts';
 import { createFramework } from './modules/framework/service.ts';
 import { identityRoutes } from './modules/identity/routes.ts';
@@ -23,6 +27,8 @@ type Parts = {
   readonly identity: Identity;
   /** The AI jobs of a turn. Missing: the stand-in. */
   readonly minds?: Minds;
+  /** Who thinks for the Copilot, and what a day may cost. Missing: nobody, and it says that it is busy. */
+  readonly copilot?: Pick<CopilotParts, 'mind' | 'counts' | 'budget'>;
 };
 
 /** Every route that is built. The server and the isolation test both use this list, so neither can miss one. */
@@ -38,6 +44,7 @@ export const createHandlers = (parts: Parts): Handlers => {
     ...studioRoutes(studio),
     ...assignmentsRoutes(createAssignments(parts)),
     ...practiceRoutes(practice),
+    ...copilotRoutes(createRuns({ ...parts, ...(parts.copilot ?? { mind: noMind, counts: memoryCounts() }) })),
     ...platformRoutes(parts.db),
   };
 };
