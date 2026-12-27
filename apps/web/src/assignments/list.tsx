@@ -72,7 +72,7 @@ export default function List() {
                   {t('told')}
                 </Empty>
               ) : (
-                <p>{t('noneHere')}</p>
+                <p className="pt-4">{t('noneHere')}</p>
               );
             return (
               <div className="grid gap-6 pt-4">

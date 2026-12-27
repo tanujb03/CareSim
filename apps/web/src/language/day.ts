@@ -19,8 +19,11 @@ export function useLastSeen(): (day: string | undefined) => string {
   };
 }
 
-/** When a visit is due: "Today", a weekday inside a week, and otherwise the date. `hasPassed` is for "Was Monday". */
-export function useDueDay(): (day: string) => { words: string; hasPassed: boolean } {
+/**
+ * When a visit is due: "Today", a weekday inside a week, and otherwise the date. `within` is for the middle of a sentence,
+ * and `hasPassed` for "Was Monday".
+ */
+export function useDueDay(): (day: string) => { words: string; within: string; hasPassed: boolean } {
   const t = useTranslations('people');
   const format = useFormatter();
   const date = useDate();
@@ -32,7 +35,7 @@ export function useDueDay(): (day: string) => { words: string; hasPassed: boolea
         : Math.abs(ago) < 7
           ? format.dateTime(noon(day), { weekday: 'long' })
           : date(noon(day).toISOString());
-    return { words, hasPassed: ago > 0 };
+    return { words, within: ago === 0 ? t('todayWithin') : words, hasPassed: ago > 0 };
   };
 }
 

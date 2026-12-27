@@ -91,6 +91,7 @@ test('one person gets more time, and it is taken back only after a question', as
   await signIn(page, 'trainer');
   await setVisit(page);
   const row = page.getByRole('row', { name: /Nasreen Gaikwad/ });
+  const name = row.getByRole('rowheader');
   await row.getByRole('button').click();
   const box = page.getByRole('dialog');
   await box.getByRole('button', { name: /^Last day/ }).click();
@@ -98,6 +99,10 @@ test('one person gets more time, and it is taken back only after a question', as
   await page.keyboard.press('Enter');
   await box.getByRole('button', { name: 'Save' }).click();
   await expect(row).toContainText('Has until');
+  // On a phone the longer words leave the name whole.
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect((await name.boundingBox())?.height).toBeLessThan(50);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await row.getByRole('button').click();
   await box.getByRole('button', { name: 'Take back what Nasreen Gaikwad has more' }).click();
   await expect(box.getByText(/then has as much as everybody else/)).toBeVisible();
@@ -109,13 +114,27 @@ test('one person gets more time, and it is taken back only after a question', as
   await expect(row).not.toContainText('Has until');
 });
 
+test('in a low window the calendar is not cut off, and its months can be turned', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 400 });
+  await signIn(page, 'trainer');
+  await setVisit(page);
+  await page.getByRole('button', { name: 'More time', exact: true }).click();
+  await page.getByRole('button', { name: /^Last day/ }).click();
+  const later = page.locator('[data-control="assignment.lastDay.calendar.later"]');
+  await later.click();
+  const box = await later.boundingBox();
+  expect(box?.y).toBeGreaterThanOrEqual(0);
+});
+
 test('closed, it can be opened again until a new day', async ({ page }) => {
   await signIn(page, 'trainer');
   await setVisit(page);
   await page.getByRole('button', { name: 'Close it' }).click();
+  await expect(page.getByRole('button', { name: 'Open again' })).toBeFocused();
   await expect(page.getByRole('button', { name: 'Open again' })).toBeVisible();
   await expect(page.getByRole('button', { name: /more time/i })).toHaveCount(0);
   await page.getByRole('button', { name: 'Open again' }).click();
+  await expect(page.getByRole('dialog').getByText(/^Its last day is/)).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Open again' }).click();
-  await expect(page.getByRole('button', { name: 'Close it' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Close it' })).toBeFocused();
 });

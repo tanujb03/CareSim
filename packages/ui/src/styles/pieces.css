@@ -45,6 +45,11 @@
     z-index: 25;
     animation: appear var(--time-quick) var(--ease-rest);
   }
+  /* In a low window, or at 200%, it scrolls instead of being cut off. */
+  .cal-popover .cal {
+    max-height: var(--radix-popover-content-available-height);
+    overflow: auto;
+  }
   .cal-head {
     display: flex;
     align-items: center;

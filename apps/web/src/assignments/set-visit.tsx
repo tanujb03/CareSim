@@ -373,15 +373,17 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
         </aside>
       </div>
       <div className="grid gap-3">
-        {/* Who, what, until when and in which languages, before anybody is told. */}
+        {/* Who, what, until when and in which languages, before anybody is told. Nothing while a part of it is missing. */}
         <p role="status">
           {nobody ??
             (group && reached.length === 0
               ? t('nobodyGets')
-              : t('sum', {
-                  ...{ who: everyoneOrSome, visit: title, day: day(due).words },
-                  languages: list(languages.map(languageName)),
-                }))}
+              : isMissing
+                ? undefined
+                : t('sum', {
+                    ...{ who: everyoneOrSome, visit: title, day: day(due).within },
+                    languages: list(languages.map(languageName)),
+                  }))}
         </p>
         <div role="alert" className="empty:hidden">
           {error !== undefined && !wrong.has('due') && <p>{problem(error)}</p>}

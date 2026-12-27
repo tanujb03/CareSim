@@ -75,7 +75,7 @@ export default function MoreDialog({ one, asked, onClose, onDone }: MoreDialogPr
     return (
       <OpenDialog
         title={t('takeBack', { name: trainee.name })}
-        says={t('takeBackAsk', { name: trainee.name, day: day(one.due).words })}
+        says={t('takeBackAsk', { name: trainee.name, day: day(one.due).within })}
         returnTo={returnTo}
         onClose={onClose}
         acts={
@@ -94,10 +94,10 @@ export default function MoreDialog({ one, asked, onClose, onDone }: MoreDialogPr
         </div>
       </OpenDialog>
     );
-  const until = day(now.due).words;
+  const { within: until, hasPassed } = day(now.due);
   const says = trainee
     ? t('oneUntil', { name: trainee.name, day: until })
-    : t(asked.kind === 'reopen' ? 'wasDue' : 'allUntil', { day: until });
+    : t(asked.kind !== 'reopen' ? 'allUntil' : hasPassed ? 'wasDue' : 'isDue', { day: until });
   const least = one.limit ?? 1;
   return (
     <OpenDialog

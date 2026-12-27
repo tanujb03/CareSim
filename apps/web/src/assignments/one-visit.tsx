@@ -3,7 +3,7 @@ import { type Assignment, dayInIndia } from '@caresim/contracts';
 import { control } from '@caresim/copilot';
 import { Button, CheckIcon, CircleDotIcon, CircleIcon, type Column, Table, Tag } from '@caresim/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useAction } from '../api/action.ts';
 import { allBatches } from '../api/centre.ts';
@@ -43,8 +43,18 @@ function Shown({ one }: { one: Assignment }) {
   // Nobody at first: choosing a person here opens nothing beside the list.
   const [chosen, setChosen] = useState<string | null>(null);
   const again = () => data.invalidateQueries({ queryKey: ASSIGNMENTS });
+  // "Close it" and "Open again" take each other's place, and whoever pressed one by keyboard stays there.
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    const other = status === 'closed' ? 'assignment.reopen' : 'assignment.close';
+    document.querySelector<HTMLElement>(`[data-control="${other}"]`)?.focus();
+  }, [status]);
   const close = useAction(async () => {
-    data.setQueryData(assignment(me, id).queryKey, await send('assignments.close', { params: { id } }));
+    const closed = await send('assignments.close', { params: { id } });
+    pressed.current = true;
+    data.setQueryData(assignment(me, id).queryKey, closed);
     await again();
   });
 
@@ -55,13 +65,13 @@ function Shown({ one }: { one: Assignment }) {
     const own = exceptions.find(({ traineeId }) => traineeId === trainee.id)?.due;
     const last = own ?? due;
     const words = t(`status.${where}`);
-    if (!isDone(where) && last < today) return t('overdue', { status: words, day: day(last).words });
-    return own ? `${words}. ${t('hasUntil', { day: day(own).words })}` : words;
+    if (!isDone(where) && last < today) return t('overdue', { status: words, day: day(last).within });
+    return own ? `${words}. ${t('hasUntil', { day: day(own).within })}` : words;
   };
   const columns: Column<Where>[] = [
     { id: 'trainee', title: t('trainee'), phone: 'name', cell: ({ trainee }) => trainee.name },
     {
-      ...{ id: 'where', title: t('where'), phone: 'reason' },
+      ...{ id: 'where', title: t('where'), phone: 'visit' },
       cell: (row) => (
         <Tag icon={ICONS[row.status]} tone={row.status === 'not_started' ? 'soft' : 'plain'}>
           {whereOf(row)}
@@ -163,6 +173,7 @@ function Shown({ one }: { one: Assignment }) {
             asked={asked}
             onClose={() => setAsked(undefined)}
             onDone={(changed) => {
+              pressed.current = asked.kind === 'reopen';
               data.setQueryData(assignment(me, id).queryKey, changed);
               void again();
               setAsked(undefined);

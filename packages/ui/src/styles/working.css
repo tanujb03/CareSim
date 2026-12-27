@@ -103,6 +103,10 @@
       grid-template-columns: minmax(0, 1fr) fit-content(45%) auto;
       grid-template-areas: "name reason act" "visit time act";
     }
+    /* A long state takes a second line, and leaves the name and the button alone. */
+    .table--lines .tag {
+      white-space: normal;
+    }
     .on-phone-act {
       grid-area: act;
       align-self: center;
