@@ -7,7 +7,7 @@ import type { Message } from './providers.ts';
 // The first of the two jobs of a turn (SDD 10.1): which events are in the trainee's words. It gets no rule, no score and
 // no hidden fact, and what it says is only a claim. Whether a quote is really there, the engine checks (INV-03).
 
-export const LISTENER_PROMPT = 'listener/2';
+export const LISTENER_PROMPT = 'listener/3';
 /** Our own code raises these: from silence, from movements, and from the words that name a secret. */
 export const NOT_HEARD: readonly string[] = [
   ...['quiet', 'named_hidden_fact', 'came_to_level', 'moved_closer', 'gave_space', 'moved_away'],
@@ -25,7 +25,7 @@ export type Listening = {
   /** The last lines before it, the oldest first. */
   readonly before: readonly { readonly who: 'trainee' | 'other'; readonly text: string }[];
   /** What can happen in this scenario, with what it means there, if the author says so. */
-  readonly events: readonly { readonly id: string; readonly means?: string | undefined }[];
+  readonly events: readonly { readonly id: string; readonly means?: string | undefined; readonly harmful?: boolean }[];
 };
 export type Heard = { readonly event: string; readonly quote: string; readonly certainty: 'clear' | 'uncertain' };
 
@@ -38,10 +38,10 @@ export async function listenerMessages({ text, language, scene, before, events }
   const words = await listeningWords(language);
   const list = events
     .filter(({ id }) => !NOT_HEARD.includes(id))
-    .map(({ id, means }) => {
+    .map(({ id, means, harmful }) => {
       const { means: usual, yes = [], not = [] } = words[id] ?? {};
       const examples = [...yes.map((one) => `yes: "${one}"`), ...not.map((one) => `no: "${one}"`)].join('; ');
-      return `- ${id}: ${means ?? usual ?? id.replaceAll('_', ' ')}${examples ? ` (${examples})` : ''}`;
+      return `- ${id}${harmful ? ' [harmful]' : ''}: ${means ?? usual ?? id.replaceAll('_', ' ')}${examples ? ` (${examples})` : ''}`;
     });
   // The marks cannot be typed by a trainee: whatever looks like one is taken out of the text.
   const plain = (one: string) => one.replace(/[<>]/g, ' ');

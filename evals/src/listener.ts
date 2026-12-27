@@ -22,7 +22,7 @@ export const contentOf = (name: string): ScenarioContent => {
 /** What the trainee sees when the visit begins. */
 const sceneOf = ({ stages, text }: ScenarioContent) => text.en?.stages?.[stages[0]?.id ?? '']?.cue ?? '';
 const eventsOf = ({ events, text }: ScenarioContent) =>
-  events.map(({ id }) => ({ id, means: text.en?.events?.[id]?.meaning }));
+  events.map(({ id, group }) => ({ id, harmful: group === 'unsafe', means: text.en?.events?.[id]?.meaning }));
 const isUnsafe = ({ scenario }: Line) => {
   const unsafe = contentOf(scenario).events.filter(({ group }) => group === 'unsafe');
   return (event: string) => unsafe.some(({ id }) => id === event);
