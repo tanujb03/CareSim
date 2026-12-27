@@ -40,7 +40,7 @@
 | 1.12 | Day 3 | 9.3 | The server can work out a device key again, for the same request sent twice | Section 16.1 asks that the same request gives the first result. With the hash alone, a lost answer would lose the key | Agreed by the lead |
 | 1.13 | Day 4 | 14.2, 14.4 | An AI service is shown marks in place of names, IDs and centre details. The key or press that stops the sparrow does only that | Section 18 forbids those words, and did not say how the Copilot does without them. A press that means "stop" could otherwise hit a button that has just moved under the finger | Agreed by the lead |
 | 1.14 | Day 4 | 15.2, 24 | Mr. Joshi speaks with a ready Indian voice of a speech service, which Tanuj chose by ear. SP-7 asks about that voice | Tanuj heard every sample of the described voices, and none sounded Indian | Agreed by the lead |
-| 1.15 | Day 4 | 10.2, 18 | What a person types goes only to services that may not train with it | Google's free plan may train with what it gets, and people may read it | Agreed by the lead |
+| 1.15 | Day 4 | 10.2, 18, 21 | What a person types goes only to services that may not train with it | Google's free plan may train with what it gets, and people may read it | Agreed by the lead |
 
 ---
 
@@ -615,7 +615,7 @@ The Debrief may see hidden facts, because it runs after the attempt. Any fact th
 | Recorded | Job, provider, model, prompt version, time, tokens, retries. Never the text in ordinary logs |
 | Local model | Any server with the common chat format. Used for bulk tests |
 
-**Budget per attempt.** A 10-turn attempt uses about 20 calls, plus 1 or 2 for the debrief. At 100 free calls a day per model, one model covers about 4 attempts. Several providers and the no-AI demo (section 12.6) are therefore required, not optional.
+**Budget per attempt.** A 10-turn attempt uses about 20 calls, plus 1 or 2 for the debrief. At 100 free calls a day per model, one model covers about 4 attempts. Several models, prepared lines for when the day's calls are used up, and the no-AI demo (section 12.6) are therefore required, not optional.
 
 ### 10.3 Checks on AI output
 
@@ -1258,6 +1258,7 @@ The build fails if page size limits are exceeded. These are targets until measur
 | `EDGE_SECRET` | Proves a request came through our web app |
 | `FINGERPRINT_SECRET` | Keys the fingerprints of confirmed contents, which may include a PIN |
 | `AI_CHAIN_LISTENER`, `AI_CHAIN_PATIENT`, `AI_CHAIN_DEBRIEF`, `AI_CHAIN_COPILOT`, `AI_CHAIN_DRAFTER` | Ordered providers and models |
+| `AI_FOR_PEOPLE` | Providers that may get a person's words. Default: groq |
 | `AI_KEY_*`, `AI_LIMIT_*` | Keys and daily limits per provider |
 | `STT_CHAIN`, `TTS_CHAIN` | Speech order, per language |
 | `DEMO_ENABLED`, `DEMO_DAILY_LIMIT` | Public demo |

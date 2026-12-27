@@ -271,7 +271,7 @@ Evidence: Ola's web app needed 200 KB, and 20% of people who booked through it h
 | MongoDB Atlas free | 0.5 GB, 100 operations a second | Store no audio; load-test locally; export backups |
 | Render free | Sleeps after 15 idle minutes, about a minute to wake | Landing page and recorded replay work without it |
 | Vercel Hobby | Non-commercial use only | Fine for a portfolio project |
-| Groq free | 100 requests a day per model | Cannot be the only provider |
+| Groq free | 100 requests a day per model | Several of its models, each with its own 100. After that, prepared lines |
 | Gemini free | Content may be used to improve Google's products | Our own made-up test lines only |
 | Sarvam | ₹100 of credit, once. Speech-to-text costs ₹0.49 a minute, so roughly 200 minutes | Use for comparison and the demo video, not as the default |
 | Open Indian voices | Free, but too heavy for free servers | Generate fixed lines in advance; device voice as fallback |
