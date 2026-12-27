@@ -7,6 +7,11 @@ import type { Page } from '@playwright/test';
  * finds the hand the way React keeps it, from any element upwards to its provider.
  */
 async function handIn(page: Page) {
+  // The page is drawn by the server first, and React takes it over a moment later.
+  await page.waitForFunction(() => {
+    const begin = document.querySelector('[data-control]') ?? document.querySelector('main');
+    return begin !== null && Object.keys(begin).some((name) => name.startsWith('__reactFiber$'));
+  });
   return page.evaluateHandle(async () => {
     type Fiber = { return: Fiber | null; child: Fiber | null; memoizedProps: Record<string, unknown> | null };
     const begin = document.querySelector('[data-control]') ?? document.querySelector('main');
