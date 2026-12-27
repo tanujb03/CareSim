@@ -467,6 +467,9 @@ importers:
 
   packages/ai:
     dependencies:
+      '@caresim/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@caresim/lang':
         specifier: workspace:*
         version: link:../lang

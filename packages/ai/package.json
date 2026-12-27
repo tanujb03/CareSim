@@ -15,6 +15,7 @@
     "test": "vitest run --dir src"
   },
   "dependencies": {
+    "@caresim/contracts": "workspace:*",
     "@caresim/lang": "workspace:*",
     "zod": "catalog:"
   },

@@ -8,6 +8,8 @@ export {
   type Options,
   type Parts,
 } from './complete.ts';
+export { COPILOT_PROMPT, copilotMessages, type Thinking, type Thought, think } from './copilot.ts';
+export { costOf, PAGE_COST, pageAsLines } from './copilot-page.ts';
 export {
   checkHeard,
   type Heard,
