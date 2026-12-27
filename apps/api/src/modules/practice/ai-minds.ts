@@ -1,0 +1,75 @@
+import { type Ai, listen, speak } from '@caresim/ai';
+import { LANGUAGES, type Language } from '@caresim/lang';
+import type { Minds } from './minds.ts';
+import { type Line, whatHeKnows } from './patient.ts';
+import { type Fault, faultIn } from './reply-check.ts';
+import { lineIn } from './view.ts';
+
+// The two jobs of a turn, done by an AI (SDD 10). Whatever leaves here for a service has gone through `neutral.hide`, and
+// is marked as a person's words, so that it goes only to services that may not train with them (SDD 18).
+
+/** For one call. Two of them fit into the time that the Listener leaves. */
+const FOR_ONE_REPLY = 5500;
+/** "Regenerate", and after a second failure the stage's prepared line (SDD 10.3). */
+const TRIES = 2;
+
+function known(language: string): Language {
+  const found = LANGUAGES.find((one) => one === language);
+  if (!found) throw new Error(`No AI speaks "${language}" here`);
+  return found;
+}
+
+/** `note`: hears why a reply was not used. Never the reply itself. */
+export function aiMinds(ai: Ai, note: (fault: Fault) => void): Minds {
+  return {
+    async listen({ text, language, moment }, signal) {
+      const { content, before, lines, neutral } = await moment();
+      const answer = await listen(
+        ai,
+        {
+          text: neutral.hide(text),
+          language: known(language),
+          // What the trainee sees at this moment. In English, as everything else that describes the scene to a model.
+          scene: lineIn(content, 'en', (words) => words.stages?.[before.stage]?.cue),
+          before: lines.map(({ by, text: said }) => ({ who: by ? 'other' : 'trainee', text: neutral.hide(said) })),
+          events: content.events.map(({ id, group }) => ({
+            ...{ id, harmful: group === 'unsafe' },
+            means: content.text.en?.events?.[id]?.meaning,
+          })),
+        },
+        { words: 'of a person', signal },
+      );
+      if (!answer.ok) throw new Error(`Nobody could listen: ${answer.why}`);
+      return answer.data.events.map((one) => ({ ...one, quote: neutral.show(one.quote) }));
+    },
+
+    async reply({ text, language, state, speaker, events, closing, moment }, signal) {
+      const { content, before, lines, neutral } = await moment();
+      const nameOf = (id: string) => content.text.en?.characters?.[id]?.name ?? id;
+      const hidden = [...lines, { text }].map((line) => ({ ...line, text: neutral.hide(line.text) }));
+      const told = hidden.map(({ text: said, ...line }): Line => {
+        const by = 'by' in line ? line.by : undefined;
+        if (by === undefined) return { who: 'carer', text: said };
+        return by === speaker ? { who: 'you', text: said } : { who: 'other', name: nameOf(by), text: said };
+      });
+      const moreOfNow = {
+        language: known(language),
+        speaker,
+        seen: events,
+        toldBefore: before.facts,
+        closing,
+      };
+      const speaking = whatHeKnows(content, state, { ...moreOfNow, lines: told });
+      const trainee = told.flatMap((line) => (line.who === 'carer' ? [line.text] : []));
+
+      for (let tried = 1; tried <= TRIES; tried++) {
+        const answer = await speak(ai, speaking, { words: 'of a person', signal, timeout: FOR_ONE_REPLY });
+        if (!answer.ok) throw new Error(`Nobody could answer: ${answer.why}`);
+        const fault = faultIn(answer.data, { content, state, speaking, trainee });
+        if (!fault) return neutral.show(answer.data.reply.trim());
+        note(fault);
+      }
+      throw new Error('No reply passed the checks');
+    },
+  };
+}

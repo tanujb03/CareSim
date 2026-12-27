@@ -1,4 +1,6 @@
+import { type AiSettings, readAiSettings } from '@caresim/ai';
 import { ROUTE_IDS } from '@caresim/contracts';
+import { startAi } from './ai.ts';
 import { createApp } from './app.ts';
 import { createAudit } from './data/audit.ts';
 import { connectTo, PATIENCE, PATIENCE_AT_START } from './data/connect.ts';
@@ -10,11 +12,14 @@ import { createLog } from './http/log.ts';
 import { missingRoutes } from './http/router.ts';
 import { createIdentity } from './modules/identity/service.ts';
 import { createJobs } from './modules/platform/jobs.ts';
+import { aiMinds } from './modules/practice/ai-minds.ts';
 import { readSettings, type Settings, SettingsError } from './settings.ts';
 
-function settingsOrStop(): Settings {
+function settingsOrStop(): Settings & { ai: AiSettings } {
   try {
-    return readSettings(process.env);
+    const { settings: ai, wrong } = readAiSettings(process.env);
+    if (wrong.length > 0) throw new SettingsError(wrong);
+    return { ...readSettings(process.env), ai };
   } catch (error) {
     if (!(error instanceof SettingsError)) throw error;
     console.error(error.message);
@@ -32,7 +37,13 @@ const db = client.db(settings.MONGODB_DB);
 const { SESSION_SECRET: session, CSRF_SECRET: csrf, FINGERPRINT_SECRET: fingerprint } = settings;
 const counts = { short: memoryCounts(), long: savedCounts(system(db, 'limits')) };
 const identity = createIdentity({ client, db, keys: { session, csrf, fingerprint }, counts });
-const handlers = createHandlers({ client, db, identity });
+// Without an AI in the settings, a visit in development is answered by the stand-in. The live server never pretends: there
+// nobody can listen then, and the page says so (SDD 19).
+const hasAi = settings.ai.chains.listener.length > 0;
+if (!hasAi) log.server(isDevelopment ? 'No AI in the settings: a stand-in answers' : 'No AI in the settings');
+const ai = startAi({ settings: settings.ai, counts: counts.long, log });
+const minds = aiMinds(ai, (fault) => log.server(`A reply of the AI was not used: ${fault}`));
+const handlers = createHandlers({ client, db, identity, ...(hasAi || !isDevelopment ? { minds } : {}) });
 
 // Each chapter that has background work adds its kind here.
 const jobs = createJobs({ client, db, kinds: {}, log });

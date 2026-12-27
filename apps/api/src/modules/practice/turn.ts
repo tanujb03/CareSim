@@ -1,6 +1,7 @@
 import { masked, type TurnInput } from '@caresim/contracts';
 import {
   ENGINE_VERSION,
+  findNamed,
   groupOf,
   keepProven,
   MOST_TURNS,
@@ -21,7 +22,9 @@ import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { newToken } from '../../keyed.ts';
 import { CLOSING, isActiveDevice, isClaimed, isOpen, notClaimed } from './attempts.ts';
-import type { Minds } from './minds.ts';
+import type { Minds, Moment } from './minds.ts';
+import { neutralFor } from './neutral.ts';
+import { speakerOf } from './patient.ts';
 import type { PracticeParts } from './service.ts';
 import { cueOf, endedAs, fallbackLines, liveTurn } from './view.ts';
 
@@ -33,13 +36,16 @@ const SECOND = 1000;
 const CLAIM = 60 * SECOND;
 /** "All AI work in a turn has 45 seconds in total, less than the claim." */
 const AI_WORK = 45 * SECOND;
+/** Of it, what the Listener has to leave for the reply. It may need all its tries, and he has still to answer. */
+const FOR_REPLY = 12 * SECOND;
 /** "Limited to one change every 3 seconds" (SDD 9.4), for movements sent without words. */
 const BETWEEN_MOVES = 3 * SECOND;
+const NAMING = 'named_hidden_fact';
 /** Each time, somebody else was faster or has just finished. More than this cannot happen by chance. */
 const MOST_TRIES = 5;
 
-export type TurnTimes = { readonly claim: number; readonly ai: number };
-export const TURN_TIMES: TurnTimes = { claim: CLAIM, ai: AI_WORK };
+export type TurnTimes = { readonly claim: number; readonly ai: number; readonly reply: number };
+export const TURN_TIMES: TurnTimes = { claim: CLAIM, ai: AI_WORK, reply: FOR_REPLY };
 
 type Cue = ReturnType<typeof cueOf>;
 export type TurnReply = {
@@ -64,6 +70,8 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
   const turns = scoped(db, 'turns');
   const versions = scoped(db, 'scenarioVersions');
   const photos = scoped(db, 'photos');
+  const memberships = scoped(db, 'memberships');
+  const centres = scoped(db, 'centres');
 
   /** The same words and movements. An ID that comes back with others is not the same turn. */
   const isSame = (turn: TurnDoc, asked: TurnInput) => JSON.stringify(givenIn(turn)) === JSON.stringify(givenIn(asked));
@@ -131,19 +139,49 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
       .catch(() => undefined);
   }
 
+  /** What an AI needs to know of the visit so far, and which names it may not read (SDD 18). */
+  async function momentOf(caller: Session, { content }: VersionDoc, doc: Claimed): Promise<Moment> {
+    const scope = scopes.centre(caller);
+    const [saved, people, centre] = await Promise.all([
+      turns.list(await scopes.attempt(caller, doc._id), { attemptId: doc._id }),
+      memberships.list(scope, { $or: [{ userId: doc.traineeId }, { roles: { $in: ['trainer', 'manager'] } }] }),
+      centres.find(scope, { _id: doc.centreId }),
+    ]);
+    const lines = saved
+      .toSorted((a, b) => a.n - b.n)
+      .flatMap(({ text, reply }) => [
+        ...(text === undefined ? [] : [{ text }]),
+        ...(reply ? [{ by: reply.by ?? speakerOf(content, []), text: reply.text }] : []),
+      ]);
+    const whole = [...people.map(({ login }) => login), ...(centre ? [centre.name] : [])];
+    const neutral = neutralFor({ names: people.map(({ name }) => name), whole, content });
+    return { content, before: doc.state, lines, neutral };
+  }
+
   /** Step 4: "Listener, quote check, rules engine." */
-  async function play({ content }: VersionDoc, doc: Claimed, asked: TurnInput, signal: AbortSignal): Promise<Played> {
+  async function play(
+    { content }: VersionDoc,
+    doc: Claimed,
+    asked: TurnInput,
+    moment: () => Promise<Moment>,
+    signal: AbortSignal,
+  ): Promise<Played> {
     const { text, body = [] } = asked;
     const moved: TurnEvent[] = body.map(({ event, source }) => ({ event, from: 'body', source }));
-    const listening = { text: text ?? '', language: doc.language, events: content.events.map(({ id }) => id) };
+    const events = content.events.map(({ id }) => id);
+    const listening = { text: text ?? '', language: doc.language, events, moment };
     const heard =
       text === undefined
         ? []
         : await inTime(minds.listen(listening, signal), signal).catch(() => {
             throw new ApiError('AI_BUSY');
           });
+    // Our own code finds the naming of a secret, and only while he still keeps it (SDD 6).
+    const named = findNamed(content, listening.text, doc.language).flatMap(({ fact, at }): TurnEvent[] =>
+      events.includes(NAMING) && !doc.state.facts.includes(fact) ? [{ event: NAMING, from: 'system', fact, at }] : [],
+    );
     // Only here do an AI's words become events, and only with their proof (INV-03).
-    const result = playTurn(content, doc.state, [...moved, ...keepProven(listening.text, heard)]);
+    const result = playTurn(content, doc.state, [...moved, ...keepProven(listening.text, heard), ...named]);
     if (!result.ok) throw new Error(`The rules do not settle: ${result.fault.rules.join(', ')}`);
     return result;
   }
@@ -152,17 +190,25 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
   async function answer(
     { content }: VersionDoc,
     { language, n }: Claimed,
-    { state, events }: Played,
+    text: string,
+    { state, events, ran }: Played,
     closing: boolean,
+    moment: () => Promise<Moment>,
     signal: AbortSignal,
   ): Promise<NonNullable<TurnDoc['reply']>> {
     const seen = events.flatMap(({ event, applied }) => (applied ? [event] : []));
+    const speaker = speakerOf(
+      content,
+      ran.map(({ rule }) => rule),
+    );
+    const by = (id: string) => (content.characters.length > 1 ? { by: id } : {});
     try {
-      const said = minds.reply({ language, stage: state.stage, events: seen, closing }, signal);
-      return { text: await inTime(said, signal), language, prepared: false };
+      const said = minds.reply({ language, text, state, speaker, events: seen, closing, moment }, signal);
+      return { text: await inTime(said, signal), language, prepared: false, ...by(speaker) };
     } catch {
       const lines = fallbackLines(content, state, language);
-      return { text: lines[n % lines.length] ?? '', language, prepared: true };
+      // The prepared lines are those of the first person in the scene.
+      return { text: lines[n % lines.length] ?? '', language, prepared: true, ...by(speakerOf(content, [])) };
     }
   }
 
@@ -235,15 +281,23 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
       }
       to.accepted(asked.turnId);
       const signal = AbortSignal.timeout(times.ai);
+      const listening = AbortSignal.timeout(times.ai > times.reply ? times.ai - times.reply : times.ai / 2);
+      const claimed = doc;
+      let read: Promise<Moment> | undefined;
+      const moment = () => {
+        read ??= momentOf(caller, version, claimed);
+        return read;
+      };
       let turn: TurnDoc;
       try {
-        const played = await play(version, doc, asked, signal); // 4
+        const played = await play(version, doc, asked, moment, listening); // 4
         const { state } = played;
         const cue = cueOf(version.content, state, doc.language);
         to.cue(cue); // 5
         const isLast = asked.text !== undefined && doc.spokenTurns + 1 >= MOST_TURNS;
         const ends = state.ending !== undefined || isLast;
-        const reply = asked.text === undefined ? undefined : await answer(version, doc, played, ends, signal); // 6
+        const { text } = asked;
+        const reply = text === undefined ? undefined : await answer(version, doc, text, played, ends, moment, signal); // 6
         const found = {
           ...{ events: played.events, ran: played.ran.map(({ rule, event }) => ({ rule, event })), state },
           ...{ engine: ENGINE_VERSION, flower: flowerOf(version, doc.state, played), cue: cue.cue, closes: ends },

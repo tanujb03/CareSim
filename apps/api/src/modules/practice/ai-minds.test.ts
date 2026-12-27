@@ -1,0 +1,211 @@
+import { createAi, readAiSettings } from '@caresim/ai';
+import type { ScenarioContent } from '@caresim/contracts';
+import { afterAll, describe, expect, test } from 'vitest';
+import type { AttemptDoc, TurnDoc } from '../../data/collections.ts';
+import { migrate } from '../../data/migrations.ts';
+import type { Session } from '../../http/session.ts';
+import { newId } from '../../ids.ts';
+import { attemptOf, BATH, DEVICE, saveVersion, TABLET } from '../../test/practice.ts';
+import { testDatabase } from '../../test/server.ts';
+import { aiMinds } from './ai-minds.ts';
+import type { PracticeParts } from './service.ts';
+import { createTurn, TURN_TIMES, type TurnReply } from './turn.ts';
+
+const database = await testDatabase();
+const { db } = database;
+await migrate(db);
+afterAll(() => database.close());
+
+type Sent = { messages: { role: string; content: string }[]; response_format: { json_schema: { name: string } } };
+type Answers = {
+  /** Of each call to the Listener: event and quote. An error stands for a service that is away. */
+  hears?: ([event: string, quote: string][] | 'away')[];
+  says?: ({ reply: string; used?: string[] } | 'away')[];
+  /** Calls in a day, for all models together. */
+  limit?: number;
+  wait?: number;
+};
+
+/** A visit whose AI answers from a list. Everything that would leave for a service is kept in `sent`. */
+async function visit(answers: Answers, content: ScenarioContent = BATH, more: Partial<AttemptDoc> = {}) {
+  const [centreId, userId] = [newId(), newId()];
+  const version = await saveVersion(db, centreId, { content });
+  const doc = attemptOf(version, { centreId, traineeId: userId, openKey: `f:${newId()}`, ...more });
+  await db.collection<AttemptDoc>('attempts').insertOne(doc);
+  const person = (name: string, login: string, role: string, id = newId()) => ({
+    ...{ _id: newId(), centreId, userId: id, name, nameKey: '', login, roles: [role], status: 'active' },
+    ...{ rev: 0, changedBy: newId(), changedAt: new Date() },
+  });
+  await db
+    .collection<{ _id: string }>('memberships')
+    .insertMany([
+      person('Asha Pawar', `SHAKTI-${userId}`, 'trainee', userId),
+      person('Vinayak Kulkarni', `v.${centreId}@example.org`, 'trainer'),
+    ]);
+  await db.collection<{ _id: string }>('centres').insertOne({ _id: centreId, ...{ name: 'Shakti Care Centre' } });
+
+  const { settings } = readAiSettings({
+    ...{ AI_CHAIN_LISTENER: 'groq:one', AI_CHAIN_PATIENT: 'groq:one', AI_KEY_GROQ: 'key', AI_LIMIT_GROQ: '99' },
+    ...(answers.limit === undefined ? {} : { AI_LIMIT_GROQ: String(answers.limit) }),
+  });
+  const sent: Sent[] = [];
+  const faults: string[] = [];
+  const [hears, says] = [[...(answers.hears ?? [])], [...(answers.says ?? [])]];
+  let calls = 0;
+  const send = (async (_, init) => {
+    const body = JSON.parse(String(init?.body)) as Sent;
+    sent.push(body);
+    if (answers.wait) await new Promise((later) => setTimeout(later, answers.wait));
+    const isListener = body.response_format.json_schema.name === 'listener';
+    const answer = isListener ? (hears.shift() ?? []) : (says.shift() ?? { reply: 'Leave me in peace.' });
+    if (answer === 'away') return new Response('', { status: 503 });
+    const unsafe = new Set(content.events.filter(({ group }) => group === 'unsafe').map(({ id }) => id));
+    const claimed = Array.isArray(answer)
+      ? {
+          harmful: Object.fromEntries(
+            [...unsafe].map((id) => {
+              const quote = answer.find(([event]) => event === id)?.[1] ?? '';
+              return [id, { quote, confidence: quote ? 0.9 : 0 }];
+            }),
+          ),
+          events: answer.flatMap(([event, quote]) => (unsafe.has(event) ? [] : [{ event, quote, confidence: 0.9 }])),
+          imagined: [],
+        }
+      : { used: [], ...answer };
+    return Response.json({ choices: [{ message: { content: JSON.stringify(claimed) } }] });
+  }) as typeof fetch;
+  const ai = createAi({
+    ...{ settings, record: () => undefined, send },
+    count: { add: async () => ++calls, read: async () => calls },
+  });
+  const minds = aiMinds(ai, (fault) => faults.push(fault));
+  const caller: Session = { userId, centreId, roles: ['trainee'] };
+  const say = async (n: number, text: string, times: Partial<typeof TURN_TIMES> = {}) => {
+    const replies: TurnReply[] = [];
+    const { take } = createTurn(
+      { ...database, identity: {} as PracticeParts['identity'], minds },
+      { ...TURN_TIMES, ...times },
+    );
+    const to = { accepted: () => undefined, cue: () => undefined, reply: (one: TurnReply) => void replies.push(one) };
+    await take(caller, doc._id, DEVICE, { turnId: newId(), n, text, input: 'text' }, to);
+    return replies[0]?.turn.reply;
+  };
+  const history = () => db.collection<TurnDoc>('turns').find({ attemptId: doc._id }).sort({ n: 1 }).toArray();
+  const now = async () => (await db.collection<AttemptDoc>('attempts').findOne({ _id: doc._id })) as AttemptDoc;
+  const requests = (job: string) =>
+    sent
+      .filter((one) => one.response_format.json_schema.name === job)
+      .map(({ messages }) => messages.map((one) => one.content).join('\n'));
+  return { say, sent, faults, history, now, requests, userId, centreId, versionId: version._id, id: doc._id };
+}
+
+describe('what leaves for a service', () => {
+  test('no name, ID, email or centre, whatever the trainee says, in both jobs and in every later turn', async () => {
+    const { say, sent, userId, centreId, versionId, id, history } = await visit({
+      hears: [[['introduced_self', 'I am NameA']]],
+      says: [{ reply: 'NameA? Leave me in peace.' }],
+    });
+    const said = `Namaste, I am Asha Pawar, आशा, from Shakti Care Centre. My ID is SHAKTI-${userId}. Vinayak sir knows me. Write to asha@example.org or 9820012345.`;
+    expect(await say(0, said)).toEqual({ text: 'Asha? Leave me in peace.', language: 'en' });
+    await say(1, 'Asha will wait.');
+    expect(sent.length).toBe(4);
+    for (const body of sent) {
+      const text = JSON.stringify(body);
+      // Whole words: "ashamed" is in the examples.
+      const [found] =
+        /(?<![\p{L}\p{M}])(asha|pawar|आशा|shakti|vinayak|kulkarni)(?![\p{L}\p{M}])|example\.org|98200/iu.exec(text) ??
+        [];
+      expect(found).toBeUndefined();
+      for (const own of [userId, centreId, versionId, id]) expect(text).not.toContain(own);
+    }
+    // And yet the quote is the trainee's own (INV-03), and the visit is saved in their words.
+    const [first] = await history();
+    expect(first?.text).toContain('I am Asha Pawar');
+    expect(first?.events).toContainEqual(expect.objectContaining({ event: 'introduced_self', quote: 'I am Asha' }));
+  });
+
+  test('INV-01 the Listener reads no hidden fact, and the Patient none that is still locked', async () => {
+    const { say, sent } = await visit({ hears: [[['asked_open_question', 'What']]] });
+    await say(0, 'What would you like?');
+    const secrets = BATH.facts.filter(({ visibility }) => visibility === 'hidden').map(({ id }) => id);
+    for (const body of sent)
+      for (const id of secrets) {
+        expect(JSON.stringify(body)).not.toContain(id);
+        expect(JSON.stringify(body)).not.toContain(BATH.text.en?.facts?.[id]?.fact);
+      }
+  });
+
+  test('the Patient reads the visit so far, and what he said himself', async () => {
+    const { say, requests } = await visit({ says: [{ reply: 'Who are you?' }, { reply: 'What for?' }] });
+    await say(0, 'Namaste.');
+    await say(1, 'I have time.');
+    expect(requests('patient')[1]).toContain('carer: Namaste.\nyou: Who are you?\ncarer: I have time.\n');
+    expect(requests('listener')[1]).toContain('trainee: Namaste.\nother: Who are you?');
+  });
+});
+
+describe('a reply', () => {
+  test('that breaks a rule is asked for once more, and then a prepared line stands in', async () => {
+    const bad = { reply: 'I fell in there.' };
+    const once = await visit({ says: [bad, { reply: 'Not today.' }] });
+    expect((await once.say(0, 'Namaste.'))?.text).toBe('Not today.');
+    expect(once.faults).toEqual(['gives_away']);
+    const twice = await visit({ says: [bad, { reply: 'Give me a Crocin.' }, { reply: 'Never used.' }] });
+    expect((await twice.say(0, 'Namaste.'))?.text).toBe(BATH.text.en?.stages?.refusing?.fallback?.[0]);
+    expect(twice.faults).toEqual(['gives_away', 'made_up']);
+    expect((await twice.history())[0]?.reply).toMatchObject({ prepared: true });
+  });
+
+  test('comes from whoever the scenario lets answer, and the page hears who that is', async () => {
+    const asked: [string, string][] = [['spoke_to_mother', 'how are you']];
+    const { say, requests } = await visit(
+      { hears: [asked, []], says: [{ reply: 'She gave me one.' }, 'away'] },
+      TABLET,
+    );
+    expect(await say(0, 'Maaji, how are you?')).toEqual({ text: 'She gave me one.', language: 'en', by: 'mother' });
+    expect(requests('patient')[0]).toContain('Who you are: Meera’s mother');
+    // No service answers now. The prepared line is Meera's.
+    expect(await say(1, 'I see.')).toMatchObject({ by: 'meera' });
+    expect(requests('patient')[1]).toContain('Meera’s mother: She gave me one.');
+  });
+});
+
+test('INV-02 our own code finds that a secret is named, once, and only while it is one', async () => {
+  const { say, history } = await visit({}, BATH, { state: { ...stateWithTrust(6) } });
+  await say(0, 'Are you afraid that you will fall?');
+  await say(1, 'You will not fall.');
+  const named = (await history()).map(({ events }) => events.filter(({ event }) => event === 'named_hidden_fact'));
+  expect(named[0]).toEqual([expect.objectContaining({ from: 'system', fact: 'fear_of_falling', applied: true })]);
+  expect(named[1]).toEqual([]);
+});
+
+describe('when the services run out', () => {
+  test('the last call of the day hears the trainee: the turn is saved, with a prepared line', async () => {
+    const { say, history, sent } = await visit({ limit: 1 });
+    expect((await say(0, 'Namaste.'))?.text).toBe(BATH.text.en?.stages?.refusing?.fallback?.[0]);
+    expect(sent).toHaveLength(1);
+    expect(await history()).toHaveLength(1);
+  });
+  test('nobody can listen: nothing is saved, and no turn is used', async () => {
+    const { say, history, now } = await visit({ limit: 0 });
+    await expect(say(0, 'Namaste.')).rejects.toMatchObject({ code: 'AI_BUSY' });
+    expect(await history()).toEqual([]);
+    expect(await now()).toMatchObject({ n: 0, spokenTurns: 0 });
+    expect(await now()).not.toHaveProperty('claim');
+  });
+  test('the Listener takes all of its time and still leaves enough for the reply', async () => {
+    const slow = await visit({ wait: 200 });
+    // It would need 200 ms and gets 100, so the reply is never asked for.
+    await expect(slow.say(0, 'Namaste.', { ai: 1000, reply: 900 })).rejects.toMatchObject({ code: 'AI_BUSY' });
+    const late = await visit({ wait: 200, says: [{ reply: 'Late, and still here.' }] });
+    expect((await late.say(0, 'Namaste.', { ai: 700, reply: 400 }))?.text).toBe('Late, and still here.');
+  });
+  test('of the 45 seconds, 12 are kept for the reply, which fits into them twice', () => {
+    expect(TURN_TIMES).toMatchObject({ ai: 45_000, reply: 12_000 });
+  });
+});
+
+function stateWithTrust(trust: number): AttemptDoc['state'] {
+  const vars = Object.fromEntries(BATH.vars.map(({ id, start }) => [id, start]));
+  return { stage: 'refusing', vars: { ...vars, trust }, facts: [], fired: [], flags: [], turn: 0 };
+}

@@ -38,22 +38,22 @@ const letters = (n: number): string =>
 const wordsIn = (text: string): string[] => text.match(WORD) ?? [];
 
 type Known = {
-  /** Of the trainee. Each word of it counts. */
-  readonly name: string;
+  /** Of the trainee and of those who teach there. Each word of them counts. */
+  readonly names: readonly string[];
   /** Replaced only as a whole: the login ID and the name of the centre are made of ordinary words. */
   readonly whole: readonly string[];
   readonly content: Pick<ScenarioContent, 'text'>;
 };
 
 /** One for each turn. The same word gets the same label in everything that is sent for it. */
-export function neutralFor({ name, whole, content }: Known) {
+export function neutralFor({ names, whole, content }: Known) {
   // A trainee may have the name of somebody in the scene. That name is ours, and says nothing about them.
   const inScene = new Set(
     Object.values(content.text).flatMap(({ characters = {} }) =>
       Object.values(characters).flatMap((one) => wordsIn(one.name ?? '').map(spelled)),
     ),
   );
-  const own = wordsIn(name).filter((word) => word.length > 1 && !inScene.has(spelled(word)));
+  const own = names.flatMap(wordsIn).filter((word) => word.length > 1 && !inScene.has(spelled(word)));
   const phrases = whole.map((one) => wordsIn(one).map(spelled)).filter((one) => one.length > 0);
   const labels = new Map<string, string>();
   const labelFor = (given: string): string => {

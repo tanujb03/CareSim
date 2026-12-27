@@ -3,7 +3,8 @@ import { describe, expect, test } from 'vitest';
 import { BATH } from '../../test/practice.ts';
 import { neutralFor } from './neutral.ts';
 
-const asha = (name = 'Asha Pawar') => neutralFor({ name, whole: ['SHAKTI-9150', 'Shakti Care Centre'], content: BATH });
+const asha = (name = 'Asha Pawar') =>
+  neutralFor({ names: [name], whole: ['SHAKTI-9150', 'Shakti Care Centre'], content: BATH });
 
 describe('what a service reads of the trainee’s words', () => {
   test.each([
