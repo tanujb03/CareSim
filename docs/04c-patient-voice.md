@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Version | 1.4 |
-| Written | 23 December 2026 (Day 0). Changed on Day 3: one listener instead of five. On Day 4: a ready voice instead of a described one, because Tanuj heard every sample of the described voices, and none sounded Indian |
+| Version | 1.5 |
+| Written | 23 December 2026 (Day 0). Changed on Day 3: one listener instead of five. On Day 4: a ready voice instead of a described one, because Tanuj heard every sample of the described voices, and none sounded Indian. Later on Day 4: section 6, voices for Meera and Mrs. Fernandes |
 | Status | **Voice chosen by ear on Day 4:** Sarvam Bulbul v3, speaker `rahul`. 40 lines are made and chosen by ear, one by one |
 | Rules | Design document section 15.2 and INV-23 |
 | Tanuj's turn | Nothing now |
@@ -132,6 +132,18 @@ Local theatre groups, senior citizens' clubs and radio artists are good places t
 - they can withdraw, after which we stop using it and replace the lines;
 - whether their name is shown, and whether they are paid.
 
+## 6. Meera and Mrs. Fernandes
+
+Tanuj finds every ready voice of Sarvam too modern for these two. So voices are tried that are described in words, by age and mood and never after a real person (INV-23), at Gemini 3.8 Flash TTS. The descriptions are in `concept/voice/described.json`, and `node tools/voice-lines.mjs women` makes them. **Nothing is chosen yet.**
+
+**Decided before a voice goes into the app:**
+
+| Point in Gemini's terms | How we read it |
+|---|---|
+| People in the EEA, the UK and Switzerland may be served only from the paid plan | **Open.** The app never calls Gemini for a visitor. It would only play files that we made ourselves, and the rule seems to be about apps that use the service for their users. Not certain: read again before going live |
+| Not for apps that people under 18 are likely to use | **Open.** The demo is about training carers and is not aimed at children, and trainees confirm that they are adults. Read again before going live |
+| Not for clinical practice or medical advice | No conflict: CareSim is for training, not for care |
+
 ## Sources
 
 | Fact | Source |
@@ -144,6 +156,7 @@ Local theatre groups, senior citizens' clubs and radio artists are good places t
 | Sarvam: speech, speakers, limits | https://docs.sarvam.ai/api-reference/text-to-speech/convert, read on 27 December 2026 |
 | Sarvam: use in published apps, free credit | https://docs.sarvam.ai/api/getting-started/commercial-licensing, read on 27 December 2026 |
 | Sarvam: terms, sections 9, 10.2 and 17, and the licence agreement | https://www.sarvam.ai/terms-of-service and https://www.sarvam.ai/eula, read on 27 December 2026 |
+| Gemini: described voices, price, terms | https://ai.google.dev/gemini-api/docs/voice-design, https://ai.google.dev/gemini-api/docs/pricing and https://ai.google.dev/gemini-api/terms, read on 27 December 2026 |
 | Hindi dementia dialogues | https://saisia.ca/wp-content/uploads/2022/04/%5BHindi%5D%20Interacting%20with%20person%20with%20Dementia.pdf |
 | Speech of Bengali speakers with Alzheimer's | https://www.frontiersin.org/journals/aging-neuroscience/articles/10.3389/fnagi.2021.707628/full |
 | Words used for bathing | https://dementiahindi.com/caregivers/toolkit/adl/ |
