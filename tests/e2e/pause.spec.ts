@@ -159,3 +159,92 @@ test('stopped for good, half a name goes away again, and the sparrow too', async
   await expect(page.locator('.sparrow-page .sparrow')).toHaveCount(0);
   await expect(page.locator('[data-copilot]')).toHaveCount(0);
 });
+
+type Traced = { at: number; bird: number[]; scroll: number; pose: string; seen: number }[];
+/** Notes in every frame where the sparrow and the page are, and once more at the very moment of the first key. */
+const trace = (page: Page) =>
+  page.evaluate(() => {
+    const seen: Traced = [];
+    const look = (at: number) => {
+      const bird = document.querySelector('.sparrow-page .sparrow');
+      const { left, top } = bird?.getBoundingClientRect() ?? { left: 0, top: 0 };
+      const pose = /sparrow--(\w+)/.exec(bird?.className ?? '')?.[1] ?? '';
+      const visible = bird ? Number(getComputedStyle(bird).opacity) : 1;
+      return { at, bird: [left, top], scroll: window.scrollY, pose, seen: visible };
+    };
+    const every = (at: number) => {
+      seen.push(look(at));
+      requestAnimationFrame(every);
+    };
+    requestAnimationFrame(every);
+    // Heard before the hand hears it: the hand begins to listen only with the next step.
+    window.addEventListener('keydown', () => Object.assign(window, { key: look(performance.now()) }), {
+      once: true,
+      capture: true,
+    });
+    Object.assign(window, { seen });
+  });
+/** What was drawn when the key came, and how far anything went after it. */
+const afterKey = (page: Page) =>
+  page.evaluate(() => {
+    const { seen, key } = window as unknown as { seen: Traced; key: Traced[number] };
+    const later = seen.filter(({ at }) => at > key.at);
+    const far = later.map(({ bird: [x = 0, y = 0] }) => Math.hypot(x - (key.bird[0] ?? 0), y - (key.bird[1] ?? 0)));
+    const scrolled = later.map(({ scroll }) => Math.abs(scroll - key.scroll));
+    const earlier = seen.filter(({ at }) => at <= key.at).slice(-3);
+    const speed = Math.abs((earlier.at(-1)?.scroll ?? 0) - (earlier[0]?.scroll ?? 0));
+    return { pose: key.pose, frames: later.length, bird: Math.max(...far), page: Math.max(...scrolled), speed };
+  });
+
+test('stopped in the air, it does not move by a single pixel more', async ({ page }) => {
+  await begin(page);
+  await trace(page);
+  const taken = take(page, { do: 'click', control: 'batches.new' });
+  await page.waitForFunction(() => document.querySelector('.sparrow-page .sparrow--fly') !== null);
+  await page.waitForTimeout(Math.random() * 300);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(700);
+  const { pose, frames, bird } = await afterKey(page);
+  expect(pose).toBe('fly');
+  expect(frames).toBeGreaterThan(10);
+  expect(bird).toBeLessThan(0.5);
+  // Then it goes on from there, without a jump, and stays in sight up to the end.
+  await page.evaluate(() => Object.assign(window, { onward: performance.now() }));
+  await tell(page, 'goOn');
+  expect(await taken).toEqual({ ok: true });
+  const { jump, left, faintest } = await page.evaluate(() => {
+    const { seen, key, onward } = window as unknown as { seen: Traced; key: Traced[number]; onward: number };
+    const apart = (a: number[], b: number[]) => Math.hypot((a[0] ?? 0) - (b[0] ?? 0), (a[1] ?? 0) - (b[1] ?? 0));
+    const after = seen.filter(({ at }) => at > onward);
+    const moving = after.find(({ bird }) => apart(bird, key.bird) > 0.5)?.bird ?? key.bird;
+    const end = after.find(({ pose }) => pose === 'land')?.bird ?? key.bird;
+    const drawn = seen.filter(({ pose }) => pose !== '').slice(1);
+    return {
+      jump: apart(moving, key.bird),
+      left: apart(end, key.bird),
+      faintest: Math.min(...drawn.map((one) => one.seen)),
+    };
+  });
+  expect(jump).toBeLessThan(Math.max(5, left / 4));
+  expect(faintest).toBe(1);
+});
+
+test('stopped while the page still scrolls to a control, the page stops too', async ({ page }) => {
+  await signIn(page, 'anyManager');
+  await page.goto('/centre/people');
+  await page.getByRole('row').nth(60).waitFor();
+  await page.mouse.move(600, 700);
+  const last = (await look(page))?.controls.findLast(({ id }) => id.startsWith('people.more.'))?.id ?? '';
+  await trace(page);
+  const taken = take(page, { do: 'point', control: last });
+  await page.waitForFunction(() => window.scrollY > 100);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(900);
+  const { page: scrolled, speed, frames } = await afterKey(page);
+  expect(frames).toBeGreaterThan(10);
+  // It was under way when the key came. What one frame of that is, it may still go.
+  expect(speed).toBeGreaterThan(0);
+  expect(scrolled).toBeLessThanOrEqual(Math.max(2, speed));
+  await tell(page, 'goOn');
+  expect(await taken).toEqual({ ok: true });
+});
