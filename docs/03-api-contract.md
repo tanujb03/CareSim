@@ -27,7 +27,7 @@
 | 1.9 | Day 2 | Section 4.4: one more condition in a scenario's rules, `names`. The event carries the fact's ID, but no rule could look at it, so naming one hidden fact could unlock another. Section 3: finding codes up to CHK-23. `people.rename`: an invitation gives no power over a stranger's own name | The lead, delegated by Tanuj |
 | 1.10 | Day 3 | Section 5.1: `closed` in `reply`. The 30th turn closes a visit without an ending, and the page could not know | Agreed by the lead |
 | 1.11 | Day 3 | Section 3: Version has `note`, `pausedBecause` and `findingsAre`, all optional | Both screens show what the author told the reviewer and why a scenario was paused, and nothing could. A page must not read "nothing found" at once as "checked" | Agreed by the lead |
-| 1.13 | Day 3 | Sections 4.6 and 7.2: `attempts.move` can answer `DEVICE_MOVED`; `DEVICE_MOVED` says when. Two devices can ask at once; the screen Elsewhere shows the time | Agreed by the lead |
+| 1.13 | Day 3 | Sections 4.6 and 7.2: `attempts.move` can answer `DEVICE_MOVED`; `DEVICE_MOVED` says when. Two devices can ask at once; the screen Elsewhere shows the time. Section 3: AttemptView elsewhere has `sameBrowser`, when the visit was last held by this same sign-in. The page can then say Carry on | Agreed by the lead |
 
 ---
 
@@ -130,7 +130,7 @@ Only the fields that matter to a caller. Exact limits live in the Zod schemas.
 | **AssignmentSettings** | `batchId`, `recipientIds` or everyone, `mode`: guided or independent, `languages`, `inputs`: text, voice or both, `due`, `limit`, `camera`: off, presence or presence_photo; `supervised`, `hints`, `exceptions` (`traineeId`, `due`, `limit`) |
 | **Assignment** | `id`, `rev`, `status`, scenario title and `version`, AssignmentSettings, for a trainee also `briefing`, `contentNote`, `attemptsLeft`, `myStatus` and what will be recorded, **before** they start |
 | **AttemptStart** | AttemptView, `deviceKey`, `deviceNo`, `briefing`, `opening` (`text`, `cue`, `audioUrl`), `scene`: which room and figure |
-| **AttemptView** | `id`, `kind`, `mode`, `status`, `n`, `language`, `mood`: 1 to 5, `cue`, `nudge`, `spokenTurns`, `turns` (TurnView), `endedAs`. **On any other device only:** `id`, `title`, `startedAt`, `elsewhere`: true |
+| **AttemptView** | `id`, `kind`, `mode`, `status`, `n`, `language`, `mood`: 1 to 5, `cue`, `nudge`, `spokenTurns`, `turns` (TurnView), `endedAs`. **On any other device only:** `id`, `title`, `startedAt`, `elsewhere`: true, and `sameBrowser`: true if the visit was last held by this same sign-in |
 | **AttemptSummary** | `id`, `kind`, `title`, `status`, `started`, `garland`: list of bloom, half, droop or knot; `reviewed`, `shared` |
 | **TurnInput** | `turnId`, `n`: the last turn number seen, `text`: up to 2,000 characters, `heard`: speech before correction, `input`: text or voice, `body`: up to 3 of `event`, `source`; `voice`: `ms`, `pauses`, `wordsPerMinute`, `overlaps`. **`text`, `body` or both, never neither** |
 | **TurnView** | `turnId`, `n`, `at`, `text`, `body`, `cue`, `reply` (`text`, `language`, `audioUrl`), `hint`, `nudge` (`afterMs`, `cue`, `description`): what his body does if nothing is said for a while. After the attempt also `events`, `moodChange`, `because` |

@@ -17925,6 +17925,10 @@
               "elsewhere": {
                 "type": "boolean",
                 "const": true
+              },
+              "sameBrowser": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [

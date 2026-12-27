@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 05, Screens |
-| Version | **1.5, locked.** Approved by Tanuj. Changes are listed at the end |
+| Version | **1.8, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | Day 0, by Claude |
 | Built from | `../01-product-spec.md`, `../02-system-design.md`, `../03-api-contract.md`, `../04-design-system.md` |
 | Authority | For what is on each screen and its words. For behaviour, `02-system-design.md` wins; for looks, `04-design-system.md` |
@@ -783,8 +783,10 @@
 
 **States**
 
-- Same browser, tab closed by accident: one button, “Carry on”, and no signal is recorded
-- The first device shows: “This visit moved to another device at 4:32”, and nothing of the conversation
+- Same browser, tab closed by accident: one button, “Carry on”, and no signal is recorded. The title is “Your visit is still open”, then “It started at 4:10 this afternoon.” and the PIN
+- A second tab of the same browser: “This visit is open in another tab”, and “Go on there. If you close that tab, it goes on here.” No button
+- The first device shows: “This visit moved to another device at 4:32”, and nothing of the conversation. Below it stands the same form, with the reason, because bringing it back is a move too
+- When it started: “this morning” before 12, “this afternoon” from 12 to 5, “this evening” from 5. On other days: “It started yesterday afternoon at 4:10” and “It started on 24 December at 4:10 in the afternoon”
 
 **Notes**
 
@@ -2036,3 +2038,4 @@
 | 1.3 | Day 2 | StudioCheck: sentences come from finding codes up to CHK-23. PathNotTaken: the way to the main ending is counted in good steps, not turns | Design 1.9 has four more codes. One turn can hold several good steps, and the engine counts steps | The lead, delegated by Tanuj |
 | 1.4 | Day 3 | Quality: one person scores the conversations, and the page says what that does not show. Its picture is older | Nobody but Tanuj can score | Tanuj, with the lead |
 | 1.5 | Day 3 | Quality: the question is “Does it agree with one careful reader?” | It still said “people” | The lead |
+| 1.8 | Day 4 | Elsewhere: the words for a second tab, for a tab that was closed, for bringing a visit back, and for the time it started | Building it needed words that were missing | Agreed by the lead |
