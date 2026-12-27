@@ -31,7 +31,9 @@ export function useChanges() {
   const person = (id: string) => people.find((one) => one.id === id)?.name ?? t('activity.aPerson');
   const batch = (id: string) => batches.find((one) => one.id === id)?.name ?? t('activity.aBatch');
 
-  function did({ action, target }: AuditEntry): string {
+  function did({ action: name, target, after }: AuditEntry): string {
+    // A reviewer approves or gives back, and the log calls both the same.
+    const action = name === 'versions.decide' ? `${name}.${after?.status === 'approved' ? 'approve' : 'return'}` : name;
     // A kind of change that is newer than this page has no sentence yet.
     const key = `activity.did.${action}` as 'activity.did.people.invite';
     if (!t.has(key)) return t('activity.did.other');

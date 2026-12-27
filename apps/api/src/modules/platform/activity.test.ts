@@ -1,16 +1,19 @@
-import { type AuditEntry, type CentreRole, dayInIndia } from '@caresim/contracts';
+import { type AuditEntry, type CentreRole, dayInIndia, ROUTES } from '@caresim/contracts';
+import { loadMessages } from '@caresim/lang';
 import { afterAll, afterEach, expect, test } from 'vitest';
 import { setNow } from '../../clock.ts';
 import { migrate } from '../../data/migrations.ts';
+import { createHandlers } from '../../handlers.ts';
 import { newId } from '../../ids.ts';
 import { centreTools, email, result, trainee } from '../../test/centre.ts';
 import { PASSWORD, type Phone, signInServer } from '../../test/people.ts';
 import { testDatabase } from '../../test/server.ts';
+import { NOT_SHOWN } from './activity.ts';
 
 const database = await testDatabase();
 const { db } = database;
 await migrate(db);
-const { server, person, joins } = await signInServer(database);
+const { server, person, joins, identity } = await signInServer(database);
 const { staff, newVisitor, invite, remove, raw } = centreTools({ db, server, person });
 afterEach(() => setNow());
 afterAll(async () => {
@@ -22,6 +25,18 @@ const activity = async (phone: Phone, query = {}): Promise<AuditEntry[]> =>
   (await phone.get(`/audit?${new URLSearchParams(query)}`)).answer.items;
 const goal = (phone: Phone, headers = {}) =>
   phone.post('/goals', { id: newId(), text: { en: 'Asks before acting' }, criterionIds: [] }, headers);
+
+test('every built route that writes to the log has its words on the page, and none is only "Changed something"', async () => {
+  const built = createHandlers({ ...database, identity });
+  const { did } = (await loadMessages('en')).activity;
+  const wordsFor = (id: string) => id.split('.').reduce<unknown>((at, part) => Reflect.get(Object(at), part), did);
+  // What the operator does for all centres belongs to none, so no manager's page shows it.
+  const logged = Object.values(ROUTES).filter(
+    ({ id, audit, scope }) => audit && scope !== 'platform' && id in built && !NOT_SHOWN.includes(id),
+  );
+  expect(logged.length).toBeGreaterThan(20);
+  expect(logged.map(({ id }) => id).filter((id) => wordsFor(id) === undefined)).toEqual([]);
+});
 
 test('who, what, when, and whether the Copilot did it, newest first and in pages', async () => {
   const manager = await staff(['manager'], { name: 'Sameer Patil' });

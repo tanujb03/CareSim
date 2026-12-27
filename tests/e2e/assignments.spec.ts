@@ -131,10 +131,12 @@ test('closed, it can be opened again until a new day', async ({ page }) => {
   await setVisit(page);
   await page.getByRole('button', { name: 'Close it' }).click();
   await expect(page.getByRole('button', { name: 'Open again' })).toBeFocused();
+  await expect(page.getByText(/^Closed\. Its last day is/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open again' })).toBeVisible();
   await expect(page.getByRole('button', { name: /more time/i })).toHaveCount(0);
   await page.getByRole('button', { name: 'Open again' }).click();
   await expect(page.getByRole('dialog').getByText(/^Its last day is/)).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Open again' }).click();
   await expect(page.getByRole('button', { name: 'Close it' })).toBeFocused();
+  await expect(page.getByText(/^Open until/)).toBeVisible();
 });

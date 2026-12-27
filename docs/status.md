@@ -64,9 +64,9 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | Ten wrong tries a minute, by anybody, keep the owner of a login from using a code or signing in from a new device for that minute | S1-05 | It stays. Devices the owner has used before have their own count |
 | Node.js 22 gets no more fixes after April 2027 | S1-11 | S6-07 |
 | "Keeping for less time: says how many visits will be removed, and when": the API gives neither. The page says what will be removed, without a number | S1-10 | With the first route that counts visits |
-| "Close 2 assignments first" has no links yet: there are no pages for assignments | S1-10 | S3-01 |
+| "Close 2 assignments first" has no links. The pages for assignments are for trainers, and a manager reads this sentence | S1-10 | With the first page of a visit that a manager may open |
 | The sign-in cards and the box with a new code must be left out of the page text that the Copilot gets. Their controls are closed already | S1-10 | S4-01 |
-| A chapter that writes a new kind of change to the log adds its sentence under `activity.did` in the language packs | S1-10 | Each chapter |
+| A chapter that writes a new kind of change to the log adds its sentence under `activity.did` in the language packs. A test fails without it | S1-10 | Each chapter |
 | Privacy cannot be shown again when its wording changes: nothing saves which version somebody has read | S1-09 | S6-03, with its own contract change |
 | Names of people and IDs of messages and centres are in the control list, and names are in answers that the Copilot may ask for, such as Activity. AI services may not get them | S1-09, S1-13 | S4-01 |
 | Whoever belongs to two centres and corrects their own name in one of them still reads the old one beside their role. The page cannot say why | S1-13 | Follows from the contract |

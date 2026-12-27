@@ -60,6 +60,8 @@ function Shown({ one }: { one: Assignment }) {
 
   const today = dayInIndia(new Date());
   const isOpen = status === 'open';
+  const { within: lastDay, hasPassed } = day(due);
+  const [ahead, over] = isOpen ? (['openUntil', 'openWasDue'] as const) : (['closedIsDue', 'closedWasDue'] as const);
   /** Where somebody is. Whoever has not finished and is past their own last day is said to be. */
   const whereOf = ({ trainee, status: where }: Where) => {
     const own = exceptions.find(({ traineeId }) => traineeId === trainee.id)?.due;
@@ -126,6 +128,7 @@ function Shown({ one }: { one: Assignment }) {
           )}
         </div>
       </div>
+      {status !== 'draft' && <p>{t(hasPassed ? over : ahead, { day: lastDay })}</p>}
       <div role="alert" className="empty:hidden">
         {close.error !== undefined && <p>{problem(close.error)}</p>}
       </div>
