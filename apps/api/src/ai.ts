@@ -20,5 +20,11 @@ export function startAi({ settings, counts, log, send }: Parts): Ai {
     log.server(
       'A provider in AI_CHAIN_LISTENER or AI_CHAIN_PATIENT is not in AI_FOR_PEOPLE, and gets nothing of a visit',
     );
-  return createAi({ settings, count: dayCount(counts), record: log.asked, ...(send ? { send } : {}) });
+  const record: typeof log.asked = (call) => {
+    log.asked(call);
+    // A preview may end at short notice, and the next one then answers in its place, so nobody would notice.
+    if (call.outcome === 404)
+      log.server('An AI model in the settings does not exist any more. The line above names it');
+  };
+  return createAi({ settings, count: dayCount(counts), record, ...(send ? { send } : {}) });
 }

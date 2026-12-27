@@ -62,3 +62,14 @@ test('says at the start that somebody in the chain gets nothing of a visit', () 
   startAi({ settings: settingsOf('groq:a, gemini:b'), counts, log });
   expect(lines.join()).toContain('AI_FOR_PEOPLE');
 });
+
+test('a model that no longer exists is said clearly, and the next one answers', async () => {
+  const { lines, log } = listening();
+  let n = 0;
+  const send = async () => (n++ === 0 ? new Response('gone', { status: 404 }) : hello());
+  expect(await ask(startAi({ settings: settingsOf('groq:gone, groq:here'), counts, log, send }))).toMatchObject({
+    ...{ ok: true, by: { model: 'here' } },
+  });
+  expect(JSON.parse(lines[0] ?? '')).toMatchObject({ model: 'gone', outcome: 404 });
+  expect(lines[1]).toContain('does not exist any more');
+});

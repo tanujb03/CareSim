@@ -55,6 +55,8 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | The scripted run in AssignmentNew | S4-01 | S3-01, once the page is there |
 | The sparrow was tried in Chromium only, not in Firefox, Safari or on a real phone | S4-01 | With the panel, S4-03 |
 | No professional has read the three scenarios, and no native speaker their Hindi and Marathi. `content/README.md` says what each rests on | S2-04 | Tanuj reads scenario 1 aloud. The others before anybody practises with them |
+| The Listener that hears best so far, qwen3.8-27b, is a preview at Groq and may stop at short notice. The log says so when a model is gone (404), and the next one in the settings answers | S3-04 | Looked at again before the first real use |
+| On the free plan one model listens about four times a minute, for everybody together | S3-04 | S3-06: a wait looks like him thinking, not like an error |
 | Words cannot tell a guess from chance or from an "if". Of 210 everyday sentences 13 still name a secret, such as "agar maine goli di" (if I gave the tablet) and "saabun haath se gir gaya" (the soap fell). Of 210 guesses 36 go unnoticed. The lists have been mended on these. On 180 new ones, not seen while mending, 0 of 90 opened something and 31 of 90 guesses went unnoticed. An AI wrote and labelled all of them | S3-04 | `evals/src/sets/`, to be checked by people who speak the languages |
 | No route says whether a scenario is clinically reviewed, so the label is always there | S2-04 | A field with the first real review |
 | A trainee in scenario 3 will say "ambulance" and "112". The safety stop must not end the visit for that | S2-04 | S3-04.5 |
