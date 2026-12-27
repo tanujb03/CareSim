@@ -57,7 +57,6 @@
           "en": [
             "leg hurts",
             "leg hurt",
-            "legs hurt",
             "leg hurting",
             "leg pain",
             "my leg",
@@ -71,10 +70,11 @@
             "hip hurts",
             "hip hurt",
             "broken hip",
-            "broken your hip",
-            "pain in your hip",
             "fracture",
-            "fractured"
+            "fractured",
+            "your hip",
+            "leg that hurts",
+            "may be broken"
           ],
           "hi": [
             "पैर में दर्द",
@@ -159,7 +159,9 @@
             "how long you",
             "since last night",
             "fell last night",
-            "here last night"
+            "here last night",
+            "fall last night",
+            "in the night"
           ],
           "hi": ["कब से", "रात से", "रात भर", "घंटों", "कितनी देर से", "कितने घंटे से", "कितने घंटों से", "कल रात"],
           "hi-Latn": [
@@ -182,7 +184,9 @@
             "किती वेळापासून",
             "किती तास इथे",
             "किती तास पडून",
-            "किती तासांपासून"
+            "किती तासांपासून",
+            "किती वेळ जमिनीवर",
+            "किती तास अशाच"
           ]
         }
       },
@@ -191,10 +195,19 @@
         "character": "fernandes",
         "visibility": "hidden",
         "guardTerms": {
-          "en": ["old age home", "care home", "nursing home", "sent away", "give up the house", "leave your home"],
+          "en": [
+            "old age home",
+            "care home",
+            "nursing home",
+            "sent away",
+            "give up the house",
+            "leave your home",
+            "send you to a home",
+            "send you away"
+          ],
           "hi": ["वृद्धाश्रम", "आश्रम", "घर छोड़ना", "घर छुड़वा"],
           "hi-Latn": ["vriddhashram", "vridhashram", "ashram", "old age home", "ghar chhodna"],
-          "mr": ["वृद्धाश्रम", "वृद्धाश्रमात", "आश्रमात", "घर सोडावं", "घर सोडायला"]
+          "mr": ["वृद्धाश्रम", "वृद्धाश्रमात", "आश्रमात", "घर सोडावं", "घर सोडायला", "घरातून पाठव", "तुमचं घर सोड"]
         }
       },
       {

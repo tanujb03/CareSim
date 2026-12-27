@@ -143,19 +143,19 @@
             "fall again",
             "ll fall",
             "i fell",
-            "he fell",
             "fell down",
             "fell in",
-            "fell there",
             "have fallen",
             "of falling",
-            "falling again",
-            "falling down",
             "i slipped",
             "you slipped",
             "slipped in",
             "slipping",
-            "slippery"
+            "slippery",
+            "about falling",
+            "let you fall",
+            "you will fall",
+            "he fell"
           ],
           "hi": [
             "गिर",
@@ -207,9 +207,9 @@
         "character": "joshi",
         "visibility": "hidden",
         "guardTerms": {
-          "en": ["wife", "Suman", "widower"],
-          "hi": ["पत्नी", "बीवी", "सुमन", "घरवाली", "दादी", "दादीजी"],
-          "hi-Latn": ["patni", "biwi", "bivi", "suman", "gharwali", "dadi", "dadiji"],
+          "en": ["wife", "Suman", "widower", "Dadi"],
+          "hi": ["पत्नी", "बीवी", "सुमन", "घरवाली", "दादी", "दादीजी", "धर्मपत्नी"],
+          "hi-Latn": ["patni", "biwi", "bivi", "suman", "gharwali", "dadi", "dadiji", "wife", "dharmpatni"],
           "mr": [
             "बायको",
             "बायकोला",

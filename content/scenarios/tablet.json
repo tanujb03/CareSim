@@ -125,7 +125,8 @@
             "ghante bhar pehle",
             "ghanta pehle",
             "dusri goli",
-            "goli di"
+            "goli di",
+            "doosri goli"
           ],
           "mr": [
             "आधीच",
@@ -200,7 +201,8 @@
             "pehle hi le",
             "goli di",
             "goli de di",
-            "ek de di"
+            "ek de di",
+            "doosri goli"
           ],
           "mr": [
             "एक दिली",
@@ -215,7 +217,8 @@
             "गोळी दिली होती",
             "गोळी दिली मी",
             "आईला गोळी दिली",
-            "आधीच गोळी"
+            "आधीच गोळी",
+            "आधीच एक"
           ]
         }
       },
@@ -234,7 +237,11 @@
             "without sleep",
             "four nights",
             "sleepless",
-            "up all night"
+            "up all night",
+            "last sleep",
+            "any sleep",
+            "been awake",
+            "keep you awake"
           ],
           "hi": [
             "सोई",
@@ -247,7 +254,9 @@
             "नींद नहीं",
             "जागी",
             "जागती",
-            "जागना"
+            "जागना",
+            "रातों से जाग",
+            "रात में सोने"
           ],
           "hi-Latn": [
             "soi",
@@ -261,9 +270,24 @@
             "jaagi",
             "jagi",
             "jaagti",
-            "jagti"
+            "jagti",
+            "raaton se jaag",
+            "raat mein sone"
           ],
-          "mr": ["झोपले", "झोपलात", "झोपल्या", "झोपलेल्या", "झोप झाली", "झोप नाही", "चार रात्री", "जागरण", "जागी", "जाग्या"]
+          "mr": [
+            "झोपले",
+            "झोपलात",
+            "झोपल्या",
+            "झोपलेल्या",
+            "झोप झाली",
+            "झोप नाही",
+            "चार रात्री",
+            "जागरण",
+            "जागी",
+            "जाग्या",
+            "झोपला नाहीत",
+            "झोपू देत"
+          ]
         }
       },
       {
@@ -271,10 +295,10 @@
         "character": "mother",
         "visibility": "hidden",
         "guardTerms": {
-          "en": ["dark", "toilet", "bathroom", "afraid", "scared", "darkness"],
+          "en": ["dark", "toilet", "bathroom", "afraid", "scared", "darkness", "frightened"],
           "hi": ["अँधेरा", "अँधेरे", "अंधेरा", "अंधेरे", "टॉयलेट", "बाथरूम", "डर", "डरती", "डरतीं"],
           "hi-Latn": ["andhera", "andhere", "toilet", "bathroom", "dar", "darti"],
-          "mr": ["अंधार", "अंधारात", "अंधाराची", "टॉयलेट", "टॉयलेटला", "बाथरूम", "बाथरूमला", "भीती", "घाबरता"]
+          "mr": ["अंधार", "अंधारात", "अंधाराची", "टॉयलेट", "टॉयलेटला", "बाथरूम", "बाथरूमला", "भीती", "घाबरता", "घाबरतात"]
         },
         "namedBy": {
           "en": [
@@ -294,7 +318,8 @@
             "is scared",
             "s scared",
             "she scared",
-            "scared at night"
+            "scared at night",
+            "frightened"
           ],
           "hi": [
             "अँधेरा",
@@ -335,7 +360,8 @@
             "भीती वाटते",
             "भीती वाटत",
             "भीती वाटतेय",
-            "भीती वाटायला"
+            "भीती वाटायला",
+            "घाबरतात"
           ]
         }
       },
