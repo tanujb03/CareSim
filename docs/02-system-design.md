@@ -607,7 +607,7 @@ The Debrief may see hidden facts, because it runs after the attempt. Any fact th
 |---|---|
 | Interface | `complete(job, messages, schema, options)` returns checked data, or a typed failure |
 | Order | Each job has an ordered list in settings, for example `AI_CHAIN_PATIENT` |
-| Who gets a person's words | Only providers named in the settings for that (section 18). When their free calls for the day are used up, he answers with prepared lines |
+| Who gets a person's words | Only providers named in the settings for that (section 18). When none is left for the Patient, he answers with a prepared line. When none is left for the Listener, section 19 applies |
 | Model names | Only in settings, never in code. Providers retire models at short notice |
 | Moving on | After a timeout, rate limit, server error, or two invalid answers |
 | Circuit breaker | A provider failing 5 times in a minute is skipped for 2 minutes |
