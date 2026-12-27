@@ -37,7 +37,7 @@ If two files disagree, the higher one wins. Report the disagreement; do not choo
 
 These files are long. Open the section you need, not the whole file.
 
-**Locked documents.** Change one only when building proves it wrong or impossible: stop, show Tanuj the problem and your proposed wording, wait for his yes, change the document and its change log, then the code.
+**Locked documents.** Change one only when building proves it wrong or impossible: stop, show the lead the problem and your proposed wording, wait for the lead's yes, change the document and its change log, then the code.
 
 ## Rules that must never be broken
 

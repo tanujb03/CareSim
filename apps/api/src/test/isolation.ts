@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { COLLECTION_NAMES } from '../data/migrations.ts';
 import type { Session } from '../http/session.ts';
 import { newId } from '../ids.ts';
-import { attemptOf, saveAssignment, saveVersion } from './practice.ts';
+import { attemptOf, FROM_DEVICE, saveAssignment, saveVersion, turnOf } from './practice.ts';
 import type { TestServer } from './server.ts';
 import { saveScenario, WITHOUT_GOALS } from './studio.ts';
 
@@ -134,7 +134,10 @@ const ITEMS: Readonly<Record<string, (db: Db, centre: Centre) => Promise<Item>>>
     const { centreId, batchId, people } = centre;
     const version = await saveVersion(db, centreId);
     const attempt = attemptOf(version, { centreId, batchId, traineeId: people.trainee.userId, kind: 'assigned' });
-    return save(db, 'attempts', { ...attempt, status: 'completed' });
+    const turn = turnOf(attempt);
+    await save(db, 'turns', turn);
+    const { params } = await save(db, 'attempts', { ...attempt, status: 'completed', n: 1 });
+    return { params: { ...params, turnId: turn.turnId }, in: 'attempts' };
   },
 };
 
@@ -158,8 +161,11 @@ async function save(db: Db, name: string, doc: Doc): Promise<Item> {
   return { params: { id: doc._id, n: '1' }, in: name };
 }
 
-/** The test server takes any code for a person's click. That a code is needed at all is tested elsewhere (INV-10). */
-const CLICKED = { 'x-confirm': 'any' };
+/**
+ * The test server takes any code for a person's click. That a code is needed at all is tested elsewhere (INV-10). The key
+ * is that of the active device of every attempt made here: whoever has it must still not reach another centre.
+ */
+const CLICKED = { 'x-confirm': 'any', ...FROM_DEVICE };
 
 /** A body that passes the route's own check, so that the answer is about the ID and nothing else. */
 const BODIES: { readonly [K in RouteId]?: unknown } = {
@@ -177,6 +183,7 @@ const BODIES: { readonly [K in RouteId]?: unknown } = {
   'versions.decide': { decision: 'approve', reason: 'Safe to teach', languages: ['en'] },
   'versions.suspend': { reason: 'A joke at turn 4' },
   'versions.restore': { reason: 'It is none' },
+  'attempts.turn': { turnId: newId(), n: 1, text: 'Namaste', input: 'text' },
 };
 
 /** The same for a question in the address. */

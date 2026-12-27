@@ -51,6 +51,7 @@ export function createViews(db: Db) {
 
     async version(caller: Session, doc: VersionDoc): Promise<Version> {
       const { _id, scenarioId, n, rev, status, content, fingerprint, findings, decisions, languages } = doc;
+      const { findingsAre, note, pausedBecause } = doc;
       const ref = await refs(
         caller,
         decisions.map(({ by }) => by),
@@ -59,6 +60,10 @@ export function createViews(db: Db) {
       const version = {
         ...{ id: _id, scenarioId, n, rev, status, content, findings, languages },
         ...(fingerprint === undefined ? {} : { fingerprint }),
+        ...(findingsAre ? { findingsAre } : {}),
+        ...(note ? { note } : {}),
+        // Only while it is paused: afterwards it would be read as today's.
+        ...(pausedBecause && status === 'suspended' ? { pausedBecause } : {}),
         decisions: decisions.map(({ by, at, ...one }) => ({ ...one, by: ref(by), at: at.toISOString() })),
       };
       return seesHiddenFacts(caller) ? version : withoutHiddenFacts(version);

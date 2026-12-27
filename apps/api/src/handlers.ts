@@ -11,17 +11,25 @@ import type { Identity } from './modules/identity/service.ts';
 import { notifyRoutes } from './modules/notify/routes.ts';
 import { createNotify } from './modules/notify/service.ts';
 import { platformRoutes } from './modules/platform/routes.ts';
+import type { Minds } from './modules/practice/minds.ts';
 import { practiceRoutes } from './modules/practice/routes.ts';
 import { createPractice } from './modules/practice/service.ts';
 import { studioRoutes } from './modules/studio/routes.ts';
 import { createStudio } from './modules/studio/service.ts';
 
-type Parts = { readonly client: MongoClient; readonly db: Db; readonly identity: Identity };
+type Parts = {
+  readonly client: MongoClient;
+  readonly db: Db;
+  readonly identity: Identity;
+  /** The AI jobs of a turn. Missing: the stand-in. */
+  readonly minds?: Minds;
+};
 
 /** Every route that is built. The server and the isolation test both use this list, so neither can miss one. */
 export const createHandlers = (parts: Parts): Handlers => {
-  // `practice` will bring `endPreviews` (S3-02).
-  const studio = createStudio(parts);
+  const practice = createPractice(parts);
+  // Whoever tries a draft out hears that it has changed (SDD 5.3).
+  const studio = createStudio({ ...parts, endPreviews: practice.endPreviews });
   return {
     ...identityRoutes(parts.identity),
     ...centresRoutes(createCentres(parts)),
@@ -29,7 +37,7 @@ export const createHandlers = (parts: Parts): Handlers => {
     ...notifyRoutes(createNotify(parts)),
     ...studioRoutes(studio),
     ...assignmentsRoutes(createAssignments(parts)),
-    ...practiceRoutes(createPractice(parts)),
+    ...practiceRoutes(practice),
     ...platformRoutes(parts.db),
   };
 };

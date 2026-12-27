@@ -174,7 +174,13 @@ test('INV-01: a reason that tells a secret is saved, and the manager’s log onl
   await act('decide', 'in_review', SECRET);
   await act('suspend', 'published', SECRET);
   await act('restore', 'suspended', SECRET);
+  // The page of the version says why it is paused. To a manager only if that tells nothing.
+  const seenBy = async (who: typeof manager) => (await who.phone.get(`/scenarios/${scenarioId}/versions/1`)).answer;
+  expect((await seenBy(reviewer)).pausedBecause).toBeUndefined(); // It goes on.
+  await act('suspend', 'published', SECRET);
+  expect([(await seenBy(reviewer)).pausedBecause, (await seenBy(manager)).pausedBecause]).toEqual([SECRET, undefined]);
   await act('suspend', 'published', 'A joke at turn 4');
+  expect((await seenBy(manager)).pausedBecause).toBe('A joke at turn 4');
   const saved = await db.collection<VersionDoc>('scenarioVersions').findOne({ _id });
   expect([saved?.decisions.at(-1)?.reason, saved?.restoredBecause]).toEqual([SECRET, SECRET]);
   const { items } = (await manager.phone.get('/audit')).answer as { items: { action: string; after?: object }[] };
@@ -182,6 +188,7 @@ test('INV-01: a reason that tells a secret is saved, and the manager’s log onl
   expect(JSON.stringify(seen)).not.toContain('slipped');
   expect(seen).toEqual([
     { version: 1, status: 'suspended', reason: 'A joke at turn 4' },
+    { version: 1, status: 'suspended', reasonHidden: true },
     { version: 1, status: 'published', reasonHidden: true },
     { version: 1, status: 'suspended', reasonHidden: true },
     { version: 1, status: 'draft', reasonHidden: true },

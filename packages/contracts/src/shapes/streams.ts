@@ -13,6 +13,8 @@ export const TurnEvents = {
   reply: z.strictObject({
     turn: LiveTurn,
     ended: EndingKind.nullable(),
+    /** The visit is over with this turn: by an ending, or because it was the 30th. */
+    closed: z.boolean(),
     safetyStop: z.strictObject({ message: line }).optional(),
   }),
   audio,

@@ -30,14 +30,6 @@
       "Bash(pnpm exec *)"
     ],
     "ask": [
-      "Edit(/docs/01-product-spec.md)",
-      "Edit(/docs/02-system-design.md)",
-      "Edit(/docs/03-api-contract.md)",
-      "Edit(/docs/03-api-routes.json)",
-      "Edit(/docs/04-design-system.md)",
-      "Edit(/docs/05-screens/**)",
-      "Edit(/docs/design/**)",
-      "Edit(/CLAUDE.md)",
       "Edit(/.claude/**)",
       "Edit(/.githooks/**)",
       "Edit(/tools/guard.mjs)",
