@@ -152,6 +152,7 @@ test('INV-07 moved while the first phone has no network: it forgets everything a
   await say(first, SAID[1]);
   await expect(first.getByText('UNREACHABLE')).toBeVisible();
   await first.context().setOffline(false);
+  // At once if the browser says that the network is back, and otherwise with the next question, 5 seconds later.
   await expect(first.getByRole('heading', { name: MOVED })).toBeVisible();
   await expectNothingOf(first);
   await say(second, SAID[1]);

@@ -10,6 +10,8 @@ export default defineConfig({
   outputDir: 'test-results/visit',
   workers: 1,
   timeout: 60_000,
+  // It is about who has the visit, not about speed: a turn takes 2 seconds here, and more on a busy laptop.
+  expect: { timeout: 15_000 },
   use: { ...devices['Pixel 7'], baseURL: web },
   webServer: [
     {

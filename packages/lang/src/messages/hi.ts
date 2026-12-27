@@ -572,6 +572,7 @@ export const hi: Draft = {
         share: null,
         unshare: null,
         delete: null,
+        move: { moved: null, reopened: null },
       },
       batches: {
         create: null,

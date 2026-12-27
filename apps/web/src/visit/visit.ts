@@ -187,7 +187,12 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
       // With a lower number this answer is older than what a turn has said since, and counts for nothing.
       if (n > standing.attempt.n && talking === 0) await catchUp();
       else if (n === standing.attempt.n && standing.attempt.status !== status) change({ status });
-    }).catch(() => {}); // No connection. The next one asks again.
+    }).catch((error) => {
+      // No connection. "online" can come a moment too early, or never, so we do not wait for the next heartbeat.
+      if (mine.signal.aborted || !willPass(error)) return;
+      clearTimeout(timer);
+      timer = setTimeout(beat, ASK_AGAIN);
+    });
   }
 
   return {

@@ -586,6 +586,8 @@ export const en = {
         share: 'Shared a visit with their trainer',
         unshare: 'Took back a shared visit',
         delete: 'Deleted a visit of their own',
+        // One step in the log, and how it was is in the state after it.
+        move: { moved: 'Moved their visit to another device', reopened: 'Opened their visit again' },
       },
       batches: { create: 'Made {target}', update: 'Changed {target}', archive: 'Archived {target}' },
       goals: { create: 'Added a goal', update: 'Changed a goal' },

@@ -289,6 +289,23 @@ describe('without the network', () => {
     expect(deviceKeys.of(ID)).toEqual({ key: KEY, no: 1 });
   });
 
+  test('after a heartbeat that failed it asks again in 5 seconds, also when nobody says that the network is back', async () => {
+    deviceKeys.keep(ID, { deviceKey: KEY, deviceNo: 1 });
+    let isOff = true;
+    const { visit } = tab({
+      'attempts.get': () => FULL,
+      'attempts.heartbeat': () => {
+        throw isOff ? new CallFailed('UNREACHABLE', 'x') : moved();
+      },
+    });
+    await isAt(visit, 'here');
+    await vi.advanceTimersByTimeAsync(HEARTBEAT);
+    expect(visit.now().at).toBe('here');
+    isOff = false;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(visit.now()).toEqual({ at: 'elsewhere', movedAt: AT });
+  });
+
   test('a page that could not be loaded asks again by itself', async () => {
     deviceKeys.keep(ID, { deviceKey: KEY, deviceNo: 1 });
     let isOff = true;
