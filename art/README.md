@@ -18,6 +18,6 @@ Needs Blender 5.3.1. `node art/blender.mjs <script> <arguments>` finds it, runs 
 
 The same script gives the same file every time. The surface and light pictures are baked on the processor for that reason: a graphics card changes the last digits.
 
-**Poses:** `wary`, `looks_to_window`, `looks_down`, `looks_up`, `settled`, `open_hands`.
+**Poses:** what he does on the screen is in `packages/scene/src/poses.ts` and `gestures.ts`, as numbers. The six in `light.py` (`wary`, `looks_to_window`, `looks_down`, `looks_up`, `settled`, `open_hands`) are for pictures from here and for his shadow in the light of the room. Packing leaves them out.
 
 **The room:** only what a camera in front of him can see is kept. The view from his own seat needs its own room. Its light is in two pictures, so nothing in it is lit while it runs. `light` in the file says how much to multiply each picture by.

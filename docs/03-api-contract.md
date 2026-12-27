@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.10, locked** |
+| Version | **1.11, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 129 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -26,6 +26,7 @@
 | 1.8 | Day 2 | Section 4.2: new route `people.rename`; `batches.archive` is critical. Section 4.13: `audit.list` leaves out signing in | The lead, delegated by Tanuj |
 | 1.9 | Day 2 | Section 4.4: one more condition in a scenario's rules, `names`. The event carries the fact's ID, but no rule could look at it, so naming one hidden fact could unlock another. Section 3: finding codes up to CHK-23. `people.rename`: an invitation gives no power over a stranger's own name | The lead, delegated by Tanuj |
 | 1.10 | Day 3 | Section 5.1: `closed` in `reply`. The 30th turn closes a visit without an ending, and the page could not know | Agreed by the lead |
+| 1.11 | Day 3 | Section 3: Version has `note`, `pausedBecause` and `findingsAre`, all optional | Both screens show what the author told the reviewer and why a scenario was paused, and nothing could. A page must not read "nothing found" at once as "checked" | Agreed by the lead |
 
 ---
 
@@ -121,7 +122,7 @@ Only the fields that matter to a caller. Exact limits live in the Zod schemas.
 | **Framework** | `id`, `code`, `version`, `sourceUrl`, `checkedOn`, `units` with `criteria` |
 | **Goal** | `id`, `rev`, `text`, `criterionIds`, `active`, `addedByCentre`: always true |
 | **Scenario** | `id`, `title`, `author`, `safetyCritical`, `versions` (`n`, `status`, `updated`), `live`: published version |
-| **Version** | `id`, `scenarioId`, `n`, `rev`, `status`, `content`, `fingerprint`, `findings`, `decisions`, `languages` with their approval |
+| **Version** | `id`, `scenarioId`, `n`, `rev`, `status`, `content`, `fingerprint`, `findings`, `findingsAre`: quick or full (quick ones were found without walking, and say nothing about the rest), `decisions`, `note`: what the author told the reviewer, `pausedBecause`, `languages` with their approval |
 | **CheckReport** | `ok`, `findings` (`code`, `level`, `place`, `message`, `path`: shortest list of events), `size`, `ignored`, `ms`, `engine`. Finding codes go up to CHK-23 |
 | **DraftRun** | `id`, `status`: outlining, waiting, writing, repairing, done, stopped or failed; `outline`, `round`: 1 to 4, `findings`, `version` |
 | **LibraryItem** | `scenarioId`, `title`, `briefing`, `contentNote`, `languages`, `open`: yes or no, `whyClosed`, `myBest`: ending kind |

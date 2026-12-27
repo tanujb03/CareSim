@@ -1,7 +1,7 @@
 import type { ScenarioContent } from '@caresim/contracts';
 import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
-import { checkScenario } from './check.ts';
+import { checkScenario, quickFindings } from './check.ts';
 import { bath } from './examples/bath.ts';
 import { complete } from './examples/complete.ts';
 import { randomContent } from './examples/random.ts';
@@ -24,6 +24,9 @@ function compare(content: ScenarioContent, most: number): string[] | undefined {
     sorted(slow.found),
   );
   expect(quick.ok).toBe(slow.found.every(([code]) => CHECKS[code as keyof typeof CHECKS].level === 'warning'));
+
+  // What is seen at once is a part of it, word for word.
+  expect(quick.findings).toEqual(expect.arrayContaining(quickFindings(content, APPROVED)));
 
   // Leaving out what does not count only puts together situations that are the same in everything else.
   const hidden = content.facts.filter((fact) => fact.visibility === 'hidden').map((fact) => fact.id);

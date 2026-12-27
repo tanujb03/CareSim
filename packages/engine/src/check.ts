@@ -53,7 +53,7 @@ export function* checkInSteps(content: Content, approved: readonly string[] = []
   const suspects = findSuspects(content);
   const moves = movesOf(content, hiddenFacts(content));
   const kept = keepForChecks(content, moves, suspects);
-  const found = [...lost, ...findWithoutWalking(content, approved)];
+  const found = seenAtOnce(content, approved);
   let size = 0;
 
   if (lost.length > 0) {
@@ -81,6 +81,20 @@ export function* checkInSteps(content: Content, approved: readonly string[] = []
     ],
     engine: ENGINE_VERSION,
   };
+}
+
+/** What can be seen without playing anything. */
+const seenAtOnce = (content: Content, approved: readonly string[]): Finding[] => [
+  ...findLost(content),
+  ...findWithoutWalking(content, approved),
+];
+
+/**
+ * A part of what the whole check finds, and in no time: whatever can be seen without walking. Finding nothing here says
+ * nothing about the scenario, so nobody may call it checked. For wording, that is only what is shown from the start.
+ */
+export function quickFindings(content: Content, approved: readonly string[] = []): Finding[] {
+  return [...seenAtOnce(content, approved), ...findLeaks(findSuspects(content), undefined)];
 }
 
 export function checkScenario(content: Content, approved?: readonly string[]): CheckResult {
