@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { checkHeard, LISTENER_PROMPT, type Link, ListenerAnswer, listenerMessages } from '@caresim/ai';
+import { checkHeard, LISTENER_PROMPT, type Link, listenerMessages, listenerShape } from '@caresim/ai';
 import type { ScenarioContent } from '@caresim/contracts';
 import { keepProven } from '@caresim/engine';
 import type { createAsk } from './ask.ts';
@@ -73,7 +73,13 @@ export async function listener(
       before: [],
       events,
     });
-    const answer = await ask({ job: 'listener', link, messages, shape: ListenerAnswer, prompt: LISTENER_PROMPT });
+    const answer = await ask({
+      job: 'listener',
+      link,
+      messages,
+      shape: listenerShape(events),
+      prompt: LISTENER_PROMPT,
+    });
     if (!answer.ok) {
       failed += 1;
       if (answer.why === 'used_up' || failed > 5) break; // Its day is over, or it is not well.

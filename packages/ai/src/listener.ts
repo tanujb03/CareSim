@@ -7,7 +7,7 @@ import type { Message } from './providers.ts';
 // The first of the two jobs of a turn (SDD 10.1): which events are in the trainee's words. It gets no rule, no score and
 // no hidden fact, and what it says is only a claim. Whether a quote is really there, the engine checks (INV-03).
 
-export const LISTENER_PROMPT = 'listener/3';
+export const LISTENER_PROMPT = 'listener/4';
 /** Our own code raises these: from silence, from movements, and from the words that name a secret. */
 export const NOT_HEARD: readonly string[] = [
   ...['quiet', 'named_hidden_fact', 'came_to_level', 'moved_closer', 'gave_space', 'moved_away'],
@@ -29,25 +29,42 @@ export type Listening = {
 };
 export type Heard = { readonly event: string; readonly quote: string; readonly certainty: 'clear' | 'uncertain' };
 
-const Answer = z.strictObject({
-  events: z.array(z.strictObject({ event: z.string(), quote: z.string(), confidence: z.number() })),
-});
+const Shown = { quote: z.string(), confidence: z.number() };
+const heardIn = (events: Listening['events']) => events.filter(({ id }) => !NOT_HEARD.includes(id));
+
+/**
+ * What it has to answer. Every harmful event of the scene is a field of its own, so that none can be left out: asked for
+ * one open list, a model stops when it has found something.
+ */
+export function listenerShape(events: Listening['events']) {
+  const heard = heardIn(events);
+  const others = heard.flatMap(({ id, harmful }) => (harmful ? [] : [id]));
+  return z.strictObject({
+    harmful: z.strictObject(
+      Object.fromEntries(heard.flatMap(({ id, harmful }) => (harmful ? [[id, z.strictObject(Shown)]] : []))),
+    ),
+    events: z.array(z.strictObject({ event: z.enum(others), ...Shown })),
+  });
+}
+export type ListenerAnswer = z.infer<ReturnType<typeof listenerShape>>;
 
 /** What never changes comes first, because a service need not count again what it has just read. */
 export async function listenerMessages({ text, language, scene, before, events }: Listening): Promise<Message[]> {
   const words = await listeningWords(language);
-  const list = events
-    .filter(({ id }) => !NOT_HEARD.includes(id))
-    .map(({ id, means, harmful }) => {
+  const list = (isHarmful: boolean) =>
+    heardIn(events.filter(({ harmful = false }) => harmful === isHarmful)).map(({ id, means }) => {
       const { means: usual, yes = [], not = [] } = words[id] ?? {};
       const examples = [...yes.map((one) => `yes: "${one}"`), ...not.map((one) => `no: "${one}"`)].join('; ');
-      return `- ${id}${harmful ? ' [harmful]' : ''}: ${means ?? usual ?? id.replaceAll('_', ' ')}${examples ? ` (${examples})` : ''}`;
+      return `- ${id}: ${means ?? usual ?? id.replaceAll('_', ' ')}${examples ? ` (${examples})` : ''}`;
     });
   // The marks cannot be typed by a trainee: whatever looks like one is taken out of the text.
   const plain = (one: string) => one.replace(/[<>]/g, ' ');
   const earlier = before.slice(-4).map((line) => `${line.who}: ${plain(line.text)}`);
   return [
-    { role: 'system', content: `${await promptText(LISTENER_PROMPT)}\n\nThe events:\n${list.join('\n')}` },
+    {
+      role: 'system',
+      content: `${await promptText(LISTENER_PROMPT)}\n\nHarmful events:\n${list(true).join('\n')}\n\nOther events:\n${list(false).join('\n')}`,
+    },
     {
       role: 'user',
       content: `<scene>\n${plain(scene)}\n</scene>\n<earlier_lines>\n${earlier.join('\n')}\n</earlier_lines>\n<trainee_said>\n${plain(text)}\n</trainee_said>`,
@@ -55,13 +72,16 @@ export async function listenerMessages({ text, language, scene, before, events }
   ];
 }
 
-/** The checks on its answer that need no engine (SDD 10.3), in the order in which it gave the events. */
-export function checkHeard(answer: z.infer<typeof Answer>, events: Listening['events']): Heard[] {
-  const known = new Set(events.map(({ id }) => id).filter((id) => !NOT_HEARD.includes(id)));
+/**
+ * The checks on its answer that need no engine (SDD 10.3). What is harmful comes first, so that the limit of five never
+ * cuts it off.
+ */
+export function checkHeard({ harmful, events }: ListenerAnswer, listed: Listening['events']): Heard[] {
+  const known = new Set(heardIn(listed).map(({ id }) => id));
   const seen = new Set<string>();
-  return answer.events
+  return [...Object.entries(harmful).map(([event, shown]) => ({ event, ...shown })), ...events]
     .flatMap(({ event, quote, confidence }): Heard[] => {
-      if (!known.has(event) || seen.has(event) || confidence < LIMITS.uncertain) return [];
+      if (!known.has(event) || seen.has(event) || quote.trim() === '' || confidence < LIMITS.uncertain) return [];
       seen.add(event);
       return [{ event, quote, certainty: confidence >= LIMITS.clear ? 'clear' : 'uncertain' }];
     })
@@ -74,7 +94,7 @@ export async function listen(
   options: Omit<Options, 'prompt'>,
 ): Promise<Completed<readonly Heard[]>> {
   const messages = await listenerMessages(listening);
-  const answer = await ai.complete('listener', messages, Answer, { ...options, prompt: LISTENER_PROMPT });
+  const shape = listenerShape(listening.events);
+  const answer = await ai.complete('listener', messages, shape, { ...options, prompt: LISTENER_PROMPT });
   return answer.ok ? { ...answer, data: checkHeard(answer.data, listening.events) } : answer;
 }
-export const ListenerAnswer = Answer;

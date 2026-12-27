@@ -14,9 +14,10 @@ export {
   checkHeard,
   type Heard,
   LISTENER_PROMPT,
-  ListenerAnswer,
+  type ListenerAnswer,
   type Listening,
   listen,
   listenerMessages,
+  listenerShape,
   NOT_HEARD,
 } from './listener.ts';
