@@ -13,7 +13,7 @@ import {
   type ProviderName,
 } from '@caresim/ai';
 import type { z } from 'zod';
-import { keyFile, readKey } from './keys.ts';
+import { keyFor } from './keys.ts';
 
 // Asks a real model for an AI test, with lines that we made up. Every answer is saved, and the same question is never
 // asked twice: a day has few free calls. The folder is private/, which git ignores.
@@ -61,7 +61,7 @@ function countIn(file: string): DayCount {
   };
 }
 
-export function createAsk({ folder, limits, pace = {}, keyOf = (one) => readKey(keyFile(one)), send }: AskSettings) {
+export function createAsk({ folder, limits, pace = {}, keyOf = (one) => keyFor(one), send }: AskSettings) {
   mkdirSync(folder, { recursive: true });
   const calls: CallRecord[] = [];
   const keys: Partial<Record<ProviderName, string>> = {};
