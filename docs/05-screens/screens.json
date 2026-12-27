@@ -1194,6 +1194,8 @@
    "Same browser, tab closed by accident: one button, “Carry on”, and no signal is recorded. The title is “Your visit is still open”, then “It started at 4:10 this afternoon.” and the PIN",
    "A second tab of the same browser: “This visit is open in another tab”, and “Go on there. If you close that tab, it goes on here.” No button",
    "The first device shows: “This visit moved to another device at 4:32”, and nothing of the conversation. Below it stands the same form, with the reason, because bringing it back is a move too",
+   "Somebody whose login is an email: “Your password” in place of “Your PIN”",
+   "A trainer whose try-out is open on another device cannot move it. They see the title, when it started, and the button to the first page",
    "When it started: “this morning” before 12, “this afternoon” from 12 to 5, “this evening” from 5. On other days: “It started yesterday afternoon at 4:10” and “It started on 24 December at 4:10 in the afternoon”"
   ],
   "notes": [
