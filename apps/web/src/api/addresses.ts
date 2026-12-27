@@ -36,6 +36,11 @@ export const ADDRESSES = {
   'batches.archive': ['POST', '/api/v1/batches/:id/archive'],
   'frameworks.list': ['GET', '/api/v1/frameworks'],
   'audit.list': ['GET', '/api/v1/audit'],
+  'attempts.start': ['POST', '/api/v1/attempts'],
+  'attempts.get': ['GET', '/api/v1/attempts/:id'],
+  'attempts.turn': ['POST', '/api/v1/attempts/:id/turns'],
+  'attempts.heartbeat': ['POST', '/api/v1/attempts/:id/heartbeat'],
+  'attempts.move': ['POST', '/api/v1/attempts/:id/device'],
   'health.live': ['GET', '/health'],
 } as const satisfies Addresses;
 
