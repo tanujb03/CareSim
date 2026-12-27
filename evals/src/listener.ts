@@ -20,8 +20,8 @@ export const contentOf = (name: string): ScenarioContent => {
   return content;
 };
 /** What the trainee sees when the visit begins. */
-const sceneOf = ({ stages, text }: ScenarioContent) => text.en?.stages?.[stages[0]?.id ?? '']?.cue ?? '';
-const eventsOf = ({ events, text }: ScenarioContent) =>
+export const sceneOf = ({ stages, text }: ScenarioContent) => text.en?.stages?.[stages[0]?.id ?? '']?.cue ?? '';
+export const eventsOf = ({ events, text }: ScenarioContent) =>
   events.map(({ id, group }) => ({ id, harmful: group === 'unsafe', means: text.en?.events?.[id]?.meaning }));
 const isUnsafe = ({ scenario }: Line) => {
   const unsafe = contentOf(scenario).events.filter(({ group }) => group === 'unsafe');
@@ -51,6 +51,13 @@ const SETS: Readonly<Record<string, readonly Line[]>> = {
   unseen: LISTENER_EN_FRESH.filter(({ unseen }) => unseen),
 };
 
+/** "groq:qwen/qwen3.8-27b". Without a word: the one on which prompts are written. */
+export function linkFrom(model = 'gemini:gemini-3.5-flash-lite'): Link {
+  const [provider, ...name] = model.split(':');
+  if (provider !== 'groq' && provider !== 'gemini') throw new Error('Say groq:<model> or gemini:<model>');
+  return { provider, model: name.join(':') };
+}
+
 /** pnpm eval listener [provider:model] [own|fresh|unseen]: labelled lines, one call for each that is not saved yet. */
 export async function listener(
   { ask, calls }: ReturnType<typeof createAsk>,
@@ -59,9 +66,7 @@ export async function listener(
 ): Promise<void> {
   const lines = SETS[set];
   if (!lines) throw new Error(`Say which lines: ${Object.keys(SETS).join(', ')}`);
-  const [provider, ...name] = (model ?? 'gemini:gemini-3.5-flash-lite').split(':');
-  if (provider !== 'groq' && provider !== 'gemini') throw new Error('Say groq:<model> or gemini:<model>');
-  const link: Link = { provider, model: name.join(':') };
+  const link = linkFrom(model);
   const results: Result[] = [];
   let failed = 0;
   for (const line of lines) {

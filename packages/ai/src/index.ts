@@ -13,6 +13,7 @@ export { type AiSettings, JOBS, type Job, type Link, leftOutForPeople, readAiSet
 export {
   checkHeard,
   type Heard,
+  type HeardAll,
   LISTENER_PROMPT,
   type ListenerAnswer,
   type Listening,

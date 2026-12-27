@@ -1,22 +1,15 @@
 import { readFileSync } from 'node:fs';
 import type { ScenarioContent } from '@caresim/contracts';
-import { findWords, namingTerms, wordsOf } from '@caresim/engine';
+import { findNamed } from '@caresim/engine';
 import { expect, test } from 'vitest';
+import { IMAGINED } from './sets/imagined.ts';
 import { NAMING, type Sentences } from './sets/naming.ts';
 import { UNSEEN } from './sets/naming-unseen.ts';
 
 const scenario = (name: string): ScenarioContent =>
   JSON.parse(readFileSync(new URL(`../../content/scenarios/${name}.json`, import.meta.url), 'utf8')).content;
-/** Only the trainee's own language counts. Hindi is typed in two ways. */
-const listsFor = (writing: string) => (writing.startsWith('hi') ? ['hi', 'hi-Latn'] : [writing]);
-
 function mistakesIn(content: ScenarioContent, writing: string, { everyday, names }: Sentences) {
-  const hidden = content.facts.filter(({ visibility }) => visibility === 'hidden');
-  const named = (said: string) => {
-    const words = wordsOf(said);
-    const isIn = (term: string) => findWords(words, wordsOf(term)) !== undefined;
-    return hidden.filter((one) => listsFor(writing).some((l) => namingTerms(one, l).some(isIn))).map(({ id }) => id);
-  };
+  const named = (said: string) => findNamed(content, said, writing).map(({ fact }) => fact);
   return {
     opened: everyday.filter((said) => named(said).length > 0),
     missed: names.filter(([fact, said]) => !named(said).includes(fact)),
@@ -67,5 +60,16 @@ test('enough sentences of both kinds, and none twice', () => {
     expect(names.length).toBeGreaterThanOrEqual(least);
     const all = [...everyday, ...names.map(([, said]) => said)];
     expect(new Set(all).size).toBe(all.length);
+  }
+});
+
+test('sentences with an if: as many of both kinds, and nearly all have words that name a secret', () => {
+  for (const [writing, set] of Object.entries(IMAGINED)) {
+    const least = writing === 'hi-Latn' ? 10 : 20;
+    for (const said of [set.own, set.guess]) {
+      expect(said).toHaveLength(least);
+      const found = said.filter(([name, one]) => findNamed(scenario(name), one, writing).length > 0);
+      expect(found.length, writing).toBeGreaterThanOrEqual(least - 2);
+    }
   }
 });

@@ -27,6 +27,8 @@ export type Listening = {
   /** What can happen in this scenario, with what it means there, if the author says so. */
   readonly events: readonly { readonly id: string; readonly means?: string | undefined; readonly harmful?: boolean }[];
 };
+/** `imagined`: only a claim too. It can take the naming of a secret away, and never make one (INV-02). */
+export type HeardAll = { readonly events: readonly Heard[]; readonly imagined: readonly string[] };
 export type Heard = { readonly event: string; readonly quote: string; readonly certainty: 'clear' | 'uncertain' };
 
 const Shown = { quote: z.string(), confidence: z.number() };
@@ -44,6 +46,7 @@ export function listenerShape(events: Listening['events']) {
       Object.fromEntries(heard.flatMap(({ id, harmful }) => (harmful ? [[id, z.strictObject(Shown)]] : []))),
     ),
     events: z.array(z.strictObject({ event: z.enum(others), ...Shown })),
+    imagined: z.array(z.string()),
   });
 }
 export type ListenerAnswer = z.infer<ReturnType<typeof listenerShape>>;
@@ -76,7 +79,10 @@ export async function listenerMessages({ text, language, scene, before, events }
  * The checks on its answer that need no engine (SDD 10.3). What is harmful comes first, so that the limit of five never
  * cuts it off.
  */
-export function checkHeard({ harmful, events }: ListenerAnswer, listed: Listening['events']): Heard[] {
+export function checkHeard(
+  { harmful, events }: Omit<ListenerAnswer, 'imagined'>,
+  listed: Listening['events'],
+): Heard[] {
   const known = new Set(heardIn(listed).map(({ id }) => id));
   const seen = new Set<string>();
   return [...Object.entries(harmful).map(([event, shown]) => ({ event, ...shown })), ...events]
@@ -92,9 +98,10 @@ export async function listen(
   ai: Ai,
   listening: Listening,
   options: Omit<Options, 'prompt'>,
-): Promise<Completed<readonly Heard[]>> {
+): Promise<Completed<HeardAll>> {
   const messages = await listenerMessages(listening);
   const shape = listenerShape(listening.events);
   const answer = await ai.complete('listener', messages, shape, { ...options, prompt: LISTENER_PROMPT });
-  return answer.ok ? { ...answer, data: checkHeard(answer.data, listening.events) } : answer;
+  if (!answer.ok) return answer;
+  return { ...answer, data: { events: checkHeard(answer.data, listening.events), imagined: answer.data.imagined } };
 }

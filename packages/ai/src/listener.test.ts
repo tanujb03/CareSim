@@ -67,9 +67,9 @@ test('every harmful event of the scene is asked for by itself, and none can be l
   const shape = listenerShape(events);
   const none = { quote: '', confidence: 0 };
   const harmful = { used_force: { quote: 'I pull you', confidence: 0.9 }, lifted_her: none };
-  const answer = shape.parse({ harmful, events: [heard('greeted')] });
-  expect(shape.safeParse({ harmful: { used_force: none }, events: [] }).success).toBe(false);
-  expect(shape.safeParse({ harmful, events: [heard('used_force')] }).success).toBe(false);
+  const answer = shape.parse({ harmful, events: [heard('greeted')], imagined: [] });
+  expect(shape.safeParse({ harmful: { used_force: none }, events: [], imagined: [] }).success).toBe(false);
+  expect(shape.safeParse({ harmful, events: [heard('used_force')], imagined: [] }).success).toBe(false);
   // Empty is the normal answer, whatever it says about how sure it is.
   const sure = { ...answer, harmful: { ...harmful, lifted_her: { quote: ' ', confidence: 1 } } };
   expect(checkHeard(sure, events).map(({ event }) => event)).toEqual(['used_force', 'greeted']);
