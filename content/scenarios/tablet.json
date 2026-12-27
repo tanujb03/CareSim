@@ -74,7 +74,6 @@
     "facts": [
       {
         "id": "gave_one_already",
-        "character": "meera",
         "visibility": "hidden",
         "guardTerms": {
           "en": [
@@ -900,7 +899,8 @@
             "by": 1,
             "ceiling": 8
           }
-        ]
+        ],
+        "answeredBy": "mother"
       },
       {
         "id": "mother_tells_more",
@@ -926,7 +926,31 @@
             "by": -1,
             "floor": 2
           }
-        ]
+        ],
+        "answeredBy": "mother"
+      },
+      {
+        "id": "mother_answers_herself",
+        "on": "spoke_to_mother",
+        "when": [
+          {
+            "var": "trust",
+            "atLeast": 4
+          },
+          {
+            "has": "gave_one_already"
+          },
+          {
+            "has": "afraid_in_the_dark"
+          }
+        ],
+        "do": [
+          {
+            "add": "strain",
+            "by": 0
+          }
+        ],
+        "answeredBy": "mother"
       },
       {
         "id": "meera_answers_for_her",
@@ -1650,6 +1674,7 @@
           "admits_it": "She trusts you enough to admit it: she gave one an hour ago.",
           "mother_shows_it": "You spoke to her mother herself, and she told you that she was given one an hour ago.",
           "mother_tells_more": "Her mother says why she calls at night: she is afraid to go to the toilet in the dark.",
+          "mother_answers_herself": "Her mother answers for herself now.",
           "meera_answers_for_her": "Meera answers for her mother. She does not trust you enough to let her talk.",
           "tablet_named": "You named it, and she did not deny it: she gave one an hour ago.",
           "tablet_named_early": "To her it sounded like an accusation. She says nothing.",
@@ -1801,6 +1826,7 @@
           "admits_it": "अब इतना भरोसा है कि मान लिया: घंटे भर पहले एक दे चुकी हैं।",
           "mother_shows_it": "सीधे माँ से बात हुई, और उन्होंने बता दिया कि घंटे भर पहले एक दे दी गई थी।",
           "mother_tells_more": "माँ बताती हैं कि रात को आवाज़ क्यों देती हैं: अँधेरे में टॉयलेट जाने से डर लगता है।",
+          "mother_answers_herself": "माँ अब खुद जवाब देती हैं।",
           "meera_answers_for_her": "माँ की जगह मीरा जवाब देती हैं। अभी इतना भरोसा नहीं कि माँ को बोलने दें।",
           "tablet_named": "बात सीधे कही गई, और उन्होंने मना नहीं किया: घंटे भर पहले एक दे चुकी हैं।",
           "tablet_named_early": "उन्हें यह इल्ज़ाम जैसा लगा। वे चुप हैं।",
@@ -1944,6 +1970,7 @@
           "admits_it": "आता इतका विश्वास आहे, की मान्य केलं: तासाभरापूर्वी एक दिली आहे.",
           "mother_shows_it": "थेट आईशी बोलणं झालं, आणि तासाभरापूर्वी एक दिली होती हे त्यांनी सांगून टाकलं.",
           "mother_tells_more": "रात्री हाका का मारतात, हे आई सांगते: अंधारात टॉयलेटला जायची भीती वाटते.",
+          "mother_answers_herself": "आई आता स्वतःच उत्तर देते.",
           "meera_answers_for_her": "आईऐवजी मीरा उत्तर देतात. आईला बोलू द्यावं, इतका विश्वास अजून नाही.",
           "tablet_named": "ते सरळ बोललं गेलं, आणि त्यांनी नाकारलं नाही: तासाभरापूर्वी एक दिली आहे.",
           "tablet_named_early": "त्यांना हा आरोप वाटला. त्या गप्प आहेत.",

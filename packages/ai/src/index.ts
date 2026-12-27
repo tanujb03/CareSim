@@ -8,8 +8,6 @@ export {
   type Options,
   type Parts,
 } from './complete.ts';
-export { type Message, PROVIDERS, type ProviderName, type Tokens } from './providers.ts';
-export { type AiSettings, JOBS, type Job, type Link, leftOutForPeople, readAiSettings } from './settings.ts';
 export {
   checkHeard,
   type Heard,
@@ -23,3 +21,5 @@ export {
   NOT_HEARD,
 } from './listener.ts';
 export { PATIENT_PROMPT, patientMessages, type Said, type Speaking, speak } from './patient.ts';
+export { type Message, PROVIDERS, type ProviderName, type Tokens } from './providers.ts';
+export { type AiSettings, JOBS, type Job, type Link, leftOutForPeople, readAiSettings } from './settings.ts';

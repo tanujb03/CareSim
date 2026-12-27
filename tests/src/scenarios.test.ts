@@ -126,7 +126,8 @@ describe.each(SCENARIOS)('%s', (_, { content, goals, clinicallyReviewed }) => {
     for (const { event } of content.perception) expect(listed).toContain(event);
     for (const { shownBy } of content.rubric) for (const event of shownBy) expect(listed).toContain(event);
     for (const { stage } of content.hints) if (stage) expect(ids(content.stages)).toContain(stage);
-    for (const { character } of content.facts) expect(ids(content.characters)).toContain(character);
+    for (const { character } of content.facts) if (character) expect(ids(content.characters)).toContain(character);
+    for (const { answeredBy } of content.rules) if (answeredBy) expect(ids(content.characters)).toContain(answeredBy);
     expect(Object.keys(wordsIn(content, 'en').events ?? {}).filter((event) => !listed.includes(event))).toEqual([]);
   });
 
@@ -403,11 +404,18 @@ describe('scenario 2: the extra tablet', () => {
     },
   );
   test('what Meera hides, her mother may show, if she is spoken to herself', () => {
-    expect(content.facts.map((fact) => [fact.id, fact.character])).toContainEqual(['gave_one_already', 'meera']);
+    // Her mother remembers the tablet, so this fact belongs to both.
+    expect(content.facts.map((fact) => [fact.id, fact.character])).toContainEqual(['gave_one_already', undefined]);
     expect(content.facts.map((fact) => [fact.id, fact.character])).toContainEqual(['afraid_in_the_dark', 'mother']);
     expect(play(content, 'spoke_to_mother').facts).toEqual(['gave_one_already']);
     expect(play(content, 'spoke_to_mother', 'spoke_to_mother').facts).toContain('afraid_in_the_dark');
     expect(play(content, 'asked_open_question').facts).toEqual(['no_sleep_for_nights']);
+    // Once both are out she still answers for herself, and nothing changes by it.
+    const both = play(content, 'spoke_to_mother', 'spoke_to_mother');
+    expect({ ...play(content, 'spoke_to_mother', 'spoke_to_mother', 'spoke_to_mother'), turn: 0 }).toEqual({
+      ...both,
+      turn: 0,
+    });
     // Without trust, Meera does not let her speak.
     expect(play(content, 'commanded', 'spoke_to_mother').facts).toEqual([]);
   });

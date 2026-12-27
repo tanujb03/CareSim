@@ -1,4 +1,4 @@
-import { type Language, nameOfLanguage } from '@caresim/lang';
+import type { Language } from '@caresim/lang';
 import { z } from 'zod';
 import type { Ai, Completed, Options } from './complete.ts';
 import { promptText } from './prompts.ts';
@@ -9,6 +9,13 @@ import type { Message } from './providers.ts';
 
 export const PATIENT_PROMPT = 'patient/1';
 const LINES = 12;
+/** As a model knows them. Hinglish is Hindi as people type it on a phone. */
+const LANGUAGE: Readonly<Record<Language, string>> = {
+  en: 'English',
+  hi: 'Hindi, in Devanagari',
+  'hi-Latn': 'Hindi, in English letters',
+  mr: 'Marathi, in Devanagari',
+};
 
 export type Speaking = {
   readonly language: Language;
@@ -41,8 +48,8 @@ const listed = (items: readonly string[], none: string) =>
 /** What never changes on a visit comes first, because a service need not count again what it has just read. */
 export async function patientMessages(speaking: Speaking): Promise<Message[]> {
   const { language, name, persona, others, knows, shows, direction, trust, seen, lines, closing } = speaking;
-  // The marks cannot be typed by a trainee: whatever looks like one is taken out of the text.
-  const plain = (one: string) => one.replace(/[<>]/g, ' ');
+  // Neither the marks nor a line of somebody else can be typed by a trainee: "<", ">" and line ends are taken out.
+  const plain = (one: string) => one.replace(/[<>\s\p{Cc}]+/gu, ' ').trim();
   const room = others.length > 0 ? `\nAlso in the room: ${others.join(', ')}. You speak only for yourself.` : '';
   const now = [
     `What you know:\n${listed(
@@ -58,7 +65,7 @@ export async function patientMessages(speaking: Speaking): Promise<Message[]> {
       .slice(-LINES)
       .map((line) => `${line.who}: ${plain(line.text)}`)
       .join('\n')}\n</said_in_the_room>`,
-    `Say what you say next, in ${nameOfLanguage(language, 'en')}.`,
+    `Say what you say next, in ${LANGUAGE[language]}.`,
   ];
   return [
     { role: 'system', content: `${await promptText(PATIENT_PROMPT)}\n\nWho you are: ${name}\n${persona}${room}` },

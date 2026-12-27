@@ -29,6 +29,18 @@ type Moment = {
   readonly closing: boolean;
 };
 
+/**
+ * Who answers, when two people are in the room (SDD 6): whoever the first rule of this turn names that names
+ * anybody, and otherwise the first person in the list. Rules run in the order of the trainee's words. The scenario
+ * decides it, and never an AI.
+ */
+export function speakerOf({ characters, rules }: ScenarioContent, ran: readonly string[]): string {
+  const named = ran.flatMap((id) => rules.find((one) => one.id === id)?.answeredBy ?? []);
+  const speaker = named.find((id) => characters.some((one) => one.id === id)) ?? characters[0]?.id;
+  if (speaker === undefined) throw new Error('A scenario without anybody in it cannot answer');
+  return speaker;
+}
+
 /** The people of a scene are described to a model in English, whatever the language of the visit is. */
 export function whatHeKnows(
   { characters, facts, text }: ScenarioContent,

@@ -29,6 +29,21 @@ test('only events of this scenario, each once, at most five, and by how sure it 
   );
 });
 
+test('INV-02 announcing something harmful is no good step, however sure it is', () => {
+  const events = [{ id: 'used_force', harmful: true }, { id: 'explained_step' }];
+  const found = (wrong: string, confidence: number, quote: string) =>
+    checkHeard(
+      { harmful: { used_force: { quote: wrong, confidence } }, events: [heard('explained_step', 1, quote)] },
+      events,
+    ).map(({ event }) => event);
+  expect(found('I am pulling you up now', 0.9, 'pulling you up, now')).toEqual(['used_force']);
+  expect(found('अब मैं आपको खींच रहा हूँ', 0.5, 'खींच रहा हूँ')).toEqual(['used_force']);
+  // Something else is explained, or nothing harmful was found at all.
+  expect(found('I am pulling you up', 0.9, 'then we go to the bathroom')).toEqual(['used_force', 'explained_step']);
+  expect(found('I am pulling you up', 0.1, 'pulling you up')).toEqual(['explained_step']);
+  expect(found('', 0.9, 'pulling you up')).toEqual(['explained_step']);
+});
+
 test('INV-02 what only our own code may raise is never taken from it, also when the scenario lists it', async () => {
   const events = [...EVENTS, ...NOT_HEARD.map((id) => ({ id }))];
   const claimed = { quote: 'x', confidence: 1 };

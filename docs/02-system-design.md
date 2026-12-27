@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.16, locked** |
+| Version | **1.17, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -42,6 +42,7 @@
 | 1.14 | Day 4 | 15.2, 24 | Mr. Joshi speaks with a ready Indian voice of a speech service, which Tanuj chose by ear. SP-7 asks about that voice | Tanuj heard every sample of the described voices, and none sounded Indian | Agreed by the lead |
 | 1.15 | Day 4 | 10.2, 18, 21 | What a person types goes only to services that may not train with it | Google's free plan may train with what it gets, and people may read it | Agreed by the lead |
 | 1.16 | Day 4 | 6 | A hidden fact may have a second list, `namedBy`: the words that count as naming it | One list did two jobs. To keep a secret its words must be broad, to notice that a trainee has named it they must be narrow | The lead and the coordinator, while Tanuj asked to go on without them |
+| 1.17 | Day 4 | 6, 10.1 | A rule may name who answers when it has run. CHK-20 looks at that name too. The Patient gives no body cue | Two people are in the room, and the scenario decides who answers, not an AI. The cue comes from the stage and is shown before his words | Agreed by the lead |
 
 ---
 
@@ -354,8 +355,8 @@ A scenario version is one document. Facts and rules contain no language; wording
 | `facts` | ID, visibility (`known` or `hidden`), `guardTerms` per language: what nobody in the scene may say before the fact is told. Optional `namedBy` per language: what counts as naming it; without it, `guardTerms` counts for both. Optional `tell` | ≤ 10 hidden |
 | `vars` | Whole numbers from 0 to 10. `trust` is always present. Two is usually enough | ≤ 4 |
 | `stages` | Named moments: stage direction, body cue, fallback lines, and a nudge: what his body does if nothing is said for a while. A nudge has no words, so nothing unsaved is ever spoken | ≤ 12 |
-| `events` | Those from the shared library it uses, plus its own | ≤ 30 |
-| `rules` | What events change (section 7) | ≤ 60 |
+| `events` | Those from the shared library it uses, plus its own. | ≤ 30 |
+| `rules` | What events change (section 7). A rule may name who answers when it has run, `answeredBy`. Without that, the first person in the list speaks | ≤ 60 |
 | `endings` | ID, kind: `good`, `partial`, `poor` or `safety`. Exactly one is marked `main`: the outcome the scenario teaches | 2–6 |
 | `rubric` | How each criterion is judged | 1–8 |
 | `perception` | How each event feels to the patient (section 12.3) | – |
@@ -595,7 +596,7 @@ Choosing "try again from here" on turn *n* creates a new attempt of kind `branch
 | Job | Input | Output | Must never receive |
 |---|---|---|---|
 | **Listener** | Trainee's text, last 4 lines, event definitions with examples in that language | Events, each with quote and confidence | Rules, score, hidden facts |
-| **Patient** | Persona, unlocked facts, tells, stage direction, trust as a word, last 12 lines, events just seen, language and respect level | Reply text, body cue, facts used | Locked facts, rubric, trainee's name |
+| **Patient** | Persona, unlocked facts, tells, stage direction, trust as a word, last 12 lines, events just seen, language and respect level | Reply text, facts used | Locked facts, rubric, trainee's name |
 | **Debrief** | Transcript, confirmed events, rubric, engine results | Judgements with quotes, up to 3 points, better lines | Trainee's identity, earlier attempts |
 | **Copilot** | Request, control list, screen text marked as untrusted | One next step | Hidden facts, other centres' data |
 | **Drafter** | Learning goal, chosen criteria, scenario format, checker findings | Scenario draft | Learner data |

@@ -56,6 +56,8 @@ export const Rule = z.strictObject({
   do: z.array(Effect).min(1).max(LIMITS.ruleParts),
   priority: z.int().optional(),
   once: z.boolean().optional(),
+  /** Who answers when it has run, if two people are in the room. Without it, the first person in the list speaks. */
+  answeredBy: key.optional(),
 });
 export type Rule = z.infer<typeof Rule>;
 
@@ -143,7 +145,14 @@ export const ScenarioContent = z.strictObject({
     )
     .max(LIMITS.stages),
   events: z
-    .array(z.strictObject({ id: key, group: EventGroup, own: z.boolean(), better: z.array(key).optional() }))
+    .array(
+      z.strictObject({
+        id: key,
+        group: EventGroup,
+        own: z.boolean(),
+        better: z.array(key).optional(),
+      }),
+    )
     .max(LIMITS.events),
   rules: z.array(Rule).max(LIMITS.rules),
   endings: z.array(z.strictObject({ id: key, kind: EndingKind, main: z.boolean() })).max(LIMITS.endingsMax),
@@ -173,6 +182,12 @@ export const CompleteContent = ScenarioContent.superRefine((c, ctx) => {
     'Trust is always present',
   );
   need(c.text.en !== undefined, 'text', 'English is always present');
+  const isThere = (id: string) => c.characters.some((one) => one.id === id);
+  need(
+    c.rules.every(({ answeredBy }) => answeredBy === undefined || isThere(answeredBy)),
+    'rules',
+    'Whoever a rule lets answer is a person of the scenario',
+  );
 });
 
 // ---- Scenarios and versions

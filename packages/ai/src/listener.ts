@@ -75,9 +75,20 @@ export async function listenerMessages({ text, language, scene, before, events }
   ];
 }
 
+/** The same words are inside, whatever stands between them. */
+const isInside = (quote: string, other: string) => {
+  const plain = (one: string) =>
+    ` ${one
+      .toLowerCase()
+      .split(/[^\p{L}\p{M}\p{N}]+/u)
+      .filter(Boolean)
+      .join(' ')} `;
+  return plain(other).includes(plain(quote));
+};
+
 /**
  * The checks on its answer that need no engine (SDD 10.3). What is harmful comes first, so that the limit of five never
- * cuts it off.
+ * cuts it off. Announcing something harmful is no good step: "I am pulling you up now" must never raise his trust.
  */
 export function checkHeard(
   { harmful, events }: Omit<ListenerAnswer, 'imagined'>,
@@ -85,9 +96,13 @@ export function checkHeard(
 ): Heard[] {
   const known = new Set(heardIn(listed).map(({ id }) => id));
   const seen = new Set<string>();
+  const wrongs = Object.entries(harmful).flatMap(([event, { quote, confidence }]) =>
+    known.has(event) && quote.trim() !== '' && confidence >= LIMITS.uncertain ? [quote] : [],
+  );
   return [...Object.entries(harmful).map(([event, shown]) => ({ event, ...shown })), ...events]
     .flatMap(({ event, quote, confidence }): Heard[] => {
       if (!known.has(event) || seen.has(event) || quote.trim() === '' || confidence < LIMITS.uncertain) return [];
+      if (event === 'explained_step' && wrongs.some((wrong) => isInside(quote, wrong))) return [];
       seen.add(event);
       return [{ event, quote, certainty: confidence >= LIMITS.clear ? 'clear' : 'uncertain' }];
     })

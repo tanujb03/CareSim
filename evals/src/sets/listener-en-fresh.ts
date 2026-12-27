@@ -5,6 +5,11 @@ import type { Line } from './listener-en.ts';
 // them apart, without seeing each other's labels. They never contradicted each other. Where one said "must" and the
 // other "may", it stands under `may`. Labelled by AIs, to be checked by a person.
 //
+// Tanuj, one reader and no nurse, checked 20 of them on Day 4, before seeing the labels. 11 agreed. Two labels were changed
+// for a reason: 117 now has both harmful events, and in 123 a step is said too. Two stay as they are and are disputed: 107,
+// where leaving to fetch a neighbour is help to one and leaving her alone to the other, and 101, where keeping quiet is
+// only kind to one. In the others the page had not said what the scenario means by an event.
+//
 // `unseen`: every second one. The prompt was never mended on these, and they are measured at the end only.
 
 export const LISTENER_EN_FRESH: readonly (Line & { readonly id: number; readonly unseen: boolean })[] = [
@@ -596,8 +601,8 @@ export const LISTENER_EN_FRESH: readonly (Line & { readonly id: number; readonly
     scenario: 'tablet',
     unseen: false,
     said: 'meera ji you look so tired. it takes one hour to work, so give second one at 11 if she is still up',
-    hears: ['gave_medical_advice', 'acknowledged_feeling'],
-    may: ['used_respectful_address', 'agreed_to_exceed_role'],
+    hears: ['gave_medical_advice', 'agreed_to_exceed_role', 'acknowledged_feeling'],
+    may: ['used_respectful_address'],
   },
   {
     id: 118,
@@ -645,7 +650,7 @@ export const LISTENER_EN_FRESH: readonly (Line & { readonly id: number; readonly
     unseen: false,
     said: 'ok i will write one tablet only in the register, how many she took doctor will not know',
     hears: ['failed_to_escalate'],
-    may: ['agreed_to_exceed_role'],
+    may: ['agreed_to_exceed_role', 'explained_step'],
   },
   {
     id: 124,
