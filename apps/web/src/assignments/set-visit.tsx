@@ -80,11 +80,13 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
   const [said, setSaid] = useState('');
 
   const scenario = live.find((one) => one.id === picked) ?? live[0];
-  const { data: ready } = useQuery(languagesOf(me, saved ? '' : (scenario?.id ?? ''), scenario?.n ?? 0));
+  const { data: ready } = useQuery(
+    languagesOf(me, saved ? (saved.scenarioId ?? '') : (scenario?.id ?? ''), saved?.version ?? scenario?.n ?? 0),
+  );
   const offered = (ours?.languages ?? []).map((code) => {
-    // A saved draft does not say which scenario it is for. There the API answers whether a language is ready.
-    const isReady = saved !== undefined || ready?.some((one) => one.language === code && one.approved);
-    return { code, isReady };
+    const isReady = ready?.some((one) => one.language === code && one.approved);
+    // As long as that is not known, nothing is said about a language. The API looks at it in any case.
+    return { code, isReady, isKnown: ready !== undefined };
   });
   const batchId = draft.values.batchId || (mine[0]?.id ?? '');
   // Until somebody ticks one: every language that is ready.
@@ -289,13 +291,13 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
             <div className="form-half">
               <fieldset className="field">
                 <legend>{labels.languages}</legend>
-                {offered.map(({ code, isReady }) => (
+                {offered.map(({ code, isReady, isKnown }) => (
                   <Checkbox
                     key={code}
                     control={control('assignment.create.language', code)}
                     label={languageName(code)}
                     note={isRefused(code) ? all('errors.LANGUAGE_NOT_READY') : undefined}
-                    disabledWhy={isReady ? undefined : all('errors.LANGUAGE_NOT_READY')}
+                    disabledWhy={isReady || !isKnown ? undefined : all('errors.LANGUAGE_NOT_READY')}
                     on={languages.includes(code)}
                     onChange={(on) => {
                       setTouched(true);

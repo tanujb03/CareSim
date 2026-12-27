@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.11",
+    "version": "1.12",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -17457,6 +17457,11 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 9007199254740991
+          },
+          "scenarioId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
           },
           "briefing": {
             "type": "string"

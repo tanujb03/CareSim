@@ -234,7 +234,7 @@ export function createAssignments({ client, db }: Parts) {
         const { _id, batchId, due, limit, recipients, exceptions = [] } = doc;
         if (trainedIds.has(batchId)) {
           return {
-            ...{ ...plain(doc, language), due },
+            ...{ ...plain(doc, language), scenarioId: doc.scenarioId, due },
             ...(limit === undefined ? {} : { limit }),
             ...(recipients ? { recipientIds: recipients.flatMap((userId) => idOf.get(userId) ?? []) } : {}),
             exceptions: exceptions.flatMap(({ traineeId, ...own }) => {

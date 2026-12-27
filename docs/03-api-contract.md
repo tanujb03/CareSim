@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.11, locked** |
+| Version | **1.12, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 129 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -26,7 +26,8 @@
 | 1.8 | Day 2 | Section 4.2: new route `people.rename`; `batches.archive` is critical. Section 4.13: `audit.list` leaves out signing in | The lead, delegated by Tanuj |
 | 1.9 | Day 2 | Section 4.4: one more condition in a scenario's rules, `names`. The event carries the fact's ID, but no rule could look at it, so naming one hidden fact could unlock another. Section 3: finding codes up to CHK-23. `people.rename`: an invitation gives no power over a stranger's own name | The lead, delegated by Tanuj |
 | 1.10 | Day 3 | Section 5.1: `closed` in `reply`. The 30th turn closes a visit without an ending, and the page could not know | Agreed by the lead |
-| 1.11 | Day 3 | Section 3: Version has `note`, `pausedBecause` and `findingsAre`, all optional | Both screens show what the author told the reviewer and why a scenario was paused, and nothing could. A page must not read "nothing found" at once as "checked" | Agreed by the lead |
+| 1.11 | Day 3 | Section 3: Version has `note`, `pausedBecause` and `findingsAre`, all optional. Both screens show what the author told the reviewer and why a scenario was paused, and nothing could. A page must not read "nothing found" at once as "checked" | Agreed by the lead |
+| 1.12 | Day 3 | Section 3: Assignment has `scenarioId`, optional, for a trainer or manager only. A draft could not say which languages are ready | Agreed by the lead |
 
 ---
 
@@ -127,7 +128,7 @@ Only the fields that matter to a caller. Exact limits live in the Zod schemas.
 | **DraftRun** | `id`, `status`: outlining, waiting, writing, repairing, done, stopped or failed; `outline`, `round`: 1 to 4, `findings`, `version` |
 | **LibraryItem** | `scenarioId`, `title`, `briefing`, `contentNote`, `languages`, `open`: yes or no, `whyClosed`, `myBest`: ending kind |
 | **AssignmentSettings** | `batchId`, `recipientIds` or everyone, `mode`: guided or independent, `languages`, `inputs`: text, voice or both, `due`, `limit`, `camera`: off, presence or presence_photo; `supervised`, `hints`, `exceptions` (`traineeId`, `due`, `limit`) |
-| **Assignment** | `id`, `rev`, `status`, scenario title and `version`, AssignmentSettings, for a trainee also `briefing`, `contentNote`, `attemptsLeft`, `myStatus` and what will be recorded, **before** they start |
+| **Assignment** | `id`, `rev`, `status`, scenario title and `version`, AssignmentSettings, for a trainer or manager also `scenarioId`, for a trainee also `briefing`, `contentNote`, `attemptsLeft`, `myStatus` and what will be recorded, **before** they start |
 | **AttemptStart** | AttemptView, `deviceKey`, `deviceNo`, `briefing`, `opening` (`text`, `cue`, `audioUrl`), `scene`: which room and figure |
 | **AttemptView** | `id`, `kind`, `mode`, `status`, `n`, `language`, `mood`: 1 to 5, `cue`, `nudge`, `spokenTurns`, `turns` (TurnView), `endedAs`. **On any other device only:** `id`, `title`, `startedAt`, `elsewhere`: true |
 | **AttemptSummary** | `id`, `kind`, `title`, `status`, `started`, `garland`: list of bloom, half, droop or knot; `reviewed`, `shared` |

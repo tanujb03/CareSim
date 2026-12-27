@@ -33,6 +33,8 @@ export const Assignment = AssignmentSettings.extend({
   status: AssignmentStatus,
   title: line,
   version: versionNumber,
+  /** For a trainer or manager only: whose versions say which languages are ready. */
+  scenarioId: Id.optional(),
   // For a trainee, before they start:
   briefing: line.optional(),
   contentNote: line.optional(),

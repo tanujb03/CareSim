@@ -137,10 +137,9 @@ describe('setting a visit', () => {
     const { trainer, people, version, batchId } = room;
     const body = guided(room);
     const { status, answer } = await trainer.phone.post('/assignments', body);
-    const { scenarioId: _, ...settings } = body;
     expect([status, answer]).toEqual([
       201,
-      { ...settings, rev: expect.any(Number), status: 'draft', title: BATH.text.en?.title, exceptions: [] },
+      { ...body, rev: expect.any(Number), status: 'draft', title: BATH.text.en?.title, exceptions: [] },
     ]);
     // The same request again gives the first result. Another one under this ID does not.
     expect(await make(trainer.phone, body)).toEqual(answer);
@@ -160,6 +159,8 @@ describe('setting a visit', () => {
     const seen = (await first?.phone.get(`/assignments/${body.id}`))?.answer;
     expect(seen).toMatchObject({ status: 'open', version: version.n, batchId, due: body.due, myStatus: 'not_started' });
     expect(seen.briefing).toBe(BATH.text.en?.briefing);
+    // Which scenario it is, is for whoever sets visits.
+    expect(seen).not.toHaveProperty('scenarioId');
     expect(seen.recorded).toEqual([
       'What you write or say, as text, and what is answered. Your voice is not kept. Your trainer can read the text',
       'When you go on with the visit on another device',
