@@ -454,6 +454,11 @@ export const hiLatn: Draft = {
         remove: null,
         resetSecret: null,
       },
+      attempts: {
+        share: null,
+        unshare: null,
+        delete: null,
+      },
       batches: {
         create: null,
         update: null,

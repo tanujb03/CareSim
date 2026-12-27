@@ -64,13 +64,19 @@ test('INV-09: every route that takes a centre’s ID in its body or query is tes
     expect(ROUTES_WITH_ID_INSIDE).not.toContain(id);
 });
 
+/** Each asks a route many times, once for every role. Alone that takes a second, beside other work more than five. */
+const NOT_ABOUT_SPEED = { timeout: 20_000 };
+
 for (const id of ROUTES_WITH_ID_INSIDE.filter((id) => id in built)) {
-  test(`INV-09: ${id} refuses another centre's ID inside`, async () =>
-    expect(await leaksWith(built, id, byBody)).toEqual([]));
+  test(`INV-09: ${id} refuses another centre's ID inside`, NOT_ABOUT_SPEED, async () =>
+    expect(await leaksWith(built, id, byBody)).toEqual([]),
+  );
 }
 
 for (const id of ready) {
-  test(`INV-09: ${id} says nothing about another centre`, async () => expect(await leaksWith(built, id)).toEqual([]));
+  test(`INV-09: ${id} says nothing about another centre`, NOT_ABOUT_SPEED, async () =>
+    expect(await leaksWith(built, id)).toEqual([]),
+  );
 }
 
 // The test must be able to fail. These small routes stand in for real ones, until every kind is built.

@@ -464,6 +464,11 @@ export const en = {
         remove: 'Removed {target}',
         resetSecret: 'Gave {target} a new sign-in code',
       },
+      attempts: {
+        share: 'Shared a visit with their trainer',
+        unshare: 'Took back a shared visit',
+        delete: 'Deleted a visit of their own',
+      },
       batches: { create: 'Made {target}', update: 'Changed {target}', archive: 'Archived {target}' },
       goals: { create: 'Added a goal', update: 'Changed a goal' },
       other: 'Changed something',

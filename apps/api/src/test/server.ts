@@ -53,6 +53,8 @@ export type TestServer = {
   readonly lines: string[];
   readonly address: string;
   call(path: string, sent?: Sent): Promise<Reply>;
+  /** The answer as it comes, for whoever reads a stream piece by piece. */
+  open(path: string, sent?: Sent & { signal?: AbortSignal }): Promise<Response>;
   close(): Promise<unknown>;
 };
 /** For tests that are not about the audit log. */
@@ -93,22 +95,27 @@ export async function testServer(options: Options): Promise<TestServer> {
   const server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   const { port } = server.address() as AddressInfo;
+  function open(path: string, { as, headers, ...init }: Sent & { signal?: AbortSignal } = {}): Promise<Response> {
+    const key = newId();
+    if (as) sessions.set(key, as);
+    return fetch(`http://127.0.0.1:${port}${path}`, {
+      ...init,
+      headers: {
+        'x-caresim-edge': EDGE,
+        origin: ORIGIN,
+        'x-anti-forgery': ANTI_FORGERY,
+        ...headers,
+        ...(as ? { 'x-test-session': key } : {}),
+      },
+    });
+  }
   return {
     lines,
     address: `http://127.0.0.1:${port}`,
-    async call(path: string, { as, headers, ...init }: Sent = {}) {
-      const key = newId();
-      if (as) sessions.set(key, as);
-      const res = await fetch(`http://127.0.0.1:${port}${path}`, {
-        ...init,
-        headers: {
-          'x-caresim-edge': EDGE,
-          origin: ORIGIN,
-          'x-anti-forgery': ANTI_FORGERY,
-          ...headers,
-          ...(as ? { 'x-test-session': key } : {}),
-        },
-      });
+    open,
+    async call(path: string, sent: Sent = {}) {
+      const { as, headers, ...init } = sent;
+      const res = await open(path, sent);
       const text = await res.text();
       const cookies = res.headers.getSetCookie();
       typed.heard(
