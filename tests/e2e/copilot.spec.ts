@@ -340,6 +340,16 @@ const QUESTIONS: Record<string, { button: RegExp; open: (page: Page) => Promise<
 };
 const state = async (page: Page, path: string, name: string) => PAGES[path]?.[name]?.(page);
 
+/** Whether the note lies on the button that it is about. */
+const onButton = (page: Page) =>
+  page.evaluate(() => {
+    const [note, button] = ['.sparrow-note', '[data-copilot=press]'].map((one) =>
+      document.querySelector(one)?.getBoundingClientRect(),
+    );
+    if (!note || !button) throw new Error('Nothing to look at');
+    return note.left < button.right && button.left < note.right && note.top < button.bottom && button.top < note.bottom;
+  });
+
 /** Which control the note stands nearest to, and whether the sparrow has its beak or its tail towards the button. */
 const meaning = (page: Page) =>
   page.evaluate(() => {
@@ -386,6 +396,14 @@ for (const [screen, { defaultBrowserType: _, ...use }] of SCREENS as readonly Sc
           { do: 'point', control: critical.id },
         ] as const)
           expect(await take(page, step)).toEqual({ ok: false, why: 'critical' });
+        // A question that fills the whole window leaves no room for the sparrow. Its words stay, and never on the button.
+        if (screen === 'a phone at 200% zoom' && (await page.locator('.sparrow-page .sparrow').count()) === 0) {
+          await expect(page.getByText('Please press this yourself')).toBeInViewport({ ratio: 1 });
+          await expect(page.locator('[data-copilot=press]')).toHaveAttribute('data-risk', 'critical');
+          expect(await onButton(page)).toBe(false);
+          await page.screenshot({ path: `test-results/press-${route}-no-room.png` });
+          return expect(asked).toEqual([]);
+        }
         await expect(page.locator('.sparrow-page .sparrow')).toHaveClass(/sparrow--look/);
         await expect(page.getByText('Please press this yourself')).toBeVisible();
         const ring = page.locator('[data-copilot=press]');

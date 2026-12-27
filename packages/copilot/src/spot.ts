@@ -16,8 +16,9 @@ function sizeOfBird(): number {
   return Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sparrow')) || 84;
 }
 
-/** Where it stands. Its pictures look to the left. "turned": it stands left of the control, and looks to the right. */
-export type Stand = Spot & { turned?: boolean };
+/** Where it stands. Its pictures look to the left. "turned": it stands left of the control, and looks to the right.
+ * "noRoom": it would cover the question wherever it stands, so it is not drawn there. */
+export type Stand = Spot & { turned?: boolean; noRoom?: boolean };
 
 const bodyAt = ({ x, y, turned = false }: Stand, size: number): Box => ({
   left: x - (turned ? BODY.right : BODY.left) * size,
@@ -29,6 +30,10 @@ type Size = { width: number; height: number };
 /** How far two boxes are from each other. */
 const apart = (a: Box, b: Box) =>
   Math.hypot(Math.max(a.left - b.right, b.left - a.right, 0), Math.max(a.top - b.bottom, b.top - a.bottom, 0));
+/** How much two boxes lie on each other. */
+const shared = (a: Box, b: Box) =>
+  Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
+  Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 const meet = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 /** The lines of text inside an element, as they are drawn. */
@@ -105,7 +110,7 @@ export function spotOn(element: HTMLElement, asks = false): Stand {
       const turned = x + body.width / 2 < (left + right) / 2;
       return { x: x + (turned ? BODY.right : BODY.left) * size, y: y + body.height, turned };
     });
-    return stands.find((spot) => free(spot) && !meet(bodyAt(spot, size), control)) ?? { x: end, y: top };
+    return stands.find((spot) => free(spot) && !meet(bodyAt(spot, size), control)) ?? { x: end, y: top, noRoom: true };
   }
   // Its name above fills the whole width: on top of that name.
   return { x: end, y: Math.min(top, ...words.map((line) => line.top)) };
@@ -125,7 +130,7 @@ export function noteSpot(element: HTMLElement, bird: Stand, note: Size): Spot & 
     (one) => !element.contains(one) && !one.contains(element),
   );
   const boxes = others.map((one) => one.getBoundingClientRect());
-  const body = bodyAt(bird, size);
+  const body = bird.noRoom ? { left: 0, right: 0, top: 0, bottom: 0 } : bodyAt(bird, size);
   const boxAt = ({ x, y }: Spot) => ({ left: x, right: x + note.width, top: y, bottom: y + note.height });
   const isFree = (spot: Spot) => ![...words, ...boxes, control, body].some((other) => meet(boxAt(spot), other));
   /** Nearer to its own button than to any other control, so nobody takes it for another one's. */
@@ -146,7 +151,13 @@ export function noteSpot(element: HTMLElement, bird: Stand, note: Size): Spot & 
   const near = places.find(isRight) ?? nearest(control, note).find(isRight);
   // On a phone the next button is right below, and the question right above. Then it says which button it means.
   if (near) return { ...near, names: false };
-  return { ...(nearest(control, note).find(isFree) ?? { x: STEP, y: STEP }), names: true };
+  const all = nearest(control, note);
+  // A question that fills the whole window: where it covers least, and never on the button. It moves when they scroll.
+  const covers = (spot: Spot) =>
+    [...words, ...boxes].reduce((sum, other) => sum + shared(boxAt(spot), other), meet(boxAt(spot), control) ? 1e9 : 0);
+  const least = () =>
+    all.reduce((best, spot) => (covers(spot) < covers(best) ? spot : best), all[0] ?? { x: STEP, y: STEP });
+  return { ...(all.find(isFree) ?? least()), names: true };
 }
 
 /** Where it rests: on the white line at the foot of the side band, or on the bar of a phone. */

@@ -11,17 +11,16 @@ export function SparrowOnPage({ hand }: { hand: Hand }) {
   const { flight } = hand;
   const bird = useSyncExternalStore(flight.onChange, flight.now, nothing);
   const doing = useSyncExternalStore(hand.onDoing, hand.doing, nothing);
-  const isDrawn = bird !== undefined && !bird.away;
-  const asked = doing === 'waiting' && isDrawn ? hand.waitsFor() : undefined;
+  const isInView = bird !== undefined && !bird.away;
+  const asked = doing === 'waiting' && isInView ? hand.waitsFor() : undefined;
+  const { turned = false, noRoom = false } = bird ?? {};
   return (
     <div className="sparrow-page">
-      {isDrawn && <Sparrow {...bird} />}
+      {isInView && !noRoom && <Sparrow {...bird} />}
       <SparrowNote
         about={asked?.label}
         place={(size) =>
-          asked && bird
-            ? noteSpot(asked.element, { ...bird.at, turned: bird.turned ?? false }, size)
-            : { x: 0, y: 0, names: false }
+          asked && bird ? noteSpot(asked.element, { ...bird.at, turned, noRoom }, size) : { x: 0, y: 0, names: false }
         }
       />
     </div>

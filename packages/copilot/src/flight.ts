@@ -3,8 +3,9 @@ import { isThere, pressPoint, wholeOf } from './on-page.ts';
 import { sleep } from './settle.ts';
 import { restingPlace, type Stand, spotOn } from './spot.ts';
 
-/** "away": its control has been scrolled out of view, so it points at nothing and is not drawn. */
-export type Shown = SparrowProps & { away?: boolean };
+/** "away": its control has been scrolled out of view, so it points at nothing and is not drawn.
+ * "noRoom": there is none beside the question, so only its words are drawn. */
+export type Shown = SparrowProps & { away?: boolean; noRoom?: boolean };
 
 /** The sparrow on the page: where it is, and what it does there. Its component only draws this. */
 export interface Flight {
@@ -45,8 +46,9 @@ export function createFlight(): Flight {
   const follow = () => {
     if (!state || state.pose === 'fly' || !perch?.isConnected || !isThere(perch)) return;
     if (!pressPoint(wholeOf(perch))) return state.away ? undefined : set({ ...state, away: true });
-    const { turned = false, ...at } = spotOn(perch, isAsking);
-    if (state.away || at.x !== state.at.x || at.y !== state.at.y) set({ ...state, from: at, at, turned, away: false });
+    const { turned = false, noRoom = false, ...at } = spotOn(perch, isAsking);
+    if (state.away || at.x !== state.at.x || at.y !== state.at.y)
+      set({ ...state, from: at, at, turned, noRoom, away: false });
   };
   const watch = (on: boolean) => {
     const change = on ? window.addEventListener : window.removeEventListener;
@@ -55,7 +57,7 @@ export function createFlight(): Flight {
   };
 
   let landings = 0;
-  async function fly({ turned = false, ...at }: Stand, signal: AbortSignal) {
+  async function fly({ turned = false, noRoom = false, ...at }: Stand, signal: AbortSignal) {
     const from = place();
     if (!state) watch(true);
     const isFar = Math.hypot(at.x - from.x, at.y - from.y) > 1;
@@ -68,7 +70,7 @@ export function createFlight(): Flight {
       await sleep(TIME.quick, signal);
     }
     if (isFar) landings += 1;
-    set({ from: at, at, pose: 'land', turned, landing: landings });
+    set({ from: at, at, pose: 'land', turned, noRoom, landing: landings });
   }
 
   const mark: Flight['mark'] = (element, how = 'here') => {

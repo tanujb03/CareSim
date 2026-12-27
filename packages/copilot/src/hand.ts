@@ -229,7 +229,11 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
   /** The page scrolls first, so that the control and the whole bird on it can be seen. */
   async function bringIntoView(whole: HTMLElement, signal: AbortSignal, flies: boolean) {
     const room = flies ? roomAbove() : 0;
-    const isSeen = () => whole.getBoundingClientRect().top >= room && pressPoint(whole) !== undefined;
+    const isSeen = () => {
+      const { top, bottom, height } = whole.getBoundingClientRect();
+      const isWhole = bottom <= window.innerHeight || height + room > window.innerHeight;
+      return top >= room && isWhole && pressPoint(whole) !== undefined;
+    };
     if (isSeen()) return;
     const isSmooth = flies && !wantsLessMotion();
     whole.scrollIntoView({ block: 'center', inline: 'nearest', behavior: isSmooth ? 'smooth' : 'instant' });
