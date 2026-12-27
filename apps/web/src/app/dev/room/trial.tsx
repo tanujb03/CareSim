@@ -1,13 +1,8 @@
 'use client';
-import { type Load, Room } from '@caresim/scene';
+import { type Choice, GESTURES, type Load, POSES, Room } from '@caresim/scene';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Result, resultOf } from './result.ts';
 
-const DESCRIBE = {
-  wary: 'Mr. Joshi sits on his bed, holding a towel to his chest, looking away.',
-  looksUp: 'Mr. Joshi sits on his bed and looks up at you. He still holds the towel.',
-  trusting: 'Mr. Joshi sits on his bed and looks at you. The towel lies folded on his lap.',
-};
 const TURN = 4;
 
 /** The name the browser gives its graphics chip, if it tells. */
@@ -19,10 +14,28 @@ function chip() {
   return text;
 }
 
-export function RoomTrial(props: { still: boolean; warmth: number; seconds: number; bare: boolean }) {
+interface TrialProps {
+  level: Choice;
+  home: string | undefined;
+  words: string | undefined;
+  beside: boolean;
+  warmth: number;
+  cue: string | undefined;
+  stop: { from: string; ms: number } | undefined;
+  seconds: number;
+  bare: boolean;
+}
+
+export function RoomTrial(props: TrialProps) {
   const { seconds, bare } = props;
   const [warmth, setWarmth] = useState(props.warmth);
-  const [still, setStill] = useState(props.still);
+  const [cue, setCue] = useState(props.cue);
+  const [turn, setTurn] = useState(0);
+  const [sound, setSound] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [beside, setBeside] = useState(props.beside);
+  const [level, setLevel] = useState(props.level);
+  const still = level === 'low' || props.home !== undefined;
   const [load, setLoad] = useState<Load>();
   const [ready, setReady] = useState(false);
   const [left, setLeft] = useState<number>();
@@ -33,6 +46,17 @@ export function RoomTrial(props: { still: boolean; warmth: number; seconds: numb
 
   useEffect(() => {
     setDevice(`${chip()}, ${window.innerWidth} x ${window.innerHeight} at ${window.devicePixelRatio}`);
+  }, []);
+
+  // As on the screen "Practice: at his level": the arrow down key. Not while a list or the slider has it.
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (e.target !== document.body) return;
+      if (e.key === 'ArrowDown') setBeside(true);
+      if (e.key === 'ArrowUp') setBeside(false);
+    };
+    window.addEventListener('keydown', press);
+    return () => window.removeEventListener('keydown', press);
   }, []);
 
   const take = useCallback((next: Load) => {
@@ -59,12 +83,23 @@ export function RoomTrial(props: { still: boolean; warmth: number; seconds: numb
 
   return (
     <main className="wall relative flex h-dvh flex-col overflow-hidden" data-ready={still || ready}>
-      <div className="relative h-2/3 shrink-0">
+      <div className={`relative shrink-0 ${bare ? 'h-full' : 'h-2/3'}`}>
         <Room
-          level={still ? 'still' : 'moving'}
+          level={level}
+          home={props.home}
           warmth={warmth}
+          cue={cue}
+          turn={turn}
+          sound={sound}
+          speaking={speaking}
+          beside={beside}
+          stop={props.stop}
           always={running}
-          describe={DESCRIBE}
+          describe={
+            props.home
+              ? (props.words ?? 'Meera holds out the strip of tablets to you.')
+              : `Mr. Joshi: ${cue ?? 'as his trust says'}`
+          }
           onLoad={take}
           onReady={() => setReady(true)}
         />
@@ -83,22 +118,66 @@ export function RoomTrial(props: { still: boolean; warmth: number; seconds: numb
               onChange={(e) => setWarmth(Number(e.target.value))}
             />
           </label>
+          <label className="grid gap-1">
+            <span className="small">What his body does</span>
+            <select
+              className="min-h-12"
+              value={cue ?? ''}
+              disabled={running}
+              onChange={(e) => {
+                setCue(e.target.value || undefined);
+                setTurn(turn + 1);
+              }}
+            >
+              <option value="">as his trust says</option>
+              {[...POSES, ...Object.keys(GESTURES)].map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+          </label>
           <div className="flex flex-wrap items-center gap-4">
-            <button type="button" className="min-h-12 underline" disabled={still || !ready || running} onClick={start}>
-              {running ? `Testing: ${left} s left` : `Test for ${seconds} s`}
+            <button
+              type="button"
+              className="min-h-12 underline"
+              disabled={!cue || running}
+              onClick={() => setTurn(turn + 1)}
+            >
+              Once more
+            </button>
+            <button type="button" className="min-h-12 underline" onClick={() => setBeside(!beside)}>
+              {beside ? 'Stand up' : 'Come down to his level'}
+            </button>
+            <button type="button" className="min-h-12 underline" aria-pressed={sound} onClick={() => setSound(!sound)}>
+              {sound ? 'Sound off' : 'Sound on'}
             </button>
             <button
               type="button"
               className="min-h-12 underline"
-              disabled={running}
-              onClick={() => {
-                setReady(false);
-                setLoad(undefined);
-                setStill(!still);
-              }}
+              aria-pressed={speaking}
+              onClick={() => setSpeaking(!speaking)}
             >
-              {still ? 'Show him moving' : 'Show still pictures'}
+              {speaking ? 'He has spoken' : 'He speaks'}
             </button>
+            <button type="button" className="min-h-12 underline" disabled={still || !ready || running} onClick={start}>
+              {running ? `Testing: ${left} s left` : `Test for ${seconds} s`}
+            </button>
+            <label>
+              <span className="small">Room quality </span>
+              <select
+                className="min-h-12"
+                value={level}
+                disabled={running}
+                onChange={(e) => {
+                  setReady(false);
+                  setLoad(undefined);
+                  setLevel(e.target.value as Choice);
+                }}
+              >
+                {['auto', 'high', 'medium', 'low'].map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+            </label>
           </div>
           {result && (
             <p role="status" data-result={JSON.stringify(result)}>

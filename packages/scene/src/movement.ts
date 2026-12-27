@@ -3,45 +3,13 @@
  * Warmth is his trust, from 0 (wary) to 1 (trusting).
  */
 import { TIME } from '@caresim/ui';
-
-export type PoseName = 'wary' | 'looks_to_window' | 'looks_down' | 'looks_up' | 'settled' | 'open_hands';
+import { smooth } from './gestures.ts';
+import type { PoseName } from './poses.ts';
 
 /** Blinks, breath and the clay's surface change 12 times a second. His large movements do not wait for it. */
 export const poseStep = (ms: number) => Math.floor(ms / TIME.frame);
 
-const clamp = (x: number) => Math.min(1, Math.max(0, x));
-export const smooth = (from: number, to: number, x: number) => {
-  const t = clamp((x - from) / (to - from));
-  return t * t * (3 - 2 * t);
-};
 export const between = (a: number, b: number, t: number) => a + (b - a) * t;
-
-const STOPS: { at: number; pose: PoseName }[] = [
-  { at: 0, pose: 'wary' },
-  { at: 0.5, pose: 'looks_up' },
-  { at: 0.75, pose: 'settled' },
-  { at: 1, pose: 'open_hands' },
-];
-
-export interface Mix {
-  from: PoseName;
-  to: PoseName;
-  /** 0 is all "from", 1 is all "to". */
-  part: number;
-}
-
-/** The two poses nearest to this much trust, and how far he is between them. */
-export function poseFor(warmth: number): Mix {
-  const w = clamp(warmth);
-  let from: PoseName = 'wary';
-  let start = 0;
-  for (const { at, pose } of STOPS) {
-    if (w <= at) return { from, to: pose, part: at === start ? 1 : smooth(start, at, w) };
-    from = pose;
-    start = at;
-  }
-  return { from, to: from, part: 1 };
-}
 
 /** A number from 0 to 1 that looks like chance, but is always the same for the same n. */
 function scattered(n: number) {

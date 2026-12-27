@@ -17,6 +17,11 @@ for (const name of FILES) {
     continue;
   }
   const doc = await io.readBinary(readFileSync(FROM + name));
+  // His poses are in src/poses.ts. The ones in this file are only for the shadow in the room's light: art/room.py.
+  for (const pose of doc.getRoot().listAnimations()) {
+    for (const part of [...pose.listChannels(), ...pose.listSamplers()]) part.dispose();
+    pose.dispose();
+  }
   // keepAttributes: the second set of picture positions is for the light, which no material in the file mentions.
   await doc.transform(
     dedup(),
