@@ -5,7 +5,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 // @ts-expect-error a plain script without types
-import { listeningPage, make, plan, readKey, readLines } from '../../tools/voice-lines.mjs';
+import {
+  describedPage,
+  GEMINI,
+  listeningPage,
+  make,
+  makeVoices,
+  plan,
+  planDescribed,
+  readKey,
+  readLines,
+} from '../../tools/voice-lines.mjs';
 
 const KEY = 'sk_made-up-key-7f3a9c';
 const SOUND = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(40)]).toString('base64');
@@ -15,7 +25,7 @@ let server: Server;
 let address: string;
 let folder: string;
 let said: string[];
-let asked: { key: string | undefined; body: Record<string, unknown> }[];
+let asked: { key: string | undefined; url: string | undefined; body: Record<string, unknown> }[];
 let answer: (n: number) => { status: number; body: unknown };
 
 beforeEach(async () => {
@@ -29,7 +39,8 @@ beforeEach(async () => {
       text += part;
     });
     request.on('end', () => {
-      asked.push({ key: request.headers['api-subscription-key'] as string | undefined, body: JSON.parse(text) });
+      const key = request.headers['api-subscription-key'] ?? request.headers['x-goog-api-key'];
+      asked.push({ key: key as string | undefined, url: request.url, body: JSON.parse(text) });
       const { status, body } = answer(asked.length);
       response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
     });
@@ -176,4 +187,71 @@ test('each line has the pace that was chosen by ear, and the hmm is left out', (
   expect(plan('lines', LINES, 0.8)).toHaveLength(42);
   expect(() => plan('lines', LINES, 3)).toThrow('pace');
   expect(listeningPage(plan('try', LINES)).match(/<audio/g)).toHaveLength(15);
+});
+
+// Meera and Mrs. Fernandes: voices described in words, from a second service.
+const DESCRIBED = JSON.parse(readFileSync(`${import.meta.dirname}/../../docs/concept/voice/described.json`, 'utf8'));
+const spoken = {
+  steps: [{ type: 'thought' }, { type: 'model_output', content: [{ type: 'audio', data: SOUND }] }],
+};
+const runDescribed = async (more: object = {}, described = DESCRIBED) => {
+  const base = address.replace('/text-to-speech', '');
+  const shared = { folder, key: () => KEY, say: (s: string) => said.push(s) };
+  const ids = await makeVoices({ ...shared, voices: described.voices, address: `${base}/voices` });
+  const wanted = planDescribed(described, ids);
+  return make({ ...shared, wanted, most: 1000, service: GEMINI, address: `${base}/interactions`, pause: 0, ...more });
+};
+const answerGemini = (n: number) =>
+  asked[n - 1]?.url === '/voices'
+    ? { status: 200, body: { id: `voice_${n}`, sample_audio: { data: SOUND } } }
+    : { status: 200, body: spoken };
+
+test('each woman gets three described voices, and each voice says her two lines in Hindi and Marathi', async () => {
+  answer = answerGemini;
+  await runDescribed();
+  const voices = asked.filter((a) => a.url === '/voices');
+  const lines = asked.filter((a) => a.url === '/interactions');
+  expect([voices.length, lines.length]).toEqual([6, 24]);
+  expect(asked.every((a) => a.key === KEY && !JSON.stringify(a.body).includes(KEY))).toBe(true);
+  expect(everything()).not.toContain(KEY);
+  expect(readdirSync(folder).filter((name) => name.endsWith('.wav'))).toHaveLength(24);
+  expect(describedPage(planDescribed(DESCRIBED, {})).match(/<audio/g)).toHaveLength(24);
+});
+
+test('INV-23: a voice is only described in words, never copied from a sample or built on another voice', async () => {
+  answer = answerGemini;
+  await runDescribed();
+  for (const { body } of asked.filter((a) => a.url === '/voices')) {
+    const { voice } = body as { voice: Record<string, unknown> };
+    expect(voice['type']).toBe('prompted');
+    expect(Object.keys(voice['prompted'] as object)).toEqual(['input']);
+    expect(voice).not.toHaveProperty('replicated');
+  }
+});
+
+test('a described voice is kept and used again, and made anew only when its description changes', async () => {
+  answer = answerGemini;
+  await runDescribed();
+  await runDescribed();
+  expect(asked).toHaveLength(30);
+  const [first, ...rest] = DESCRIBED.voices;
+  await runDescribed({}, { ...DESCRIBED, voices: [{ ...first, description: 'Another one.' }, ...rest] });
+  // One voice, and the four lines it says.
+  expect(asked).toHaveLength(35);
+});
+
+test('the second service also stops at the first refusal, without repeating the key', async () => {
+  answer = (n) =>
+    n < 9
+      ? answerGemini(n)
+      : { status: 429, body: { error: { status: 'RESOURCE_EXHAUSTED', message: `${KEY} limit: 10, retry in 41.5s` } } };
+  const error = await runDescribed().then(() => '', String);
+  expect(error).toContain('429, RESOURCE_EXHAUSTED');
+  expect(error).toContain('The limit is 10. Try again in 41 seconds.');
+  expect(asked).toHaveLength(9);
+  expect(error + everything()).not.toContain(KEY);
+  answer = answerGemini;
+  await runDescribed();
+  // The six voices and the two lines that were there are not asked for again.
+  expect(asked).toHaveLength(9 + 22);
 });

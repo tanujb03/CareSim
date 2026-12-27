@@ -99,6 +99,7 @@ Good, but not needed yet. Each has a clear trigger.
 | Freesound | Different for each file | Ceiling fan, pressure cooker, radio, birds, traffic | CC0 files only |
 | Sonniss game audio bundles | Free for commercial use | Cloth, paper and footsteps | Do not republish raw files |
 | Sarvam Bulbul v3, a speech service. Read on 27 December 2026 | Ours to use in the app, also with free credit. Not to be handed out as files on their own | Mr. Joshi's prepared lines | Files stay out of the public repository. Say that the voice is made by a computer. ₹3 for 1,000 characters, ₹100 free. `04c-patient-voice.md`, section 3 |
+| Gemini 3.8 Flash TTS, voices described in words. Read on 27 December 2026 | Google claims no ownership of what it makes, and its pages do not forbid playing or storing it. They do not allow it in so many words either | Trying voices for Meera and Mrs. Fernandes | Free without a card, 3 lines a minute. Google may read and use what is sent, so only made-up lines. Apps for adults only; not in clinical practice; people in the EEA, the UK and Switzerland may be served only from the paid plan. Say that the voice is made by a computer. Files stay out of the public repository |
 
 **Every outside file is listed in `art/CREDITS.md`** with source, licence and date. A test fails if a file in the art folder is missing from the list.
 

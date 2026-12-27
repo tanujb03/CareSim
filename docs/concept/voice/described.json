@@ -1,0 +1,64 @@
+{
+  "voices": [
+    {
+      "name": "meera-1",
+      "who": "Meera",
+      "description": "An Indian woman of 48 from Pune, an ordinary person talking at home, not an announcer. Her voice is low, slightly hoarse and worn out after nights without sleep, and she speaks quickly with a natural Maharashtrian accent."
+    },
+    {
+      "name": "meera-2",
+      "who": "Meera",
+      "description": "An Indian mother in her late forties with a plain, slightly rough, everyday voice. She is quick and short of breath, her nerves are thin, and she has a natural Indian accent."
+    },
+    {
+      "name": "meera-3",
+      "who": "Meera",
+      "description": "A middle-aged Indian housewife, 48, with a soft, thin, dull voice, close to the end of her strength. She speaks fast and quietly, as at home at night, with a natural Indian accent."
+    },
+    {
+      "name": "fernandes-1",
+      "who": "Mrs. Fernandes",
+      "description": "An 81-year-old Indian woman with a thin, dry, slightly cracked voice. She is brisk and matter-of-fact, an ordinary old woman at home, with a natural Indian accent."
+    },
+    {
+      "name": "fernandes-2",
+      "who": "Mrs. Fernandes",
+      "description": "A very old Indian woman, 81, with a low, rough, weathered voice and audible breath. She is stubborn and curt, with a natural Indian accent."
+    },
+    {
+      "name": "fernandes-3",
+      "who": "Mrs. Fernandes",
+      "description": "An Indian grandmother in her eighties with a light, frail, breathy voice that wavers a little. She is alert, wry and proud, with a natural Indian accent."
+    }
+  ],
+  "lines": [
+    {
+      "id": "M7",
+      "who": "Meera",
+      "style": "exhausted, flat, quick",
+      "hi": "सोई नहीं हूँ मैं। चार रात से।",
+      "mr": "झोपले नाहीये मी. चार रात्री झाल्या."
+    },
+    {
+      "id": "M3",
+      "who": "Meera",
+      "style": "pleading quietly, worn out",
+      "hi": "बस आज रात के लिए। प्लीज़।",
+      "mr": "फक्त आजच्या रात्री. प्लीज."
+    },
+    {
+      "id": "F1",
+      "who": "Mrs. Fernandes",
+      "style": "brisk, playing it down, a little strained",
+      "hi": "ठीक हूँ मैं। बस उठने में मदद करो।",
+      "mr": "बरी आहे मी. मला उभं राहायला मदत करा."
+    },
+    {
+      "id": "F3",
+      "who": "Mrs. Fernandes",
+      "style": "dry, stubborn",
+      "hi": "मैं कर लूँगी।",
+      "mr": "माझं मी बघते."
+    }
+  ]
+}
