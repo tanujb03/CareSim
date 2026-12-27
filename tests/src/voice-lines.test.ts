@@ -160,7 +160,7 @@ test('every prepared line of the bath in Hindi and Marathi has a voice, and is s
         .filter((text) => !voiced.includes(text)),
     ).toEqual([]);
   }
-  expect(prepared('hi').map((s) => s.length)).toEqual(prepared('mr').map((s) => s.length));
+  for (const language of ['en', 'hi', 'mr']) expect(prepared(language).map((s) => s.length)).toEqual([4, 4, 3]);
   // Spelled another way for the voice only.
   const all = plan('lines', LINES) as { name: string; text: string }[];
   expect(all.find((w) => w.name.startsWith('hi-10'))?.text).toBe('अच्छा, बैठो।');
