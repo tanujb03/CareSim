@@ -95,5 +95,5 @@ Whatever is in the second list must be caught by the first. At most 20 in a lang
 | Everything marked "needs a professional" or "judgement" | A nurse or doctor who works with older people at home, in India |
 | Scenario 1 also | Somebody who works with people with dementia |
 | Whether the visits feel like the work | A home-care trainer, and carers themselves |
-| Mr. Joshi's lines | Tanuj, as in `docs/04c-patient-voice.md`, section 4.3. After that, other native speakers |
+| What the people in all three scenarios say, in Hindi and Marathi | Tanuj, one reader, has read it aloud on Day 4, and changed the first line of Mrs. Fernandes. Not checked by other native speakers |
 | All other Hindi and Marathi. It is a first draft that no native speaker has read | A native speaker of each |
