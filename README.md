@@ -10,7 +10,7 @@ CareSim is a web app where home-care trainees in India practise moments like thi
 
 ## Status
 
-**Designed, not yet built.** This repository holds the finished design. The application is being written now. Progress is in [`docs/status.md`](docs/status.md).
+**Being built, not online yet.** The rules engine, the scenario checker, sign-in, the centre's pages, setting visits, the saving of every turn and Mr. Joshi's moving room work and are tested. Still missing: the AI that listens and answers, the page where a visit is played, and the feedback after it. Progress is in [`docs/status.md`](docs/status.md).
 
 ## How it works
 
@@ -30,7 +30,7 @@ So every result can be explained, replayed and tested.
 | The clay home | A small Indian home, sculpted by script, whose light and mood follow the patient's trust |
 | Path not taken | Calculates how the visit would have gone with a better line |
 
-Planned with TypeScript, Next.js, React, Express, MongoDB, Three.js and LangGraph.
+Built with TypeScript, Next.js, React, Express, MongoDB and Three.js.
 
 ## The design
 

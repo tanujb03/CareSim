@@ -118,6 +118,8 @@ const trainees = [
   ['Datta Wagh', []],
   // For the Copilot.
   ['Prakash Dalvi', []],
+  // For the test that counts messages. In no batch, because the tests that set a visit send one to everybody in theirs.
+  ['Sarita Naik', []],
 ];
 for (const [n, [name, places]] of trainees.entries()) {
   const [userId, login] = [`0193f2a0-1111-7abc-8def-0123456795${nth(n)}`, `SHAKTI-91${nth(n)}`];
@@ -162,7 +164,7 @@ for (const [n, name] of ['bath', 'tablet', 'floor'].entries()) {
 
 // Somebody who chose Marathi while it could still be chosen.
 await db.collection('users').updateOne({ login: 'SHAKTI-0412' }, { $set: { settings: { language: 'mr' } } });
-const reader = await db.collection('users').findOne({ login: 'SHAKTI-0417' });
+const reader = await db.collection('users').findOne({ login: 'SHAKTI-9150' });
 await db.collection('notifications').insertMany(
   [
     { kind: 'visit_ready', values: {}, about: { en: 'The extra tablet' } },

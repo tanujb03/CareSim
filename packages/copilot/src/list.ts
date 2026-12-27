@@ -146,7 +146,7 @@ export const CONTROLS = {
   'assignment.create.tries': { risk: 'change' },
   'assignment.create.camera': { risk: 'change' },
   'assignment.create.inClass': { risk: 'change' },
-  'assignment.create.settle': { risk: 'safe' },
+  'assignment.create.settle': { risk: 'safe', holds: 'words' },
   'assignment.create.open': { route: 'assignments.open', risk: 'change' },
   'assignment.create.saveDraft': { route: 'assignments.create', risk: 'change' },
   'assignment.person': { risk: 'safe', closed: true },
