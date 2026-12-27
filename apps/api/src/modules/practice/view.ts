@@ -89,6 +89,7 @@ export function turnFor(
   return {
     ...{ turnId: turn.turnId, n: turn.n, at: turn.at.toISOString(), cue: turn.cue },
     ...(turn.text === undefined ? {} : { text: turn.text }),
+    ...(turn.stop === 'emergency' ? { wordsNotKept: true as const } : {}),
     ...(turn.body === undefined ? {} : { body: turn.body }),
     ...(turn.reply ? { reply: replyOf(turn.reply) } : {}),
     ...nudgeOf(content, turn.state, language),

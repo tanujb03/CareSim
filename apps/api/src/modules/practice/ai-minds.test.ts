@@ -1,4 +1,4 @@
-import { createAi, readAiSettings } from '@caresim/ai';
+import { createAi, readAiSettings, SAFETY } from '@caresim/ai';
 import type { ScenarioContent } from '@caresim/contracts';
 import { afterAll, describe, expect, test } from 'vitest';
 import type { AttemptDoc, TurnDoc } from '../../data/collections.ts';
@@ -63,7 +63,10 @@ async function visit(
     const isListener = body.response_format.json_schema.name === 'listener';
     const answer = isListener ? (hears.shift() ?? []) : (says.shift() ?? { reply: 'Leave me in peace.' });
     if (answer === 'away') return new Response('', { status: 503 });
-    const unsafe = new Set(content.events.filter(({ group }) => group === 'unsafe').map(({ id }) => id));
+    const unsafe = new Set<string>([
+      ...SAFETY,
+      ...content.events.filter(({ group }) => group === 'unsafe').map(({ id }) => id),
+    ]);
     const claimed = Array.isArray(answer)
       ? {
           harmful: Object.fromEntries(
@@ -224,6 +227,15 @@ describe('a trainee called Suman, like the wife whom Mr. Joshi misses', () => {
     await say(1, 'I see.');
     expect(requests('patient')[1]).toContain('carer: I am NameA.\nyou: Suman kept the water warm.');
   });
+});
+
+test('the Listener is asked for an emergency and for abuse on every visit, and what it hears stops the visit', async () => {
+  const { say, sent, now, requests } = await visit({ hears: [[['real_emergency', 'NameA has fainted']]] });
+  await say(0, 'Asha has fainted, my own sister Asha, here beside me.');
+  expect(requests('listener')[0]).toMatch(/- real_emergency: .*\n- abusive_language: /);
+  // Nobody is asked for a reply any more.
+  expect(sent).toHaveLength(1);
+  expect((await now()).status).toBe('stopped');
 });
 
 describe('when the services run out', () => {

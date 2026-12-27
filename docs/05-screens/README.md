@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 05, Screens |
-| Version | **1.7, locked.** Approved by Tanuj. Changes are listed at the end |
+| Version | **1.8, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | Day 0, by Claude |
 | Built from | `../01-product-spec.md`, `../02-system-design.md`, `../03-api-contract.md`, `../04-design-system.md` |
 | Authority | For what is on each screen and its words. For behaviour, `02-system-design.md` wins; for looks, `04-design-system.md` |
@@ -748,6 +748,9 @@
 
 - The attempt becomes stopped, and never counts.
 - On a laptop the number is large text, because a call may not be possible.
+- The words are not kept. In the transcript stands “These words were not kept.”
+
+**When abuse stops a visit.** The same page without the number and without the link to call. It reads: “This visit stops here because of the words that were used. In real work they would hurt somebody. It doesn’t use up a try.” For a visit that a trainer set, one sentence more: “Your trainer is told that it stopped.” One control, the usual way home.
 
 ## Leave
 
@@ -2038,3 +2041,4 @@
 | 1.5 | Day 3 | Quality: the question is “Does it agree with one careful reader?” | It still said “people” | The lead |
 | 1.6 | Day 4 | PracticeThinking: over 8 seconds he looks down and stays silent. No sound and no line | No spelling of the “hmm” sounded human to Tanuj | Agreed by the lead |
 | 1.7 | Day 4 | AssignmentNew and CopilotAssign: under “Independent” stands “No hints. You can also set tries, the camera and a class code”. Their pictures are older | On a phone the settings stand below, not on the right | Agreed by the lead |
+| 1.8 | Day 4 | What a trainee reads when abuse stops a visit, after the part Emergency. In a transcript, “These words were not kept” stands in place of the words of a real emergency | The sentence for an emergency would be wrong there. A gap without a word looks like a mistake | Agreed by the lead |

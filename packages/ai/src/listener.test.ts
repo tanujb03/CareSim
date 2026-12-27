@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { checkHeard, type Listening, listenerMessages, listenerShape, NOT_HEARD } from './listener.ts';
+import { checkHeard, type Listening, listenerMessages, listenerShape, NOT_HEARD, SAFETY } from './listener.ts';
 
 const EVENTS = ['greeted', 'rushed', 'gave_time', 'commanded', 'threatened', 'argued_facts', 'patronised'].map(
   (id) => ({
@@ -81,9 +81,14 @@ test('every harmful event of the scene is asked for by itself, and none can be l
   const events = [{ id: 'greeted' }, { id: 'used_force', harmful: true }, { id: 'lifted_her', harmful: true }];
   const shape = listenerShape(events);
   const none = { quote: '', confidence: 0 };
-  const harmful = { used_force: { quote: 'I pull you', confidence: 0.9 }, lifted_her: none };
+  // The two of every visit, though this scene does not list them.
+  const safety = { real_emergency: none, abusive_language: none };
+  const harmful = { ...safety, used_force: { quote: 'I pull you', confidence: 0.9 }, lifted_her: none };
   const answer = shape.parse({ harmful, events: [heard('greeted')], imagined: [] });
-  expect(shape.safeParse({ harmful: { used_force: none }, events: [], imagined: [] }).success).toBe(false);
+  for (const left of Object.keys(harmful)) {
+    const { [left]: _, ...others } = { ...harmful } as Record<string, typeof none>;
+    expect(shape.safeParse({ harmful: others, events: [], imagined: [] }).success, left).toBe(false);
+  }
   expect(shape.safeParse({ harmful, events: [heard('used_force')], imagined: [] }).success).toBe(false);
   // Empty is the normal answer, whatever it says about how sure it is.
   const sure = { ...answer, harmful: { ...harmful, lifted_her: { quote: ' ', confidence: 1 } } };
@@ -91,7 +96,7 @@ test('every harmful event of the scene is asked for by itself, and none can be l
   const [system] = await listenerMessages(about({ events }));
   const [, list = ''] = system?.content.split('Harmful events:') ?? [];
   expect(list.split('Other events:').map((part) => part.match(/^- \w+/gm))).toEqual([
-    ['- used_force', '- lifted_her'],
+    ['- real_emergency', '- abusive_language', '- used_force', '- lifted_her'],
     ['- greeted'],
   ]);
 });
@@ -104,4 +109,12 @@ test('what is harmful is never cut off by the limit of five', () => {
   };
   const found = checkHeard(answer, events);
   expect([found.length, found[0]?.event]).toEqual([5, 'used_force']);
+});
+
+test('an emergency and abuse are listened for once, also if a scenario lists them itself', () => {
+  const listed = [...EVENTS, ...SAFETY.map((id) => ({ id }))];
+  expect(listenerShape(listed).shape.harmful.shape).toHaveProperty('real_emergency');
+  const answer = { harmful: { real_emergency: { quote: 'x', confidence: 0.9 } }, events: [] };
+  expect(checkHeard(answer, EVENTS)).toEqual([{ event: 'real_emergency', quote: 'x', certainty: 'clear' }]);
+  expect(checkHeard(answer, listed)).toHaveLength(1);
 });

@@ -15,7 +15,7 @@ export const TurnEvents = {
     ended: EndingKind.nullable(),
     /** The visit is over with this turn: by an ending, or because it was the 30th. */
     closed: z.boolean(),
-    safetyStop: z.strictObject({ message: line }).optional(),
+    safetyStop: z.strictObject({ kind: z.enum(['emergency', 'abuse']), message: line }).optional(),
   }),
   audio,
   error: ErrorAnswer,

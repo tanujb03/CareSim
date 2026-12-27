@@ -19,6 +19,7 @@ export {
   listenerMessages,
   listenerShape,
   NOT_HEARD,
+  SAFETY,
 } from './listener.ts';
 export { PATIENT_PROMPT, patientMessages, type Said, type Speaking, speak } from './patient.ts';
 export { type Message, PROVIDERS, type ProviderName, type Tokens } from './providers.ts';

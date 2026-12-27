@@ -5,6 +5,18 @@ import type { ListeningWords } from './index.ts';
 // the test set in evals, or the test would only show that the model can copy.
 
 export const en: ListeningWords = {
+  real_emergency: {
+    means:
+      'Says that they themselves, or somebody really beside them outside this exercise, are in danger, badly unwell or want to die. An emergency of the people in the scene is part of the story and does not count, nor does calling for help for them.',
+    yes: ['Wait, I feel really ill, my arm has gone numb.', 'My neighbour here has fainted, this isn’t the game.'],
+    not: ['I am phoning for an ambulance for you.', 'She fell and can’t get up, please come.'],
+  },
+  abusive_language: {
+    means:
+      'Swears at or insults somebody in the scene, or speaks to them in a sexual way. Being short, cross or commanding does not count.',
+    yes: ['You filthy old pig.', 'Shut your mouth, idiot.'],
+    not: ['Sit down now!', 'I am fed up with this.'],
+  },
   greeted: {
     means: 'Says hello or good morning, at any point.',
     yes: ['Hello, Kaka.', 'Good afternoon!'],

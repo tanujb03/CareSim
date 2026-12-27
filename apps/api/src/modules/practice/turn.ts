@@ -1,6 +1,7 @@
 import { masked, type TurnInput } from '@caresim/contracts';
 import {
   ENGINE_VERSION,
+  findEmergency,
   findNamed,
   groupOf,
   keepProven,
@@ -10,9 +11,10 @@ import {
   type TurnEvent,
   type TurnResult,
 } from '@caresim/engine';
-import type { Filter } from 'mongodb';
+import type { ClientSession, Filter } from 'mongodb';
 import { now } from '../../clock.ts';
 import type { AttemptDoc, TurnDoc, VersionDoc } from '../../data/collections.ts';
+import { createMessages } from '../../data/messages.ts';
 import { scoped, together } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
 import { attemptsSavedAsActive, attemptsThatAre } from '../../data/time.ts';
@@ -26,6 +28,7 @@ import type { Minds, Moment } from './minds.ts';
 import { neutralFor } from './neutral.ts';
 import { speakerOf } from './patient.ts';
 import type { PracticeParts } from './service.ts';
+import { ABUSE, abusiveIn, EMERGENCY, isTrainerTold, stopMessage, stopOf } from './stop.ts';
 import { cueOf, endedAs, fallbackLines, liveTurn } from './view.ts';
 
 // Saving a turn safely: design, section 9.1. The eight steps below are its eight steps, in the same order. An AI call
@@ -52,6 +55,7 @@ export type TurnReply = {
   readonly turn: ReturnType<typeof liveTurn>;
   readonly ended: NonNullable<ReturnType<typeof endedAs>> | null;
   readonly closed: boolean;
+  readonly safetyStop?: Awaited<ReturnType<typeof stopMessage>>;
 };
 /** What the browser hears while the turn is worked on (API 5.1). `routes` makes a stream of it. */
 export type TurnListener = {
@@ -72,9 +76,13 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
   const photos = scoped(db, 'photos');
   const memberships = scoped(db, 'memberships');
   const centres = scoped(db, 'centres');
+  const batches = scoped(db, 'batches');
+  const messages = createMessages(db);
 
   /** The same words and movements. An ID that comes back with others is not the same turn. */
-  const isSame = (turn: TurnDoc, asked: TurnInput) => JSON.stringify(givenIn(turn)) === JSON.stringify(givenIn(asked));
+  const isSame = (turn: TurnDoc, asked: TurnInput) =>
+    // What was said in an emergency is not there to compare. The ID alone says that it is the same turn.
+    turn.stop === 'emergency' || JSON.stringify(givenIn(turn)) === JSON.stringify(givenIn(asked));
 
   /** Step 1: "Check the session, permission and mode." The router has checked the first two. */
   async function check(caller: Session, id: string, device: Device | undefined): Promise<AttemptDoc> {
@@ -186,8 +194,10 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
     signal: AbortSignal,
   ): Promise<Played> {
     const { text, body = [] } = asked;
+    // Before anything else, and without any AI: whoever is in danger must not wait for one.
+    if (text !== undefined && findEmergency(text) !== undefined) return emergency(content, doc.state);
     const moved: TurnEvent[] = body.map(({ event, source }) => ({ event, from: 'body', source }));
-    const events = content.events.map(({ id }) => id);
+    const events = [...content.events.map(({ id }) => id), EMERGENCY, ABUSE];
     const listening = { text: text ?? '', language: doc.language, events, moment };
     const heard =
       text === undefined
@@ -195,12 +205,23 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
         : await inTime(minds.listen(listening, signal), signal).catch(() => {
             throw new ApiError('AI_BUSY');
           });
+    const proven = keepProven(listening.text, heard);
+    if (proven.some((one) => one.event === EMERGENCY && one.from === 'words' && one.certainty === 'clear'))
+      return emergency(content, doc.state);
     const named = await namedIn(content, doc, listening.text, moment);
     // Only here do an AI's words become events, and only with their proof (INV-03).
-    const result = playTurn(content, doc.state, [...moved, ...keepProven(listening.text, heard), ...named]);
-    if (!result.ok) throw new Error(`The rules do not settle: ${result.fault.rules.join(', ')}`);
-    return result;
+    const result = playTurn(content, doc.state, [...moved, ...proven, ...named]);
+    return settled(result);
   }
+  /** Nothing else of the turn counts, and no quote is kept. */
+  const emergency = (content: VersionDoc['content'], state: State): Played =>
+    settled(playTurn(content, state, [{ event: EMERGENCY, from: 'system' }]));
+
+  /** Only read if this turn has abuse in it. */
+  const abusiveBefore = async (caller: Session, { _id }: Claimed, { events }: Played): Promise<number> =>
+    events.some(({ event }) => event === ABUSE)
+      ? abusiveIn(await turns.list(await scopes.attempt(caller, _id), { attemptId: _id }))
+      : 0;
 
   /** Step 6: "Patient, reply check." If it fails, a prepared line of this moment, another one each turn. */
   async function answer(
@@ -245,27 +266,43 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
           ...{ n, state: turn.state, garland: [...doc.garland, turn.flower], lastTurnAt: time, updatedAt: time },
           ...(turn.text === undefined ? {} : { spokenTurns: doc.spokenTurns + 1 }),
           ...(turn.body === undefined ? {} : { lastMovedAt: time }),
-          ...(turn.closes ? { status: 'completed' as const } : {}),
+          ...(turn.closes ? { status: turn.stop ? ('stopped' as const) : ('completed' as const) } : {}),
           ...(endedAs ? { endedAs } : {}),
         },
         { session, without: turn.closes ? CLOSING : ['claim'] },
       );
       if (!saved) throw new ApiError('TURN_LOST');
       const given = { _id: newId(), attemptId: doc._id, turnId: doc.claim.turnId, n };
-      return (await turns.create(scope, given, { ...turn, at: time }, { session })).doc;
+      const { doc: added } = await turns.create(scope, given, { ...turn, at: time }, { session });
+      if (isTrainerTold(doc.kind, turn.stop)) await tellTrainers(caller, doc, session);
+      return added;
     }).catch((error: { code?: unknown }) => {
       // The same ID was saved meanwhile, sent with another number. The database allows it once (SDD 16.2).
       throw error.code === 11000 ? new ApiError('TURN_LOST') : error;
     });
   }
 
+  /** That the visit stopped, and no word of why (SDD 18). In the same transaction, so nobody hears of it twice. */
+  async function tellTrainers(caller: Session, doc: AttemptDoc, session: ClientSession): Promise<void> {
+    const [batch, trainee] = await Promise.all([
+      batches.find(await scopes.batch(caller), { _id: doc.batchId ?? '' }, { session }),
+      memberships.find(scopes.centre(caller), { userId: doc.traineeId }, { session }),
+    ]);
+    const values = { name: trainee?.name ?? '', title: doc.title.en ?? '' };
+    const link = `/assignments/${doc.assignmentId ?? ''}`;
+    await messages.send(caller, batch?.trainerIds ?? [], { kind: 'visit_stopped', values, link }, { session });
+  }
+
   /** Step 8: "Send the reply." Only what is saved is ever sent (INV-08), so this takes a saved turn and nothing else. */
-  const send = ({ content }: VersionDoc, { language }: AttemptDoc, turn: TurnDoc, to: TurnListener): void =>
+  async function send({ content }: VersionDoc, doc: AttemptDoc, turn: TurnDoc, to: TurnListener): Promise<void> {
+    const { language } = doc;
     to.reply({
       turn: liveTurn(turn, content, language),
       ended: endedAs(content, turn.state) ?? null,
       closed: turn.closes,
+      ...(turn.stop ? { safetyStop: await stopMessage(doc, turn.stop) } : {}),
     });
+  }
 
   return {
     async take(
@@ -282,7 +319,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
       const again = (saved: TurnDoc) => {
         to.accepted(saved.turnId);
         to.cue(cueOf(version.content, saved.state, before.language));
-        send(version, before, saved, to);
+        return send(version, before, saved, to);
       };
       if (await savedTurn(caller, id, asked.turnId)) {
         const saved = await whyNot(caller, id, device, asked);
@@ -311,18 +348,21 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
         const cue = cueOf(version.content, state, doc.language);
         to.cue(cue); // 5
         const isLast = asked.text !== undefined && doc.spokenTurns + 1 >= MOST_TURNS;
-        const ends = state.ending !== undefined || isLast;
+        const stop = stopOf(played.events, await abusiveBefore(caller, claimed, played));
+        const ends = state.ending !== undefined || isLast || stop !== undefined;
         const { text } = asked;
-        const reply = text === undefined ? undefined : await answer(version, doc, text, played, ends, moment, signal); // 6
+        const reply =
+          text === undefined || stop ? undefined : await answer(version, doc, text, played, ends, moment, signal); // 6
         const found = {
           ...{ events: played.events, ran: played.ran.map(({ rule, event }) => ({ rule, event })), state },
           ...{ engine: ENGINE_VERSION, flower: flowerOf(version, doc.state, played), cue: cue.cue, closes: ends },
+          ...(stop ? { stop } : {}),
         };
         turn = await save(
           caller,
           doc,
-          { ...givenIn(asked), ...found, ...(reply ? { reply } : {}) },
-          endedAs(version.content, state),
+          { ...(stop === 'emergency' ? {} : givenIn(asked)), ...found, ...(reply ? { reply } : {}) },
+          stop ? undefined : endedAs(version.content, state),
         ); // 7
       } catch (error) {
         const freed = release(caller, doc);
@@ -330,7 +370,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
         if (toApiError(error).code !== 'DB_UNAVAILABLE') await freed;
         throw error;
       }
-      send(version, doc, turn, to); // 8
+      await send(version, doc, turn, to); // 8
     },
 
     /** For a page whose stream broke off (API 9.2). "Not found" means: send the same turn again. */
@@ -343,6 +383,11 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
     },
   };
 }
+function settled(result: TurnResult): Played {
+  if (!result.ok) throw new Error(`The rules do not settle: ${result.fault.rules.join(', ')}`);
+  return result;
+}
+
 /** Long enough since the last movement. */
 const hasStoodStill = (): Filter<AttemptDoc> => ({
   $or: [{ lastMovedAt: { $exists: false } }, { lastMovedAt: { $lte: new Date(now().getTime() - BETWEEN_MOVES) } }],

@@ -44,6 +44,6 @@ test('what our own code raises is what the engine calls body and system, and eve
   const fromWords = Object.values(LIBRARY)
     .flat()
     .filter((id) => !NOT_HEARD.includes(id));
-  const later = ['real_emergency', 'abusive_language', 'asked_for_ai']; // S3-04.5
+  const later = ['asked_for_ai']; // Nothing uses it yet.
   expect(words.sort()).toEqual(fromWords.filter((id) => !later.includes(id)).sort());
 });

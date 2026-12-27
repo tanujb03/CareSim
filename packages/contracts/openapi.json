@@ -8718,6 +8718,10 @@
                             "text": {
                               "type": "string"
                             },
+                            "wordsNotKept": {
+                              "type": "boolean",
+                              "const": true
+                            },
                             "body": {
                               "type": "array",
                               "items": {
@@ -8833,11 +8837,19 @@
                         "safetyStop": {
                           "type": "object",
                           "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "emergency",
+                                "abuse"
+                              ]
+                            },
                             "message": {
                               "type": "string"
                             }
                           },
                           "required": [
+                            "kind",
                             "message"
                           ],
                           "additionalProperties": false
@@ -9076,6 +9088,10 @@
                     },
                     "text": {
                       "type": "string"
+                    },
+                    "wordsNotKept": {
+                      "type": "boolean",
+                      "const": true
                     },
                     "body": {
                       "type": "array",
@@ -17691,6 +17707,10 @@
                 "text": {
                   "type": "string"
                 },
+                "wordsNotKept": {
+                  "type": "boolean",
+                  "const": true
+                },
                 "body": {
                   "type": "array",
                   "items": {
@@ -17993,6 +18013,10 @@
           },
           "text": {
             "type": "string"
+          },
+          "wordsNotKept": {
+            "type": "boolean",
+            "const": true
           },
           "body": {
             "type": "array",
