@@ -421,6 +421,7 @@ export const en = {
     recorded: 'What is recorded',
     nobodyGets: 'Nobody in this batch gets this visit.',
     chooseSomebody: 'Choose at least one person.',
+    chosen: '{count} chosen',
     chooseLanguage: 'Choose at least one language.',
     draftSaved: 'Saved as a draft.',
     // One of them.

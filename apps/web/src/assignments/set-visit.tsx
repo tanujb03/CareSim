@@ -75,6 +75,8 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
   const [picked, setPicked] = useState<string>();
   const [touched, setTouched] = useState(false);
   const [search, setSearch] = useState('');
+  /** They looked at the list of people and went on. */
+  const [left, setLeft] = useState(false);
   const [said, setSaid] = useState('');
 
   const scenario = live.find((one) => one.id === picked) ?? live[0];
@@ -168,7 +170,8 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
     error instanceof CallFailed && error.code === 'LANGUAGE_NOT_READY' ? error.details?.languages : [];
   const isRefused = (code: string) => Array.isArray(notReady) && notReady.includes(code);
   const wrongDay = due < today || wrong.has('due') ? t('passed') : undefined;
-  const wrongPeople = tried && recipientIds?.length === 0 ? t('chooseSomebody') : undefined;
+  const nobody = recipientIds?.length === 0 ? t('chooseSomebody') : undefined;
+  const wrongPeople = tried || left ? nobody : undefined;
   const wrongLanguages = tried && languages.length === 0 ? t('chooseLanguage') : undefined;
 
   const list = (words: readonly string[]) => format.list([...words], { type: 'conjunction' });
@@ -195,6 +198,7 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
   if (hasBatches && mine.length === 0) return <Nothing words={all('batches.noneOfYours')} />;
   if (hasScenarios && !saved && live.length === 0) return <Nothing words={t('noScenario')} />;
   const q = search.trim().toLowerCase();
+  const found = members.filter(({ name }) => name.toLowerCase().includes(q));
   return (
     <>
       <h1 className="title">{t('set')}</h1>
@@ -231,6 +235,7 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
                 onChange={(next) => {
                   const some = next.startsWith(SOME);
                   setSearch('');
+                  setLeft(false);
                   change({ batchId: next.replace(SOME, ''), recipientIds: some ? [] : null });
                 }}
               />
@@ -245,7 +250,10 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
               />
             </div>
             {recipientIds !== null && (
-              <fieldset className="field">
+              <fieldset
+                className="field"
+                onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setLeft(true)}
+              >
                 <legend>{labels.recipientIds}</legend>
                 <TextField
                   control={control('assignment.create.search')}
@@ -255,22 +263,22 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
                   onChange={setSearch}
                 />
                 <div className="people-to-tick">
-                  {members
-                    .filter(({ name }) => name.toLowerCase().includes(q))
-                    .map((one) => (
-                      <Checkbox
-                        key={one.id}
-                        control={control('assignment.create.person', one.id)}
-                        label={one.name}
-                        on={recipientIds.includes(one.id)}
-                        onChange={(on) =>
-                          change({
-                            recipientIds: on ? [...recipientIds, one.id] : recipientIds.filter((id) => id !== one.id),
-                          })
-                        }
-                      />
-                    ))}
+                  {group && found.length === 0 && <p className="py-3">{all('people.none')}</p>}
+                  {found.map((one) => (
+                    <Checkbox
+                      key={one.id}
+                      control={control('assignment.create.person', one.id)}
+                      label={one.name}
+                      on={recipientIds.includes(one.id)}
+                      onChange={(on) =>
+                        change({
+                          recipientIds: on ? [...recipientIds, one.id] : recipientIds.filter((id) => id !== one.id),
+                        })
+                      }
+                    />
+                  ))}
                 </div>
+                <p className="small soft">{t('chosen', { count: recipientIds.length })}</p>
                 <div role="alert" className="empty:hidden">
                   {wrongPeople && <Wrong words={wrongPeople} />}
                 </div>
@@ -353,6 +361,7 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
               />
             </>
           )}
+          <p>{t('told')}</p>
           <div className="card">
             <h2 className="work-label">{t('recorded')}</h2>
             <ul className="grid list-disc gap-1 pl-6">
@@ -361,18 +370,18 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
               ))}
             </ul>
           </div>
-          <p className="small soft">{t('told')}</p>
         </aside>
       </div>
       <div className="grid gap-3">
         {/* Who, what, until when and in which languages, before anybody is told. */}
         <p role="status">
-          {group && reached.length === 0
-            ? t('nobodyGets')
-            : t('sum', {
-                ...{ who: everyoneOrSome, visit: title, day: day(due).words },
-                languages: list(languages.map(languageName)),
-              })}
+          {nobody ??
+            (group && reached.length === 0
+              ? t('nobodyGets')
+              : t('sum', {
+                  ...{ who: everyoneOrSome, visit: title, day: day(due).words },
+                  languages: list(languages.map(languageName)),
+                }))}
         </p>
         <div role="alert" className="empty:hidden">
           {error !== undefined && !wrong.has('due') && <p>{problem(error)}</p>}
@@ -381,8 +390,13 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
           <Button
             control={control('assignment.create.open')}
             label={
-              recipientIds === null ? t('openTo', { name: nameOfBatch }) : t('openToSome', { count: reached.length })
+              nobody
+                ? t('open')
+                : recipientIds === null
+                  ? t('openTo', { name: nameOfBatch })
+                  : t('openToSome', { count: reached.length })
             }
+            disabledWhy={nobody}
             onClick={() => void run(true)}
           />
           <Button

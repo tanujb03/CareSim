@@ -267,7 +267,7 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.getByLabel('Camera', { exact: true }).selectOption('Count people, and one photo at the start');
       await page.getByRole('checkbox', { name: 'Nasreen Gaikwad' }).waitFor();
       await page.getByRole('button', { name: 'Save as draft' }).click();
-      await page.getByText('Choose at least one person.').waitFor();
+      await page.getByRole('alert').getByText('Choose at least one person.').waitFor();
     },
     'with the calendar open': async (page) => {
       await signIn(page, 'trainer');

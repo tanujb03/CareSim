@@ -406,6 +406,7 @@ export const hi: Draft = {
     recorded: null,
     nobodyGets: null,
     chooseSomebody: null,
+    chosen: null,
     chooseLanguage: null,
     draftSaved: null,
     named: null,

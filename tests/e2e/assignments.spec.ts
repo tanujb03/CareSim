@@ -51,11 +51,21 @@ test('on a phone of 360 px: a draft for two people, found again, and opened', as
   await page.goto('/assignments/new');
   await page.getByLabel('Which visit').selectOption('Found on the floor (version 1)');
   await page.getByLabel('For', { exact: true }).selectOption('Some people in Batch 3');
+  // Nobody yet: it cannot be opened, and says why. Red only for somebody who goes on without a choice.
+  const alarm = page.getByRole('alert').getByText('Choose at least one person.');
+  await expect(page.getByRole('button', { name: 'Open', exact: true })).toBeDisabled();
+  await expect(page.getByRole('status').getByText('Choose at least one person.')).toBeVisible();
+  await expect(alarm).toBeHidden();
+  await page.getByLabel('Search people').focus();
+  await page.getByRole('radio', { name: /^Guided/ }).focus();
+  await expect(alarm).toBeVisible();
   await page.getByLabel('Search people').fill('nasreen');
   await page.getByRole('checkbox', { name: 'Nasreen Gaikwad' }).check();
   await page.getByLabel('Search people').fill('');
   await page.getByRole('checkbox').first().check();
   await expect(page.getByText(/^2 people in Batch 3 can do/)).toBeVisible();
+  await expect(page.getByText('2 chosen')).toBeVisible();
+  await expect(alarm).toBeHidden();
   // The wrong kind for a moment: what was set for it is still there, also after saving.
   await page.getByRole('radio', { name: /^Independent/ }).check();
   await page.getByLabel('Tries', { exact: true }).selectOption('5');
