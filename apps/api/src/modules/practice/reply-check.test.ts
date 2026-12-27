@@ -27,7 +27,14 @@ function check(
   const state: State = { ...startState(content), facts: told };
   const lines: Line[] = heard.map((text) => ({ who: 'carer', text }));
   const who = speaker ?? content.characters[0]?.id ?? '';
-  const speaking = whatHeKnows(content, state, { language, speaker: who, seen: [], toldBefore: [], lines, closing: false });
+  const speaking = whatHeKnows(content, state, {
+    language,
+    speaker: who,
+    seen: [],
+    toldBefore: [],
+    lines,
+    closing: false,
+  });
   return faultIn({ reply, used }, { content, state, speaking, trainee: heard });
 }
 

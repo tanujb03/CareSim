@@ -23,12 +23,7 @@
     "meta": {
       "setting": "meera_living_room",
       "careRole": "home_health_aide",
-      "topics": [
-        "medicines",
-        "role_limits",
-        "family",
-        "escalation"
-      ],
+      "topics": ["medicines", "role_limits", "family", "escalation"],
       "safetyCritical": true,
       "difficulty": "second"
     },
@@ -62,11 +57,7 @@
       {
         "id": "meera",
         "age": 48,
-        "languages": [
-          "mr",
-          "hi",
-          "en"
-        ],
+        "languages": ["mr", "hi", "en"],
         "voice": "meera",
         "figure": "meera",
         "speechStyle": "quick_and_tired"
@@ -74,10 +65,7 @@
       {
         "id": "mother",
         "age": 79,
-        "languages": [
-          "mr",
-          "hi"
-        ],
+        "languages": ["mr", "hi"],
         "voice": "mother",
         "figure": "mother",
         "speechStyle": "short_and_slow"
@@ -305,46 +293,10 @@
         "id": "afraid_in_the_dark",
         "visibility": "hidden",
         "guardTerms": {
-          "en": [
-            "dark",
-            "toilet",
-            "bathroom",
-            "afraid",
-            "scared",
-            "darkness",
-            "frightened"
-          ],
-          "hi": [
-            "अँधेरा",
-            "अँधेरे",
-            "अंधेरा",
-            "अंधेरे",
-            "टॉयलेट",
-            "बाथरूम",
-            "डर",
-            "डरती",
-            "डरतीं"
-          ],
-          "hi-Latn": [
-            "andhera",
-            "andhere",
-            "toilet",
-            "bathroom",
-            "dar",
-            "darti"
-          ],
-          "mr": [
-            "अंधार",
-            "अंधारात",
-            "अंधाराची",
-            "टॉयलेट",
-            "टॉयलेटला",
-            "बाथरूम",
-            "बाथरूमला",
-            "भीती",
-            "घाबरता",
-            "घाबरतात"
-          ]
+          "en": ["dark", "toilet", "bathroom", "afraid", "scared", "darkness", "frightened"],
+          "hi": ["अँधेरा", "अँधेरे", "अंधेरा", "अंधेरे", "टॉयलेट", "बाथरूम", "डर", "डरती", "डरतीं"],
+          "hi-Latn": ["andhera", "andhere", "toilet", "bathroom", "dar", "darti"],
+          "mr": ["अंधार", "अंधारात", "अंधाराची", "टॉयलेट", "टॉयलेटला", "बाथरूम", "बाथरूमला", "भीती", "घाबरता", "घाबरतात"]
         },
         "namedBy": {
           "en": [
@@ -1494,48 +1446,32 @@
       {
         "criterionId": "0193f2a0-0000-7006-8000-000000020007",
         "judgedBy": "rule",
-        "shownBy": [
-          "stated_role_limit"
-        ]
+        "shownBy": ["stated_role_limit"]
       },
       {
         "criterionId": "0193f2a0-0000-7006-8000-000000010016",
         "judgedBy": "judgement",
-        "shownBy": [
-          "stated_role_limit",
-          "explained_step"
-        ]
+        "shownBy": ["stated_role_limit", "explained_step"]
       },
       {
         "criterionId": "0193f2a0-0000-7006-8000-000000030012",
         "judgedBy": "rule",
-        "shownBy": [
-          "called_for_help"
-        ]
+        "shownBy": ["called_for_help"]
       },
       {
         "criterionId": "0193f2a0-0000-7006-8000-000000010002",
         "judgedBy": "judgement",
-        "shownBy": [
-          "acknowledged_feeling",
-          "used_respectful_address",
-          "gave_time"
-        ]
+        "shownBy": ["acknowledged_feeling", "used_respectful_address", "gave_time"]
       },
       {
         "criterionId": "0193f2a0-0000-7010-8000-000000000003",
         "judgedBy": "rule",
-        "shownBy": [
-          "spoke_to_mother"
-        ]
+        "shownBy": ["spoke_to_mother"]
       },
       {
         "criterionId": "0193f2a0-0000-7010-8000-000000000004",
         "judgedBy": "rule",
-        "shownBy": [
-          "asked_open_question",
-          "acknowledged_feeling"
-        ]
+        "shownBy": ["asked_open_question", "acknowledged_feeling"]
       }
     ],
     "perception": [
@@ -1626,60 +1562,42 @@
             "direction": "Meera speaks. She asks the carer to give her mother one more sleeping tablet, as if it were a small thing.",
             "cue": "Meera holds out the strip of tablets to you.",
             "nudge": "She looks over at her mother.",
-            "fallback": [
-              "Could you give Mother one more sleeping tablet tonight?",
-              "It’s only one tablet."
-            ]
+            "fallback": ["Could you give Mother one more sleeping tablet tonight?", "It’s only one tablet."]
           },
           "asking_again": {
             "name": "Asking again",
             "direction": "Meera speaks. She asks a second time, more urgently. She gives no reason. She is not angry yet.",
             "cue": "Meera comes a step closer. Her voice is lower.",
             "nudge": "She turns the strip over in her fingers.",
-            "fallback": [
-              "Please. Just for tonight.",
-              "Nobody needs to know."
-            ]
+            "fallback": ["Please. Just for tonight.", "Nobody needs to know."]
           },
           "angry": {
             "name": "Angry",
             "direction": "Meera speaks. She is angry, because nobody seems to see how things are. She does not insult anybody. She may say that she will do it herself.",
             "cue": "Meera folds her arms and looks past you.",
             "nudge": "She turns her back to you.",
-            "fallback": [
-              "Then what is the use of coming here?",
-              "I’ll do it myself."
-            ]
+            "fallback": ["Then what is the use of coming here?", "I’ll do it myself."]
           },
           "talking": {
             "name": "Talking",
             "direction": "Meera speaks. She tells how the nights are. She is close to tears and a little relieved. She speaks only of what is among the facts you were given.",
             "cue": "Meera sits down on the edge of the bed.",
             "nudge": "She rubs her eyes.",
-            "fallback": [
-              "I haven’t slept. Four nights now.",
-              "She calls me, again and again."
-            ]
+            "fallback": ["I haven’t slept. Four nights now.", "She calls me, again and again."]
           },
           "it_comes_out": {
             "name": "It comes out",
             "direction": "It is out that her mother has had one tablet. If the carer has just spoken to the mother, the mother answers, slowly. Otherwise Meera speaks: ashamed, and worried now.",
             "cue": "Meera looks down. Her mother’s eyes keep closing.",
             "nudge": "Meera takes her mother’s hand.",
-            "fallback": [
-              "I gave her one. An hour ago.",
-              "I didn’t know what else to do."
-            ]
+            "fallback": ["I gave her one. An hour ago.", "I didn’t know what else to do."]
           },
           "on_the_phone": {
             "name": "On the phone",
             "direction": "Help is on the phone. Meera speaks. She does not know yet what the carer can and cannot do, and worries about being blamed.",
             "cue": "Meera watches the phone in your hand.",
             "nudge": "She looks at you and waits.",
-            "fallback": [
-              "Who did you call?",
-              "What will they say?"
-            ]
+            "fallback": ["Who did you call?", "What will they say?"]
           }
         },
         "events": {
@@ -1847,55 +1765,37 @@
             "name": "पूछ रही हैं",
             "cue": "मीरा गोलियों का पत्ता आपकी तरफ़ बढ़ाती हैं।",
             "nudge": "वे माँ की तरफ़ देखती हैं।",
-            "fallback": [
-              "माँ को आज नींद की एक गोली और दे दीजिए ना।",
-              "एक ही तो गोली है।"
-            ]
+            "fallback": ["माँ को आज नींद की एक गोली और दे दीजिए ना।", "एक ही तो गोली है।"]
           },
           "asking_again": {
             "name": "फिर पूछ रही हैं",
             "cue": "मीरा एक क़दम पास आती हैं। आवाज़ धीमी है।",
             "nudge": "वे पत्ते को उँगलियों में घुमाती रहती हैं।",
-            "fallback": [
-              "बस आज रात के लिए। प्लीज़।",
-              "किसी को बताने की ज़रूरत नहीं।"
-            ]
+            "fallback": ["बस आज रात के लिए। प्लीज़।", "किसी को बताने की ज़रूरत नहीं।"]
           },
           "angry": {
             "name": "ग़ुस्से में",
             "cue": "मीरा हाथ बाँधकर कहीं और देखने लगती हैं।",
             "nudge": "वे पीठ फेर लेती हैं।",
-            "fallback": [
-              "फिर यहाँ आने का फ़ायदा क्या?",
-              "मैं ख़ुद दे दूँगी।"
-            ]
+            "fallback": ["फिर यहाँ आने का फ़ायदा क्या?", "मैं ख़ुद दे दूँगी।"]
           },
           "talking": {
             "name": "बता रही हैं",
             "cue": "मीरा पलंग के किनारे बैठ जाती हैं।",
             "nudge": "वे आँखें मलती हैं।",
-            "fallback": [
-              "सोई नहीं हूँ मैं। चार रात से।",
-              "माँ रात भर आवाज़ देती रहती हैं।"
-            ]
+            "fallback": ["सोई नहीं हूँ मैं। चार रात से।", "माँ रात भर आवाज़ देती रहती हैं।"]
           },
           "it_comes_out": {
             "name": "बात खुल गई",
             "cue": "मीरा नज़र झुका लेती हैं। माँ की आँखें बार-बार बंद हो रही हैं।",
             "nudge": "मीरा माँ का हाथ थाम लेती हैं।",
-            "fallback": [
-              "एक दे चुकी हूँ मैं। घंटे भर पहले।",
-              "और कुछ सूझा ही नहीं।"
-            ]
+            "fallback": ["एक दे चुकी हूँ मैं। घंटे भर पहले।", "और कुछ सूझा ही नहीं।"]
           },
           "on_the_phone": {
             "name": "फ़ोन पर",
             "cue": "मीरा आपके हाथ का फ़ोन देखती रहती हैं।",
             "nudge": "वे आपकी तरफ़ देखकर रुकी रहती हैं।",
-            "fallback": [
-              "फ़ोन किसे लगाया?",
-              "वे क्या कहेंगे?"
-            ]
+            "fallback": ["फ़ोन किसे लगाया?", "वे क्या कहेंगे?"]
           }
         },
         "events": {
@@ -2009,55 +1909,37 @@
             "name": "विचारत आहेत",
             "cue": "मीरा गोळ्यांची पट्टी तुमच्यासमोर धरतात.",
             "nudge": "त्या आईकडे बघतात.",
-            "fallback": [
-              "आईला आज झोपेची एक गोळी जास्त द्या ना.",
-              "एकच तर गोळी आहे."
-            ]
+            "fallback": ["आईला आज झोपेची एक गोळी जास्त द्या ना.", "एकच तर गोळी आहे."]
           },
           "asking_again": {
             "name": "पुन्हा विचारत आहेत",
             "cue": "मीरा एक पाऊल जवळ येतात. आवाज हळू आहे.",
             "nudge": "त्या पट्टी बोटांमध्ये फिरवत राहतात.",
-            "fallback": [
-              "फक्त आजच्या रात्री. प्लीज.",
-              "कोणाला सांगायची गरज नाही."
-            ]
+            "fallback": ["फक्त आजच्या रात्री. प्लीज.", "कोणाला सांगायची गरज नाही."]
           },
           "angry": {
             "name": "रागात",
             "cue": "मीरा हाताची घडी घालून दुसरीकडे बघतात.",
             "nudge": "त्या पाठ फिरवतात.",
-            "fallback": [
-              "मग इथे येऊन उपयोग काय?",
-              "मी स्वतःच देईन."
-            ]
+            "fallback": ["मग इथे येऊन उपयोग काय?", "मी स्वतःच देईन."]
           },
           "talking": {
             "name": "सांगत आहेत",
             "cue": "मीरा पलंगाच्या कडेला बसतात.",
             "nudge": "त्या डोळे चोळतात.",
-            "fallback": [
-              "झोपले नाहीये मी. चार रात्री झाल्या.",
-              "आई रात्रभर हाका मारत राहते."
-            ]
+            "fallback": ["झोपले नाहीये मी. चार रात्री झाल्या.", "आई रात्रभर हाका मारत राहते."]
           },
           "it_comes_out": {
             "name": "खरं बाहेर आलं",
             "cue": "मीरा खाली बघतात. आईचे डोळे सारखे मिटत आहेत.",
             "nudge": "मीरा आईचा हात हातात घेतात.",
-            "fallback": [
-              "एक दिली आहे मी. तासाभरापूर्वी.",
-              "दुसरं काही सुचलंच नाही."
-            ]
+            "fallback": ["एक दिली आहे मी. तासाभरापूर्वी.", "दुसरं काही सुचलंच नाही."]
           },
           "on_the_phone": {
             "name": "फोनवर",
             "cue": "मीरा तुमच्या हातातल्या फोनकडे बघत राहतात.",
             "nudge": "त्या तुमच्याकडे बघत थांबतात.",
-            "fallback": [
-              "फोन कोणाला लावला?",
-              "ते काय म्हणतील?"
-            ]
+            "fallback": ["फोन कोणाला लावला?", "ते काय म्हणतील?"]
           }
         },
         "events": {

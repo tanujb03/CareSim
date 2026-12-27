@@ -61,6 +61,9 @@ export const endedAs = ({ endings }: ScenarioContent, { ending }: State): z.infe
 export const fallbackLines = ({ text }: ScenarioContent, { stage }: State, language: string): readonly string[] =>
   text[language]?.stages?.[stage]?.fallback ?? text.en?.stages?.[stage]?.fallback ?? [];
 
+/** Without what is only for us: that a line was a prepared one. */
+const replyOf = ({ text, language, by }: NonNullable<TurnDoc['reply']>) => ({ text, language, ...(by ? { by } : {}) });
+
 /**
  * A saved turn for one viewer (API 6). During a visit that is nothing about events, scores or reasons. `before`: the
  * state the turn began with. `unlocked`: the facts he has told by the end of the visit.
@@ -87,7 +90,7 @@ export function turnFor(
     ...{ turnId: turn.turnId, n: turn.n, at: turn.at.toISOString(), cue: turn.cue },
     ...(turn.text === undefined ? {} : { text: turn.text }),
     ...(turn.body === undefined ? {} : { body: turn.body }),
-    ...(turn.reply ? { reply: { text: turn.reply.text, language: turn.reply.language } } : {}),
+    ...(turn.reply ? { reply: replyOf(turn.reply) } : {}),
     ...nudgeOf(content, turn.state, language),
     ...(maySee(viewer, 'events')
       ? {

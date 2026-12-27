@@ -3,7 +3,12 @@ import { patientMessages, type Speaking } from './patient.ts';
 
 const speaking = (more: Partial<Speaking> = {}): Speaking => ({
   ...{ language: 'en', name: 'Mr. Joshi', persona: 'Proud and dry.', others: [], closing: false },
-  ...{ knows: [{ id: 'was_a_teacher', fact: 'He was a teacher.' }], tells: [], shows: ['He looks away.'], seen: ['gave time'] },
+  ...{
+    knows: [{ id: 'was_a_teacher', fact: 'He was a teacher.' }],
+    tells: [],
+    shows: ['He looks away.'],
+    seen: ['gave time'],
+  },
   ...{ direction: 'He refuses.', trust: 'You are on your guard.', lines: [{ who: 'carer', text: 'Good morning.' }] },
   ...more,
 });
