@@ -69,6 +69,8 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
       }
     }
   }
+  for (const { id, answeredBy = '' } of rules)
+    if (answeredBy !== '' && !there.characters?.includes(answeredBy)) lost.add(`rules.${id}, characters.${answeredBy}`);
   for (const place of lost) add('CHK-20', place);
   const isLost = lost.size > 0;
 

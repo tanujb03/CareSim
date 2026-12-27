@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.14, locked** |
+| Version | **1.17, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -40,6 +40,9 @@
 | 1.12 | Day 3 | 9.3 | The server can work out a device key again, for the same request sent twice | Section 16.1 asks that the same request gives the first result. With the hash alone, a lost answer would lose the key | Agreed by the lead |
 | 1.13 | Day 4 | 14.2, 14.4 | An AI service is shown marks in place of names, IDs and centre details. The key or press that stops the sparrow does only that | Section 18 forbids those words, and did not say how the Copilot does without them. A press that means "stop" could otherwise hit a button that has just moved under the finger | Agreed by the lead |
 | 1.14 | Day 4 | 15.2, 24 | Mr. Joshi speaks with a ready Indian voice of a speech service, which Tanuj chose by ear. SP-7 asks about that voice | Tanuj heard every sample of the described voices, and none sounded Indian | Agreed by the lead |
+| 1.15 | Day 4 | 10.2, 18, 21 | What a person types goes only to services that may not train with it | Google's free plan may train with what it gets, and people may read it | Agreed by the lead |
+| 1.16 | Day 4 | 6 | A hidden fact may have a second list, `namedBy`: the words that count as naming it | One list did two jobs. To keep a secret its words must be broad, to notice that a trainee has named it they must be narrow | The lead and the coordinator, while Tanuj asked to go on without them |
+| 1.17 | Day 4 | 6, 10.1 | A rule may name who answers when it has run. CHK-20 looks at that name too. The Patient gives no body cue | Two people are in the room, and the scenario decides who answers, not an AI. The cue comes from the stage and is shown before his words | Agreed by the lead |
 
 ---
 
@@ -349,11 +352,11 @@ A scenario version is one document. Facts and rules contain no language; wording
 | `meta` | Title, setting, care role, topics, safety flag, difficulty, content note | – |
 | `criteria` | Links to course criteria or centre goals, marked `official` or `centre` | 1–8 |
 | `characters` | Persona, age, languages, voice, 3D figure, speech style | 1–2 |
-| `facts` | ID, visibility (`known` or `hidden`), `guardTerms` per language, optional `tell` | ≤ 10 hidden |
+| `facts` | ID, visibility (`known` or `hidden`), `guardTerms` per language: what nobody in the scene may say before the fact is told. Optional `namedBy` per language: what counts as naming it; without it, `guardTerms` counts for both. Optional `tell` | ≤ 10 hidden |
 | `vars` | Whole numbers from 0 to 10. `trust` is always present. Two is usually enough | ≤ 4 |
 | `stages` | Named moments: stage direction, body cue, fallback lines, and a nudge: what his body does if nothing is said for a while. A nudge has no words, so nothing unsaved is ever spoken | ≤ 12 |
-| `events` | Those from the shared library it uses, plus its own | ≤ 30 |
-| `rules` | What events change (section 7) | ≤ 60 |
+| `events` | Those from the shared library it uses, plus its own. | ≤ 30 |
+| `rules` | What events change (section 7). A rule may name who answers when it has run, `answeredBy`. Without that, the first person in the list speaks | ≤ 60 |
 | `endings` | ID, kind: `good`, `partial`, `poor` or `safety`. Exactly one is marked `main`: the outcome the scenario teaches | 2–6 |
 | `rubric` | How each criterion is judged | 1–8 |
 | `perception` | How each event feels to the patient (section 12.3) | – |
@@ -391,7 +394,7 @@ A scenario version is one document. Facts and rules contain no language; wording
 | `quiet` | `asked_open_question` |
 | Leaving, when that led to a `partial` ending | `acknowledged_feeling` |
 
-**`named_hidden_fact`** is raised by code, not AI, when the trainee uses a hidden fact's guard term first, for example asking "Are you afraid of falling?" before he has said so. The event carries the fact's ID, and the scenario's rules decide what happens: normally the fact unlocks if trust is high enough, and otherwise he deflects. Without this, the character would be forbidden from using the word the trainee just said.
+**`named_hidden_fact`** is raised by code, not AI, when the trainee first uses one of the words that name a hidden fact, for example asking "Are you afraid of falling?" before he has said so. The event carries the fact's ID, and the scenario's rules decide what happens: normally the fact unlocks if trust is high enough, and otherwise he deflects. Without this, the character would be forbidden from using the word the trainee just said.
 
 **Evidence behind scenario 1.** A University of East Anglia study linked refusals of care to hurried, persistent or controlling carers, and success to inviting the person to take part, putting them at ease and guiding each step. Returning later was a named strategy, so *"I'll come back in a while"* can be a **good** ending, but only once some trust exists. Said as the very first line, it gives the partial ending "left too soon". An earlier draft allowed an instant win.
 
@@ -593,7 +596,7 @@ Choosing "try again from here" on turn *n* creates a new attempt of kind `branch
 | Job | Input | Output | Must never receive |
 |---|---|---|---|
 | **Listener** | Trainee's text, last 4 lines, event definitions with examples in that language | Events, each with quote and confidence | Rules, score, hidden facts |
-| **Patient** | Persona, unlocked facts, tells, stage direction, trust as a word, last 12 lines, events just seen, language and respect level | Reply text, body cue, facts used | Locked facts, rubric, trainee's name |
+| **Patient** | Persona, unlocked facts, tells, stage direction, trust as a word, last 12 lines, events just seen, language and respect level | Reply text, facts used | Locked facts, rubric, trainee's name |
 | **Debrief** | Transcript, confirmed events, rubric, engine results | Judgements with quotes, up to 3 points, better lines | Trainee's identity, earlier attempts |
 | **Copilot** | Request, control list, screen text marked as untrusted | One next step | Hidden facts, other centres' data |
 | **Drafter** | Learning goal, chosen criteria, scenario format, checker findings | Scenario draft | Learner data |
@@ -606,14 +609,15 @@ The Debrief may see hidden facts, because it runs after the attempt. Any fact th
 |---|---|
 | Interface | `complete(job, messages, schema, options)` returns checked data, or a typed failure |
 | Order | Each job has an ordered list in settings, for example `AI_CHAIN_PATIENT` |
+| Who gets a person's words | Only providers named in the settings for that (section 18). When none is left for the Patient, he answers with a prepared line. When none is left for the Listener, section 19 applies |
 | Model names | Only in settings, never in code. Providers retire models at short notice |
 | Moving on | After a timeout, rate limit, server error, or two invalid answers |
 | Circuit breaker | A provider failing 5 times in a minute is skipped for 2 minutes |
-| Budget | Calls counted per provider per day in the database; at 90% it moves to last place |
+| Budget | Calls counted per model per day in the database; at 90% a model moves to last place |
 | Recorded | Job, provider, model, prompt version, time, tokens, retries. Never the text in ordinary logs |
 | Local model | Any server with the common chat format. Used for bulk tests |
 
-**Budget per attempt.** A 10-turn attempt uses about 20 calls, plus 1 or 2 for the debrief. At 100 free calls a day per model, one model covers about 4 attempts. Several providers and the no-AI demo (section 12.6) are therefore required, not optional.
+**Budget per attempt.** A 10-turn attempt uses about 20 calls, plus 1 or 2 for the debrief. At 100 free calls a day per model, one model covers about 4 attempts. Several models, prepared lines for when the day's calls are used up, and the no-AI demo (section 12.6) are therefore required, not optional.
 
 ### 10.3 Checks on AI output
 
@@ -1152,7 +1156,7 @@ Y = yes. O = own only. B = own batches. C = with the trainee's consent. T = time
 | Large or strange requests | Size limits: 2,000 characters a turn, 60 seconds of audio |
 | Vulnerable packages | Weekly automated check |
 
-**AI providers** receive no names, IDs or centre details. Services that may use content for training receive only demo and fictional data, which in this project is all data.
+**AI providers** receive no names, IDs or centre details. What a person types or says goes only to services that may not train with it. The settings name them, and a test holds it. A service that may use content for training receives only lines that we made up ourselves, for tests.
 
 **Indian data protection.** Most duties under the 2025 rules start on 13 May 2027. The design already includes clear notices in the user's language, separate consent for voice, movement camera, presence check and photo, easy withdrawal, deletion on request, and access logs. This is a design guide, not legal advice.
 
@@ -1256,6 +1260,7 @@ The build fails if page size limits are exceeded. These are targets until measur
 | `EDGE_SECRET` | Proves a request came through our web app |
 | `FINGERPRINT_SECRET` | Keys the fingerprints of confirmed contents, which may include a PIN |
 | `AI_CHAIN_LISTENER`, `AI_CHAIN_PATIENT`, `AI_CHAIN_DEBRIEF`, `AI_CHAIN_COPILOT`, `AI_CHAIN_DRAFTER` | Ordered providers and models |
+| `AI_FOR_PEOPLE` | Providers that may get a person's words. Default: groq |
 | `AI_KEY_*`, `AI_LIMIT_*` | Keys and daily limits per provider |
 | `STT_CHAIN`, `TTS_CHAIN` | Speech order, per language |
 | `DEMO_ENABLED`, `DEMO_DAILY_LIMIT` | Public demo |

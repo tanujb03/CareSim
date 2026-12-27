@@ -672,6 +672,13 @@ describe('CHK-20: whatever is named has to be there, once', () => {
     expect(found(content)).toEqual([['CHK-20', `rules.lost, ${part}.${nowhere}`]]);
   });
 
+  test('whoever a rule lets answer has to be there too', () => {
+    const answered = (answeredBy: string) =>
+      little({ rules: [{ ...rule('lost', 'gave_time', { add: 'trust', by: 1, ceiling: 5 }), answeredBy }] });
+    expect(found(answered(nowhere))).toEqual([['CHK-20', 'rules.lost, characters.nowhere']]);
+    expect(found(answered(little().characters[0]?.id ?? ''))).toEqual([]);
+  });
+
   const { vars, hints, characters } = little();
   const fact = { id: 'fear', visibility: 'hidden' as const, guardTerms: { en: ['fear'] } };
   test.each<[string, Partial<ScenarioContent>]>([

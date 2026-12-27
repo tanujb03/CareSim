@@ -9,6 +9,12 @@
     "test": "vitest run --dir src",
     "eval": "node src/run.ts"
   },
+  "dependencies": {
+    "@caresim/ai": "workspace:*",
+    "@caresim/contracts": "workspace:*",
+    "@caresim/engine": "workspace:*",
+    "zod": "catalog:"
+  },
   "devDependencies": {
     "@types/node": "catalog:",
     "typescript": "catalog:",

@@ -1,0 +1,63 @@
+import { isProvider, type ProviderName } from './providers.ts';
+
+/** The five jobs of SDD 10.1. */
+export const JOBS = ['listener', 'patient', 'debrief', 'copilot', 'drafter'] as const;
+export type Job = (typeof JOBS)[number];
+
+export type Link = { readonly provider: ProviderName; readonly model: string };
+export type AiSettings = {
+  /** Who is asked first, second and so on. Empty: this job has no AI. */
+  readonly chains: Readonly<Record<Job, readonly Link[]>>;
+  readonly keys: Readonly<Partial<Record<ProviderName, string>>>;
+  /** Calls in a day for each model of a provider. */
+  readonly limits: Readonly<Partial<Record<ProviderName, number>>>;
+  /** Who may get what a person types or says (SDD 18). */
+  readonly forPeople: readonly ProviderName[];
+};
+type Env = Readonly<Record<string, string | undefined>>;
+
+const listIn = (text: string | undefined) => (text ?? '').split(',').flatMap((one) => one.trim() || []);
+
+/**
+ * AI_CHAIN_PATIENT="groq:openai/gpt-oss-120b, groq:qwen/qwen3.8-27b", AI_KEY_GROQ, AI_LIMIT_GROQ=100, AI_FOR_PEOPLE=groq.
+ * Gives the names of the settings that are wrong, never their values. Without any of them there is no AI, and that is
+ * right too. A provider in a chain needs a key and a limit: without a limit a mistake could cost money (INV-18).
+ */
+export function readAiSettings(env: Env): { readonly settings: AiSettings; readonly wrong: readonly string[] } {
+  const wrong = new Set<string>();
+  const chainOf = (job: Job): Link[] => {
+    const name = `AI_CHAIN_${job.toUpperCase()}`;
+    return listIn(env[name]).flatMap((one) => {
+      const [provider = '', ...rest] = one.split(':');
+      const model = rest.join(':').trim();
+      if (isProvider(provider) && model) return [{ provider, model }];
+      wrong.add(name);
+      return [];
+    });
+  };
+  const chains = Object.fromEntries(JOBS.map((job) => [job, chainOf(job)])) as Record<Job, Link[]>;
+  const keys: Partial<Record<ProviderName, string>> = {};
+  const limits: Partial<Record<ProviderName, number>> = {};
+  for (const provider of new Set(JOBS.flatMap((job) => chains[job].map((link) => link.provider)))) {
+    const [keyName, limitName] = [`AI_KEY_${provider.toUpperCase()}`, `AI_LIMIT_${provider.toUpperCase()}`];
+    const key = env[keyName]?.trim();
+    if (key) keys[provider] = key;
+    else wrong.add(keyName);
+    const limit = Number(env[limitName] || Number.NaN);
+    if (Number.isInteger(limit) && limit >= 0) limits[provider] = limit;
+    else wrong.add(limitName);
+  }
+  const forPeople = listIn(env['AI_FOR_PEOPLE'] ?? 'groq').flatMap((name) => {
+    if (isProvider(name)) return [name];
+    wrong.add('AI_FOR_PEOPLE');
+    return [];
+  });
+  return { settings: { chains, keys, limits, forPeople }, wrong: [...wrong] };
+}
+
+/** Those that stand in the chain of a job and are never asked there, because it is about what people say. */
+export const leftOutForPeople = ({ chains, forPeople }: AiSettings, jobs: readonly Job[]): readonly ProviderName[] => [
+  ...new Set(
+    jobs.flatMap((job) => chains[job].map(({ provider }) => provider)).filter((one) => !forPeople.includes(one)),
+  ),
+];

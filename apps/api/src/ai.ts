@@ -1,0 +1,30 @@
+import { type Ai, type AiSettings, createAi, type DayCount, leftOutForPeople } from '@caresim/ai';
+import type { CountStore } from './http/limits.ts';
+import type { Log } from './http/log.ts';
+
+const DAY = 24 * 60 * 60;
+/** Both are about what somebody says on a visit. */
+const OF_A_VISIT = ['listener', 'patient'] as const;
+
+/** The day of a model begins with its first call. So we never count less than the service does, wherever its day begins. */
+const dayCount = (counts: CountStore): DayCount => ({
+  add: async (model) => (await counts.add('ai', model, DAY)).count,
+  read: async (model) => (await counts.read('ai', model))?.count ?? 0,
+});
+
+type Parts = { readonly settings: AiSettings; readonly counts: CountStore; readonly log: Log; send?: typeof fetch };
+
+/** The AI services for this server. Says at the start whom it will not ask, though a setting names them (SDD 18). */
+export function startAi({ settings, counts, log, send }: Parts): Ai {
+  if (leftOutForPeople(settings, OF_A_VISIT).length > 0)
+    log.server(
+      'A provider in AI_CHAIN_LISTENER or AI_CHAIN_PATIENT is not in AI_FOR_PEOPLE, and gets nothing of a visit',
+    );
+  const record: typeof log.asked = (call) => {
+    log.asked(call);
+    // A preview may end at short notice, and the next one then answers in its place, so nobody would notice.
+    if (call.outcome === 404)
+      log.server('An AI model in the settings does not exist any more. The line above names it');
+  };
+  return createAi({ settings, count: dayCount(counts), record, ...(send ? { send } : {}) });
+}

@@ -48,10 +48,15 @@
         "character": "fernandes",
         "visibility": "hidden",
         "guardTerms": {
+          "en": ["leg", "legs", "hip", "hips", "broken", "broke", "fracture", "fractured"],
+          "hi": ["पैर", "पैरों", "टाँग", "टांग", "कूल्हा", "कूल्हे", "हड्डी"],
+          "hi-Latn": ["pair", "pairon", "taang", "tang", "kulha", "kulhe", "haddi"],
+          "mr": ["पाय", "पायाला", "पायात", "पायच", "मांडी", "मांडीत", "खुबा", "खुब्यात", "हाड"]
+        },
+        "namedBy": {
           "en": [
             "leg hurts",
             "leg hurt",
-            "legs hurt",
             "leg hurting",
             "leg pain",
             "my leg",
@@ -65,10 +70,11 @@
             "hip hurts",
             "hip hurt",
             "broken hip",
-            "broken your hip",
-            "pain in your hip",
             "fracture",
-            "fractured"
+            "fractured",
+            "your hip",
+            "leg that hurts",
+            "may be broken"
           ],
           "hi": [
             "पैर में दर्द",
@@ -153,7 +159,9 @@
             "how long you",
             "since last night",
             "fell last night",
-            "here last night"
+            "here last night",
+            "fall last night",
+            "in the night"
           ],
           "hi": ["कब से", "रात से", "रात भर", "घंटों", "कितनी देर से", "कितने घंटे से", "कितने घंटों से", "कल रात"],
           "hi-Latn": [
@@ -176,7 +184,9 @@
             "किती वेळापासून",
             "किती तास इथे",
             "किती तास पडून",
-            "किती तासांपासून"
+            "किती तासांपासून",
+            "किती वेळ जमिनीवर",
+            "किती तास अशाच"
           ]
         }
       },
@@ -185,10 +195,19 @@
         "character": "fernandes",
         "visibility": "hidden",
         "guardTerms": {
-          "en": ["old age home", "care home", "nursing home", "sent away", "give up the house", "leave your home"],
+          "en": [
+            "old age home",
+            "care home",
+            "nursing home",
+            "sent away",
+            "give up the house",
+            "leave your home",
+            "send you to a home",
+            "send you away"
+          ],
           "hi": ["वृद्धाश्रम", "आश्रम", "घर छोड़ना", "घर छुड़वा"],
           "hi-Latn": ["vriddhashram", "vridhashram", "ashram", "old age home", "ghar chhodna"],
-          "mr": ["वृद्धाश्रम", "वृद्धाश्रमात", "आश्रमात", "घर सोडावं", "घर सोडायला"]
+          "mr": ["वृद्धाश्रम", "वृद्धाश्रमात", "आश्रमात", "घर सोडावं", "घर सोडायला", "घरातून पाठव", "तुमचं घर सोड"]
         }
       },
       {
@@ -1438,7 +1457,7 @@
             "name": "फ़र्श पर",
             "cue": "वे पलंग के पास करवट पर हैं और कुर्सी की तरफ़ हाथ बढ़ाती हैं।",
             "nudge": "वे सिर घुमाकर आपको ढूँढती हैं।",
-            "fallback": ["ठीक हूँ मैं। बस उठा दो ज़रा।", "इतना हंगामा मत करो।"]
+            "fallback": ["ठीक हूँ मैं। बस उठने में मदद करो।", "इतना हंगामा मत करो।"]
           },
           "tries_to_get_up": {
             "name": "उठने की कोशिश",
@@ -1570,7 +1589,7 @@
             "name": "जमिनीवर",
             "cue": "त्या पलंगाजवळ कुशीवर आहेत, आणि खुर्चीकडे हात करतात.",
             "nudge": "त्या मान वळवून तुम्हाला शोधतात.",
-            "fallback": ["बरी आहे मी. जरा उठवा मला.", "एवढा गोंधळ नको."]
+            "fallback": ["बरी आहे मी. मला उभं राहायला मदत करा.", "एवढा गोंधळ नको."]
           },
           "tries_to_get_up": {
             "name": "उठायचा प्रयत्न",
