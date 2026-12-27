@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 05, Screens |
-| Version | **1.5, locked.** Approved by Tanuj. Changes are listed at the end |
+| Version | **1.6, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | Day 0, by Claude |
 | Built from | `../01-product-spec.md`, `../02-system-design.md`, `../03-api-contract.md`, `../04-design-system.md` |
 | Authority | For what is on each screen and its words. For behaviour, `02-system-design.md` wins; for looks, `04-design-system.md` |
@@ -624,7 +624,7 @@
 
 **States**
 
-- Over 8 s: he hums “हम्म…” from the prepared lines
+- Over 8 s: he looks down and stays silent. No sound and no line
 - Connection lost: asks for the saved turn; if it was never saved, sends it again with the same ID
 - AI busy: a prepared line is used and the turn still counts
 
@@ -2036,3 +2036,4 @@
 | 1.3 | Day 2 | StudioCheck: sentences come from finding codes up to CHK-23. PathNotTaken: the way to the main ending is counted in good steps, not turns | Design 1.9 has four more codes. One turn can hold several good steps, and the engine counts steps | The lead, delegated by Tanuj |
 | 1.4 | Day 3 | Quality: one person scores the conversations, and the page says what that does not show. Its picture is older | Nobody but Tanuj can score | Tanuj, with the lead |
 | 1.5 | Day 3 | Quality: the question is “Does it agree with one careful reader?” | It still said “people” | The lead |
+| 1.6 | Day 4 | PracticeThinking: over 8 seconds he looks down and stays silent. No sound and no line | No spelling of the “hmm” sounded human to Tanuj | Agreed by the lead |

@@ -146,6 +146,27 @@ test('without a key it says so in one sentence', () => {
   expect(existsSync(nowhere)).toBe(false);
 });
 
+test('every prepared line of the bath in Hindi and Marathi has a voice, and is shown as it is in the list', () => {
+  const bath = JSON.parse(readFileSync(`${import.meta.dirname}/../../content/scenarios/bath.json`, 'utf8'));
+  const prepared = (language: string) =>
+    Object.values(bath.content.text[language].stages as Record<string, { fallback: string[] }>).map((s) => s.fallback);
+  for (const language of ['hi', 'mr']) {
+    const voiced = LINES.filter((l: Record<string, string>) => l[`${language}_pace`]).map(
+      (l: Record<string, string>) => l[language],
+    );
+    expect(
+      prepared(language)
+        .flat()
+        .filter((text) => !voiced.includes(text)),
+    ).toEqual([]);
+  }
+  expect(prepared('hi').map((s) => s.length)).toEqual(prepared('mr').map((s) => s.length));
+  // Spelled another way for the voice only.
+  const all = plan('lines', LINES) as { name: string; text: string }[];
+  expect(all.find((w) => w.name.startsWith('hi-10'))?.text).toBe('अच्छा, बैठो।');
+  expect(LINES[9]['hi']).toBe('अच्छा… बैठो।');
+});
+
 test('each line has the pace that was chosen by ear, and the hmm is left out', () => {
   const all = plan('lines', LINES) as { name: string; language: string; line: number; pace: number }[];
   expect(all).toHaveLength(40);

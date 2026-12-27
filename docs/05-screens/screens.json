@@ -889,7 +889,7 @@
    }
   ],
   "states": [
-   "Over 8 s: he hums “हम्म…” from the prepared lines",
+   "Over 8 s: he looks down and stays silent. No sound and no line",
    "Connection lost: asks for the saved turn; if it was never saved, sends it again with the same ID",
    "AI busy: a prepared line is used and the turn still counts"
   ],

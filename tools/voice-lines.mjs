@@ -22,8 +22,6 @@ const LANGUAGES = { hi: 'hi-IN', mr: 'mr-IN' };
 /** Rupees for 1,000 characters, pay as you go, before tax. */
 const PRICE = 3;
 const MOST = 1000;
-/** Written another way for the voice, because it then sounded right. The app still shows the line as it is in the list. */
-const SAID = { 'hi-10': 'अच्छा, बैठो।', 'mr-11': 'नाव काय तुझं बाळा?' };
 const TRY = { lines: { hi: [3, 14, 18], mr: [3, 18] }, paces: [0.9, 0.8, 0.7] };
 
 /** The rows of a small CSV file. A field in quotes may hold commas. */
@@ -117,6 +115,9 @@ ${wanted.map((w) => `<li><p lang="${w.language}">${escaped(w.text)}</p><p>${w.la
 </ol></html>
 `;
 
+/** Some lines are written another way for the voice, because it then sounded right. The app shows them as they are. */
+const spelledFor = (row, language) => row[`${language}_spoken`] || row[language];
+
 /** What each step makes, in the order of the page. */
 export function plan(step, lines, pace, only) {
   const all = everything(step, lines, pace);
@@ -136,7 +137,7 @@ function everything(step, lines, pace) {
       language,
       line,
       pace: at,
-      text: SAID[`${language}-${String(line).padStart(2, '0')}`] ?? row[language],
+      text: spelledFor(row, language),
     };
   };
   if (step === 'try')
