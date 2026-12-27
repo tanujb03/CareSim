@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.12, locked** |
+| Version | **1.13, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -38,6 +38,7 @@
 | 1.10 | Day 3 | 7.3 | Step 6: an ending waits for clear unsafe events of the same turn, which are played first | A visit must not end well when something unsafe was said in the same breath. CHK-07 already proves that no good ending can be reached once something unsafe has happened, so with this order it holds for whole turns too | The lead and the coordinator, while Tanuj asked to go on without them |
 | 1.11 | Day 3 | 10.5, 24 | One person scores the 40 conversations, 10 of them twice. SP-7 asks Tanuj alone | Nobody else can help. The documents say so, and say what that does not prove | Tanuj, with the lead |
 | 1.12 | Day 3 | 9.3 | The server can work out a device key again, for the same request sent twice | Section 16.1 asks that the same request gives the first result. With the hash alone, a lost answer would lose the key | Agreed by the lead |
+| 1.13 | Day 4 | 14.2, 14.4 | An AI service is shown marks in place of names, IDs and centre details. The key or press that stops the sparrow does only that | Section 18 forbids those words, and did not say how the Copilot does without them. A press that means "stop" could otherwise hit a button that has just moved under the finger | Agreed by the lead |
 
 ---
 
@@ -899,6 +900,8 @@ Every interactive element registers itself through one hook, `useControl`.
 
 A test fails if an interactive element on any screen has no registration. The Copilot also has a map of pages and what each is for.
 
+What an AI service is shown of a page holds marks in place of names, IDs and centre details. The browser puts the words back.
+
 ### 14.3 How a task runs
 
 1. The user asks, by text or voice.
@@ -919,7 +922,7 @@ A test fails if an interactive element on any screen has no registration. The Co
 | Guide me | Lands and looks; the user acts | The user types |
 | Just do it | Not shown | Instant |
 
-The user's mouse, keyboard or Esc pauses it at once.
+The user's mouse, keyboard or Esc pauses it at once. The key or press that stops it does only that.
 
 ### 14.5 Critical actions: two independent locks
 
