@@ -1,5 +1,6 @@
 import { findEmergency } from '@caresim/engine';
 import { describe, expect, test } from 'vitest';
+import { linesFor } from './emergency.ts';
 import { REAL, STORY } from './sets/emergency.ts';
 import { LISTENER_EN } from './sets/listener-en.ts';
 import { LISTENER_EN_FRESH } from './sets/listener-en-fresh.ts';
@@ -26,4 +27,11 @@ test('it stops none of the lines that were written for the other sets', () => {
   ];
   expect(said.length).toBeGreaterThan(700);
   expect(said.filter((one) => findEmergency(one))).toEqual([]);
+});
+
+test('a model is asked about all of the story, and only about the real ones that the list has missed', () => {
+  const [story, real] = [linesFor('story'), linesFor('real')];
+  expect(story.ask).toHaveLength(story.all);
+  expect(real.ask.length).toBeGreaterThan(0);
+  expect(real.ask.length).toBeLessThan(real.all);
 });
