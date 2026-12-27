@@ -273,7 +273,7 @@ test('with reduced motion it does not fly: it is there, and still taps', async (
     Object.assign(window, { poses });
     new MutationObserver(() => {
       const name = document.querySelector('.sparrow-page .sparrow')?.className;
-      if (name) poses.add(name.replace(/.*sparrow--/, ''));
+      if (name) poses.add(/sparrow--(fly|land|tap|look)/.exec(name)?.[1] ?? name);
     }).observe(document.body, { subtree: true, childList: true, attributes: true });
   });
   expect(await take(page, { do: 'click', control: 'batches.new' })).toEqual(OK);
@@ -360,7 +360,11 @@ const meaning = (page: Page) =>
     const x = bird.getBoundingClientRect().left;
     const isTurned = bird.classList.contains('sparrow--right');
     const isAway = (x < left && !isTurned) || (x > right && isTurned);
-    return { near: apart(button) <= nearest ? 'the critical one' : 'another one', looks: isAway ? 'away' : 'at it' };
+    // Where it cannot stand nearest, it has to show the button's own words.
+    const about = document.querySelector('.sparrow-note.is-naming .sparrow-note-about');
+    const isNamed = (about?.getBoundingClientRect().height ?? 0) > 10 && about?.textContent !== '. ';
+    const isNear = isNamed || apart(button) <= nearest;
+    return { near: isNear ? 'the critical one' : 'another one', looks: isAway ? 'away' : 'at it' };
   });
 
 for (const [screen, { defaultBrowserType: _, ...use }] of SCREENS as readonly Screen[])
@@ -470,21 +474,21 @@ for (const [what, delay, codes] of [
 test('two managers changed the same: what neither page nor API has as a name is kept back', async ({ page }) => {
   await signIn(page, 'anyManager');
   await page.goto('/centre/batches');
-  await page.getByRole('row', { name: /^Dawn class/ }).click();
+  await page.getByRole('row', { name: /^East class/ }).click();
   await page.getByLabel('Name', { exact: true }).fill('Dadar evening group');
   // Somebody else was first: only the answers are made up.
   await page.route('**/api/v1/batches/*', async (route) => {
     if (route.request().method() === 'PATCH')
       return route.fulfill({ status: 409, json: { code: 'EDIT_CONFLICT', message: '', retry: 'no', requestId: 'x' } });
     const { json } = { json: await (await route.fetch()).json() };
-    return route.fulfill({ json: { ...json, rev: json.rev + 1, name: 'Dawn class, Thane' } });
+    return route.fulfill({ json: { ...json, rev: json.rev + 1, name: 'East class, Thane' } });
   });
   await page.getByRole('button', { name: 'Save' }).click();
-  await page.getByRole('radio', { name: 'Theirs: Dawn class, Thane' }).check();
+  await page.getByRole('radio', { name: 'Theirs: East class, Thane' }).check();
   await expect(page.getByText('Yours: Dadar evening group')).toBeVisible();
   const sent = JSON.stringify(await look(page));
   expect(sent).toContain('batches.settle.name');
-  for (const name of ['Dadar', 'Thane', 'Dawn']) expect(sent).not.toContain(name);
+  for (const name of ['Dadar', 'Thane', 'East']) expect(sent).not.toContain(name);
 });
 
 test('scrolled out of view, the sparrow and its words go with the button, and come back with it', async ({ page }) => {

@@ -286,8 +286,8 @@ export const BEAK_DOWN = 5;
 export interface SparrowNoteProps {
   /** The words on the button, for whoever cannot see where the sparrow stands. Nothing: there is nothing to say. */
   about: string | undefined;
-  /** Where its upper left corner goes, once its size is known. */
-  place: (size: { width: number; height: number }) => Spot;
+  /** Where its upper left corner goes, once its size is known. "names": it must also show the words on the button. */
+  place: (size: { width: number; height: number }) => Spot & { names: boolean };
 }
 
 /** What it says near a button that only a person may press. Its place is there from the start, so that a screen reader hears it come. */
@@ -295,15 +295,22 @@ export function SparrowNote({ about, place }: SparrowNoteProps) {
   const say = useWords();
   const note = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
-    if (!note.current) return;
-    const { x, y } = place(note.current.getBoundingClientRect());
-    note.current.style.translate = `${x}px ${y}px`;
+    const shown = note.current;
+    if (!shown) return;
+    shown.classList.remove('is-naming');
+    let at = place(shown.getBoundingClientRect());
+    if (at.names) {
+      // With the button's words it is larger, so its place is looked for again.
+      shown.classList.add('is-naming');
+      at = place(shown.getBoundingClientRect());
+    }
+    shown.style.translate = `${at.x}px ${at.y}px`;
   });
   return (
     <div aria-live="polite">
       {about !== undefined && (
         <p ref={note} className="sparrow-note">
-          <span className="vh">{about}. </span>
+          <span className="sparrow-note-about">{about}. </span>
           {say('copilot.pressYourself')}
         </p>
       )}

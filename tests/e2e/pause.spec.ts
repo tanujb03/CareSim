@@ -125,7 +125,7 @@ test('the key or press that stops it does only that', async ({ page }) => {
   await tell(page, 'goOn');
   await page.waitForTimeout(400);
   // A press without moving first, as with a finger.
-  const box = await page.getByRole('row', { name: /^Dusk class/ }).boundingBox();
+  const box = await page.getByRole('row', { name: /^East class/ }).boundingBox();
   await page.mouse.move((box?.x ?? 0) + 40, (box?.y ?? 0) + 20);
   await tell(page, 'goOn');
   await page.waitForTimeout(400);
@@ -136,7 +136,7 @@ test('the key or press that stops it does only that', async ({ page }) => {
   // The next press is an ordinary one, and what was begun for a new batch is still there afterwards.
   await page.mouse.down();
   await page.mouse.up();
-  await expect(page.getByRole('heading', { name: 'Dusk class' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'East class' })).toBeVisible();
   await tell(page, 'goOn');
   expect(await taken).toEqual({ ok: false, why: 'page_changed' });
 });

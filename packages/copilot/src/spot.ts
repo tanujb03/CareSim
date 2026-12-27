@@ -25,6 +25,10 @@ const bodyAt = ({ x, y, turned = false }: Stand, size: number): Box => ({
   top: y - BODY.up * size,
   bottom: y,
 });
+type Size = { width: number; height: number };
+/** How far two boxes are from each other. */
+const apart = (a: Box, b: Box) =>
+  Math.hypot(Math.max(a.left - b.right, b.left - a.right, 0), Math.max(a.top - b.bottom, b.top - a.bottom, 0));
 const meet = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 /** The lines of text inside an element, as they are drawn. */
@@ -58,7 +62,7 @@ function wordsBefore(element: HTMLElement): DOMRect[] {
 export const roomAbove = (): number => BODY.up * sizeOfBird();
 
 /** Every place on the screen where a box of this size fits, the nearest to the control first. */
-function nearest(control: Box, box: { width: number; height: number }): Spot[] {
+function nearest(control: Box, box: Size): Spot[] {
   const places: (Spot & { far: number })[] = [];
   const middle = { x: (control.left + control.right) / 2, y: (control.top + control.bottom) / 2 };
   for (let y = 0; y + box.height <= window.innerHeight; y += STEP)
@@ -108,10 +112,10 @@ export function spotOn(element: HTMLElement, asks = false): Stand {
 }
 
 /**
- * Where "Please press this yourself" stands: near the control, on no words, and not so near to another control that it
- * could mean that one. Of this size it is drawn.
+ * Where "Please press this yourself" stands: near the button and on no words. "names": it stands no nearer to it than to
+ * something else, so it has to name the button.
  */
-export function noteSpot(element: HTMLElement, bird: Stand, note: { width: number; height: number }): Spot {
+export function noteSpot(element: HTMLElement, bird: Stand, note: Size): Spot & { names: boolean } {
   const size = sizeOfBird();
   const control = wholeOf(element).getBoundingClientRect();
   const { left, right, top, bottom } = control;
@@ -122,13 +126,14 @@ export function noteSpot(element: HTMLElement, bird: Stand, note: { width: numbe
   );
   const boxes = others.map((one) => one.getBoundingClientRect());
   const body = bodyAt(bird, size);
-  const boxAt = ({ x, y }: Spot, wider = 0) => ({
-    ...{ left: x - wider, right: x + note.width + wider },
-    ...{ top: y - wider, bottom: y + note.height + wider },
-  });
+  const boxAt = ({ x, y }: Spot) => ({ left: x, right: x + note.width, top: y, bottom: y + note.height });
   const isFree = (spot: Spot) => ![...words, ...boxes, control, body].some((other) => meet(boxAt(spot), other));
-  // A finger's width from any other control.
-  const isClear = (spot: Spot) => isFree(spot) && !boxes.some((other) => meet(boxAt(spot, 2 * STEP), other));
+  /** Nearer to its own button than to any other control, so nobody takes it for another one's. */
+  const isMeant = (spot: Spot) => {
+    const box = boxAt(spot);
+    return boxes.every((other) => apart(box, control) < apart(box, other));
+  };
+  const isRight = (spot: Spot) => isFree(spot) && isMeant(spot);
   const fits = ({ x, y }: Spot) =>
     x >= 0 && y >= 0 && x + note.width <= window.innerWidth && y + note.height <= window.innerHeight;
   const places = [
@@ -138,8 +143,10 @@ export function noteSpot(element: HTMLElement, bird: Stand, note: { width: numbe
     { x: right + 2 * STEP, y: top },
     { x: body.left - note.width - STEP, y: top - note.height - STEP },
   ].filter(fits);
-  const anywhere = () => nearest(control, note);
-  return places.find(isClear) ?? anywhere().find(isClear) ?? anywhere().find(isFree) ?? { x: STEP, y: STEP };
+  const near = places.find(isRight) ?? nearest(control, note).find(isRight);
+  // On a phone the next button is right below, and the question right above. Then it says which button it means.
+  if (near) return { ...near, names: false };
+  return { ...(nearest(control, note).find(isFree) ?? { x: STEP, y: STEP }), names: true };
 }
 
 /** Where it rests: on the white line at the foot of the side band, or on the bar of a phone. */

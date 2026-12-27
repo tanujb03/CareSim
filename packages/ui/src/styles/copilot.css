@@ -214,6 +214,21 @@
     border-radius: var(--radius-field);
     box-shadow: var(--shadow-lifted);
   }
+  /* Only spoken, unless the note stands where it could mean another button. */
+  .sparrow-note:not(.is-naming) .sparrow-note-about {
+    position: absolute;
+    width: var(--rule-1);
+    height: var(--rule-1);
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sparrow-note.is-naming {
+    max-width: calc(100vw - var(--space-4));
+  }
+  .is-naming .sparrow-note-about {
+    display: block;
+    font-weight: 700;
+  }
   .sparrow-layer.is-held * {
     animation-play-state: paused;
   }

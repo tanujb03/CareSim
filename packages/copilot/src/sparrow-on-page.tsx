@@ -19,7 +19,9 @@ export function SparrowOnPage({ hand }: { hand: Hand }) {
       <SparrowNote
         about={asked?.label}
         place={(size) =>
-          asked && bird ? noteSpot(asked.element, { ...bird.at, turned: bird.turned ?? false }, size) : { x: 0, y: 0 }
+          asked && bird
+            ? noteSpot(asked.element, { ...bird.at, turned: bird.turned ?? false }, size)
+            : { x: 0, y: 0, names: false }
         }
       />
     </div>
