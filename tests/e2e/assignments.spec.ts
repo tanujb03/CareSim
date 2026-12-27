@@ -103,7 +103,8 @@ test('closed, it can be opened again until a new day', async ({ page }) => {
   await signIn(page, 'trainer');
   await setVisit(page);
   await page.getByRole('button', { name: 'Close it' }).click();
-  await expect(page.getByRole('button', { name: 'More time' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Open again' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /more time/i })).toHaveCount(0);
   await page.getByRole('button', { name: 'Open again' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Open again' }).click();
   await expect(page.getByRole('button', { name: 'Close it' })).toBeVisible();

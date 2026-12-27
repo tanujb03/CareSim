@@ -280,12 +280,12 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
     'as it opens': async (page) => {
       await signIn(page, 'trainer');
       await setVisit(page);
-      await page.getByRole('button', { name: 'Give Nasreen Gaikwad more time' }).waitFor();
+      await page.getByRole('button', { name: 'Give more time to Nasreen Gaikwad' }).waitFor();
     },
     'giving one person more time': async (page) => {
       await signIn(page, 'trainer');
       await setVisit(page);
-      await page.getByRole('button', { name: 'Give Nasreen Gaikwad more time' }).click();
+      await page.getByRole('button', { name: 'Give more time to Nasreen Gaikwad' }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Save' }).waitFor();
     },
   },

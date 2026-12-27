@@ -193,7 +193,7 @@ html:has(.foot-bar) {
 .stats {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-8);
+  gap: var(--space-4) var(--space-12);
 }
 .stat {
   display: grid;
@@ -203,7 +203,7 @@ html:has(.foot-bar) {
   color: var(--ink-soft);
 }
 .stats dd {
-  font: var(--text-heading);
+  font: var(--text-title);
   font-variant-numeric: tabular-nums;
 }
 
@@ -224,6 +224,12 @@ html:has(.foot-bar) {
 }
 .how-many i {
   background: var(--action);
+}
+/* On a phone the name of the visit needs the room, and the numbers say the same. */
+@media (max-width: 760px) {
+  .how-many > span {
+    display: none;
+  }
 }
 
 /* A whole batch to tick, in its own box, so that the button below stays in reach. */

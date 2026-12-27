@@ -40,6 +40,8 @@ function Shown({ one }: { one: Assignment }) {
   const { data: batches = [] } = useQuery(allBatches(me));
   const batch = batches.find((some) => some.id === one.batchId)?.name ?? '';
   const [asked, setAsked] = useState<Asked>();
+  // Nobody at first: choosing a person here opens nothing beside the list.
+  const [chosen, setChosen] = useState<string | null>(null);
   const again = () => data.invalidateQueries({ queryKey: ASSIGNMENTS });
   const close = useAction(async () => {
     data.setQueryData(assignment(me, id).queryKey, await send('assignments.close', { params: { id } }));
@@ -145,6 +147,8 @@ function Shown({ one }: { one: Assignment }) {
                   rowId={({ trainee }) => trainee.id}
                   rowName={({ trainee }) => trainee.name}
                   control={control('assignment.person')}
+                  chosen={chosen}
+                  onChoose={({ trainee }) => setChosen(trainee.id)}
                   onOpen={(row) => isOpen && !isDone(row.status) && setAsked({ kind: 'one', trainee: row.trainee })}
                 />
               )}

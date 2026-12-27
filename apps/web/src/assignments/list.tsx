@@ -75,7 +75,7 @@ export default function List() {
                 <p>{t('noneHere')}</p>
               );
             return (
-              <div className="grid justify-items-start gap-6">
+              <div className="grid gap-6 pt-4">
                 <Table
                   label={t('title')}
                   columns={columns}
@@ -87,7 +87,14 @@ export default function List() {
                   onChoose={({ id }) => setChosen(id)}
                   onOpen={(row) => router.push(pageOf(row))}
                 />
-                <Button control={control('assignments.openOne')} kind="paper" label={t('openOne')} href={pageOf(one)} />
+                <p>
+                  <Button
+                    control={control('assignments.openOne')}
+                    kind="paper"
+                    label={t('openOne')}
+                    href={pageOf(one)}
+                  />
+                </p>
               </div>
             );
           }}

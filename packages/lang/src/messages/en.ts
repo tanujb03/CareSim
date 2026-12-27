@@ -436,7 +436,7 @@ export const en = {
     hasUntil: 'Has until {day}',
     moreTime: 'More time',
     giveMore: 'Give more time',
-    giveMoreTo: 'Give {name} more time',
+    giveMoreTo: 'Give more time to {name}',
     close: 'Close it',
     reopen: 'Open again',
     allUntil: 'Everybody has until {day}.',
