@@ -197,10 +197,10 @@ test('no screen sees past the end of the wall', () => {
     }
 });
 
-test('the sound follows his trust: clock and traffic when he is wary, radio, birds and fan when he trusts you', () => {
-  expect(soundAt(0)).toEqual({ clock: 1, traffic: 1, radio: 0, birds: 0, fan: 0 });
-  expect(soundAt(1)).toEqual({ clock: 0, traffic: 0, radio: 1, birds: 1, fan: 1 });
-  expect(FIVE.map((w) => soundAt(w).radio)).toEqual(FIVE.map((w) => soundAt(w).radio).sort());
+test('the sound follows his trust: wary only clock, street and a softer fan, trusting the whole mix that was chosen', () => {
+  expect(soundAt(0)).toEqual({ fan: 0.5, birds: 0, clock: 1, street: 1 });
+  expect(soundAt(1)).toEqual({ fan: 1, birds: 1, clock: 1, street: 1 });
+  expect(FIVE.map((w) => soundAt(w).birds)).toEqual(FIVE.map((w) => soundAt(w).birds).sort());
 });
 
 test('coming down to his level goes only down and nearer, softly, and ends at the height of his eyes', () => {

@@ -2,7 +2,6 @@ import type { CopilotScreen } from '@caresim/contracts';
 import { LIMITS, RAW_LENGTH_FACTOR } from '@caresim/contracts';
 import type { ControlEntry } from '@caresim/ui';
 import { type CONTROLS, type ControlName, findControl } from './list.ts';
-import type { ControlRegistry } from './registry.ts';
 
 // What only the Copilot needs. Load it together with the Copilot, by its own address, "@caresim/copilot/describe":
 // a page must stay under the limit of design section 20, and it needs none of this.
@@ -147,7 +146,7 @@ export type ShownControl = CopilotScreen['controls'][number];
 
 const letters = new Intl.Segmenter();
 /** Counts letters as a person sees them, like the limits do. */
-function shorten(text: string, limit: number): string {
+export function shorten(text: string, limit: number): string {
   if (text.length <= limit) return text;
   const seen = Array.from(letters.segment(text.slice(0, limit * RAW_LENGTH_FACTOR)), ({ segment }) => segment);
   return seen.slice(0, limit).join('');
@@ -166,9 +165,9 @@ const show = ({ id, label, kind, risk, value, disabledWhy }: ControlEntry, descr
   describe: shorten(describe, LIMITS.controlValue),
 });
 
-/** Everything on the page now, for the Copilot. What is closed to it is left out, and so is what the list does not name. */
-export const shownControls = (registry: ControlRegistry): ShownControl[] =>
-  registry.entries().flatMap((entry) => {
+/** These controls for the Copilot. What is closed to it is left out, and so is what the list does not name. */
+export const shownControls = (entries: readonly ControlEntry[]): ShownControl[] =>
+  entries.flatMap((entry) => {
     const found = findControl(entry.id);
     if (!found || found.entry.closed) return [];
     // An open control always has its sentence, by the type above. Without one it is not shown.

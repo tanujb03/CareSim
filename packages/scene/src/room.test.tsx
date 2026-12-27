@@ -202,8 +202,8 @@ test('a home without a room of its own shows the words on a plain wall, and neve
 });
 
 /** Stands in for the browser's sound, and remembers every change of loudness. */
-function listen() {
-  const heard = { started: 0, closed: 0, loud: [] as number[] };
+function listen(online = true) {
+  const heard = { started: 0, closed: 0, loud: [] as number[], loaded: [] as string[], played: 0 };
   const param = (keep: boolean) => ({
     value: 0,
     setTargetAtTime: (v: number) => keep && heard.loud.push(v),
@@ -218,12 +218,13 @@ function listen() {
     Q: param(false),
     playbackRate: param(false),
     connect: () => {},
-    start: () => {},
+    start: () => {
+      heard.played++;
+    },
     stop: () => {},
   });
   class Audio {
     currentTime = 0;
-    sampleRate = 100;
     destination = {};
     gains = 0;
     constructor() {
@@ -231,15 +232,17 @@ function listen() {
     }
     // The first one made is the loudness of the whole room.
     createGain = () => node(this.gains++ === 0);
-    createBiquadFilter = () => node();
-    createOscillator = () => node();
     createBufferSource = () => node();
-    createBuffer = () => ({ getChannelData: () => new Float32Array(10) });
+    decodeAudioData = async () => ({});
     close = async () => {
       heard.closed++;
     };
   }
   vi.stubGlobal('AudioContext', Audio);
+  vi.stubGlobal('fetch', async (url: string) => {
+    heard.loaded.push(url);
+    return { ok: online, status: 503, arrayBuffer: async () => new ArrayBuffer(0) };
+  });
   return heard;
 }
 
@@ -247,7 +250,7 @@ test('INV-19 the room is silent until it is asked for, and can be heard without 
   canDraw(false);
   const heard = listen();
   const { rerender } = render(<Room level="low" warmth={0} describe={WORDS} />);
-  expect(heard.started).toBe(0);
+  expect([heard.started, heard.loaded.length]).toEqual([0, 0]);
   rerender(<Room level="low" warmth={0} describe={WORDS} sound />);
   expect(heard.started).toBe(1);
   expect(heard.loud.at(-1)).toBeGreaterThan(0);
@@ -264,4 +267,19 @@ test('while somebody speaks the room is 12 decibels quieter', () => {
   expect(20 * Math.log10((heard.loud.at(-1) ?? 0) / before)).toBeCloseTo(-12, 0);
   rerender(<Room level="low" warmth={0} describe={WORDS} sound />);
   expect(heard.loud.at(-1)).toBe(before);
+});
+
+test('after a press the fan runs, and without a connection the room is only silent', async () => {
+  canDraw(false);
+  const heard = listen();
+  render(<Room level="low" warmth={1} describe={WORDS} sound />);
+  await vi.waitFor(() => expect(heard.played).toBe(1));
+  expect(heard.loaded).toHaveLength(6);
+  cleanup();
+  const nothing = listen(false);
+  render(<Room level="low" warmth={1} describe={WORDS} sound />);
+  await vi.waitFor(() => expect(nothing.loaded).toHaveLength(6));
+  await new Promise((done) => setTimeout(done, 20));
+  expect(nothing.played).toBe(0);
+  expect(room()).toBeTruthy();
 });

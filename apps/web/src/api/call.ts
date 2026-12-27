@@ -1,5 +1,6 @@
 import type { AnswerOf, ErrorAnswer, ErrorCode, RequestOf } from '@caresim/contracts';
 import { ADDRESSES, type Called } from './addresses.ts';
+import { callBegins, privateWords } from './heard.ts';
 
 /** Longer than the free server needs to wake up. After this we say that nobody answers. */
 const LONGEST = 90_000;
@@ -51,6 +52,7 @@ async function failed(res: Response, requestId: string): Promise<CallFailed> {
   if (typeof answer !== 'object' || answer === null || !('code' in answer) || typeof answer.code !== 'string')
     return new CallFailed('UNREACHABLE', requestId);
   const { code, details } = answer as ErrorAnswer;
+  privateWords.learn(details);
   const seconds = Number(res.headers.get('retry-after') ?? Number.NaN);
   const opensAt = Number.isFinite(seconds) ? new Date(Date.now() + seconds * 1000) : undefined;
   return new CallFailed(code, requestId, details, opensAt);
@@ -58,6 +60,17 @@ async function failed(res: Response, requestId: string): Promise<CallFailed> {
 
 /** One call to the API. What it answers has passed the route's schema there, as the last step before sending. */
 export async function call<K extends Called>(id: K, sends: Sends<K>, extra: Extra = {}): Promise<AnswerOf<K>> {
+  const ended = callBegins();
+  try {
+    const answer = await ask(id, sends, extra);
+    privateWords.learn(answer);
+    return answer;
+  } finally {
+    ended();
+  }
+}
+
+async function ask<K extends Called>(id: K, sends: Sends<K>, extra: Extra): Promise<AnswerOf<K>> {
   const [method] = ADDRESSES[id];
   const { path, body } = written(id, sends);
   const requestId = crypto.randomUUID();

@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Version | 1.3 |
-| Written | 23 December 2026 (Day 0). Changed on Day 3: one listener instead of five |
-| Status | Method tried on Day 3. **No voice from it was kept** |
+| Version | 1.4 |
+| Written | 23 December 2026 (Day 0). Changed on Day 3: one listener instead of five. On Day 4: a ready voice instead of a described one, because Tanuj heard every sample of the described voices, and none sounded Indian |
+| Status | **Voice chosen by ear on Day 4:** Sarvam Bulbul v3, speaker `rahul`. 40 lines are made and chosen by ear, one by one |
 | Rules | Design document section 15.2 and INV-23 |
-| Tanuj's turn | **Day +9**, about 30 minutes. Nothing to do before then |
+| Tanuj's turn | Nothing now |
 
 ## 1. Who we are listening for
 
@@ -25,23 +25,40 @@ Mr. Joshi, about 75, a retired schoolteacher from Pune. He has dementia, but he 
 |---|---|---|---|
 | IndicVoices-R recordings: Hindi, Marathi and others, with an age group for each speaker. The project's age groups include over 60 | Yes | The licence is open (CC BY 4.0) and speakers agreed to be recorded. The published consent does not mention copying a voice | **Not used to copy a person** |
 | Mozilla Common Voice, Marathi | One speaker in their sixties, 64 clips | Public domain, but identifying speakers is forbidden, and copying is not mentioned | **Not used** |
-| IndicF5, copying from a sample | Whoever is in the sample | Its terms allow only voices with explicit permission | **Used only with our own created voice** |
-| Indic Parler-TTS, a voice described in words | No. Belongs to nobody | Apache-2.0 | **Chosen** |
+| IndicF5, copying from a sample | Whoever is in the sample | Its terms allow only voices with explicit permission | **Tried, sounded foreign.** Not used |
+| Indic Parler-TTS, a voice described in words | No. Belongs to nobody | Apache-2.0 | **Tried, sounded foreign:** Tanuj heard every sample, and none sounded Indian |
+| Sarvam Bulbul v3, a ready voice of a speech service | We don't know. The service does not say who stands behind `rahul` | Its licensing page, read on Day 4, allows published apps, also with free credit. Its terms do not allow handing out the files on their own | **Chosen** |
 | A voice artist or volunteer over 65 | Yes | With signed permission | **Better, if found.** Section 5 |
 
 ## 3. How to make it
 
-Both models ask you to accept their terms on Hugging Face first. **Tanuj does this with his own account on Day +9.** Then run `concept/voice/mr_joshi_voice.ipynb` in Google Colab with a free GPU. It holds a copy of `make_voice.py` and does these steps.
+Tanuj puts the service's key at `%USERPROFILE%\.caresim\sarvam.txt`, encrypted by Windows for his account. No other place holds it.
 
 | Step | Command | Result | Then |
 |---|---|---|---|
-| 1 | `python make_voice.py try` | 6 descriptions × 3 takes and one ordinary voice, in Hindi, numbered and mixed | Listen. Note the number of the best one |
-| 2 | `python make_voice.py pick <number>` | Mr. Joshi's voice, at most 14.5 seconds | Keep it safe. Everything depends on it |
-| 3 | `python make_voice.py lines` | All lines in section 4.2, in Hindi and Marathi | Listen for skipped words. Make a bad line again |
+| 1 | `node tools/voice-lines.mjs try` | Five lines at three slower paces | Listen. Choose the pace |
+| 2 | `node tools/voice-lines.mjs lines` | All lines in section 4.2, in Hindi and Marathi, each at its own pace from `concept/voice/lines.csv` | Listen for wrong or skipped words |
+| 3 | The same with `--only hi-03 --again` | That one line anew | The voice varies a little each time, so a file that sounds right is kept and never made again |
 
-**There is no voice yet.** The notebook ran on Day 3, and Tanuj kept none of the voices, because they sound foreign.
+The script says the price before it sends anything. All lines, with every trial, cost ₹4.70 of the free ₹100.
 
-**Test (SP-7).** Tanuj hears numbered samples without knowing how each was made, with an ordinary voice among them. Pass: Tanuj picks one of the described voices and not the ordinary one, and does not hear a computer first. This is one listener, who built the project, and that is said wherever the voice is described.
+**What Tanuj's ear decided on Day 4.** 40 of the 42 lines were kept.
+
+| | Pace | |
+|---|---|---|
+| Most lines, both languages | 0.7 | His usual pace |
+| Hindi refusals: 3, 4, 6 | 0.9 | He is short with you. 5 and 7 stayed at 0.7 |
+| Marathi 4, 5, 11, 15, 19, 20 | 0.75 to 0.85 | At 0.7 Marathi often dragged, or left long gaps |
+| Hindi 10 and 13 | 0.8, and 0.6 with 1 | "…" and full stops gave wrong pauses. 10 was written with a comma and its pause cut to 0.35 seconds. 13 was made in two parts with 0.4 seconds between them |
+| 9, the "hmm" | – | **Left out.** A real "hmm" is a small sound, half a nod. The voice read it out as a word, in six spellings. He looks down in silence instead |
+
+For live replies: start at 0.7 in both languages, try 0.8 where Marathi drags, send no "…" to the voice, and no "hmm". This rests on one listener and 40 short lines.
+
+**The files stay out of the public repository.** The terms forbid handing out the sound on its own, as separate files or samples. Playing it inside the app is allowed. Where the app fetches the files from is decided in S5.
+
+**Test (SP-7).** Tanuj says whether the voice sounds like a real older man, and whether the lines sound natural. Not tested with other listeners.
+
+Wherever he is heard, the app says that the voice is made by a computer.
 
 ## 4. How he speaks
 
@@ -124,6 +141,9 @@ Local theatre groups, senior citizens' clubs and radio artists are good places t
 | Marathi speakers in Common Voice | https://datacollective.mozillafoundation.org/datasets/cmn2cxubn01ebo107piypnoix |
 | IndicF5 terms | https://huggingface.co/ai4bharat/IndicF5 |
 | Indic Parler-TTS | https://huggingface.co/ai4bharat/indic-parler-tts |
+| Sarvam: speech, speakers, limits | https://docs.sarvam.ai/api-reference/text-to-speech/convert, read on 27 December 2026 |
+| Sarvam: use in published apps, free credit | https://docs.sarvam.ai/api/getting-started/commercial-licensing, read on 27 December 2026 |
+| Sarvam: terms, sections 9, 10.2 and 17, and the licence agreement | https://www.sarvam.ai/terms-of-service and https://www.sarvam.ai/eula, read on 27 December 2026 |
 | Hindi dementia dialogues | https://saisia.ca/wp-content/uploads/2022/04/%5BHindi%5D%20Interacting%20with%20person%20with%20Dementia.pdf |
 | Speech of Bengali speakers with Alzheimer's | https://www.frontiersin.org/journals/aging-neuroscience/articles/10.3389/fnagi.2021.707628/full |
 | Words used for bathing | https://dementiahindi.com/caregivers/toolkit/adl/ |
