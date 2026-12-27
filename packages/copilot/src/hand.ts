@@ -5,7 +5,7 @@ import { choose, closeWhatIsOpen, isTypable, press, type Typable, type } from '.
 import { createFlight } from './flight.ts';
 import { findControl } from './list.ts';
 import { lookAt } from './look.ts';
-import { elementOf, isCritical, isThere, pressPoint, wholeOf } from './on-page.ts';
+import { elementOf, isCritical, isThere, pressPoint, stopScrolling, wholeOf } from './on-page.ts';
 import { isOpen } from './pages.ts';
 import { watchPerson } from './person.ts';
 import type { ControlRegistry } from './registry.ts';
@@ -238,6 +238,8 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
     const isSmooth = flies && !wantsLessMotion();
     whole.scrollIntoView({ block: 'center', inline: 'nearest', behavior: isSmooth ? 'smooth' : 'instant' });
     if (!isSmooth) return;
+    // The browser would scroll on to the end by itself.
+    signal.addEventListener('abort', () => stopScrolling(whole), { once: true });
     for (let before = Number.NaN; ; ) {
       const { top } = whole.getBoundingClientRect();
       if (top === before) return;

@@ -264,6 +264,8 @@
     offset-rotate: 0deg;
     /* On the box, not the picture: the light comes from the upper left, also when the bird is turned round. */
     filter: var(--lift-flying);
+  }
+  .sparrow.is-new {
     animation: appear var(--time-quick) linear;
   }
   .sparrow .clay {

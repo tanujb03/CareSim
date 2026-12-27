@@ -35,6 +35,13 @@ export function pressPoint(element: HTMLElement): { x: number; y: number } | und
   return undefined;
 }
 
+/** Stops a smooth scroll where it is: of the page, and of every box around the control. */
+export function stopScrolling(element: HTMLElement): void {
+  for (let box: Element | null = element; box; box = box.parentElement)
+    if (box.scrollHeight > box.clientHeight || box.scrollWidth > box.clientWidth)
+      box.scrollTo({ top: box.scrollTop, left: box.scrollLeft, behavior: 'instant' });
+}
+
 /** Whether a person must press it themselves. The list says so, and so does its mark. One is enough. */
 export const isCritical = (id: string, element?: HTMLElement): boolean =>
   findControl(id)?.entry.risk === 'critical' || element?.dataset.risk === 'critical';

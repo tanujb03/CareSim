@@ -243,22 +243,30 @@ export interface SparrowProps {
   pose: SparrowPose;
   /** The person stopped it: it stays where it is, even in the air. */
   held?: boolean;
+  /** Where in the air. */
+  stoppedAt?: Spot | undefined;
   /** It stands left of what it looks at, so it is turned round. */
   turned?: boolean;
   /** With less motion it fades out before it appears at the next place. */
   leaving?: boolean;
   /** Counts the places, so that it fades in at each new one, and not when the page moves under it. */
   landing?: number;
+  /** Counts the flights. Without a new number a flight would go on in the middle of the one before. */
+  flight?: number;
 }
 
 /** The bird alone, for whoever keeps the time: CopilotSparrow above, and the Copilot's hand. */
 export function Sparrow(props: SparrowProps) {
-  const { from, at, pose, held = false, turned = false, leaving = false } = props;
-  const { landing = `${at.x} ${at.y}` } = props;
+  const { from, at, pose, held = false, stoppedAt, turned = false, leaving = false } = props;
+  const stand = stoppedAt ?? at;
+  const { landing = `${at.x} ${at.y}`, flight = 0 } = props;
   const still = useReducedMotion();
   const bend = { x: (from.x + at.x) / 2, y: Math.min(from.y, at.y) - Math.abs(at.x - from.x) / 8 };
   const path = `M${from.x} ${from.y} Q${bend.x} ${bend.y} ${at.x} ${at.y}`;
   const flying = pose === 'fly';
+  // It fades in where it is first seen. After a flight it is there already.
+  const hasFlown = useRef(false);
+  if (flying) hasFlown.current = true;
   // The pictures look to the left. It never flies tail first, and never turns its tail to what it points at.
   const toTheRight = flying ? at.x > from.x : turned;
   return (
@@ -269,9 +277,15 @@ export function Sparrow(props: SparrowProps) {
         </svg>
       )}
       <span
-        key={still ? landing : 'sparrow'}
-        className={classes('sparrow', `sparrow--${pose}`, toTheRight && 'sparrow--right', leaving && 'is-leaving')}
-        style={flying ? { offsetPath: `path("${path}")` } : { left: at.x, top: at.y }}
+        key={still ? landing : `flight ${flight}`}
+        className={classes(
+          'sparrow',
+          !hasFlown.current && 'is-new',
+          `sparrow--${pose}`,
+          toTheRight && 'sparrow--right',
+          leaving && 'is-leaving',
+        )}
+        style={flying && !stoppedAt ? { offsetPath: `path("${path}")` } : { left: stand.x, top: stand.y }}
       >
         <span className="clay" />
       </span>

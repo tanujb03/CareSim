@@ -59,12 +59,14 @@ export function createFlight(): Flight {
   };
 
   let landings = 0;
+  let flights = 0;
   async function fly({ turned = false, noRoom = false, ...at }: Stand, signal: AbortSignal) {
     const from = place();
     if (!state) watch(true);
     const isFar = Math.hypot(at.x - from.x, at.y - from.y) > 1;
     if (isFar && !wantsLessMotion()) {
-      set({ from, at, pose: 'fly' });
+      flights += 1;
+      set({ from, at, pose: 'fly', flight: flights });
       await sleep(TIME.place, signal);
     }
     if (isFar && wantsLessMotion() && state) {
@@ -72,7 +74,7 @@ export function createFlight(): Flight {
       await sleep(TIME.quick, signal);
     }
     if (isFar) landings += 1;
-    set({ from: at, at, pose: 'land', turned, noRoom, landing: landings });
+    set({ from: at, at, pose: 'land', turned, noRoom, landing: landings, flight: flights });
   }
 
   const mark: Flight['mark'] = (element, how = 'here') => {
@@ -112,7 +114,8 @@ export function createFlight(): Flight {
       perch = undefined;
       await fly(restingPlace(), signal);
     },
-    hold: (held) => state && set({ ...state, held }),
+    // Where it was last drawn. An animation that is paused goes on for one more frame.
+    hold: (held) => state && set({ ...state, held, stoppedAt: held && state.pose === 'fly' ? place() : undefined }),
     hide: () => {
       mark(undefined);
       perch = undefined;
