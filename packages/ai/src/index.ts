@@ -21,6 +21,14 @@ export {
   NOT_HEARD,
   SAFETY,
 } from './listener.ts';
-export { PATIENT_PROMPT, patientMessages, type Said, type Speaking, speak } from './patient.ts';
+export {
+  PATIENT_HOW,
+  PATIENT_PROMPT,
+  patientMessages,
+  patientShape,
+  type Said,
+  type Speaking,
+  speak,
+} from './patient.ts';
 export { type Message, PROVIDERS, type ProviderName, type Tokens } from './providers.ts';
 export { type AiSettings, JOBS, type Job, type Link, leftOutForPeople, readAiSettings } from './settings.ts';

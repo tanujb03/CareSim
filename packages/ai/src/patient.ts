@@ -46,8 +46,10 @@ export type Speaking = {
   readonly closing: boolean;
 };
 
-const Answer = z.strictObject({ reply: z.string(), used: z.array(z.string()) });
-export type Said = z.infer<typeof Answer>;
+export const patientShape = z.strictObject({ reply: z.string(), used: z.array(z.string()) });
+export type Said = z.infer<typeof patientShape>;
+/** A little freedom, or he would say the same at every visit. */
+export const PATIENT_HOW = { temperature: 0.7, maxTokens: 400 };
 
 const listed = (items: readonly string[], none: string) =>
   items.length > 0 ? items.map((one) => `- ${one}`).join('\n') : `- ${none}`;
@@ -87,7 +89,6 @@ export async function patientMessages(speaking: Speaking): Promise<Message[]> {
 }
 
 export async function speak(ai: Ai, speaking: Speaking, options: Omit<Options, 'prompt'>): Promise<Completed<Said>> {
-  // A little freedom, or he would say the same at every visit.
-  const more = { temperature: 0.7, maxTokens: 400, ...options, prompt: PATIENT_PROMPT };
-  return ai.complete('patient', await patientMessages(speaking), Answer, more);
+  const more = { ...PATIENT_HOW, ...options, prompt: PATIENT_PROMPT };
+  return ai.complete('patient', await patientMessages(speaking), patientShape, more);
 }

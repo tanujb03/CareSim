@@ -52,7 +52,10 @@ function problemWith(file, { name, typeOnly }) {
     return `${from} may not reach outside its own folder with "${name}". Import a package by its name`;
   }
   if (name.startsWith(SCOPE)) {
-    const to = name.slice(SCOPE.length).split('/')[0];
+    const whole = name.slice(SCOPE.length);
+    // One part of a package may be allowed by itself, such as "api/practice".
+    if (allowed[whole] === true) return null;
+    const to = whole.split('/')[0];
     if (to === from.split('/').at(-1) || allowed[to] === true) return null;
     if (allowed[to] !== 'types') return `${from} may not import ${SCOPE}${to}`;
     return typeOnly ? null : `${from} may import only types from ${SCOPE}${to}. Use "import type"`;

@@ -13,7 +13,8 @@ export const MAY_IMPORT = {
   'packages/copilot': { contracts: true, ui: true },
   'packages/ui': {},
   'packages/lang': { contracts: true },
-  evals: { ai: true, engine: true, contracts: true },
+  // The practice module, so that what is measured is what runs.
+  evals: { ai: true, engine: true, contracts: true, 'api/practice': true },
   tests: 'anything',
 };
 

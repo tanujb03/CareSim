@@ -36,6 +36,8 @@ type Question<T> = {
   readonly shape: z.ZodType<T>;
   /** The version of the prompt. */
   readonly prompt: string;
+  readonly temperature?: number;
+  readonly maxTokens?: number;
 };
 export type Answered<T> = Completed<T> & { readonly saved: boolean };
 
@@ -68,8 +70,8 @@ export function createAsk({ folder, limits, pace = {}, keyOf = (one) => readKey(
   return {
     /** Every call of this run, without words. */
     calls,
-    async ask<T>({ job, link, messages, shape, prompt }: Question<T>): Promise<Answered<T>> {
-      const about = JSON.stringify([link, messages, prompt]);
+    async ask<T>({ job, link, messages, shape, prompt, ...how }: Question<T>): Promise<Answered<T>> {
+      const about = JSON.stringify([link, messages, prompt, ...(Object.keys(how).length > 0 ? [how] : [])]);
       const file = join(folder, `${createHash('sha256').update(about).digest('hex').slice(0, 24)}.json`);
       const known = shape.safeParse(Reflect.get(Object(read(file)), 'data'));
       if (known.success) return { ok: true, data: known.data, by: link, saved: true };
@@ -81,7 +83,7 @@ export function createAsk({ folder, limits, pace = {}, keyOf = (one) => readKey(
         ...{ keys, limits, forPeople: [] },
       };
       const ai = createAi({ settings, count, record: (call) => void calls.push(call), ...(send ? { send } : {}) });
-      const answer = await ai.complete(job, messages, shape, { words: 'made up', prompt, timeout: 30_000 });
+      const answer = await ai.complete(job, messages, shape, { words: 'made up', prompt, timeout: 30_000, ...how });
       if (answer.ok) writeFileSync(file, JSON.stringify({ link, prompt, messages, data: answer.data }, null, 2));
       return { ...answer, saved: false };
     },

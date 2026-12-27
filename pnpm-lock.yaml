@@ -445,6 +445,9 @@ importers:
       '@caresim/ai':
         specifier: workspace:*
         version: link:../packages/ai
+      '@caresim/api':
+        specifier: workspace:*
+        version: link:../apps/api
       '@caresim/contracts':
         specifier: workspace:*
         version: link:../packages/contracts
