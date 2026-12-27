@@ -20,9 +20,11 @@ type Call = {
 };
 type Answer = { readonly cookies: readonly string[]; readonly text: string };
 
+const isOurs = (value: string, field: string): boolean =>
+  NOT_TYPED.includes(field) || (field === 'reason' && CHOSEN.includes(value)) || UUID.test(value) || !value.trim();
+
 function* stringsIn(value: unknown, field = ''): Generator<string> {
-  if (typeof value === 'string')
-    yield* NOT_TYPED.includes(field) || CHOSEN.includes(value) || UUID.test(value) || !value.trim() ? [] : [value];
+  if (typeof value === 'string') yield* isOurs(value, field) ? [] : [value];
   else if (typeof value === 'object' && value !== null)
     for (const [name, inner] of Object.entries(value)) yield* stringsIn(inner, Array.isArray(value) ? field : name);
 }

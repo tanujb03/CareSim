@@ -3,12 +3,13 @@ import { afterAll, afterEach, describe, expect, test } from 'vitest';
 import { setNow } from '../../clock.ts';
 import type { AssignmentDoc, AttemptDoc, SignalDoc, TurnDoc } from '../../data/collections.ts';
 import { migrate } from '../../data/migrations.ts';
+import { createHandlers } from '../../handlers.ts';
 import type { AuditOfCall } from '../../http/router.ts';
 import { newId } from '../../ids.ts';
 import { centreTools, result } from '../../test/centre.ts';
 import { PASSWORD, type Phone, PIN, signInServer } from '../../test/people.ts';
 import { saveAssignment, saveVersion } from '../../test/practice.ts';
-import { testDatabase } from '../../test/server.ts';
+import { testDatabase, testServer } from '../../test/server.ts';
 import { type Minds, standIn } from './minds.ts';
 import { createMove } from './move.ts';
 import { createTurn } from './turn.ts';
@@ -292,6 +293,31 @@ describe('the same request sent twice', () => {
     later(3 * MINUTE);
     expect((await move(second, id)).answer.deviceNo).toBe(4);
   });
+
+  test('while its first turn is under way it is a new one too, and that turn is lost', async () => {
+    const { second, id } = await visiting();
+    await move(second, id);
+    await change(id, { claim: { token: 'token', turnId: newId(), until: new Date(Date.now() + MINUTE) } });
+    expect((await move(second, id)).answer.deviceNo).toBe(3);
+    expect((await saved(id)).claim).toBeUndefined();
+  });
+
+  test('a turn was saved at the very moment of the move: it goes on after that turn, and is still the same request', async () => {
+    const { userId, centreId, first, id, key } = await visiting();
+    const slowly: typeof database.client.withSession = async (...asked: [never]) => {
+      if ((await saved(id)).n === 0) expect(await speak(first, id, key, 0)).toBe(200);
+      return database.client.withSession(...asked);
+    };
+    const client: typeof database.client = Object.create(database.client, { withSession: { value: slowly } });
+    const slow = createMove({ db, client, identity });
+    const caller = { userId, centreId, roles: ['trainee' as const] };
+    const signIn = { id: newId(), antiForgery: '', language: 'en' as const };
+    const audit: AuditOfCall = { record: async () => undefined, nothingChanged: () => undefined };
+    const one = await slow(caller, signIn, id, { secret: PIN, reason: 'other' }, audit);
+    expect(one).toMatchObject({ n: 1, deviceNo: 2, turns: [{ n: 1 }] });
+    expect((await saved(id)).device.turn).toBe(1);
+    expect(await slow(caller, signIn, id, { secret: PIN, reason: 'other' }, audit)).toEqual(one);
+  });
 });
 
 describe('who and when', () => {
@@ -321,6 +347,20 @@ describe('who and when', () => {
       expect(result(await move(phone, id, { secret: PASSWORD }))).toEqual([403, 'FORBIDDEN']);
     }
     expect((await saved(id)).device.no).toBe(1);
+  });
+
+  test('FORBIDDEN for a guest, whose own visit it is, with the right PIN', async () => {
+    const { id, userId, centreId } = await visiting();
+    const own = await testServer({ handlers: createHandlers({ ...database, identity }) });
+    const asked = { method: 'POST', body: JSON.stringify({ secret: PIN, reason: 'battery' }) };
+    const as = { userId, centreId, roles: ['trainee' as const] };
+    const path = `/api/v1/attempts/${id}/device`;
+    const refused = await own.call(path, { ...asked, as: { ...as, guestVisit: newId() } });
+    expect([refused.status, refused.json().code]).toEqual([403, 'FORBIDDEN']);
+    expect((await saved(id)).device.no).toBe(1);
+    // The same person who is no guest: it was the guest that was refused, and nothing else.
+    expect((await own.call(path, { ...asked, as })).status).toBe(200);
+    await own.close();
   });
 
   test('CONSENT_REQUIRED when the trainer asked for the camera and it was taken back since', async () => {

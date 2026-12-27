@@ -11,12 +11,13 @@ import type { Device } from '../../http/device.ts';
 import { toApiError } from '../../http/errors.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
-import { newToken } from '../../keyed.ts';
+import { keyed } from '../../keyed.ts';
 import type { CrashAfter, CrashOrder } from '../../test/crash.ts';
-import { attemptOf, BATH, DEVICE, deviceDoc, saveVersion } from '../../test/practice.ts';
+import { attemptOf, BATH, DEVICE, saveVersion } from '../../test/practice.ts';
 import { testDatabase } from '../../test/server.ts';
-import { createAttempts, hashOfKey } from './attempts.ts';
+import { createAttempts } from './attempts.ts';
 import { standIn } from './minds.ts';
+import { createMove } from './move.ts';
 import type { PracticeParts } from './service.ts';
 import { createTurn, TURN_TIMES, type TurnReply } from './turn.ts';
 
@@ -36,7 +37,11 @@ afterAll(async () => {
   await database.close();
 });
 
-const identity = {} as PracticeParts['identity'];
+/** Who somebody is was proved elsewhere (move.test.ts). Here it is only about the history. */
+const identity = {
+  proveSecret: async () => undefined,
+  attemptKey: (id: string, no: number, chance: string) => keyed('for-tests', id, String(no), chance),
+} as unknown as PracticeParts['identity'];
 const attempts = () => db.collection<AttemptDoc>('attempts');
 const historyOf = (id: string) => db.collection<TurnDoc>('turns').find({ attemptId: id }).sort({ n: 1 }).toArray();
 const words = (text: string) => ({ text, input: 'text' as const });
@@ -81,6 +86,23 @@ async function send(
     if (code === 'INTERNAL') throw error;
     // Told, and then not saved: that would be the worst of all (INV-08).
     return { code, ...(reply ? { reply } : {}) };
+  }
+}
+
+/** "Bring it here" on a new device. Gives the device and the turn it goes on from, or why it was refused. */
+async function bring({ id, caller }: { id: string; caller: Session }, by: number) {
+  const client = clients[by % clients.length] as MongoClient;
+  const move = createMove({ client, db: client.db(db.databaseName), identity });
+  const signIn = { id: newId(), antiForgery: '', language: 'en' as const };
+  const audit = { record: async () => undefined, nothingChanged: () => undefined };
+  try {
+    const { deviceKey, deviceNo, n } = await move(caller, signIn, id, { secret: '', reason: 'battery' }, audit);
+    return { device: { key: deviceKey, no: deviceNo }, n };
+  } catch (error) {
+    const { code } = toApiError(error);
+    // Another device was faster, or the visit came to its ending.
+    if (code !== 'DEVICE_MOVED' && code !== 'INVALID_STATE') throw error;
+    return code;
   }
 }
 
@@ -197,17 +219,22 @@ test('INV-05 INV-06 INV-07 INV-08 60 visits with everything at once: no gap, no 
       const what = chance(100);
       if (what < 12) {
         // "Continue here" on another device (S3-03).
-        const { no } = ((await attempts().findOne({ _id: one.id })) as AttemptDoc).device;
-        const key = hashOfKey(newToken());
-        const next = deviceDoc({ key, no: no + 1 });
-        const moved = await attempts().findOneAndUpdate(
-          { _id: one.id, 'device.no': no },
-          { $set: { device: next }, $unset: { claim: '' } },
-        );
-        if (moved) {
-          device = { key, no: no + 1 };
-          moves.push({ no: no + 1, n: moved.n });
+        const from = device.no;
+        let isOver = false;
+        // Often two of them press it together, through different servers.
+        const asked = Array.from({ length: 1 + chance(2) }, () => bring(one, chance(4)));
+        for (const moved of await Promise.all(asked)) {
+          if (typeof moved === 'string') {
+            count(`move: ${moved}`);
+            isOver ||= moved === 'INVALID_STATE';
+            continue;
+          }
+          count('moved');
+          moves.push({ no: moved.device.no, n: moved.n });
+          if (moved.device.no > device.no) device = moved.device;
         }
+        // While a visit goes on, one of them has it.
+        if (!isOver) expect(device.no).toBeGreaterThan(from);
       } else if (what < 20) {
         await steps.pause(one.caller, one.id, device).then(
           () => steps.resume(one.caller, one.id, device),
@@ -257,7 +284,15 @@ test('INV-05 INV-06 INV-07 INV-08 60 visits with everything at once: no gap, no 
   expect(faults, `seed ${seed}`).toEqual([]);
   // It was a real attack: turns were saved, lost, doubled and refused.
   expect(saved).toBeGreaterThan(50);
-  for (const code of ['ok', 'TURN_IN_PROGRESS', 'TURN_OUT_OF_ORDER', 'TURN_LOST', 'DEVICE_MOVED'])
+  for (const code of [
+    'ok',
+    'TURN_IN_PROGRESS',
+    'TURN_OUT_OF_ORDER',
+    'TURN_LOST',
+    'DEVICE_MOVED',
+    'moved',
+    'move: DEVICE_MOVED',
+  ])
     expect(codes[code] ?? 0, `${code}, ${JSON.stringify(codes)}`).toBeGreaterThan(0);
   if (process.env.ATTACK_SAYS) console.log(`ATTACK ${JSON.stringify({ seed, saved, codes })}`);
 });

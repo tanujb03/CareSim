@@ -35,7 +35,11 @@ export function createMove({ client, db, identity }: Pick<PracticeParts, 'client
     return doc;
   }
 
-  /** The answer to the first one was lost, and nothing has happened since: the same key again, and not a second move. */
+  /**
+   * The answer to the first one was lost, and nothing has happened since: the same key again, and not a second move.
+   * Two tabs of one browser share a sign-in, so both can hold this key. The server cannot tell them apart. That only one
+   * of them acts is the work of the lock in the browser.
+   */
   const isSameRequest = ({ device, n, claim }: AttemptDoc, signIn: SignIn): boolean =>
     device.no > 1 &&
     device.signInId === signIn.id &&
