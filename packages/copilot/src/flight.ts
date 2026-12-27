@@ -1,12 +1,15 @@
 import { BEAK_DOWN, PECK, type SparrowProps, type Spot, TIME, WAIT, wantsLessMotion } from '@caresim/ui';
-import { isThere } from './on-page.ts';
+import { isThere, pressPoint, wholeOf } from './on-page.ts';
 import { sleep } from './settle.ts';
-import { restingPlace, spotOn } from './spot.ts';
+import { restingPlace, type Stand, spotOn } from './spot.ts';
+
+/** "away": its control has been scrolled out of view, so it points at nothing and is not drawn. */
+export type Shown = SparrowProps & { away?: boolean };
 
 /** The sparrow on the page: where it is, and what it does there. Its component only draws this. */
 export interface Flight {
   /** Nothing: it is not shown. */
-  now(): SparrowProps | undefined;
+  now(): Shown | undefined;
   onChange(listener: () => void): () => void;
   /** Flies to a control and lands. */
   to(element: HTMLElement, signal: AbortSignal, asks?: boolean): Promise<void>;
@@ -24,12 +27,12 @@ export interface Flight {
 }
 
 export function createFlight(): Flight {
-  let state: SparrowProps | undefined;
+  let state: Shown | undefined;
   let perch: HTMLElement | undefined;
   let isAsking = false;
   let marked: HTMLElement | undefined;
   const listeners = new Set<() => void>();
-  const set = (next: SparrowProps | undefined) => {
+  const set = (next: Shown | undefined) => {
     state = next;
     for (const listener of listeners) listener();
   };
@@ -41,8 +44,9 @@ export function createFlight(): Flight {
   /** The page moved under it. */
   const follow = () => {
     if (!state || state.pose === 'fly' || !perch?.isConnected || !isThere(perch)) return;
-    const at = spotOn(perch, isAsking);
-    if (at.x !== state.at.x || at.y !== state.at.y) set({ ...state, from: at, at });
+    if (!pressPoint(wholeOf(perch))) return state.away ? undefined : set({ ...state, away: true });
+    const { turned = false, ...at } = spotOn(perch, isAsking);
+    if (state.away || at.x !== state.at.x || at.y !== state.at.y) set({ ...state, from: at, at, turned, away: false });
   };
   const watch = (on: boolean) => {
     const change = on ? window.addEventListener : window.removeEventListener;
@@ -50,7 +54,8 @@ export function createFlight(): Flight {
     change('resize', follow);
   };
 
-  async function fly(at: Spot, signal: AbortSignal) {
+  let landings = 0;
+  async function fly({ turned = false, ...at }: Stand, signal: AbortSignal) {
     const from = place();
     if (!state) watch(true);
     const isFar = Math.hypot(at.x - from.x, at.y - from.y) > 1;
@@ -58,7 +63,12 @@ export function createFlight(): Flight {
       set({ from, at, pose: 'fly' });
       await sleep(TIME.place, signal);
     }
-    set({ from: at, at, pose: 'land' });
+    if (isFar && wantsLessMotion() && state) {
+      set({ ...state, leaving: true });
+      await sleep(TIME.quick, signal);
+    }
+    if (isFar) landings += 1;
+    set({ from: at, at, pose: 'land', turned, landing: landings });
   }
 
   const mark: Flight['mark'] = (element, how = 'here') => {

@@ -243,16 +243,24 @@ export interface SparrowProps {
   pose: SparrowPose;
   /** The person stopped it: it stays where it is, even in the air. */
   held?: boolean;
+  /** It stands left of what it looks at, so it is turned round. */
+  turned?: boolean;
+  /** With less motion it fades out before it appears at the next place. */
+  leaving?: boolean;
+  /** Counts the places, so that it fades in at each new one, and not when the page moves under it. */
+  landing?: number;
 }
 
 /** The bird alone, for whoever keeps the time: CopilotSparrow above, and the Copilot's hand. */
-export function Sparrow({ from, at, pose, held = false }: SparrowProps) {
+export function Sparrow(props: SparrowProps) {
+  const { from, at, pose, held = false, turned = false, leaving = false } = props;
+  const { landing = `${at.x} ${at.y}` } = props;
   const still = useReducedMotion();
   const bend = { x: (from.x + at.x) / 2, y: Math.min(from.y, at.y) - Math.abs(at.x - from.x) / 8 };
   const path = `M${from.x} ${from.y} Q${bend.x} ${bend.y} ${at.x} ${at.y}`;
   const flying = pose === 'fly';
-  // The pictures look to the left. Only in flight is the bird turned round, so that it never flies tail first.
-  const toTheRight = flying && at.x > from.x;
+  // The pictures look to the left. It never flies tail first, and never turns its tail to what it points at.
+  const toTheRight = flying ? at.x > from.x : turned;
   return (
     <div className={classes('sparrow-layer', held && 'is-held')} aria-hidden="true">
       {flying && (
@@ -261,8 +269,8 @@ export function Sparrow({ from, at, pose, held = false }: SparrowProps) {
         </svg>
       )}
       <span
-        key={still ? `${at.x} ${at.y}` : 'sparrow'}
-        className={classes('sparrow', `sparrow--${pose}`, toTheRight && 'sparrow--right')}
+        key={still ? landing : 'sparrow'}
+        className={classes('sparrow', `sparrow--${pose}`, toTheRight && 'sparrow--right', leaving && 'is-leaving')}
         style={flying ? { offsetPath: `path("${path}")` } : { left: at.x, top: at.y }}
       >
         <span className="clay" />

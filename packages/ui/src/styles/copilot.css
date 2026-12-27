@@ -230,6 +230,12 @@
     outline: var(--rule-4) solid var(--marigold);
     outline-offset: var(--rule-4);
   }
+  /* Whoever comes there by keyboard sees their own ring too, inside the marigold. */
+  [data-copilot="press"]:focus-visible {
+    outline: var(--rule-3) solid var(--bucket);
+    outline-offset: var(--rule-2);
+    box-shadow: 0 0 0 calc(var(--rule-4) + var(--rule-4)) var(--marigold);
+  }
   .sparrow-layer svg {
     position: absolute;
     width: 100%;
@@ -284,6 +290,11 @@
       offset-distance: 100%;
     }
   }
+  @keyframes fade-away {
+    to {
+      opacity: 0;
+    }
+  }
   @keyframes trail {
     from {
       stroke-dashoffset: 0.2;
@@ -299,6 +310,10 @@
     /* biome-ignore lint/complexity/noImportantStyles: wins over the rule that stops all movement */
     animation: appear var(--time-quick) linear !important;
   }
+  [data-motion="reduced"] .sparrow.is-leaving {
+    /* biome-ignore lint/complexity/noImportantStyles: wins over the rule that stops all movement */
+    animation: fade-away var(--time-quick) linear both !important;
+  }
   [data-motion="reduced"] .sparrow--tap .clay {
     background: url("../../assets/clay/sparrow-press.webp") center / contain no-repeat;
   }
@@ -309,6 +324,10 @@
     .sparrow {
       /* biome-ignore lint/complexity/noImportantStyles: wins over the rule that stops all movement */
       animation: appear var(--time-quick) linear !important;
+    }
+    .sparrow.is-leaving {
+      /* biome-ignore lint/complexity/noImportantStyles: wins over the rule that stops all movement */
+      animation: fade-away var(--time-quick) linear both !important;
     }
   }
   /* With no strips moving, each still picture stands for its strip. */

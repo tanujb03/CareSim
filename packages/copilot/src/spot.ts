@@ -16,9 +16,14 @@ function sizeOfBird(): number {
   return Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sparrow')) || 84;
 }
 
-const bodyAt = ({ x, y }: Spot, size: number): Box => ({
-  ...{ left: x - BODY.left * size, right: x + BODY.right * size },
-  ...{ top: y - BODY.up * size, bottom: y },
+/** Where it stands. Its pictures look to the left. "turned": it stands left of the control, and looks to the right. */
+export type Stand = Spot & { turned?: boolean };
+
+const bodyAt = ({ x, y, turned = false }: Stand, size: number): Box => ({
+  left: x - (turned ? BODY.right : BODY.left) * size,
+  right: x + (turned ? BODY.left : BODY.right) * size,
+  top: y - BODY.up * size,
+  bottom: y,
 });
 const meet = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
@@ -52,18 +57,31 @@ function wordsBefore(element: HTMLElement): DOMRect[] {
 /** How much of the page must be free above a control for the whole bird. */
 export const roomAbove = (): number => BODY.up * sizeOfBird();
 
+/** Every place on the screen where a box of this size fits, the nearest to the control first. */
+function nearest(control: Box, box: { width: number; height: number }): Spot[] {
+  const places: (Spot & { far: number })[] = [];
+  const middle = { x: (control.left + control.right) / 2, y: (control.top + control.bottom) / 2 };
+  for (let y = 0; y + box.height <= window.innerHeight; y += STEP)
+    for (let x = 0; x + box.width <= window.innerWidth; x += STEP)
+      places.push({ x, y, far: Math.hypot(x + box.width / 2 - middle.x, y + box.height / 2 - middle.y) });
+  return places.sort((a, b) => a.far - b.far);
+}
+
 /** "asks": a person must press it, so nothing of the question may be covered either. */
-export function spotOn(element: HTMLElement, asks = false): Spot {
+export function spotOn(element: HTMLElement, asks = false): Stand {
   const size = sizeOfBird();
-  const { left, right, top, bottom } = wholeOf(element).getBoundingClientRect();
+  const control = wholeOf(element).getBoundingClientRect();
+  const { left, right, top, bottom } = control;
   const words = asks ? wordsBefore(element) : wordsAround(element);
-  const free = (spot: Spot) => !words.some((line) => meet(bodyAt(spot, size), line));
+  const free = (spot: Stand) => !words.some((line) => meet(bodyAt(spot, size), line));
   const [first, last] = [BODY.left * size, window.innerWidth - BODY.right * size];
   const inside = (x: number) => Math.min(last, Math.max(first, x));
-  // Beside the control, at its foot, or as low as its head needs. Its pictures look to the left, so the right side comes first.
-  const beside = [right + first, left - BODY.right * size]
-    .filter((x) => x >= first && x <= last)
-    .map((x) => ({ x, y: Math.max(bottom, BODY.up * size) }));
+  // Beside the control, at its foot, or as low as its head needs. It looks at the control from either side.
+  const foot = Math.max(bottom, BODY.up * size);
+  const beside: Stand[] = [
+    ...(right + first <= last ? [{ x: right + first, y: foot }] : []),
+    ...(left - (BODY.left + BODY.right) * size >= 0 ? [{ x: left - first, y: foot, turned: true }] : []),
+  ];
 
   // At the very top of a page it would be cut off on top.
   const [next] = beside;
@@ -74,30 +92,54 @@ export function spotOn(element: HTMLElement, asks = false): Spot {
     if (free(middle)) return middle;
   }
   for (let x = end; x >= begin; x -= STEP) if (free({ x, y: top })) return { x, y: top };
-  if (asks) return beside.find(free) ?? { x: end, y: top };
+  if (asks) {
+    const near = beside.find(free);
+    if (near) return near;
+    // A narrow screen has no room on either side. Then it stands as near as it can without covering a word.
+    const body = { width: (BODY.left + BODY.right) * size, height: BODY.up * size };
+    const stands = nearest(control, body).map(({ x, y }): Stand => {
+      const turned = x + body.width / 2 < (left + right) / 2;
+      return { x: x + (turned ? BODY.right : BODY.left) * size, y: y + body.height, turned };
+    });
+    return stands.find((spot) => free(spot) && !meet(bodyAt(spot, size), control)) ?? { x: end, y: top };
+  }
   // Its name above fills the whole width: on top of that name.
   return { x: end, y: Math.min(top, ...words.map((line) => line.top)) };
 }
 
-/** Where "Please press this yourself" stands: near the control, and on no words. Of this size it is drawn. */
-export function noteSpot(element: HTMLElement, bird: Spot, note: { width: number; height: number }): Spot {
+/**
+ * Where "Please press this yourself" stands: near the control, on no words, and not so near to another control that it
+ * could mean that one. Of this size it is drawn.
+ */
+export function noteSpot(element: HTMLElement, bird: Stand, note: { width: number; height: number }): Spot {
   const size = sizeOfBird();
-  const { left, right, top, bottom } = wholeOf(element).getBoundingClientRect();
+  const control = wholeOf(element).getBoundingClientRect();
+  const { left, right, top, bottom } = control;
   const words = wordsBefore(element);
-  const [furthest, lowest] = [window.innerWidth - note.width - STEP, window.innerHeight - note.height - STEP];
+  const root = element.closest('[role=dialog]') ?? element.closest('main') ?? document.body;
+  const others = [...root.querySelectorAll('[data-control]')].filter(
+    (one) => !element.contains(one) && !one.contains(element),
+  );
+  const boxes = others.map((one) => one.getBoundingClientRect());
   const body = bodyAt(bird, size);
+  const boxAt = ({ x, y }: Spot, wider = 0) => ({
+    ...{ left: x - wider, right: x + note.width + wider },
+    ...{ top: y - wider, bottom: y + note.height + wider },
+  });
+  const isFree = (spot: Spot) => ![...words, ...boxes, control, body].some((other) => meet(boxAt(spot), other));
+  // A finger's width from any other control.
+  const isClear = (spot: Spot) => isFree(spot) && !boxes.some((other) => meet(boxAt(spot, 2 * STEP), other));
+  const fits = ({ x, y }: Spot) =>
+    x >= 0 && y >= 0 && x + note.width <= window.innerWidth && y + note.height <= window.innerHeight;
   const places = [
-    { x: body.right + STEP, y: top - note.height - STEP },
     { x: left, y: bottom + 2 * STEP },
+    { x: body.right + STEP, y: top - note.height - STEP },
+    { x: left, y: top - note.height - STEP },
     { x: right + 2 * STEP, y: top },
     { x: body.left - note.width - STEP, y: top - note.height - STEP },
-  ].map(({ x, y }) => ({ x: Math.min(furthest, Math.max(STEP, x)), y: Math.min(lowest, Math.max(STEP, y)) }));
-  const own = { left, right, top, bottom };
-  const isFree = ({ x, y }: Spot) => {
-    const box = { left: x, right: x + note.width, top: y, bottom: y + note.height };
-    return ![...words, own, body].some((other) => meet(box, other));
-  };
-  return places.find(isFree) ?? { x: Math.min(furthest, Math.max(STEP, left)), y: Math.min(lowest, bottom + 2 * STEP) };
+  ].filter(fits);
+  const anywhere = () => nearest(control, note);
+  return places.find(isClear) ?? anywhere().find(isClear) ?? anywhere().find(isFree) ?? { x: STEP, y: STEP };
 }
 
 /** Where it rests: on the white line at the foot of the side band, or on the bar of a phone. */

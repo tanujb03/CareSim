@@ -139,7 +139,9 @@ const landing = (page: Page) =>
       return [...range.getClientRects()].filter(({ width, height }) => width > 1 && height > 1);
     });
     // Its body, from the pictures: 34 px to the left of its feet, 38 to the right, and 67 up.
-    const body = { left: bird.left - 34, right: bird.left + 38, top: bird.top - 67, bottom: bird.top };
+    const isTurned = document.querySelector('.sparrow-page .sparrow--right') !== null;
+    const [before, behind] = isTurned ? [38, 34] : [34, 38];
+    const body = { left: bird.left - before, right: bird.left + behind, top: bird.top - 67, bottom: bird.top };
     const box = whole.getBoundingClientRect();
     return {
       covers: lines.filter(
@@ -172,6 +174,7 @@ const PLACES = [
   ['/me', 'anyManager'],
   ['/me', 'trainee'],
 ] as const;
+type Screen = readonly [string, Record<string, unknown>];
 const SCREENS = [
   ['a laptop', { viewport: { width: 1280, height: 800 } }],
   ['a laptop at 200% zoom', { viewport: { width: 640, height: 400 } }],
@@ -179,10 +182,7 @@ const SCREENS = [
   ['a phone at 200% zoom', { ...devices['Pixel 7'], viewport: { width: 206, height: 420 } }],
 ] as const;
 
-for (const [screen, { defaultBrowserType: _, ...use }] of SCREENS as readonly (readonly [
-  string,
-  Record<string, unknown>,
-])[])
+for (const [screen, { defaultBrowserType: _, ...use }] of SCREENS as readonly Screen[])
   test.describe(() => {
     test.use(use);
     test(`the sparrow lands on controls of every kind on ${screen}, and covers none of their words`, async ({
@@ -288,7 +288,9 @@ const coveredWords = (page: Page) =>
     const note = document.querySelector('.sparrow-note')?.getBoundingClientRect();
     const root = document.querySelector('[role=dialog]') ?? document.querySelector('main');
     if (!bird || !note || !root) throw new Error('Nothing to look at');
-    const boxes = [note, { left: bird.left - 34, right: bird.left + 38, top: bird.top - 67, bottom: bird.top }];
+    const isTurned = document.querySelector('.sparrow-page .sparrow--right') !== null;
+    const [before, behind] = isTurned ? [38, 34] : [34, 38];
+    const boxes = [note, { left: bird.left - before, right: bird.left + behind, top: bird.top - 67, bottom: bird.top }];
     const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const covered: string[] = [];
     while (texts.nextNode()) {
@@ -338,32 +340,60 @@ const QUESTIONS: Record<string, { button: RegExp; open: (page: Page) => Promise<
 };
 const state = async (page: Page, path: string, name: string) => PAGES[path]?.[name]?.(page);
 
-for (const [route, { button, open }] of Object.entries(QUESTIONS))
-  test(`INV-10 the hand refuses ${route} on its page, and asks the person to press`, async ({ page }) => {
-    await open(page);
-    const asked: string[] = [];
-    page.on('request', (request) => request.method() !== 'GET' && asked.push(request.url()));
-    const { controls = [] } = (await look(page)) ?? {};
-    const [critical, other] = controls.filter(({ risk }) => risk === 'critical');
-    if (!critical || other) throw new Error('One critical control was expected');
-    expect(critical.label).toMatch(button);
-    for (const step of [
-      { do: 'click', control: critical.id },
-      { do: 'type', control: critical.id, text: 'x' },
-      { do: 'choose', control: critical.id, value: 'on' },
-      { do: 'point', control: critical.id },
-    ] as const)
-      expect(await take(page, step)).toEqual({ ok: false, why: 'critical' });
-    await expect(page.locator('.sparrow-page .sparrow')).toHaveClass(/sparrow--look/);
-    await expect(page.getByText('Please press this yourself')).toBeVisible();
-    const ring = page.locator('[data-copilot=press]');
-    await expect(ring).toHaveAttribute('data-risk', 'critical');
-    await expect(ring).not.toBeFocused();
-    expect(await landing(page)).toMatchObject({ covers: 0, isWhole: true });
-    // Whoever is to press must be able to read the whole question first.
-    expect(await coveredWords(page)).toEqual([]);
-    await page.screenshot({ path: `test-results/press-${route}.png` });
-    expect(asked).toEqual([]);
+/** Which control the note stands nearest to, and whether the sparrow has its beak or its tail towards the button. */
+const meaning = (page: Page) =>
+  page.evaluate(() => {
+    const note = document.querySelector('.sparrow-note')?.getBoundingClientRect();
+    const bird = document.querySelector('.sparrow-page .sparrow');
+    const button = document.querySelector('[data-copilot=press]');
+    const root = document.querySelector('[role=dialog]') ?? document.querySelector('main');
+    if (!note || !bird || !button || !root) throw new Error('Nothing to look at');
+    const apart = (element: Element) => {
+      const box = element.getBoundingClientRect();
+      const x = Math.max(box.left - note.right, note.left - box.right, 0);
+      const y = Math.max(box.top - note.bottom, note.top - box.bottom, 0);
+      return Math.hypot(x, y);
+    };
+    const others = [...root.querySelectorAll('[data-control]')].filter((one) => one !== button);
+    const nearest = Math.min(...others.map(apart));
+    const { left, right } = button.getBoundingClientRect();
+    const x = bird.getBoundingClientRect().left;
+    const isTurned = bird.classList.contains('sparrow--right');
+    const isAway = (x < left && !isTurned) || (x > right && isTurned);
+    return { near: apart(button) <= nearest ? 'the critical one' : 'another one', looks: isAway ? 'away' : 'at it' };
+  });
+
+for (const [screen, { defaultBrowserType: _, ...use }] of SCREENS as readonly Screen[])
+  test.describe(() => {
+    test.use(use);
+    for (const [route, { button, open }] of Object.entries(QUESTIONS))
+      test(`INV-10 the hand refuses ${route} on ${screen}, and asks the person to press`, async ({ page }) => {
+        await open(page);
+        const asked: string[] = [];
+        page.on('request', (request) => request.method() !== 'GET' && asked.push(request.url()));
+        const { controls = [] } = (await look(page)) ?? {};
+        const [critical, other] = controls.filter(({ risk }) => risk === 'critical');
+        if (!critical || other) throw new Error('One critical control was expected');
+        expect(critical.label).toMatch(button);
+        for (const step of [
+          { do: 'click', control: critical.id },
+          { do: 'type', control: critical.id, text: 'x' },
+          { do: 'choose', control: critical.id, value: 'on' },
+          { do: 'point', control: critical.id },
+        ] as const)
+          expect(await take(page, step)).toEqual({ ok: false, why: 'critical' });
+        await expect(page.locator('.sparrow-page .sparrow')).toHaveClass(/sparrow--look/);
+        await expect(page.getByText('Please press this yourself')).toBeVisible();
+        const ring = page.locator('[data-copilot=press]');
+        await expect(ring).toHaveAttribute('data-risk', 'critical');
+        await expect(ring).not.toBeFocused();
+        expect(await landing(page)).toMatchObject({ covers: 0, isWhole: true });
+        expect(await meaning(page)).toEqual({ near: 'the critical one', looks: 'at it' });
+        // Whoever is to press must be able to read the whole question first.
+        expect(await coveredWords(page)).toEqual([]);
+        await page.screenshot({ path: `test-results/press-${route}-${screen.replace(/\W+/g, '-')}.png` });
+        expect(asked).toEqual([]);
+      });
   });
 
 test('INV-10 the person presses what the sparrow looks at, and then it flies home', async ({ page }) => {
@@ -455,4 +485,24 @@ test('two managers changed the same: what neither page nor API has as a name is 
   const sent = JSON.stringify(await look(page));
   expect(sent).toContain('batches.settle.name');
   for (const name of ['Dadar', 'Thane', 'Dawn']) expect(sent).not.toContain(name);
+});
+
+test('scrolled out of view, the sparrow and its words go with the button, and come back with it', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 400 });
+  await QUESTIONS['people.invite']?.open(page);
+  expect(await take(page, { do: 'click', control: 'invite.send' })).toEqual({ ok: false, why: 'critical' });
+  const note = page.getByText('Please press this yourself');
+  await expect(note).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(note).toHaveCount(0);
+  await expect(page.locator('.sparrow-page .sparrow')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Invite 1 trainee' }).scrollIntoViewIfNeeded();
+  await expect(note).toBeVisible();
+  // By keyboard the button wears the person's own ring as well.
+  const button = page.locator('[data-copilot=press]');
+  const before = await button.evaluate((element) => getComputedStyle(element).outlineColor);
+  await page.getByLabel('Names, one on each line').focus();
+  await page.keyboard.press('Tab');
+  await expect(button).toBeFocused();
+  expect(await button.evaluate((element) => getComputedStyle(element).outlineColor)).not.toBe(before);
 });
