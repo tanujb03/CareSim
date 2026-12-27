@@ -1,4 +1,4 @@
-import type { CreateGoal, Framework, Goal, UpdateGoal } from '@caresim/contracts';
+import type { Coverage, CreateGoal, Framework, Goal, UpdateGoal } from '@caresim/contracts';
 import { type ClientSession, type Db, type MongoClient, MongoServerError } from 'mongodb';
 import type { z } from 'zod';
 import type { ScopedDocs } from '../../data/collections.ts';
@@ -7,8 +7,14 @@ import { createScopes } from '../../data/scope.ts';
 import { ApiError, wrongField } from '../../http/errors.ts';
 import type { AuditOfCall } from '../../http/router.ts';
 import type { Session } from '../../http/session.ts';
+import type { Studio } from '../studio/service.ts';
 
-type Parts = { readonly client: MongoClient; readonly db: Db };
+type Parts = {
+  readonly client: MongoClient;
+  readonly db: Db;
+  /** The scenarios open to trainees that name one of these criteria. `studio` owns them. */
+  readonly published: Studio['versions']['published'];
+};
 export type CourseFramework = ReturnType<typeof createFramework>;
 
 const shownCourse = ({ _id, code, version, sourceUrl, checkedOn, units }: ScopedDocs['frameworks']): Framework => ({
@@ -25,7 +31,7 @@ function twice(ids: readonly string[]): string | undefined {
 }
 
 /** The official course, which nobody edits, and beside it the goals that each centre writes (SDD 4.2). */
-export function createFramework({ client, db }: Parts) {
+export function createFramework({ client, db, published }: Parts) {
   const scopes = createScopes(db);
   const frameworks = scoped(db, 'frameworks');
   const goals = scoped(db, 'goals');
@@ -74,6 +80,25 @@ export function createFramework({ client, db }: Parts) {
             throw wrongField('version', 'in_use');
           throw error;
         }),
+    },
+
+    /** Every criterion of a course, in its own words, with the scenarios that can show it (design 4.2). */
+    async coverage(caller: Session, frameworkId: string, reader: string): Promise<z.infer<typeof Coverage>> {
+      const { units } = await frameworks.get(scopes.platform(caller), frameworkId);
+      const criteria = units.flatMap((unit) => unit.criteria);
+      const open = await published(
+        caller,
+        criteria.map(({ id }) => id),
+      );
+      const canShow = (id: string) =>
+        open.filter(({ content }) => content.rubric.some((row) => row.criterionId === id && row.shownBy.length > 0));
+      const items = criteria.map(({ id, text }) => ({
+        ...{ criterionId: id, text },
+        scenarios: canShow(id).map(({ scenarioId, content: { text: words } }) => ({
+          ...{ id: scenarioId, name: words[reader]?.title ?? words.en?.title ?? '' },
+        })),
+      }));
+      return { items };
     },
 
     goals: {

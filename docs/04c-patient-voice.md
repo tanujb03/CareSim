@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Version | 1.2 |
-| Written | 23 December 2026 (Day 0). Changed on Day 3: one listener instead of five |
-| Status | **Voice chosen by ear on Day 4:** Sarvam Bulbul v3, speaker `rahul`. All lines are made once Tanuj has chosen the pace |
+| Version | 1.4 |
+| Written | 23 December 2026 (Day 0). Changed on Day 3: one listener instead of five. On Day 4: a ready voice instead of a described one, because Tanuj heard every sample of the described voices, and none sounded Indian |
+| Status | **Voice chosen by ear on Day 4:** Sarvam Bulbul v3, speaker `rahul`. All lines are made; Tanuj is listening to them |
 | Rules | Design document section 15.2 and INV-23 |
-| Tanuj's turn | Choose the pace, and listen to all lines |
+| Tanuj's turn | Say which lines sound wrong |
 
 ## 1. Who we are listening for
 

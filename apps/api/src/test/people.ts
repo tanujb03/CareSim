@@ -135,8 +135,8 @@ export function newPhone(server: TestServer, own: Record<string, string> = {}) {
     activate: (login: string, code: string, newSecret = PIN) =>
       call('POST', '/auth/activate', { login, code, newSecret, adultConfirmed: true }),
     /** As the page does it: a person presses the button, and the code goes with these exact contents. */
-    async confirmed(route: RouteId, id: string, body?: unknown, extra: Record<string, string> = {}) {
-      const path = ROUTES[route].path.replace('/api/v1', '').replace(/:\w+/, id);
+    async confirmed(route: RouteId, id: string, body?: unknown, extra: Record<string, string> = {}, n = 1) {
+      const path = ROUTES[route].path.replace('/api/v1', '').replace(/:\w+/, id).replace(':n', String(n));
       const contents = body === undefined ? undefined : JSON.stringify(body);
       const bodyHash = createHash('sha256')
         .update(contents ?? '')

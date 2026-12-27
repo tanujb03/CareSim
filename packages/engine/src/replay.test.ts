@@ -136,13 +136,16 @@ test('what other packages can use', () => {
     'checkScenario',
     'findPathNotTaken',
     'findQuote',
+    'findWords',
     'groupOf',
     'keepProven',
     'playEvent',
     'playTurn',
+    'quickFindings',
     'recompute',
     'replay',
     'runSwarm',
     'startState',
+    'wordsOf',
   ]);
 });

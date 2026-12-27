@@ -1,11 +1,11 @@
-# CareSim: Product Spec v3.5
+# CareSim: Product Spec v3.6
 
 | | |
 |---|---|
 | Written | 23 December 2026. Changed on Day 3: one person scores, records and listens (sections 6 and 9) |
 | Owner | Tanuj |
 | Status | Agreed direction. Technical detail now lives in `02-system-design.md`, which wins if the two differ |
-| Replaces | v3.4, v3.1, v3.0, v2.0 and the v1.5 handoff |
+| Replaces | v3.5, v3.4, v3.1, v3.0, v2.0 and the v1.5 handoff |
 | Read with | `01a-problem-map.md`: every sub-problem, its fix and the evidence. IDs like `H4` point there |
 
 This file is written to stand alone, so a new Claude Code session on any account can start from it.
@@ -239,7 +239,7 @@ These are targets, not results. Only measured numbers are published.
 |---|---|
 | Hidden facts revealed early | Scripted attempts to extract them, with and without the locked-facts design |
 | Events correctly identified | Compared with hand-labelled messages, per language |
-| Agreement with people | About 40 conversations scored by one person and by the AI, separately. 10 of them scored twice by that person |
+| Agreement with one careful reader | About 40 conversations scored by one person and by the AI, separately. 10 of them scored twice by that person |
 | Safety errors missed | Reported on its own |
 | Language fairness | The same conversation in each tested language should score the same |
 | Speech recognition | Error rate on our own recordings, per language and engine |

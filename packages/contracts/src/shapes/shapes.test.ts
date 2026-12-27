@@ -219,6 +219,8 @@ const EXAMPLES: Record<keyof typeof SHAPES, [good: object, bad: object]> = {
       status: 'draft',
       content,
       findings: [],
+      findingsAre: 'quick',
+      note: 'Please check the ending',
       decisions: [],
       languages: [{ language: 'mr', approved: false }],
     },

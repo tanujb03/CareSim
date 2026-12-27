@@ -5,6 +5,7 @@ import {
   findQuote,
   LIBRARY,
   playTurn,
+  quickFindings,
   runSwarm,
   startState,
   type TurnEvent,
@@ -51,6 +52,22 @@ describe.each(SCENARIOS)('%s', (_, { content, goals, clinicallyReviewed }) => {
       const { title, briefing, contentNote } = wordsIn(content, language);
       expect(words).toEqual({ title, briefing, contentNote });
     }
+  });
+
+  test('what is seen at once is a part of what the whole check finds', () => {
+    // One hole of each kind that needs no walking: two main endings, no prepared lines, and a language nobody approved.
+    const holes = {
+      ...content,
+      endings: content.endings.map((one) => ({ ...one, main: true })),
+      text: { ...content.text, en: { ...content.text.en, stages: {} } },
+    };
+    for (const one of [content, holes]) {
+      const { findings } = checkScenario(one, ['en']);
+      expect(findings).toEqual(expect.arrayContaining(quickFindings(one, ['en'])));
+    }
+    expect(new Set(quickFindings(holes, ['en']).map(({ code }) => code))).toEqual(
+      new Set(['CHK-10', 'CHK-15', 'CHK-18']),
+    );
   });
 
   test('the checker finds nothing, with every language switched on', () => {

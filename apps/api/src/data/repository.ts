@@ -18,6 +18,7 @@ import {
   type ScopeOf,
   type SystemDocs,
 } from './collections.ts';
+import { removableFrom, unlockedFor } from './locks.ts';
 import { isIssued, type Scope, visibleTo } from './scope.ts';
 import { asOfNow, knowsTheTime } from './time.ts';
 
@@ -42,7 +43,8 @@ function inOrder(value: unknown): unknown {
       .map(([k, v]) => [k, inOrder(v)]),
   );
 }
-const fingerprint = (value: unknown) =>
+/** Of what is in it, whatever the order of its fields. */
+export const fingerprint = (value: unknown): string =>
   createHash('sha256')
     .update(JSON.stringify(inOrder(value)))
     .digest('hex');
@@ -238,13 +240,13 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
       const { within: limit } = limitOf(name, scope);
       if (limit !== 'all' && limit.field in changes) mustBeWithin(limit, changes);
       const saved = await collection.findOneAndUpdate(
-        within(scope, 'change', { _id: id, rev }),
+        within(scope, 'change', { $and: [{ _id: id, rev }, unlockedFor(name, changes)] }),
         { $set: { ...changes, changedBy: scope.userId, changedAt: now() }, $inc: { rev: 1 } },
         { returnDocument: 'after', ignoreUndefined: true, ...(session ? { session } : {}) },
       );
       if (saved) return asOfNow(name, saved as unknown as D);
       const current = (await get(scope, id, session ? { session } : {})) as unknown as Document;
-      // Readable and up to date, yet not theirs to change: a guest and the prepared demo.
+      // Readable and up to date, yet not theirs to change: a guest and the prepared demo. Or nobody's: see locks.ts.
       if (current.rev === rev) throw new ApiError('FORBIDDEN');
       const by = await nameOf(current.changedBy, scope, session ? { session } : {});
       throw new ApiError('EDIT_CONFLICT', {
@@ -254,7 +256,8 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
 
     /** What the server keeps for itself, such as a counter. Nobody edits it, so `rev` and "who saved last" stay. */
     async note(scope: S, id: string, changes: Changes<D>, { session }: InTransaction = {}): Promise<D> {
-      const saved = await collection.findOneAndUpdate(within(scope, 'change', { _id: id }), noted(scope, changes, []), {
+      const ask = { $and: [{ _id: id }, unlockedFor(name, changes)] };
+      const saved = await collection.findOneAndUpdate(within(scope, 'change', ask), noted(scope, changes, []), {
         returnDocument: 'after',
         ignoreUndefined: true,
         ...(session ? { session } : {}),
@@ -275,7 +278,7 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
       { session, without = [] }: InTransaction & Without<D> = {},
     ): Promise<D | undefined> {
       const saved = await collection.findOneAndUpdate(
-        within(scope, 'change', { $and: [{ _id: id }, ask] }),
+        within(scope, 'change', { $and: [{ _id: id }, ask, unlockedFor(name, changes, without)] }),
         noted(scope, changes, without),
         { returnDocument: 'after', ignoreUndefined: true, ...(session ? { session } : {}) },
       );
@@ -290,18 +293,23 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
       { session, without = [] }: InTransaction & Without<D> = {},
     ): Promise<number> {
       const to = noted(scope, changes, without);
-      return (await collection.updateMany(within(scope, 'change', ask), to, session ? { session } : {})).modifiedCount;
+      const asked = within(scope, 'change', { $and: [ask, unlockedFor(name, changes, without)] });
+      return (await collection.updateMany(asked, to, session ? { session } : {})).modifiedCount;
     },
 
     /** For a privacy deletion alone (INV-05): the person whose words these are wants them gone. */
     async erase(scope: S, ask: Filter<D>, { session }: { readonly session: ClientSession }): Promise<number> {
-      return (await collection.deleteMany(within(scope, 'change', ask), { session })).deletedCount;
+      const asked = within(scope, 'change', { $and: [ask, removableFrom(name)] });
+      return (await collection.deleteMany(asked, { session })).deletedCount;
     },
 
-    /** Only where a new document takes the place of this one, in the same transaction. */
+    /** Only where a new document takes the place of this one, or a draft is thrown away, in the same transaction. */
     async replaced(scope: S, id: string, { session }: { readonly session: ClientSession }): Promise<void> {
       neverChanged(name);
-      const { deletedCount } = await collection.deleteOne(within(scope, 'change', { _id: id }), { session });
+      const { deletedCount } = await collection.deleteOne(
+        within(scope, 'change', { $and: [{ _id: id }, removableFrom(name)] }),
+        { session },
+      );
       if (deletedCount !== 1) throw new ApiError('NOT_FOUND');
     },
   };

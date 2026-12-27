@@ -12,6 +12,8 @@ import { platformRoutes } from './modules/platform/routes.ts';
 import type { Minds } from './modules/practice/minds.ts';
 import { practiceRoutes } from './modules/practice/routes.ts';
 import { createPractice } from './modules/practice/service.ts';
+import { studioRoutes } from './modules/studio/routes.ts';
+import { createStudio } from './modules/studio/service.ts';
 
 type Parts = {
   readonly client: MongoClient;
@@ -22,11 +24,17 @@ type Parts = {
 };
 
 /** Every route that is built. The server and the isolation test both use this list, so neither can miss one. */
-export const createHandlers = (parts: Parts): Handlers => ({
-  ...identityRoutes(parts.identity),
-  ...centresRoutes(createCentres(parts)),
-  ...frameworkRoutes(createFramework(parts)),
-  ...notifyRoutes(createNotify(parts)),
-  ...practiceRoutes(createPractice(parts)),
-  ...platformRoutes(parts.db),
-});
+export const createHandlers = (parts: Parts): Handlers => {
+  const practice = createPractice(parts);
+  // Whoever tries a draft out hears that it has changed (SDD 5.3).
+  const studio = createStudio({ ...parts, endPreviews: practice.endPreviews });
+  return {
+    ...identityRoutes(parts.identity),
+    ...centresRoutes(createCentres(parts)),
+    ...frameworkRoutes(createFramework({ ...parts, published: studio.versions.published })),
+    ...notifyRoutes(createNotify(parts)),
+    ...studioRoutes(studio),
+    ...practiceRoutes(practice),
+    ...platformRoutes(parts.db),
+  };
+};

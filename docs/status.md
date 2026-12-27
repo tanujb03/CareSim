@@ -6,9 +6,11 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 **S3-02**, saving a turn, whatever happens. Built, and waiting for the lead. By calling the API, a trainee starts a visit, speaks, moves, and hears him answer in a stream; pauses, finishes, gives up; shares or deletes free practice. Each turn is saved once, whatever fails on the way. A stand-in takes the place of the AI until S3-04. No screens yet.
 
+**S2-05**, the studio's server side, beside it: every step in the life of a scenario, saving, checking, review, publishing, comparing and coverage, by calling the API. It waits for the lead. **S2-09**, Mr. Joshi's voice: Tanuj chose a ready one by ear on Day 4, Sarvam Bulbul v3, speaker `rahul`. `tools/voice-lines.mjs` makes the lines. All are made, and Tanuj is listening to them. The files stay outside the repository, because its terms forbid handing them out, so S5 needs a place for them.
+
 ## Next
 
-**S2-05** after S3-02. **S1-11**, part B, once the accounts are there: the image, the real deployment and what can only be measured there.
+**S1-11**, part B, once the accounts are there: the image, the real deployment and what can only be measured there.
 
 ## Done
 
@@ -43,6 +45,10 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | A trainee in scenario 3 will say "ambulance" and "112". The safety stop must not end the visit for that | S2-04 | S3-04.5 |
 | A fallback line cannot say who speaks when two people are in the room, as in scenario 2 | S2-04 | S3-04 |
 | In scenario 3, calling for help late costs nothing | S2-04 | A professional says whether it should |
+| Setting a visit must look at the state of its version again while it saves, or a scenario could be retired in the same moment | S2-05 | S3-01 |
+| What a manager may not read is found by the guard terms. The same secret in other words still reaches them, such as "The floor… it's always wet there" | S2-05 | S3-04 makes a second, broad list, and looks at `studio/hide.ts` again |
+| No open visit is marked `contentSuspended` when its scenario is paused | S2-05 | S2-08 |
+| The picture of Quality is older than its words | S2-09 | Made again when the pictures are |
 | The picture of PathNotTaken is older than its words | S2-04 | Made again when the pictures are |
 | The debrief has no field for the steps to the main ending, so some moments cannot be explained yet | S2-03 | S3-08, two optional fields |
 | A preview can still begin on the draft before the last one, if both are saved within the same few milliseconds: it reads the draft inside its transaction, but does not change it | S3-02 | S2-05, when `endPreviews` is connected |
@@ -51,7 +57,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | If the database falls silent while a turn is saved, MongoDB can hold the attempt for 60 to 90 s, 78 measured twice. The same turn sent again hears "We can't save right now" until then, and is saved once | S3-02.2 | It stays |
 | `keepProven` checks only the quote. An AI could still raise `quiet`, a body event, `named_hidden_fact`, an event that is not in the scenario, or the same event several times | S2-01 | S3-04 |
 | The checker's sentences are the design's, and name nothing. The screen shows friendlier ones, but only for three codes | S2-02 | S2-06, words from the lead |
-| `checkInThread` sets no limit on how many run at once | S2-02 | S2-05 |
 | The checker's time on the free server, on a phone and in other browsers is not measured | S2-02 | S1-11, part B, and with each screen's chapter |
 | The API's image has never been built: Docker does not start on the laptop. What goes into it was collected and run without Docker | S1-11 | The first step of part B. Nothing is deployed before it was built and run |
 | The deployment and the weekly run have never run on GitHub. The files fit their published schemas, and the script for Render passes against a stand-in | S1-11 | Part B |
@@ -103,4 +108,4 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 |---|---|
 | Any | Read the Hindi and Marathi of scenario 1 aloud, about 20 minutes, and mark anything nobody would say. The list is in the report of S2-04 |
 | +8 | Free Vercel, Render and Atlas accounts |
-| +9 | Hugging Face terms, then the voice script |
+| Any | Say which of Mr. Joshi's lines sound wrong |
