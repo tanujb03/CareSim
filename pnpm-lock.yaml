@@ -442,12 +442,18 @@ importers:
 
   evals:
     dependencies:
+      '@caresim/ai':
+        specifier: workspace:*
+        version: link:../packages/ai
       '@caresim/contracts':
         specifier: workspace:*
         version: link:../packages/contracts
       '@caresim/engine':
         specifier: workspace:*
         version: link:../packages/engine
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
