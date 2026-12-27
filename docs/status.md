@@ -41,6 +41,8 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | A few names sound too different in their two spellings, such as Gaikwad and गायकवाड. Asked in the other script than the page has, such a name would reach the AI service. The search does not find it either | S4-01 | S4-02, with the names on the server |
 | Whether a screen reader or voice control stops the sparrow was tested only with made-up events, not with NVDA or TalkBack | S4-01 | S4-03, with the panel |
 | A manager, or the Copilot for them, can shorten "Keep visits for" without the press that critical acts need. Nothing removes a visit yet | S4-01 | S6-05: fewer months become a critical act of their own, with the number of visits that go |
+| The marigold ring on a critical button has a contrast of 1.8:1 by day. The words "Please press this yourself" carry the meaning, and the sparrow stands there | S4-01 | With the accessibility work before going live, S6-07: perhaps a thin dark edge |
+| Sign-in loads 178.1 of 180 KB at first. The whole control list is in it, though the pages before signing in need about 13 of its controls | S4-01 | The next chapter that needs room there: a small list for those pages, and the rest behind the door |
 | Messages are shown to the Copilot as "(private)", so it cannot tell one from another | S4-01 | The API could send the parts of a message apart |
 | The choices of a select reach the Copilot only in the page's text | S4-01 | S4-02, with a proposal for the contract |
 | What the hand does carries no `X-Acting: copilot` yet. Nothing in the app starts it | S4-01 | S4-02.2 |
