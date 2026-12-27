@@ -4,6 +4,7 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-308 | 3 | Starting a preview also writes a mark on its draft, and on nothing that was ever open to trainees | Reading it only | A save in the same moment did not see the preview, which then went on with the old draft. A test lets them race. Closes what S3-02 left open |
 | B-307 | 3 | What is recorded on a set visit is said in one place, `packages/lang/src/recorded.ts`, for the trainer and the trainee | Each page has its own words | Both must be told the same (S3-01.2) |
 | B-306 | 3 | Opening a visit also writes a mark on its scenario and its batch | Reading them only | Retiring or archiving in the same moment would not notice it. A test lets them race |
 | B-305 | 3 | A trainee sees their own day and tries as if they were the settings, and nothing of who else has the visit or more time | The list of exceptions | It is about other people |

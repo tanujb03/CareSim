@@ -80,6 +80,8 @@ export type VersionDoc = CentreDoc &
     restoredBecause?: string;
     /** The centre's own goals in it, as they were worded when it was published (API 4.3). */
     goalWording?: Record<string, Goal['text']>;
+    /** Another value with each preview of a draft, so that starting one and saving the draft never pass each other. */
+    openedPreview?: string;
   };
 /** People are named by the IDs of their logins, as in a batch. */
 export type AssignmentDoc = CentreDoc &

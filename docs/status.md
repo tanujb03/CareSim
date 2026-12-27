@@ -6,7 +6,9 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 **S3-02**, saving a turn, whatever happens. Built, and waiting for the lead. By calling the API, a trainee starts a visit, speaks, moves, and hears him answer in a stream; pauses, finishes, gives up; shares or deletes free practice. Each turn is saved once, whatever fails on the way. A stand-in takes the place of the AI until S3-04. No screens yet.
 
-**S2-05**, the studio's server side, beside it: every step in the life of a scenario, saving, checking, review, publishing, comparing and coverage, by calling the API. It waits for the lead. **S2-09**, Mr. Joshi's voice: the notebook ran on Day 3, and Tanuj kept none of its voices, because they sound foreign. So there is no voice yet, and the lead decides how it goes on.
+**S3-01**, setting visits, beside it: a trainer or manager sets a visit for a batch or a part of it, sees where everybody is, and gives more time or more tries. The API is built, and so are its three pages, which nobody has seen in a browser yet.
+
+**S2-09**, Mr. Joshi's voice: the notebook ran on Day 3, and Tanuj kept none of its voices, because they sound foreign. So there is no voice yet, and the lead decides how it goes on.
 
 ## Next
 
@@ -16,6 +18,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Chapter | What works |
 |---|---|
+| S2-05 | By calling the API, a scenario goes through its whole life: a draft is saved with what can be seen at once, checked in full, sent to a reviewer, given back or approved, published, paused, started again and retired. Nobody approves what they wrote a part of. What was published never changes (INV-04). Two versions are compared in sentences, and coverage says which criteria of the course have a scenario. A manager reads all of it without the hidden facts. API contract 1.11. No screens yet; S2-06 builds them |
 | S3-05 | Mr. Joshi's room follows his trust in five steps: light, colour, camera, posture, gaze and quiet sound, with 14 poses and 10 gestures. He folds the towel, lays it aside, and takes it back when trust falls. Three quality levels, chosen by the device and lowered by themselves; still pictures for every step and cue of scenario 1 always lie ready under the moving room. You can come down to his level. A home without a room is a plain wall with the cue's words. `/dev/room` shows it all, in development only. S3-06 puts it on a visit |
 | S2-04 | Three complete scenarios in English, Hindi and Marathi: the bath, the extra tablet, found on the floor. The checker finds nothing in them. A rule can ask which hidden fact was named, and the checker has four more codes, CHK-20 to CHK-23. None is clinically reviewed, and their words always come with the label. No screens yet |
 | S2-03 | The engine finds the path not taken: at most two moments where another event would have been better, with the numbers that show it. It also sends 2,000 made-up trainees through a scenario in under a tenth of a second once warm, and says where they end and where they get stuck. A hidden fact can be named only while it is locked. No screens yet |
@@ -51,7 +54,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | The picture of Quality is older than its words | S2-09 | Made again when the pictures are |
 | The picture of PathNotTaken is older than its words | S2-04 | Made again when the pictures are |
 | The debrief has no field for the steps to the main ending, so some moments cannot be explained yet | S2-03 | S3-08, two optional fields |
-| A preview can still begin on the draft before the last one, if both are saved within the same few milliseconds: it reads the draft inside its transaction, but does not change it | S3-02 | S2-05, when `endPreviews` is connected |
 | Numbers said in words, such as "nine eight two", are not hidden before a turn is saved. Digits of every script are | S3-02.5 | An accepted limit |
 | `RATE_LIMITED` for a second movement within 3 seconds must look calm: the button waits, and nobody is told off | S3-02.4 | S3-06 |
 | If the database falls silent while a turn is saved, MongoDB can hold the attempt for 60 to 90 s, 78 measured twice. The same turn sent again hears "We can't save right now" until then, and is saved once | S3-02.2 | It stays |
