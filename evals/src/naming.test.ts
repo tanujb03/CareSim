@@ -3,6 +3,7 @@ import type { ScenarioContent } from '@caresim/contracts';
 import { findWords, namingTerms, wordsOf } from '@caresim/engine';
 import { expect, test } from 'vitest';
 import { NAMING, type Sentences } from './sets/naming.ts';
+import { UNSEEN } from './sets/naming-unseen.ts';
 
 const scenario = (name: string): ScenarioContent =>
   JSON.parse(readFileSync(new URL(`../../content/scenarios/${name}.json`, import.meta.url), 'utf8')).content;
@@ -37,6 +38,25 @@ test.each([
     return [writing, [opened.length, missed.length]];
   });
   expect(Object.fromEntries(found)).toEqual(known);
+});
+
+// Sentences on which no list was ever mended. If this fails after a change of a list, write down the new numbers, and do
+// not mend the list on these sentences.
+test('how often they are wrong on sentences that were not seen while mending', () => {
+  const found = Object.entries(UNSEEN).map(([name, sets]) => [
+    name,
+    Object.fromEntries(
+      Object.entries(sets).map(([writing, set]) => {
+        const { opened, missed } = mistakesIn(scenario(name), writing, set);
+        return [writing, [opened.length, missed.length]];
+      }),
+    ),
+  ]);
+  expect(Object.fromEntries(found)).toEqual({
+    bath: { en: [0, 4], hi: [0, 0], mr: [0, 1] },
+    tablet: { en: [0, 4], hi: [0, 3], mr: [0, 3] },
+    floor: { en: [0, 5], hi: [0, 4], mr: [0, 7] },
+  });
 });
 
 test('enough sentences of both kinds, and none twice', () => {
