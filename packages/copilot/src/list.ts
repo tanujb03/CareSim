@@ -57,6 +57,10 @@ export const CONTROLS = {
 
   'visits.messages': { risk: 'safe' },
 
+  'elsewhere.reason': { risk: 'safe', closed: true },
+  'elsewhere.secret': { risk: 'safe', closed: true },
+  'elsewhere.move': { route: 'attempts.move', risk: 'safe', closed: true },
+
   'messages.back': { risk: 'safe' },
   'messages.readAll': { route: 'notifications.read', risk: 'change' },
   'messages.open': { route: 'notifications.read', risk: 'safe', holds: 'words' },

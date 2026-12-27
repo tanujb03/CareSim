@@ -1,4 +1,5 @@
 // The built API with a database in memory, for the browser tests: the demo centres, and one invited trainee.
+import { readFileSync } from 'node:fs';
 import { MongoClient } from 'mongodb';
 import { localSettings, startBrowserDatabase } from '../tools/memory-database.mjs';
 
@@ -140,6 +141,17 @@ await db.collection('notifications').insertMany(
     createdAt: new Date(Date.now() - (2 - n) * 7_200_000),
   })),
 );
+// Mr. Joshi and his bath, open for free practice. For the visits on two phones there are 40, one for each repeat.
+const { content } = JSON.parse(readFileSync(new URL('../content/scenarios/bath.json', import.meta.url), 'utf8'));
+const { STAND_IN_DELAY } = process.env;
+await db.collection('scenarioVersions').insertMany(
+  Array.from({ length: STAND_IN_DELAY ? 40 : 1 }, (_, n) => ({
+    ...{ _id: `0193f2a0-7777-7abc-8def-0123456789${String(n).padStart(2, '0')}`, centreId: centre._id },
+    ...{ scenarioId: `0193f2a0-6666-7abc-8def-0123456789${String(n).padStart(2, '0')}`, n: 1, status: 'published' },
+    ...{ content, languages: [{ language: 'en', approved: true }], rev: 0, findings: [], decisions: [], writerIds: [] },
+    ...{ authorId: centreManager.userId, changedBy: centreManager.userId, changedAt: new Date() },
+  })),
+);
 await client.close();
 
-await import('../apps/api/dist/main.js');
+await import(STAND_IN_DELAY ? './slow-api.mjs' : '../apps/api/dist/main.js');

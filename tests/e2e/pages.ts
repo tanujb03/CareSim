@@ -19,6 +19,20 @@ export async function menuOf(page: Page, name: string, what: string) {
   await page.getByRole('menuitem', { name: what }).click();
 }
 
+const VISIT = '0193f2a0-7777-7abc-8def-012345678901';
+const STARTED = '2026-12-24T10:40:00.000Z';
+const ELSEWHERE = { id: VISIT, title: 'The bath', startedAt: STARTED, elsewhere: true };
+const HERE = {
+  ...{ id: VISIT, kind: 'free', mode: 'free', status: 'active', n: 1, language: 'en', mood: 2, cue: 'wary' },
+  ...{ spokenTurns: 1, turns: [{ turnId: VISIT, n: 1, at: STARTED, text: 'May I come in?', cue: 'wary' }] },
+};
+/** A visit with an answer of our own. The real ones are in ../visit. */
+async function openVisit(page: Page, answer: object) {
+  await signIn(page, 'trainee');
+  await page.route('**/api/v1/attempts/*', (route) => route.fulfill({ json: answer }));
+  await page.goto(`/visit/${VISIT}`);
+}
+
 /**
  * How to open every built page, in each of its states that shows other controls. A test fails when a built page is not
  * here, so a new screen cannot be forgotten.
@@ -48,6 +62,53 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.route('**/api/v1/**', (route) => route.abort());
       await page.goto('/visits');
       await page.getByText('The house has gone quiet').waitFor();
+    },
+  },
+  '/visit/[id]': {
+    'on another device': async (page) => {
+      await openVisit(page, ELSEWHERE);
+      await page.getByRole('heading', { name: 'This visit is open somewhere else' }).waitFor();
+    },
+    'after a wrong PIN': async (page) => {
+      const wrong = { code: 'BAD_CREDENTIALS', message: '', retry: 'no', requestId: 'x', details: { triesLeft: 4 } };
+      await page.route('**/api/v1/attempts/*/device', (route) => route.fulfill({ status: 401, json: wrong }));
+      await openVisit(page, ELSEWHERE);
+      await page.getByLabel('Your PIN').fill('111222');
+      await page.getByRole('button', { name: 'Bring it here' }).click();
+      await page.getByText('This is not your PIN').waitFor();
+    },
+    'from a tab of this browser that is closed': async (page) => {
+      await openVisit(page, { ...ELSEWHERE, sameBrowser: true });
+      await page.getByRole('button', { name: 'Carry on' }).waitFor();
+    },
+    'on this device': async (page) => {
+      await openVisit(page, HERE);
+      await page.getByText('May I come in?').waitFor();
+    },
+    'after it moved away': async (page) => {
+      const moved = { code: 'DEVICE_MOVED', message: '', retry: 'no', requestId: 'x', details: { at: STARTED } };
+      await page.route('**/api/v1/attempts/*/heartbeat', (route) => route.fulfill({ status: 409, json: moved }));
+      await openVisit(page, HERE);
+      await page.getByText('May I come in?').waitFor();
+      await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+      await page.getByRole('heading', { name: /^This visit moved to another device at / }).waitFor();
+    },
+    'in another tab': async (page) => {
+      await openVisit(page, HERE);
+      await page.getByText('May I come in?').waitFor();
+      const first = await page.context().newPage();
+      await first.goto('/sign-in');
+      // The other tab takes the visit as soon as this one lets go of it.
+      const url = page.url();
+      await first.evaluate(
+        (name) => {
+          void navigator.locks.request(name, () => new Promise(() => {}));
+        },
+        `caresim.visit.${url.split('/').at(-1)}`,
+      );
+      await page.goto('/visits');
+      await page.goto(url);
+      await page.getByRole('heading', { name: 'This visit is open in another tab' }).waitFor();
     },
   },
   '/sign-in': {

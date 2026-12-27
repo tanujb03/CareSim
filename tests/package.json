@@ -8,6 +8,7 @@
     "types": "tsc -p tsconfig.json",
     "test": "vitest run --dir src",
     "e2e": "node run.mjs",
+    "visit": "node run.mjs --config playwright.visit.config.ts",
     "checker": "playwright test --config playwright.checker.config.ts"
   },
   "devDependencies": {

@@ -174,6 +174,43 @@ describe('INV-07: moving a visit to another device', () => {
     expect(turns.map(({ n }) => n)).toEqual([1]);
   });
 
+  test('what any other device is told holds not one word of the visit, nor how far it is', async () => {
+    const { first, second, id, key } = await visiting({ mode: 'independent' });
+    for (const n of [0, 1, 2]) expect(await speak(first, id, key, n)).toBe(200);
+    const doc = await saved(id);
+    const turns = await db.collection<TurnDoc>('turns').find({ attemptId: id }).toArray();
+    const { answer: whole } = await first.call('GET', `/attempts/${id}`, undefined, headersOf(key));
+    const words = new Set<string>();
+    JSON.stringify([whole, turns, doc.state], (name, value) => {
+      if (typeof value === 'string' && value.length > 2 && !['id', '_id'].includes(name)) words.add(value);
+      return value;
+    });
+    // Enough was looked for: what was said, his answers, his body and what the rules saw.
+    for (const known of ['asked permission', turns[0]?.reply?.text, turns[0]?.cue, 'asked_permission'])
+      expect(words).toContain(known);
+    for (const [phone, headers] of [
+      [second, {}],
+      [first, {}],
+      [second, headersOf({ ...key, deviceNo: 2 })],
+    ] as const) {
+      // `text` is the answer as it came, before anybody reads it.
+      const { answer, text } = await phone.call('GET', `/attempts/${id}`, undefined, headers);
+      const own = phone === first ? { sameBrowser: true } : {};
+      expect(answer).toEqual({ id, title: expect.any(String), startedAt: expect.any(String), elsewhere: true, ...own });
+      const raw = text.replaceAll(id, '').replaceAll(doc.centreId, '');
+      expect([...words].filter((one) => raw.includes(one))).toEqual([]);
+    }
+    // And once it has moved, the first one hears no more than when. It is not the last browser any more.
+    expect((await move(second, id)).status).toBe(200);
+    expect((await first.get(`/attempts/${id}`)).answer).not.toHaveProperty('sameBrowser');
+    const refused = await first.post(
+      `/attempts/${id}/turns`,
+      { turnId: newId(), n: 3, text: 'Hello', input: 'text' },
+      headersOf(key),
+    );
+    expect([...words].filter((one) => refused.text.includes(one))).toEqual([]);
+  });
+
   test('back and forth, five times: only the last one works, and a paused visit stays paused', async () => {
     const { first, second, id, key } = await visiting();
     expect((await first.post(`/attempts/${id}/pause`, { break: true }, headersOf(key))).status).toBe(200);

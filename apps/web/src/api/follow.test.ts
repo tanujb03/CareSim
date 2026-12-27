@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { CallFailed, follow, type Heard } from './call.ts';
+import { CallFailed, call, follow, type Heard } from './call.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -63,6 +63,41 @@ test('the key goes in the headers, and neither in the address nor in an error', 
   expect([headers.get('x-device-key'), headers.get('x-device-no')]).toEqual([KEY, '3']);
   expect(address).not.toContain(KEY);
   expect(init?.body).not.toContain(KEY);
+});
+
+test('whatever goes wrong, the key and the address stand neither in the error nor in the console', async () => {
+  const said: unknown[] = [];
+  for (const name of ['log', 'info', 'warn', 'error', 'debug'] as const)
+    vi.spyOn(console, name).mockImplementation((...words) => void said.push(...words));
+  const refusal = '{"code":"DEVICE_MOVED","message":"","retry":"no","requestId":"x","details":{"at":"x"}}';
+  const ways: (() => unknown)[] = [
+    () => answers([refusal], 409),
+    () => answers(['<h1>Bad gateway</h1>'], 502),
+    () => answers(['not what was promised']),
+    () => answers([ACCEPTED, `event: error\ndata: ${refusal}\n\n`]),
+    () => vi.stubGlobal('fetch', async (address: string) => Promise.reject(new TypeError(`Failed: ${address} ${KEY}`))),
+  ];
+  const extra = { device: { key: KEY, no: 3 } };
+  const params = { id: ID };
+  const body = { turnId: ID, n: 0, text: 'Namaste', input: 'text' as const };
+  for (const go of ways)
+    for (const ask of [
+      () => call('attempts.get', { params }, extra),
+      () => follow('attempts.turn', { params, body }, extra, () => {}),
+    ]) {
+      go();
+      const error: unknown = await ask().then(
+        () => undefined,
+        (problem) => problem,
+      );
+      if (!(error instanceof CallFailed)) throw new Error('It did not fail');
+      const { message, stack, cause } = error;
+      const all = JSON.stringify([error, message, stack, cause, String(error), said]);
+      expect(all).not.toContain(KEY);
+      expect(all).not.toContain('/api/v1');
+      expect(all).not.toContain('Namaste');
+    }
+  vi.restoreAllMocks();
 });
 
 test('an error in the middle of a stream is thrown with its code', async () => {

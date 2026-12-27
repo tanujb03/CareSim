@@ -223,7 +223,7 @@ describe('bringing it here', () => {
       'attempts.heartbeat': () => ({ status: 'active', n: 1 }),
     });
     await isAt(visit, 'elsewhere');
-    expect(visit.now()).toEqual({ at: 'elsewhere', startedAt: AT });
+    expect(visit.now()).toEqual({ at: 'elsewhere', startedAt: AT, sameBrowser: false });
     await visit.move({ secret: '482915', reason: 'battery' });
     expect(visit.now().at).toBe('here');
     expect(JSON.stringify(visit.now())).not.toContain(NEW_KEY);

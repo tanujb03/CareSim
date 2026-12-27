@@ -124,10 +124,11 @@ export function turnsFor(
 }
 
 /** What anyone may see of an attempt that is still open, on a device that is not the active one (INV-07). */
-export const elsewhere = (doc: AttemptDoc): z.infer<typeof AttemptElsewhere> => ({
+export const elsewhere = (doc: AttemptDoc, sameBrowser: boolean): z.infer<typeof AttemptElsewhere> => ({
   ...{ id: doc._id, title: titleIn(doc.title, doc.language) },
   startedAt: doc.startedAt.toISOString(),
   elsewhere: true,
+  ...(sameBrowser ? { sameBrowser } : {}),
 });
 
 /** The one function that prepares an attempt for a viewer (API 6). */

@@ -1,5 +1,5 @@
 // The Copilot's map: every page it may open, and what the page is for (SDD 14.2). Not here: the pages for signing in, the
-// PIN and the devices, and the page with sign-in cards. There it is away, and is shown nothing.
+// PIN and the devices, the page with sign-in cards, and a visit. There it is away, and is shown nothing.
 
 export const PAGES = {
   '/welcome': 'Choosing the language of the app.',
@@ -17,7 +17,10 @@ export const PAGES = {
 } as const satisfies Record<`/${string}`, string>;
 
 /** Pages where it is away. A test fails for a page that is in neither list. */
-export const AWAY = ['/', '/sign-in', '/activate', '/me/security', '/centre/people/invite/cards'] as const;
+export const AWAY = [
+  ...['/', '/sign-in', '/activate', '/me/security', '/centre/people/invite/cards'],
+  '/visit/[id]',
+] as const;
 
 const patterns = Object.keys(PAGES).map((page) => new RegExp(`^${page.replaceAll(/\[\w+\]/g, String.raw`[\w-]+`)}$`));
 /** Whether it may open this address, or see the page there. Nothing outside the app, and nothing behind a "?". */

@@ -8,7 +8,7 @@ export const practiceRoutes = ({ start, move, library, attempts, turn, sharing }
     'attempts.move': ({ session, signIn, params, body, audit }) => move(session, signIn, params.id, body, audit),
     'attempts.heartbeat': ({ session, params, device }) => attempts.heartbeat(session, params.id, device),
     'attempts.list': ({ session, query }) => attempts.list(session, query),
-    'attempts.get': ({ session, params, device }) => attempts.get(session, params.id, device),
+    'attempts.get': ({ session, signIn, params, device }) => attempts.get(session, params.id, device, signIn),
     'attempts.turn': ({ session, params, device, body, stream }) =>
       turn.take(session, params.id, device, body, {
         accepted: (turnId) => stream.send('accepted', { turnId }),

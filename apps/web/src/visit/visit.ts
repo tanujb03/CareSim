@@ -22,8 +22,16 @@ export type Standing =
   | { readonly at: 'opening' }
   | { readonly at: 'failed'; readonly error: unknown }
   | { readonly at: 'otherTab' }
-  /** `movedAt`: it was here, or on its way here, and another device took it. Then the rest is not known. */
-  | { readonly at: 'elsewhere'; readonly startedAt?: string; readonly movedAt?: string }
+  /**
+   * `movedAt`: it was here, or on its way here, and another device took it. Then the rest is not known.
+   * `sameBrowser`: it was in a tab of this browser that is closed.
+   */
+  | {
+      readonly at: 'elsewhere';
+      readonly startedAt?: string;
+      readonly movedAt?: string;
+      readonly sameBrowser?: boolean;
+    }
   | { readonly at: 'here'; readonly attempt: Attempt };
 
 type Parts = {
@@ -129,7 +137,7 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
       // The next tab may look at this page as well: nobody acts from it.
       stop();
       keys.forget(id);
-      show({ at: 'elsewhere', startedAt: answer.startedAt });
+      show({ at: 'elsewhere', startedAt: answer.startedAt, sameBrowser: answer.sameBrowser === true });
     } catch (error) {
       if (!mine.signal.aborted) fail(error);
     }
@@ -144,6 +152,8 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
       if (mine.signal.aborted) return;
       if (codeOf(error) === 'DEVICE_MOVED') return lose(error);
       if (isNotTheirs(error)) return fail(error);
+      // Most often because the visit moved in the middle of the turn. The next answer says so.
+      if (codeOf(error) === 'TURN_LOST') beat();
       throw error;
     }
   }
