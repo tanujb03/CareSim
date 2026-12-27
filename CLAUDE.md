@@ -17,7 +17,7 @@ The documents are finished and locked. Your job is to build exactly what they sa
 
 Checked by `.githooks/`, `tools/guard.mjs` and `.claude/hooks/`. New copy of the repository: run `node tools/setup-git.mjs` once.
 
-Commit messages: one plain line in the imperative, at most 72 letters, such as "Add the turn-saving steps". Add a body only to explain why.
+Commit messages: one plain line in the imperative, at most 72 letters, such as "Add the turn-saving steps". It says what changed in the product or the code. Nothing about prompts, chapters, the lead or how the work was given (Tanuj, Day 4). Add a body only to explain why.
 
 **Finished work goes to `main`. No pull requests.** Unfinished work is pushed as a branch named after its chapter, such as `s2-06`, so that it never lies on one computer only (Tanuj, Day 4). Commit after each prompt. Join `main` when the chapter is finished and `pnpm check` is green, and never when it is red. Do not wait for the run on GitHub.
 
