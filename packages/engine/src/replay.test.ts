@@ -134,6 +134,7 @@ test('what other packages can use', () => {
     'brokenRules',
     'checkInSteps',
     'checkScenario',
+    'findEmergency',
     'findNamed',
     'findPathNotTaken',
     'findQuote',
