@@ -124,6 +124,48 @@ describe('INV-07 in the browser: the device that lost the visit', () => {
     expect(visit.now()).toEqual({ at: 'elsewhere', movedAt: AT });
   });
 
+  test('and it brings nothing twice when the visit is back here by then', async () => {
+    deviceKeys.keep(ID, { deviceKey: KEY, deviceNo: 1 });
+    let reply = () => {};
+    const answers: Answers = {
+      'attempts.get': () => FULL,
+      'attempts.move': () => STARTED,
+      'attempts.turn': () =>
+        new Promise<void>((resolve) => {
+          reply = resolve;
+        }),
+      'attempts.heartbeat': () => {
+        throw moved();
+      },
+    };
+    const { visit } = tab(answers);
+    await isAt(visit, 'here');
+    const said = visit.say({ text: 'Namaste', input: 'text' });
+    await vi.advanceTimersByTimeAsync(HEARTBEAT);
+    await visit.move({ secret: '482915', reason: 'other' });
+    expect(visit.now().at).toBe('here');
+    reply();
+    await said;
+    expect(visit.now()).toMatchObject({ attempt: { n: 1, turns: [{ n: 1 }] } });
+  });
+
+  test('a turn that could not be saved asks at once whether the visit is still here', async () => {
+    deviceKeys.keep(ID, { deviceKey: KEY, deviceNo: 1 });
+    const { visit } = tab({
+      'attempts.get': () => FULL,
+      'attempts.turn': () => {
+        throw new CallFailed('TURN_LOST', 'x');
+      },
+      'attempts.heartbeat': () => {
+        throw moved();
+      },
+    });
+    await isAt(visit, 'here');
+    await expect(visit.say({ text: 'Namaste', input: 'text' })).rejects.toMatchObject({ code: 'TURN_LOST' });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(visit.now()).toEqual({ at: 'elsewhere', movedAt: AT });
+  });
+
   test('somebody else has signed in from another tab: nothing of the visit stays', async () => {
     deviceKeys.keep(ID, { deviceKey: KEY, deviceNo: 1 });
     const { visit } = tab({
