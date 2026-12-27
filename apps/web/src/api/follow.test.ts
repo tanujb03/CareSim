@@ -119,6 +119,12 @@ test('silence for 45 seconds ends it, and a line that says nothing keeps it open
   expect(await heard).toMatchObject({ code: 'UNREACHABLE', events: ['accepted'] });
 });
 
+test('INV-07 whoever has left sends nothing any more, also when an earlier try is mended', async () => {
+  const asked = answers([ACCEPTED, REPLY]);
+  const heard = await listen(AbortSignal.abort());
+  expect([heard.code, asked.mock.calls]).toEqual(['AbortError', []]);
+});
+
 test('taken back by the page itself', async () => {
   answers([ACCEPTED, NEVER]);
   const stop = new AbortController();

@@ -79,6 +79,8 @@ export async function call<K extends Called>(id: K, sends: Sends<K>, extra: Extr
 
 /** Sends it, and waits for the first of the answer. `alive` begins the wait again, and `over` ends it. */
 async function begin<K extends Called>(id: K, sends: Sends<K>, extra: Extra) {
+  // Somebody may have left while an earlier try was mended.
+  extra.signal?.throwIfAborted();
   const [method] = ADDRESSES[id];
   const { path, body } = written(id, sends);
   const requestId = crypto.randomUUID();

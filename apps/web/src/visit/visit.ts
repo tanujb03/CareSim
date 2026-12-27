@@ -64,6 +64,8 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
   let leaveTab: (() => void) | undefined;
   let holdsTab = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** Turns that were sent and have no answer yet. */
+  let talking = 0;
 
   function giveUpTab(): void {
     leaveTab?.();
@@ -132,15 +134,27 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     const mine = work;
     try {
       const answer = await send('attempts.get', { params: { id } }, { device: keys.of(id), signal: mine.signal });
-      if (mine.signal.aborted) return;
-      if (!('elsewhere' in answer)) return hold(answer);
+      if (!mine.signal.aborted) take(answer);
+    } catch (error) {
+      if (!mine.signal.aborted) fail(error);
+    }
+  }
+  function take(answer: AttemptView): void {
+    if ('elsewhere' in answer) {
       // The next tab may look at this page as well: nobody acts from it.
       stop();
       keys.forget(id);
       show({ at: 'elsewhere', startedAt: answer.startedAt, sameBrowser: answer.sameBrowser === true });
-    } catch (error) {
-      if (!mine.signal.aborted) fail(error);
-    }
+    } else hold(answer);
+  }
+  /** More was saved than this page has heard, because an answer was lost. Without a network the page stays as it is. */
+  async function catchUp(): Promise<void> {
+    const mine = work;
+    const answer = await send('attempts.get', { params: { id } }, { device: keys.of(id), signal: mine.signal });
+    if (mine.signal.aborted || standing.at !== 'here') return;
+    // Meanwhile the page may have heard of a newer turn by itself.
+    if ('elsewhere' in answer) take(answer);
+    else if (answer.n >= standing.attempt.n) hold({ ...standing.attempt, ...answer });
   }
 
   /** Every call that only the active device may make. DEVICE_MOVED ends the visit here, whoever hears it first. */
@@ -152,8 +166,6 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
       if (mine.signal.aborted) return;
       if (codeOf(error) === 'DEVICE_MOVED') return lose(error);
       if (isNotTheirs(error)) return fail(error);
-      // Most often because the visit moved in the middle of the turn. The next answer says so.
-      if (codeOf(error) === 'TURN_LOST') beat();
       throw error;
     }
   }
@@ -170,8 +182,11 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     timer = setTimeout(beat, HEARTBEAT);
     const body = { visible: document.visibilityState === 'visible' };
     asActive(async (extra) => {
-      const { status } = await send('attempts.heartbeat', { params: { id }, body }, extra);
-      if (!mine.signal.aborted && standing.at === 'here' && standing.attempt.status !== status) change({ status });
+      const { status, n } = await send('attempts.heartbeat', { params: { id }, body }, extra);
+      if (mine.signal.aborted || standing.at !== 'here') return;
+      // With a lower number this answer is older than what a turn has said since, and counts for nothing.
+      if (n > standing.attempt.n && talking === 0) await catchUp();
+      else if (n === standing.attempt.n && standing.attempt.status !== status) change({ status });
     }).catch(() => {}); // No connection. The next one asks again.
   }
 
@@ -187,14 +202,21 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
       const look = () => {
         if (document.visibilityState === 'visible') beat();
       };
+      // Brought back by the browser as it was left. Meanwhile another tab may have had the visit, or another person this one.
+      const comeBack = ({ persisted }: PageTransitionEvent) => {
+        if (!persisted) return look();
+        stop();
+        show({ at: 'opening' });
+        void inOneTab(load);
+      };
       document.addEventListener('visibilitychange', look);
-      window.addEventListener('pageshow', look);
+      window.addEventListener('pageshow', comeBack);
       window.addEventListener('online', look);
       show({ at: 'opening' });
       void inOneTab(load);
       return () => {
         document.removeEventListener('visibilitychange', look);
-        window.removeEventListener('pageshow', look);
+        window.removeEventListener('pageshow', comeBack);
         window.removeEventListener('online', look);
         stop();
         standing = { at: 'opening' };
@@ -233,8 +255,9 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     async say(said: Said, hear: (heard: Heard<'attempts.turn'>) => void = () => {}): Promise<void> {
       if (standing.at !== 'here') return;
       const mine = work;
-      const body = { turnId: newId(), n: standing.attempt.n, ...said };
-      await asActive((extra) =>
+      const { n, cue, mood } = standing.attempt;
+      const body = { turnId: newId(), n, ...said };
+      const talk = (extra: Extra) =>
         follow('attempts.turn', { params: { id }, body }, extra, (heard) => {
           if (mine.signal.aborted || standing.at !== 'here') return;
           const { turns, status } = standing.attempt;
@@ -242,11 +265,21 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
           if (heard.event === 'reply') {
             const { turn, closed, ended } = heard.data;
             const end = { status: closed ? ('completed' as const) : status, ...(ended ? { endedAs: ended } : {}) };
-            change({ turns: [...turns, turn], n: turn.n, ...end });
+            change({ turns: [...turns.filter(({ turnId }) => turnId !== turn.turnId), turn], n: turn.n, ...end });
           }
           hear(heard);
-        }),
-      );
+        });
+      talking += 1;
+      try {
+        await asActive(talk).finally(() => {
+          talking -= 1;
+        });
+      } catch (error) {
+        // His body goes back to how it was (SDD 9.1). Then we ask: the visit may have moved, or the turn is saved after all.
+        change({ cue, mood });
+        beat();
+        throw error;
+      }
     },
   };
 }

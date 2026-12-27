@@ -53,8 +53,13 @@ function tab(
     ...{ id: ID, keys, takeTab },
     send: ((id, _, extra) => answer(id, extra)) as Send,
     follow: async (id, _, extra, hear) => {
-      await answer(id, extra);
-      hear({ event: 'reply', data: { turn: { ...turn, n: 2 }, ended: null, closed: false } } as never);
+      const how = await answer(id, extra);
+      if (how === 'reacts, then fails') {
+        hear({ event: 'cue', data: { cue: 'turns_away', description: 'He turns away', mood: 1 } } as never);
+        throw new CallFailed('AI_BUSY', 'x');
+      }
+      const saved = { ...turn, turnId: `${ID.slice(0, -1)}2`, n: 2 };
+      hear({ event: 'reply', data: { turn: saved, ended: null, closed: how === 'closes' } } as never);
     },
   });
   const close = visit.open();
@@ -177,6 +182,93 @@ describe('INV-07 in the browser: the device that lost the visit', () => {
     await isAt(visit, 'here');
     await vi.advanceTimersByTimeAsync(HEARTBEAT);
     expect(visit.now().at).toBe('failed');
+    expect(everything(visit)).not.toContain(WORDS);
+  });
+});
+
+describe('an answer that was lost, or came late', () => {
+  const two = {
+    ...FULL,
+    n: 2,
+    mood: 4,
+    turns: [turn, { ...turn, turnId: `${ID.slice(0, -1)}2`, n: 2, text: 'Saved' }],
+  };
+  const begin = async (answers: Answers) => {
+    deviceKeys.keep(ID, { deviceKey: KEY, deviceNo: 1 });
+    const all: Answers = {
+      'attempts.get': () => FULL,
+      'attempts.heartbeat': () => ({ status: 'active', n: 1 }),
+      ...answers,
+    };
+    const one = tab(all);
+    await isAt(one.visit, 'here');
+    return { ...one, all };
+  };
+
+  test('the stream breaks after the turn was saved: the page fetches it, and goes on from there', async () => {
+    const { visit, all, sent } = await begin({
+      'attempts.turn': () => {
+        throw new CallFailed('UNREACHABLE', 'x');
+      },
+    });
+    Object.assign(all, { 'attempts.get': () => two, 'attempts.heartbeat': () => ({ status: 'active', n: 2 }) });
+    await expect(visit.say({ text: 'Saved', input: 'text' })).rejects.toMatchObject({ code: 'UNREACHABLE' });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(visit.now()).toEqual({ at: 'here', attempt: two });
+    expect(sent.at(-1)).toEqual({ id: 'attempts.get', key: KEY });
+  });
+
+  test('still no network: the page keeps what it has, and catches up with a later heartbeat', async () => {
+    let isOff = false;
+    const offline = (answer: unknown) => () => {
+      if (isOff) throw new CallFailed('UNREACHABLE', 'x');
+      return answer;
+    };
+    const { visit, all } = await begin({ 'attempts.turn': offline(undefined) });
+    isOff = true;
+    Object.assign(all, { 'attempts.get': offline(two), 'attempts.heartbeat': offline({ status: 'active', n: 2 }) });
+    await expect(visit.say({ text: 'Saved', input: 'text' })).rejects.toMatchObject({ code: 'UNREACHABLE' });
+    await vi.advanceTimersByTimeAsync(HEARTBEAT);
+    expect(visit.now()).toEqual({ at: 'here', attempt: FULL });
+    isOff = false;
+    await vi.advanceTimersByTimeAsync(HEARTBEAT);
+    expect(visit.now()).toEqual({ at: 'here', attempt: two });
+  });
+
+  test('a heartbeat that is older than the last turn does not open a visit that is over', async () => {
+    let answer = (_: unknown) => {};
+    const { visit } = await begin({
+      'attempts.heartbeat': () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      'attempts.get': () => FULL,
+      'attempts.turn': () => 'closes',
+    });
+    await vi.advanceTimersByTimeAsync(HEARTBEAT);
+    await visit.say({ text: 'Goodbye', input: 'text' });
+    expect(visit.now()).toMatchObject({ attempt: { status: 'completed', n: 2 } });
+    answer({ status: 'active', n: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(visit.now()).toMatchObject({ attempt: { status: 'completed', n: 2 } });
+  });
+
+  test('his body goes back to how it was when a turn is not saved', async () => {
+    const { visit } = await begin({ 'attempts.turn': () => 'reacts, then fails' });
+    const seen: unknown[] = [];
+    const lost = visit.say({ text: 'Hurry up', input: 'text' }, () => seen.push(visit.now()));
+    await expect(lost).rejects.toMatchObject({ code: 'AI_BUSY' });
+    expect(seen).toMatchObject([{ attempt: { mood: 1, cue: 'turns_away' } }]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(visit.now()).toEqual({ at: 'here', attempt: FULL });
+  });
+
+  test('a page that the browser brings back begins again: another tab may have the visit by now', async () => {
+    const { visit, all } = await begin({});
+    all['attempts.get'] = () => STUB;
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+    expect(visit.now()).toEqual({ at: 'opening' });
+    await isAt(visit, 'elsewhere');
     expect(everything(visit)).not.toContain(WORDS);
   });
 });

@@ -4,8 +4,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-**S3-02**, saving a turn, whatever happens. Built, and waiting for the lead. By calling the API, a trainee starts a visit, speaks, moves, and hears him answer in a stream; pauses, finishes, gives up; shares or deletes free practice. Each turn is saved once, whatever fails on the way. A stand-in takes the place of the AI until S3-04. No screens yet.
-
 **S2-09**, Mr. Joshi's voice: Tanuj chose a ready one by ear on Day 4, Sarvam Bulbul v3, speaker `rahul`. `tools/voice-lines.mjs` makes the lines. Tanuj chose 40 lines one by one; the "hmm" is left out. The files stay outside the repository, because its terms forbid handing them out, so S5 needs a place for them.
 
 ## Next
@@ -16,6 +14,8 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Chapter | What works |
 |---|---|
+| S3-03 | One active device. With the PIN again, a trainee brings a visit to another phone, and the first one forgets every word of it at once. Any other device sees only that the visit is open somewhere else, and since when. A copied tab cannot act, and goes on by itself when the first is closed. A closed tab in the same browser is no signal; a real move in a set visit is one, with the reason. `/visit/...` shows this screen; what is said there stands in plain text until S3-06. `/dev/visit` tries a visit, in development only, and `pnpm --filter @caresim/tests run visit` plays it on two phones |
+| S3-02 | Saving a turn, whatever happens. By calling the API, a trainee starts a visit, speaks, moves, and hears him answer in a stream; pauses, finishes, gives up; shares or deletes free practice. Each turn is saved once, whatever fails on the way. A stand-in takes the place of the AI until S3-04. No screens yet |
 | S4-01 | The sparrow can use the page: it finds controls by the control list alone, flies there, presses, types, chooses and picks days, and waits until the page is at rest. Any mouse move, key or touch stops it at once, and it never types over a person's words. It lands at critical buttons, looks down and asks the person to press. What an AI service will be shown of a page holds no names, IDs or addresses. Nothing in the app starts it yet: the panel is S4-03 |
 | S3-01 | A trainer sets a published scenario for a batch or for some people in it: guided or independent, until a day, in the languages that are ready. They see where everybody is, without a word of any visit, and give everybody or one person more time or more tries. Trainees are told once, and read what will be recorded before they start. Everything stays with the version that was set. Activity says what happened to set visits and scenarios. API contract 1.12, screens 1.7. S5-05 adds the class code, and S3-10 the way to each review |
 | S2-05 | By calling the API, a scenario goes through its whole life: a draft is saved with what can be seen at once, checked in full, sent to a reviewer, given back or approved, published, paused, started again and retired. Nobody approves what they wrote a part of. What was published never changes (INV-04). Two versions are compared in sentences, and coverage says which criteria of the course have a scenario. A manager reads all of it without the hidden facts. API contract 1.11. No screens yet; S2-06 builds them |
@@ -42,6 +42,10 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
+| After a refresh, a visit has neither its opening line nor the briefing or the room: only starting and moving bring them | S3-03 | S3-06, first as a change of the API contract |
+| A phone without network still shows the conversation after the visit has moved away. It forgets it as soon as it has a network again | S3-03 | It stays: nobody can tell it before |
+| Two devices were tried in Chromium only, not in Safari or Firefox, nor on two real phones | S3-03 | S3-06.4, by hand |
+| A turn that was lost on its way has to be said again by hand. Sending the same one again by itself is missing | S3-03 | S3-06.4 |
 | A name that is on no page yet, such as somebody to invite, is not known in the browser. If a person says it to the Copilot, it would reach the AI service | S4-01 | S4-02: the server knows the names of the centre |
 | A few names sound too different in their two spellings, such as Gaikwad and गायकवाड. Asked in the other script than the page has, such a name would reach the AI service. The search does not find it either | S4-01 | S4-02, with the names on the server |
 | Whether a screen reader or voice control stops the sparrow was tested only with made-up events, not with NVDA or TalkBack | S4-01 | S4-03, with the panel |
