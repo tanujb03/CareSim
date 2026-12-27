@@ -2,7 +2,7 @@
 import { type Assignment, dayInIndia } from '@caresim/contracts';
 import { control } from '@caresim/copilot';
 import { recordedOn } from '@caresim/lang';
-import { Button, Checkbox, DatePicker, PickOne, SelectField, Switch, TextField } from '@caresim/ui';
+import { Button, Checkbox, DatePicker, PickOne, SelectField, Switch, TextField, TriangleAlertIcon } from '@caresim/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -29,16 +29,14 @@ const SOME = 'some:';
 
 /** The screen AssignmentNew: a new one, or a draft that was saved. */
 export default function SetVisit({ draft }: { draft: string | undefined }) {
-  return draft === undefined ? <New /> : <GoOn id={draft} />;
+  const [mine] = useState(newId);
+  // Saving a new one puts it in the address. The form stays as it is then, with what it has just said.
+  if (draft === undefined || draft === mine) return <Form key={mine} id={mine} saved={undefined} />;
+  return <GoOn key={draft} id={draft} />;
 }
 
 function GoOn({ id }: { id: string }) {
   return <Gate query={useQuery(assignment(useMe(), id))}>{(saved) => <Form id={id} saved={saved} />}</Gate>;
-}
-
-function New() {
-  const [id] = useState(newId);
-  return <Form id={id} saved={undefined} />;
 }
 
 function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined }) {
@@ -201,7 +199,7 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
     <>
       <h1 className="title">{t('set')}</h1>
       <div className="cols-side">
-        <section className="grid content-start gap-5">
+        <section className="grid content-start gap-6">
           <div className="form">
             <SelectField
               control={control('assignment.create.scenario')}
@@ -274,7 +272,7 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
                     ))}
                 </div>
                 <div role="alert" className="empty:hidden">
-                  {wrongPeople && <p>{wrongPeople}</p>}
+                  {wrongPeople && <Wrong words={wrongPeople} />}
                 </div>
               </fieldset>
             )}
@@ -306,7 +304,7 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
                   />
                 ))}
                 <div role="alert" className="empty:hidden">
-                  {wrongLanguages && <p>{wrongLanguages}</p>}
+                  {wrongLanguages && <Wrong words={wrongLanguages} />}
                 </div>
               </fieldset>
               <SelectField
@@ -357,7 +355,7 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
           )}
           <div className="card">
             <h2 className="work-label">{t('recorded')}</h2>
-            <ul className="grid list-disc gap-1 pl-5">
+            <ul className="grid list-disc gap-1 pl-6">
               {recordedOn(sent).map((what) => (
                 <li key={what}>{all(`recorded.${what}`)}</li>
               ))}
@@ -369,7 +367,7 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
       <div className="grid gap-3">
         {/* Who, what, until when and in which languages, before anybody is told. */}
         <p role="status">
-          {group && reached.length === 0 && !wrongPeople
+          {group && reached.length === 0
             ? t('nobodyGets')
             : t('sum', {
                 ...{ who: everyoneOrSome, visit: title, day: day(due).words },
@@ -402,6 +400,16 @@ function Form({ id, saved: loaded }: { id: string; saved: Assignment | undefined
 
 function titleIn(title: Record<string, string> | undefined, locale: string): string {
   return title?.[locale] ?? title?.en ?? '';
+}
+
+/** As under every other field. */
+function Wrong({ words }: { words: string }) {
+  return (
+    <span className="wrong">
+      <TriangleAlertIcon />
+      {words}
+    </span>
+  );
 }
 
 function Nothing({ words }: { words: string }) {

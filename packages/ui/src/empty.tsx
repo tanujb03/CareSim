@@ -23,7 +23,7 @@ export function Empty({ object, title, children, action }: EmptyProps) {
   return (
     <div className="empty">
       {object && <span className={`clay empty-${object}`} />}
-      {title && <h3 className="heading">{title}</h3>}
+      {title && <h2 className="heading">{title}</h2>}
       <p className={object ? 'body' : 'work'}>{children}</p>
       {action && <Button {...action} />}
     </div>

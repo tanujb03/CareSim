@@ -35,7 +35,7 @@ test('a visit is set by keyboard in under a minute, and the sentence says what w
   const marathi = page.getByRole('checkbox', { name: /^Marathi/ });
   await expect(marathi).toBeDisabled();
   await expect(marathi).not.toBeChecked();
-  await expect(page.getByText('This language is not ready yet. Choose another.')).toBeVisible();
+  await expect(page.locator('label').filter({ hasText: 'Marathi' })).toContainText('This language is not ready yet.');
   await expect(page.getByText(/^Everyone in Batch 3 can do “.*” until .*, in English and Hindi\.$/)).toBeVisible();
   await expect(page.getByText(/^When you paste text or leave the page/)).toBeVisible();
   await reach('Open to Batch 3', 'button');
@@ -49,6 +49,7 @@ test('on a phone of 360 px: a draft for two people, found again, and opened', as
   await page.setViewportSize({ width: 360, height: 740 });
   await signIn(page, 'trainer');
   await page.goto('/assignments/new');
+  await page.getByLabel('Which visit').selectOption('Found on the floor (version 1)');
   await page.getByLabel('For', { exact: true }).selectOption('Some people in Batch 3');
   await page.getByLabel('Search people').fill('nasreen');
   await page.getByRole('checkbox', { name: 'Nasreen Gaikwad' }).check();
@@ -60,6 +61,9 @@ test('on a phone of 360 px: a draft for two people, found again, and opened', as
   // The same draft after loading the page again, with everything that was chosen.
   await page.reload();
   await expect(page.getByRole('checkbox', { name: 'Nasreen Gaikwad' })).toBeChecked();
+  // It still says which language is not ready for this scenario.
+  await expect(page.getByRole('checkbox', { name: /^Marathi/ })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: 'Hindi' })).toBeEnabled();
   await page.getByLabel('They answer by').selectOption('Typing only');
   await page.getByRole('button', { name: 'Open to 2 people' }).click();
   await page.waitForURL(/\/assignments\/[0-9a-f-]{36}$/);

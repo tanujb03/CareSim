@@ -14,6 +14,7 @@ export async function invite(page: Page, names: string[], who: Staff = 'anyManag
 /** A visit for everybody in Batch 3, a week from now. Ends on its own page. */
 export async function setVisit(page: Page) {
   await page.goto('/assignments/new');
+  await page.getByLabel('Which visit').selectOption('Mr. Joshi doesn’t want a bath (version 1)');
   await page.getByLabel('For', { exact: true }).selectOption('Everyone in Batch 3');
   await page.getByRole('checkbox', { name: 'Marathi', checked: true }).waitFor();
   await page.getByRole('button', { name: 'Open to Batch 3' }).click();
@@ -255,7 +256,7 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
     'as it opens': async (page) => {
       await signIn(page, 'trainer');
       await page.goto('/assignments/new');
-      await page.getByRole('checkbox', { name: 'Marathi', checked: true }).waitFor();
+      await page.getByRole('checkbox', { name: 'Hindi', checked: true }).waitFor();
       await page.getByRole('button', { name: /^Open to Batch/ }).waitFor();
     },
     'an independent one for some people': async (page) => {

@@ -6,7 +6,7 @@ const SetVisit = lazy(() => import('../../../../assignments/set-visit.tsx'));
 
 function Shown() {
   const draft = useSearchParams().get('draft') ?? undefined;
-  return <SetVisit key={draft} draft={draft} />;
+  return <SetVisit draft={draft} />;
 }
 
 /** The screen AssignmentNew. With "?draft=" it goes on with one that was saved. */

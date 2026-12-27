@@ -130,6 +130,9 @@ export const CONTROLS = {
   'assignment.create.search': { risk: 'safe', closed: true },
   'assignment.create.person': { risk: 'change', closed: true },
   'assignment.create.dueDate': { risk: 'change' },
+  // Turning the pages of a calendar chooses nothing.
+  'assignment.create.dueDate.calendar.earlier': { risk: 'safe' },
+  'assignment.create.dueDate.calendar.later': { risk: 'safe' },
   'assignment.create.kind': { risk: 'change' },
   'assignment.create.language': { risk: 'change' },
   'assignment.create.inputs': { risk: 'change' },
@@ -145,6 +148,8 @@ export const CONTROLS = {
   'assignment.reopen': { risk: 'safe' },
   'assignment.giveMore': { risk: 'safe', closed: true },
   'assignment.lastDay': { risk: 'change' },
+  'assignment.lastDay.calendar.earlier': { risk: 'safe' },
+  'assignment.lastDay.calendar.later': { risk: 'safe' },
   'assignment.tries': { risk: 'change' },
   'assignment.saveMore': { route: 'assignments.update', risk: 'change' },
   'assignment.saveReopen': { route: 'assignments.reopen', risk: 'change' },

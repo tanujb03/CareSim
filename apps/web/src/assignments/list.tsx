@@ -54,7 +54,7 @@ export default function List() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="title">{t('title')}</h1>
+        <h1 className="title wrap-anywhere">{t('title')}</h1>
         <Button control={control('assignments.new')} label={t('set')} href="/assignments/new" />
       </div>
       <Tabs
@@ -75,7 +75,7 @@ export default function List() {
                 <p>{t('noneHere')}</p>
               );
             return (
-              <div className="grid justify-items-start gap-5">
+              <div className="grid justify-items-start gap-6">
                 <Table
                   label={t('title')}
                   columns={columns}
