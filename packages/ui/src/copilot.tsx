@@ -270,7 +270,7 @@ export function Sparrow(props: SparrowProps) {
   // The pictures look to the left. It never flies tail first, and never turns its tail to what it points at.
   const toTheRight = flying ? at.x > from.x : turned;
   return (
-    <div className={classes('sparrow-layer', held && 'is-held')} aria-hidden="true">
+    <div className={classes('sparrow-layer', held && 'is-held', !hasFlown.current && 'is-new')} aria-hidden="true">
       {flying && (
         <svg aria-hidden="true">
           <path className="sparrow-trail" pathLength={1} d={path} />
@@ -278,13 +278,7 @@ export function Sparrow(props: SparrowProps) {
       )}
       <span
         key={still ? landing : `flight ${flight}`}
-        className={classes(
-          'sparrow',
-          !hasFlown.current && 'is-new',
-          `sparrow--${pose}`,
-          toTheRight && 'sparrow--right',
-          leaving && 'is-leaving',
-        )}
+        className={classes('sparrow', `sparrow--${pose}`, toTheRight && 'sparrow--right', leaving && 'is-leaving')}
         style={flying && !stoppedAt ? { offsetPath: `path("${path}")` } : { left: stand.x, top: stand.y }}
       >
         <span className="clay" />
