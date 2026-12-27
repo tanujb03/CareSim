@@ -46,7 +46,7 @@ export const GEMINI = {
   address: `${GEMINI_ADDRESS}/interactions`,
   keyFile: keyFile('gemini.txt'),
   price: 0,
-  /** Free of charge, it takes 3 lines a minute, seen on 27 December 2026. */
+  /** Free of charge, it takes 3 lines a minute, and about 10 a day until 13:30 in India. Seen on 27 December 2026. */
   pause: 21_000,
   header: 'x-goog-api-key',
   settings: (w) => ({ voice: w.voice, style: w.style, model: GEMINI_MODEL }),
