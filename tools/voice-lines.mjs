@@ -27,10 +27,11 @@ const MOST = 1000;
 const TRY = { lines: { hi: [3, 14, 18], mr: [3, 18] }, paces: [0.9, 0.8, 0.7] };
 
 /** What differs between the two services. */
-const SARVAM = {
+export const SARVAM = {
   name: 'Sarvam',
   address: 'https://api.sarvam.ai/text-to-speech',
   keyFile: keyFile('sarvam.txt'),
+  keyVariable: 'SARVAM_KEY',
   /** Rupees for 1,000 characters, pay as you go, before tax. */
   price: 3,
   pause: 0,
@@ -45,6 +46,7 @@ export const GEMINI = {
   name: 'Gemini',
   address: `${GEMINI_ADDRESS}/interactions`,
   keyFile: keyFile('gemini.txt'),
+  keyVariable: 'AI_KEY_GEMINI',
   price: 0,
   /** Free of charge, it takes 3 lines a minute, and about 10 a day until 13:30 in India. Seen on 27 December 2026. */
   pause: 21_000,
@@ -80,11 +82,14 @@ export function readLines(text) {
 }
 
 /**
- * The key, which Windows keeps encrypted for this one account. It is only ever in memory: never on a command line, in a
- * log, in a message or in a file. What PowerShell says about a failure is thrown away, so that it cannot hold a part of it.
+ * The key: from the environment, as on a computer in the cloud, or else from the file that Windows keeps encrypted for
+ * this one account. The script holds it only in memory: never on a command line, in a log, in a message or in a file. What PowerShell says about a failure is thrown away, so that it cannot hold a part of it.
  */
-export function readKey(file = SARVAM.keyFile) {
-  if (!existsSync(file)) throw new Error(`There is no key yet. It belongs in ${file}, encrypted by Windows.`);
+export function readKey({ keyFile: file, keyVariable } = SARVAM, environment = process.env) {
+  const given = environment[keyVariable]?.trim();
+  if (given) return given;
+  if (!existsSync(file))
+    throw new Error(`There is no key yet. It belongs in ${keyVariable}, or in ${file}, encrypted by Windows.`);
   const command =
     '$ErrorActionPreference = "Stop"; $s = (Get-Content -Raw -LiteralPath $env:CARESIM_KEY_FILE).Trim() | ConvertTo-SecureString; ' +
     '[Console]::Out.Write([System.Net.NetworkCredential]::new("", $s).Password)';
@@ -283,7 +288,7 @@ function everything(step, lines, pace) {
 
 async function women(folder, most, again) {
   const described = JSON.parse(readFileSync(join(ROOT, 'docs/concept/voice/described.json'), 'utf8'));
-  const shared = { folder, key: () => readKey(GEMINI.keyFile), say: console.log };
+  const shared = { folder, key: () => readKey(GEMINI), say: console.log };
   const wanted = planDescribed(described, await makeVoices({ ...shared, voices: described.voices }));
   await make({ ...shared, wanted, most, again, service: GEMINI });
   writeFileSync(join(folder, 'listen.html'), describedPage(wanted));
@@ -301,7 +306,7 @@ async function main([step, ...rest]) {
     return;
   }
   const wanted = plan(step, lines, /^\d/.test(rest[0] ?? '') ? Number(rest[0]) : undefined, after('--only'));
-  await make({ wanted, folder, most, again: rest.includes('--again'), key: readKey, say: console.log });
+  await make({ wanted, folder, most, again: rest.includes('--again'), key: () => readKey(SARVAM), say: console.log });
   if (step === 'try') writeFileSync(join(folder, 'listen.html'), listeningPage(plan(step, lines)));
   console.log(`They are in ${folder}`);
 }

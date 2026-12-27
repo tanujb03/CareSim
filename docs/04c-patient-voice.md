@@ -32,7 +32,7 @@ Mr. Joshi, about 75, a retired schoolteacher from Pune. He has dementia, but he 
 
 ## 3. How to make it
 
-Tanuj puts the service's key at `%USERPROFILE%\.caresim\sarvam.txt`, encrypted by Windows for his account. No other place holds it.
+Tanuj puts the service's key at `%USERPROFILE%\.caresim\sarvam.txt`, encrypted by Windows for his account. In the cloud the script takes it from the environment instead, as `SARVAM_KEY`, and Gemini's as `AI_KEY_GEMINI`. No other place holds them.
 
 | Step | Command | Result | Then |
 |---|---|---|---|

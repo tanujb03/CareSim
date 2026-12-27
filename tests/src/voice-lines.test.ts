@@ -15,6 +15,7 @@ import {
   planDescribed,
   readKey,
   readLines,
+  SARVAM,
 } from '../../tools/voice-lines.mjs';
 
 const KEY = 'sk_made-up-key-7f3a9c';
@@ -153,7 +154,7 @@ test('it stops at the first refusal and does not try again, and keeps what it ha
 
 test('without a key it says so in one sentence', () => {
   const nowhere = join(folder, 'no-key.txt');
-  expect(() => readKey(nowhere)).toThrow('There is no key yet');
+  expect(() => readKey({ keyFile: nowhere, keyVariable: 'SARVAM_KEY' }, {})).toThrow('There is no key yet');
   expect(existsSync(nowhere)).toBe(false);
 });
 
@@ -254,4 +255,25 @@ test('the second service also stops at the first refusal, without repeating the 
   await runDescribed();
   // The six voices and the two lines that were there are not asked for again.
   expect(asked).toHaveLength(9 + 22);
+});
+
+test('a key in the environment comes before the file, and shows in nothing the script says or writes', async () => {
+  const environment = { SARVAM_KEY: ` ${KEY}\n`, AI_KEY_GEMINI: `${KEY}-g` };
+  expect([SARVAM.keyVariable, GEMINI.keyVariable]).toEqual(['SARVAM_KEY', 'AI_KEY_GEMINI']);
+  await run({ key: () => readKey(SARVAM, environment) });
+  expect(asked).toHaveLength(15);
+  expect(asked.every((a) => a.key === KEY)).toBe(true);
+  answer = answerGemini;
+  asked = [];
+  await runDescribed({ key: () => readKey(GEMINI, environment) });
+  const lines = asked.filter((a) => a.url === '/interactions');
+  expect(lines).toHaveLength(24);
+  expect(lines.every((a) => a.key === `${KEY}-g`)).toBe(true);
+  answer = () => ({ status: 403, body: { error: { status: KEY, message: `${KEY}-g` } } });
+  const refused = await runDescribed({ again: true, key: () => readKey(GEMINI, environment) }).then(() => '', String);
+  expect(refused).toContain('The key was refused');
+  expect(refused + everything()).not.toContain(KEY);
+  // An empty variable counts as none.
+  const service = { keyFile: join(folder, 'no-key.txt'), keyVariable: 'SARVAM_KEY' };
+  expect(() => readKey(service, { ...environment, SARVAM_KEY: '' })).toThrow('There is no key yet');
 });
