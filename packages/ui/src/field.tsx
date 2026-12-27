@@ -50,12 +50,12 @@ interface FieldProps extends FieldFrame {
   disabledWhy?: string | undefined;
 }
 
-function useField(props: FieldProps, kind: ControlKind, secret = false) {
+/** "shown": what the control list says instead of the value. */
+function useField(props: FieldProps, kind: ControlKind, shown: string | undefined) {
   const { control, label, value, onChange, check, wrong, disabledWhy } = props;
   const id = useId();
   const [found, setFound] = useState<string>();
-  // The control list, and with it the Copilot, never gets a secret.
-  const registered = useControl(control, { label, kind, value: secret ? undefined : value, disabledWhy });
+  const registered = useControl(control, { label, kind, value: shown, disabledWhy });
   const problem = wrong ?? found;
   return {
     id,
@@ -88,7 +88,8 @@ export interface TextFieldProps extends FieldProps {
 
 export function TextField(props: TextFieldProps) {
   const { label, help, type = 'text', placeholder, autoComplete, lang, rows } = props;
-  const { id, problem, input } = useField(props, 'text', type === 'password');
+  // The control list, and with it the Copilot, never gets a secret.
+  const { id, problem, input } = useField(props, 'text', type === 'password' ? undefined : props.value);
   const extra = { ...input, placeholder, autoComplete, lang };
   return (
     <FieldShell id={id} label={label} help={help} wrong={problem}>
@@ -112,13 +113,18 @@ export interface Option {
   disabledWhy?: string | undefined;
 }
 
+/** What the chosen option says. */
+export const optionName = (options: readonly Option[], value: string): string =>
+  options.find((one) => one.value === value)?.label ?? '';
+
 export interface SelectFieldProps extends FieldProps {
   options: Option[];
 }
 
 export function SelectField(props: SelectFieldProps) {
   const { label, help, options } = props;
-  const { id, problem, input } = useField(props, 'choice');
+  // The words of the choice, as the person sees it. Its value is often an ID.
+  const { id, problem, input } = useField(props, 'choice', optionName(options, props.value));
   return (
     <FieldShell id={id} label={label} help={help} wrong={problem}>
       {(describedBy) => (

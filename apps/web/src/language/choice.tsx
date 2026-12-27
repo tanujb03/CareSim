@@ -15,7 +15,7 @@ export function LanguageChoice({ name, value, onChange }: LanguageChoiceProps) {
   const order = [...READY_LANGUAGES].sort((a, b) => Number(a === 'hi-Latn') - Number(b === 'hi-Latn'));
   // Whoever chose one that is not ready reads English.
   const chosen = order.find((one) => one === value) ?? 'en';
-  const marks = useControl(name, { label: t('language'), kind: 'choice', value: chosen });
+  const marks = useControl(name, { label: t('language'), kind: 'choice', value: OWN_NAMES[chosen] });
   return (
     <fieldset {...marks}>
       <legend className="vh">{t('language')}</legend>

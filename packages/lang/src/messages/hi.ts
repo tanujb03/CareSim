@@ -558,6 +558,7 @@ export const hi: Draft = {
       message: null,
       sayOrType: null,
       hold: null,
+      pressYourself: null,
     },
     calendar: {
       earlier: null,

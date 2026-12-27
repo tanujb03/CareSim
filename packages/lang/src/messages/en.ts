@@ -553,6 +553,7 @@ export const en = {
       message: 'Message to the Copilot',
       sayOrType: 'Say or type',
       hold: 'Hold to talk to the Copilot',
+      pressYourself: 'Please press this yourself',
     },
     calendar: { earlier: 'Earlier', later: 'Later', passed: 'That day has passed' },
     bars: {

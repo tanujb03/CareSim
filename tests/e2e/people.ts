@@ -29,7 +29,7 @@ export type Staff = keyof typeof STAFF;
 export async function signIn(page: Page, who: 'trainee' | Staff, sharedPhone = false): Promise<void> {
   const known = kept.get(who);
   if (known) return page.context().addCookies(known);
-  const origin = 'http://localhost:3100';
+  const origin = `http://localhost:${process.env.TEST_PORT ?? 3100}`;
   const trainee = who === 'trainee';
   const data = { login: trainee ? someTrainee() : STAFF[who], secret: trainee ? PIN : PASSWORD, sharedPhone };
   const res = await page.request.post(`${origin}/api/v1/auth/sign-in`, { data, headers: { origin } });

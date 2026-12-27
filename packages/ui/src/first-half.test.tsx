@@ -251,7 +251,7 @@ describe('Choice', () => {
       </>,
     );
     await userEvent.click(screen.getByText('Choice 1'));
-    expect(controls.get('r')?.value).toBe('1');
+    expect(controls.get('r')?.value).toBe('Choice 1');
     screen.getByRole('checkbox', { name: 'Hindi' }).focus();
     await userEvent.keyboard(' ');
     expect(controls.get('c')).toMatchObject({ value: 'on', kind: 'choice' });
