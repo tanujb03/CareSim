@@ -120,7 +120,7 @@ export default function MoreDialog({ one, asked, onClose, onDone }: MoreDialogPr
         control={control('assignment.lastDay')}
         label={t('lastDay')}
         value={due}
-        earliest={asked.kind === 'reopen' || one.due < today ? today : one.due}
+        earliest={later(one.due, today)}
         locale={locale}
         onChange={setDue}
       />

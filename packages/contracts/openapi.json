@@ -7613,7 +7613,7 @@
             "$ref": "#/components/responses/NOT_FOUND"
           },
           "409": {
-            "$ref": "#/components/responses/EDIT_CONFLICT.INVALID_STATE"
+            "$ref": "#/components/responses/EDIT_CONFLICT.INVALID_STATE.LANGUAGE_NOT_READY"
           },
           "413": {
             "$ref": "#/components/responses/PAYLOAD_TOO_LARGE"
@@ -7696,7 +7696,7 @@
             "$ref": "#/components/responses/NOT_FOUND"
           },
           "409": {
-            "$ref": "#/components/responses/INVALID_STATE"
+            "$ref": "#/components/responses/INVALID_STATE.LANGUAGE_NOT_READY"
           },
           "413": {
             "$ref": "#/components/responses/PAYLOAD_TOO_LARGE"
@@ -7883,7 +7883,7 @@
             "$ref": "#/components/responses/NOT_FOUND"
           },
           "409": {
-            "$ref": "#/components/responses/INVALID_STATE"
+            "$ref": "#/components/responses/INVALID_STATE.LANGUAGE_NOT_READY"
           },
           "413": {
             "$ref": "#/components/responses/PAYLOAD_TOO_LARGE"
@@ -19864,6 +19864,26 @@
       },
       "ID_IN_USE.INVALID_STATE.LANGUAGE_NOT_READY": {
         "description": "ID_IN_USE, INVALID_STATE, LANGUAGE_NOT_READY",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorAnswer"
+            }
+          }
+        }
+      },
+      "EDIT_CONFLICT.INVALID_STATE.LANGUAGE_NOT_READY": {
+        "description": "EDIT_CONFLICT, INVALID_STATE, LANGUAGE_NOT_READY",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorAnswer"
+            }
+          }
+        }
+      },
+      "INVALID_STATE.LANGUAGE_NOT_READY": {
+        "description": "INVALID_STATE, LANGUAGE_NOT_READY",
         "content": {
           "application/json": {
             "schema": {

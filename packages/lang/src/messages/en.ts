@@ -554,6 +554,13 @@ export const en = {
       },
       batches: { create: 'Made {target}', update: 'Changed {target}', archive: 'Archived {target}' },
       goals: { create: 'Added a goal', update: 'Changed a goal' },
+      assignments: {
+        create: 'Saved a visit as a draft',
+        update: 'Changed a visit that was set',
+        open: 'Opened a visit to a batch',
+        close: 'Closed a visit that was set',
+        reopen: 'Opened a closed visit again',
+      },
       other: 'Changed something',
     },
     // What changed, by its name in the log.
@@ -575,8 +582,20 @@ export const en = {
       trainersPublishDirectly: 'Publish without a reviewer',
       wording: 'Goal',
       active: 'In use',
+      batchId: 'Batch',
+      due: 'Due',
+      limit: 'Tries',
+      recipientIds: 'Only for',
     },
-    status: { invited: 'Invited', active: 'Active', removed: 'Removed', archived: 'Archived' },
+    status: {
+      invited: 'Invited',
+      active: 'Active',
+      removed: 'Removed',
+      archived: 'Archived',
+      draft: 'Draft',
+      open: 'Open',
+      closed: 'Closed',
+    },
   },
   ui: {
     talk: {

@@ -11,6 +11,7 @@ import { attemptOf, BATH } from '../../test/practice.ts';
 import { testDatabase } from '../../test/server.ts';
 import { saveScenario } from '../../test/studio.ts';
 import { ACTS, type Act, LIFE, type Status } from './life.ts';
+import { createAssignments } from './service.ts';
 
 const database = await testDatabase();
 const { db } = database;
@@ -144,6 +145,12 @@ describe('setting a visit', () => {
     // The same request again gives the first result. Another one under this ID does not.
     expect(await make(trainer.phone, body)).toEqual(answer);
     expect((await make(trainer.phone, { ...body, due: day(8) })).code).toBe('ID_IN_USE');
+    // Also if somebody has left the batch since.
+    const forBoth = guided(room, { recipientIds: people.map(({ membershipId }) => membershipId) });
+    const made = await make(trainer.phone, forBoth);
+    await raw('batches').updateOne({ _id: batchId }, { $pull: { memberIds: people[1]?.userId } } as object);
+    expect(await make(trainer.phone, forBoth)).toEqual(made);
+    await raw('batches').updateOne({ _id: batchId }, { $push: { memberIds: people[1]?.userId } } as object);
     const [first] = people;
     expect((await first?.phone.get(`/assignments/${body.id}`))?.answer.code).toBe('NOT_FOUND');
     expect((await first?.phone.get('/assignments'))?.answer.items).toEqual([]);
@@ -403,6 +410,73 @@ test('somebody who was moved after they began still reaches that visit, until it
   expect([(await see(begun)).code, await listed()]).toEqual(['NOT_FOUND', []]);
 });
 
+test('a manager who is a trainee in the batch sees their own side of a visit, and of all others everything', async () => {
+  const room = await classroom();
+  const both = await staff(['manager', 'trainee'], { centreId: room.centreId });
+  const batchId = await batch(room.centreId, [room.trainer], [both]);
+  const own = await opened(room, guided(room, { batchId }));
+  const seen = (await both.phone.get(`/assignments/${own}`)).answer;
+  expect(seen).toMatchObject({ myStatus: 'not_started', briefing: BATH.text.en?.briefing });
+  expect(seen.recorded.length).toBeGreaterThan(0);
+  expect(seen).not.toHaveProperty('exceptions');
+  const others = (await both.phone.get(`/assignments/${await opened(room)}`)).answer;
+  expect(others).toMatchObject({ exceptions: [], scenarioId: room.version.scenarioId });
+  expect(others).not.toHaveProperty('myStatus');
+  // Before it is open it is not theirs yet.
+  const draft = (await make(room.trainer.phone, guided(room, { batchId }))).id;
+  expect((await both.phone.get(`/assignments/${draft}`)).answer).not.toHaveProperty('myStatus');
+});
+
+test('INV-09 a message about a visit goes to nobody outside the batch it was set for', async () => {
+  const [room, elsewhere] = [await classroom(), await classroom()];
+  await batch(room.centreId, [room.trainer], [await person({ centreId: room.centreId })]);
+  const id = await opened(room);
+  const told = await db
+    .collection<NotificationDoc>('notifications')
+    .find({ link: `/visits/${id}` })
+    .toArray();
+  expect(told.map(({ userId }) => userId).sort()).toEqual(room.people.map(({ userId }) => userId).sort());
+  expect(told.some(({ userId }) => elsewhere.people.some((one) => one.userId === userId))).toBe(false);
+});
+
+test('what stands before the visit comes in a language it was set in, also for somebody whose app speaks another', async () => {
+  // Nobody can choose Marathi for the app yet, so this asks the service itself.
+  const service = createAssignments(database);
+  const room = await classroom(1);
+  const caller = { userId: room.people[0]?.userId ?? '', centreId: room.centreId, roles: ['trainee' as const] };
+  const reads = async (languages: string[]) => {
+    const id = await opened(room, guided(room, { languages }));
+    const { title, briefing, contentNote } = await service.get(caller, id, 'mr');
+    return { title, briefing, contentNote };
+  };
+  const wordsOf = (language: string) => {
+    const { title, briefing, contentNote } = BATH.text[language] ?? {};
+    return { title, briefing, contentNote };
+  };
+  expect(await reads(['en', 'mr'])).toEqual(wordsOf('mr'));
+  expect(await reads(['en'])).toEqual(wordsOf('en'));
+});
+
+test('opening again gives time and never takes any', async () => {
+  const room = await classroom();
+  const { phone } = room.trainer;
+  const id = await opened(room);
+  await phone.post(`/assignments/${id}/close`);
+  const again = async (due: string) => (await phone.post(`/assignments/${id}/reopen`, { due })).answer;
+  expect(await again(day(6))).toMatchObject(wrong('due', 'not_later'));
+  // A language that the centre has switched off since stops a draft, and an open one that was closed.
+  const languages = (to: string[]) => set('centres', room.centreId, { languages: to });
+  const { id: draft, rev } = await make(phone, guided(room));
+  await languages(['en']);
+  const notReady = { code: 'LANGUAGE_NOT_READY', details: { languages: ['mr'] } };
+  expect(await again(day(7))).toMatchObject(notReady);
+  expect((await phone.post(`/assignments/${draft}/open`)).answer).toMatchObject(notReady);
+  const changed = await phone.call('PATCH', `/assignments/${draft}`, { rev, languages: ['mr'] });
+  expect(changed.answer).toMatchObject(notReady);
+  await languages(['en', 'mr']);
+  expect(await again(day(7))).toMatchObject({ status: 'open', due: day(7) });
+});
+
 describe('changing one', () => {
   test('a draft may change in everything but its scenario', async () => {
     const room = await classroom();
@@ -424,6 +498,24 @@ describe('changing one', () => {
     await set('batches', other, { memberIds: [] });
     const lost = await trainer.phone.call('PATCH', `/assignments/${id}`, { rev: again.answer.rev, batchId: other });
     expect(lost.answer).toMatchObject(wrong('recipientIds.0', 'not_in_batch'));
+  });
+
+  test('more for somebody who no longer gets the draft is gone, and does not stand in the way of others', async () => {
+    const room = await classroom();
+    const { phone } = room.trainer;
+    const [first = '', second = ''] = room.people.map(({ membershipId }) => membershipId);
+    const change = async (id: string, body: object) =>
+      (await phone.call('PATCH', `/assignments/${id}`, { rev: (await docOf(id))?.rev, ...body })).answer;
+    const more = { recipientIds: [first], exceptions: [{ traineeId: first, due: day(9) }] };
+    const { id } = await make(phone, guided(room, more));
+    expect((await change(id, { recipientIds: [second] })).exceptions).toEqual([]);
+    await phone.post(`/assignments/${id}/open`);
+    const own = [{ traineeId: second, due: day(9) }];
+    expect((await change(id, { exceptions: own })).exceptions).toEqual(own);
+    // The same for a draft that goes to another batch.
+    const other = await batch(room.centreId, [room.trainer], room.people.slice(1));
+    const moved = await make(phone, guided(room, { exceptions: more.exceptions }));
+    expect((await change(moved.id, { batchId: other })).exceptions).toEqual([]);
   });
 
   test('once it is open: only a later day, more tries and more for one person', async () => {

@@ -6,7 +6,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 **S3-02**, saving a turn, whatever happens. Built, and waiting for the lead. By calling the API, a trainee starts a visit, speaks, moves, and hears him answer in a stream; pauses, finishes, gives up; shares or deletes free practice. Each turn is saved once, whatever fails on the way. A stand-in takes the place of the AI until S3-04. No screens yet.
 
-**S3-01**, setting visits, beside it: a trainer or manager sets a visit for a batch or a part of it, sees where everybody is, and gives more time or more tries. The API is built, and so are its three pages, which nobody has seen in a browser yet.
+**S3-01**, setting visits, beside it: a trainer sets a visit for a batch or a part of it, sees where everybody is, and gives more time or more tries. The API and its three pages are built, and wait for the lead.
 
 **S2-09**, Mr. Joshi's voice: the notebook ran on Day 3, and Tanuj kept none of its voices, because they sound foreign. So there is no voice yet, and the lead decides how it goes on.
 
@@ -48,7 +48,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | A trainee in scenario 3 will say "ambulance" and "112". The safety stop must not end the visit for that | S2-04 | S3-04.5 |
 | A fallback line cannot say who speaks when two people are in the room, as in scenario 2 | S2-04 | S3-04 |
 | In scenario 3, calling for help late costs nothing | S2-04 | A professional says whether it should |
-| Setting a visit must look at the state of its version again while it saves, or a scenario could be retired in the same moment | S2-05 | S3-01 |
 | What a manager may not read is found by the guard terms. The same secret in other words still reaches them, such as "The floor… it's always wet there" | S2-05 | S3-04 makes a second, broad list, and looks at `studio/hide.ts` again |
 | No open visit is marked `contentSuspended` when its scenario is paused | S2-05 | S2-08 |
 | The picture of Quality is older than its words | S2-09 | Made again when the pictures are |
@@ -76,10 +75,9 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | Taking back a consent must also end what it allowed: a supervisor's access to strengths, and a start photo that is still kept | S1-07 | S6-03, S5-04 |
 | A database that was filled before S1-07 needs `pnpm seed` once more, or reading the course fails | S1-07 | Only local databases have this |
 | A supervisor's read must ask for the trainee's consent to `share_strengths`, not the caller's | S1-07 | S6-03 |
-| `createMessages` trusts its caller to name only people of the centre. The first chapter that sends a message adds an INV-09 test | S1-07 | S3-01 |
 | A guest cannot mark a prepared message as read: the unread number stays | S1-07 | S3-11 |
 | Audit entries older than 24 months are not removed yet | S1-07 | S6-05 |
-| Archiving a batch looks at open assignments. Opening one at that same moment is not guarded yet, nor are visits still in progress | S1-06 | S3-01, S3-02 |
+| Archiving a batch looks at open assignments, and not at visits that somebody is still in after theirs was closed | S1-06 | S3-02 |
 | Assessors and care supervisors get a sign-in code like everybody else. Design 17.1 gives them a link | S1-06 | S6-03 |
 | A centre can give out 9,999 IDs. After that, inviting trainees fails | S1-06 | Not planned |
 | `pnpm dev` usually starts in 7 to 15 s, but sometimes Next.js waits 10 s or more first. Cause not found | S1-01 | Not watched in S1-09: the browser tests use the built app. S1-10 |

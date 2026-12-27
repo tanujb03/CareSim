@@ -4,13 +4,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'use-intl';
 import { allBatches, COURSES, everybody } from '../api/centre.ts';
 import { useMe } from '../api/data.ts';
+import { useDate } from '../language/day.ts';
 import { useLanguageName } from './languages.ts';
 import { useRoles } from './person.ts';
 
 type Value = NonNullable<AuditEntry['after']>[string];
 /** Fields that hold the IDs of people, and those that hold the IDs of batches. */
-const OF_PEOPLE = ['trainerIds', 'memberIds', 'handedOverTo'];
-const OF_BATCHES = ['batch', 'leftBatches'];
+const OF_PEOPLE = ['trainerIds', 'memberIds', 'handedOverTo', 'recipientIds'];
+const OF_BATCHES = ['batch', 'leftBatches', 'batchId'];
 const listOf = (value: Value): string[] => (Array.isArray(value) ? value : [value]).map(String);
 const isEmpty = (value: Value | undefined) =>
   value === undefined || value === null || value === 0 || value === '' || (Array.isArray(value) && value.length === 0);
@@ -23,6 +24,7 @@ export function useChanges() {
   const me = useMe();
   const rolesOf = useRoles();
   const languageName = useLanguageName();
+  const date = useDate();
   const { data: people = [] } = useQuery(everybody(me));
   const { data: batches = [] } = useQuery(allBatches(me));
   const { data: courses = [] } = useQuery(COURSES);
@@ -42,6 +44,7 @@ export function useChanges() {
     if (name === 'roles') return rolesOf(listOf(value) as CentreRole[]);
     if (name === 'status') return t(`activity.status.${value as 'active'}`);
     if (name === 'keepMonths') return t('settings.months', { count: Number(value) });
+    if (name === 'due') return date(`${value}T06:30:00Z`);
     if (name === 'languages') return listOf(value).map(languageName).join(', ');
     if (name === 'frameworkId') {
       const course = courses.find(({ id }) => id === value);
@@ -57,6 +60,10 @@ export function useChanges() {
       const label = `activity.field.${name}` as 'activity.field.name';
       const [was, is] = [before[name], after[name]];
       if (!t.has(label) || (isEmpty(was) && isEmpty(is))) return [];
+      // Nor a state that is newer than this page, such as that of a scenario.
+      const isKnown = (value: Value | undefined) =>
+        isEmpty(value) || t.has(`activity.status.${value}` as 'activity.status.active');
+      if (name === 'status' && !(isKnown(was) && isKnown(is))) return [];
       const words = (value: Value | undefined) =>
         (isEmpty(value) ? '' : say(name, value as Value)) || t('conflict.nothing');
       return [{ name, label: t(label), before: was === undefined ? undefined : words(was), after: words(is) }];

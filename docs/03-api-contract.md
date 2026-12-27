@@ -27,7 +27,7 @@
 | 1.9 | Day 2 | Section 4.4: one more condition in a scenario's rules, `names`. The event carries the fact's ID, but no rule could look at it, so naming one hidden fact could unlock another. Section 3: finding codes up to CHK-23. `people.rename`: an invitation gives no power over a stranger's own name | The lead, delegated by Tanuj |
 | 1.10 | Day 3 | Section 5.1: `closed` in `reply`. The 30th turn closes a visit without an ending, and the page could not know | Agreed by the lead |
 | 1.11 | Day 3 | Section 3: Version has `note`, `pausedBecause` and `findingsAre`, all optional. Both screens show what the author told the reviewer and why a scenario was paused, and nothing could. A page must not read "nothing found" at once as "checked" | Agreed by the lead |
-| 1.12 | Day 3 | Section 3: Assignment has `scenarioId`, optional, for a trainer or manager only. A draft could not say which languages are ready | Agreed by the lead |
+| 1.12 | Day 3 | Section 3: Assignment has `scenarioId`, optional, for a trainer or manager only. A draft could not say which languages are ready. Section 4.5: update, open and reopen can answer `LANGUAGE_NOT_READY`, because a language can be switched off while a draft waits | Agreed by the lead |
 
 ---
 
@@ -262,10 +262,10 @@ A trainer reaches only their own batches.
 | **assignments.list**<br>`GET /assignments` | trainee, trainer, manager | `status`, `batchId` | Page of Assignment. A trainee sees their own | – | – |
 | **assignments.create**<br>`POST /assignments` | trainer | `id`, `scenarioId`, `version`, AssignmentSettings | Assignment, `draft` | `ID_IN_USE`, `INVALID_STATE`, `LANGUAGE_NOT_READY` | **A** |
 | **assignments.get**<br>`GET /assignments/:id` | trainee, trainer, manager | – | Assignment | – | – |
-| **assignments.update**<br>`PATCH /assignments/:id` | trainer | `rev`, any setting while `draft`. Once open: only a later `due`, a higher `limit`, or `exceptions` | Assignment | `EDIT_CONFLICT`, `INVALID_STATE` | **A** |
-| **assignments.open**<br>`POST /assignments/:id/open` | trainer | – | Assignment, `open`. Trainees are notified | `INVALID_STATE` | **A** |
+| **assignments.update**<br>`PATCH /assignments/:id` | trainer | `rev`, any setting while `draft`. Once open: only a later `due`, a higher `limit`, or `exceptions` | Assignment | `EDIT_CONFLICT`, `INVALID_STATE`, `LANGUAGE_NOT_READY` | **A** |
+| **assignments.open**<br>`POST /assignments/:id/open` | trainer | – | Assignment, `open`. Trainees are notified | `INVALID_STATE`, `LANGUAGE_NOT_READY` | **A** |
 | **assignments.close**<br>`POST /assignments/:id/close` | trainer | – | Assignment, `closed` | `INVALID_STATE` | **A** |
-| **assignments.reopen**<br>`POST /assignments/:id/reopen` | trainer | `due` | Assignment, `open` | `INVALID_STATE` | **A** |
+| **assignments.reopen**<br>`POST /assignments/:id/reopen` | trainer | `due` | Assignment, `open` | `INVALID_STATE`, `LANGUAGE_NOT_READY` | **A** |
 | **assignments.progress**<br>`GET /assignments/:id/progress` | trainer, manager | – | For each trainee: not started, open, done, late or reviewed, and `attemptIds` of counted attempts. No content | – | – |
 | **assignments.classCode**<br>`POST /assignments/:id/class-code` | trainer | – | `code`, valid 3 hours. An older code stops working | `INVALID_STATE` | **A** |
 

@@ -17,6 +17,7 @@ import { ApiError, wrongField } from '../../http/errors.ts';
 import type { AuditOfCall } from '../../http/router.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
+import { readableIn } from '../../readable.ts';
 import { type Act, LIFE } from './life.ts';
 import { counts, progressOf } from './progress.ts';
 import { mustFitTheKind, ownSettings, type Settings, settle } from './settle.ts';
@@ -115,6 +116,12 @@ export function createAssignments({ client, db }: Parts) {
     return (await centres.get(scope, scope.centreId ?? '', { session })).independentLimit;
   };
 
+  /** Everybody who is named in one, by their logins' IDs. */
+  const peopleOf = ({ recipients = [], exceptions = [] }: AssignmentDoc): string[] => [
+    ...recipients,
+    ...exceptions.map(({ traineeId }) => traineeId),
+  ];
+
   /** People are named by their IDs in this centre outside, and by their logins' IDs in the database. */
   async function peopleIn(
     caller: Session,
@@ -202,7 +209,7 @@ export function createAssignments({ client, db }: Parts) {
     return who === 'mine' ? attempts.list(scopes.self(caller), ask) : attempts.list(await scopes.batch(caller), ask);
   };
 
-  const plain = (doc: AssignmentDoc, language: Language) => {
+  const plain = (doc: AssignmentDoc, language: string) => {
     const { _id, rev, status, version, title, batchId, mode, languages, inputs, camera, supervised, hints } = doc;
     return {
       ...{ id: _id, rev, status, version, title: title[language] ?? title.en ?? '', batchId, mode, languages, inputs },
@@ -210,20 +217,28 @@ export function createAssignments({ client, db }: Parts) {
     };
   };
 
-  /** For a trainer: every setting. For a trainee: what they have themselves, and nothing about anybody else. */
+  /**
+   * For a trainer: every setting. For a trainee: what they have themselves, and nothing about anybody else. A manager
+   * reads every visit like a trainer, but one that they do themselves as a trainee, so that they too are told before
+   * they start what will be recorded.
+   */
   async function shown(caller: Session, docs: readonly AssignmentDoc[], language: Language): Promise<Assignment[]> {
-    const trainedIds = new Set(
-      caller.roles.includes('manager')
-        ? docs.map(({ batchId }) => batchId)
-        : (await batches.list(await scopes.batch(caller), { trainerIds: caller.userId })).map(({ _id }) => _id),
-    );
+    const { userId, roles } = caller;
+    const mine = await batches.list(await scopes.batch(caller), {
+      $or: [{ trainerIds: userId }, { memberIds: userId }],
+    });
+    const trains = new Set(mine.flatMap(({ _id, trainerIds }) => (trainerIds.includes(userId) ? [_id] : [])));
+    const belongs = new Set(mine.flatMap(({ _id, memberIds }) => (memberIds.includes(userId) ? [_id] : [])));
+    const doesIt = ({ batchId, status, recipients }: AssignmentDoc) =>
+      roles.includes('trainee') && status !== 'draft' && belongs.has(batchId) && (recipients?.includes(userId) ?? true);
+    const readsAll = (doc: AssignmentDoc) => trains.has(doc.batchId) || (roles.includes('manager') && !doesIt(doc));
     const named = docs.flatMap(({ recipients = [], exceptions = [] }) => [
       ...recipients,
       ...exceptions.map(({ traineeId }) => traineeId),
     ]);
     const people = await peopleIn(caller, { userId: { $in: [...new Set(named)] } });
     const idOf = new Map(people.map(({ userId, _id }) => [userId, _id]));
-    const forTrainee = docs.filter(({ batchId }) => !trainedIds.has(batchId));
+    const forTrainee = docs.filter((doc) => !readsAll(doc));
     const tried = await attemptsOf(
       caller,
       forTrainee.map(({ _id }) => _id),
@@ -231,8 +246,8 @@ export function createAssignments({ client, db }: Parts) {
     );
     return Promise.all(
       docs.map(async (doc): Promise<Assignment> => {
-        const { _id, batchId, due, limit, recipients, exceptions = [] } = doc;
-        if (trainedIds.has(batchId)) {
+        const { _id, due, limit, recipients, exceptions = [] } = doc;
+        if (readsAll(doc)) {
           return {
             ...{ ...plain(doc, language), scenarioId: doc.scenarioId, due },
             ...(limit === undefined ? {} : { limit }),
@@ -247,7 +262,7 @@ export function createAssignments({ client, db }: Parts) {
         const mine = tried.filter(({ assignmentId }) => assignmentId === _id);
         const left = own.limit === undefined ? undefined : Math.max(0, own.limit - mine.filter(counts).length);
         return {
-          ...{ ...plain(doc, language), ...own, myStatus: progressOf(mine, own.due) },
+          ...{ ...plain(doc, readableIn(language, doc.languages)), ...own, myStatus: progressOf(mine, own.due) },
           ...(left === undefined ? {} : { attemptsLeft: left }),
           recorded: await recordedText(doc, language),
         };
@@ -337,7 +352,8 @@ export function createAssignments({ client, db }: Parts) {
       if (assignment.myStatus === undefined) return assignment;
       const { scenarioId, version: n } = doc;
       const version = await versions.find(scopes.centre(caller), { scenarioId, n });
-      const { briefing, contentNote } = { ...version?.content.text.en, ...version?.content.text[language] };
+      const words = version?.content.text;
+      const { briefing, contentNote } = { ...words?.en, ...words?.[readableIn(language, doc.languages)] };
       return {
         ...assignment,
         ...(briefing === undefined ? {} : { briefing }),
@@ -351,7 +367,10 @@ export function createAssignments({ client, db }: Parts) {
       const saved = await together(client, async (session) => {
         const scope = await scopes.batch(caller);
         const batch = await trained(caller, rest.batchId, session);
-        const named = await namedIn(caller, batch, { recipientIds, exceptions }, [], session);
+        // The same request again: whoever was named the first time may have left the batch since.
+        const first = await assignments.find(scope, { _id: id }, { session });
+        const known = first ? peopleOf(first) : [];
+        const named = await namedIn(caller, batch, { recipientIds, exceptions }, known, session);
         const given = {
           ...{ ...rest, ...named, languages: [...new Set(languages)] },
           ...(limit === undefined ? {} : { limit }),
@@ -391,10 +410,7 @@ export function createAssignments({ client, db }: Parts) {
 
         const batch = asked.batchId === undefined ? own : await trained(caller, asked.batchId, session);
         const { recipientIds, exceptions, limit, ...rest } = asked;
-        const known =
-          batch._id === before.batchId
-            ? [...(before.recipients ?? []), ...(before.exceptions ?? []).map(({ traineeId }) => traineeId)]
-            : [];
+        const known = batch._id === before.batchId ? peopleOf(before) : [];
         const people = { recipientIds: recipientIds ?? undefined, exceptions };
         const named = await namedIn(caller, batch, people, known, session);
         const mode = asked.mode ?? before.mode;
@@ -405,7 +421,12 @@ export function createAssignments({ client, db }: Parts) {
         const merged = {
           ...kept,
           ...Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined)),
-          ...(named.exceptions ? { exceptions: named.exceptions } : {}),
+          // Whoever a draft no longer goes to has no more than others either.
+          exceptions:
+            named.exceptions ??
+            (kept.exceptions ?? []).filter(
+              ({ traineeId }) => isOpen || (recipients ?? batch.memberIds).includes(traineeId),
+            ),
           ...(recipients ? { recipients } : {}),
           ...(tries === undefined ? {} : { limit: tries }),
         };
@@ -473,6 +494,7 @@ export function createAssignments({ client, db }: Parts) {
     reopen: (caller: Session, id: string, due: string, language: Language, audit: AuditOfCall) =>
       step(caller, id, 'reopen', language, audit, async (doc, batch, session) => {
         mustNotHavePassed(due);
+        if (due < doc.due) throw wrongField('due', 'not_later'); // "Trainer extends" (SDD 5.2).
         await mustBeAbleToOpen(caller, doc, batch, session);
         const { exceptions = [], limit } = settle({ ...settingsOf(doc), due }, doc.limit ?? 0);
         return { due, exceptions, ...(limit === undefined ? {} : { limit }) };

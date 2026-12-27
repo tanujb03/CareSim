@@ -548,6 +548,13 @@ export const mr: Draft = {
         create: null,
         update: null,
       },
+      assignments: {
+        create: null,
+        update: null,
+        open: null,
+        close: null,
+        reopen: null,
+      },
       other: null,
     },
     field: {
@@ -568,12 +575,19 @@ export const mr: Draft = {
       trainersPublishDirectly: null,
       wording: null,
       active: null,
+      batchId: null,
+      due: null,
+      limit: null,
+      recipientIds: null,
     },
     status: {
       invited: null,
       active: null,
       removed: null,
       archived: null,
+      draft: null,
+      open: null,
+      closed: null,
     },
   },
   ui: {

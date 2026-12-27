@@ -10,7 +10,7 @@ export const counts = ({ status, spokenTurns }: Tried): boolean => status !== 's
 const FINISHED: readonly AttemptDoc['status'][] = ['completed', 'debriefed', 'reviewed'];
 
 /**
- * Where one person is with a visit that was set. "late": finished after their last day. That is accepted, and marked.
+ * Where one person is with a visit that was set. "late": finished, with the last answer after their last day. That is accepted, and marked.
  * One finished in time is enough not to be late. Whoever gave up, and has nothing else, still has it before them.
  */
 export function progressOf(attempts: readonly Tried[], due: string): Progress {

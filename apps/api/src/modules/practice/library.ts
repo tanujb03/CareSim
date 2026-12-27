@@ -6,6 +6,7 @@ import type { AttemptDoc, VersionDoc } from '../../data/collections.ts';
 import { scoped } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
 import type { Session, SignIn } from '../../http/session.ts';
+import { readableIn } from '../../readable.ts';
 import { type Start, WERE_OPEN } from './start.ts';
 import { lineIn, titleIn, titlesOf } from './view.ts';
 
@@ -49,12 +50,13 @@ export function createLibrary(
     const items = await Promise.all(
       page.map(async (version): Promise<LibraryItem> => {
         const { scenarioId, content } = version;
-        const reads = language ?? signIn.language;
+        const offeredIn = languages(version);
+        const reads = readableIn(language ?? signIn.language, offeredIn);
         const why = await whyClosed(caller, signIn, version);
         const note = lineIn(content, reads, (words) => words.contentNote);
         const myBest = BEST.find((kind) => mine.some((one) => one.scenarioId === scenarioId && one.endedAs === kind));
         return {
-          ...{ scenarioId, title: titleIn(titlesOf(content), reads), languages: languages(version) },
+          ...{ scenarioId, title: titleIn(titlesOf(content), reads), languages: offeredIn },
           briefing: lineIn(content, reads, (words) => words.briefing),
           ...(note === '' ? {} : { contentNote: note }),
           open: why === undefined,
