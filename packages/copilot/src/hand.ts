@@ -239,12 +239,17 @@ export function createHand({ registry, cover, calls, go }: HandParts) {
     whole.scrollIntoView({ block: 'center', inline: 'nearest', behavior: isSmooth ? 'smooth' : 'instant' });
     if (!isSmooth) return;
     // The browser would scroll on to the end by itself.
-    signal.addEventListener('abort', () => stopScrolling(whole), { once: true });
-    for (let before = Number.NaN; ; ) {
-      const { top } = whole.getBoundingClientRect();
-      if (top === before) return;
-      before = top;
-      await sleep(TIME.frame, signal);
+    const stop = () => stopScrolling(whole);
+    signal.addEventListener('abort', stop);
+    try {
+      for (let before = Number.NaN; ; ) {
+        const { top } = whole.getBoundingClientRect();
+        if (top === before) return;
+        before = top;
+        await sleep(TIME.frame, signal);
+      }
+    } finally {
+      signal.removeEventListener('abort', stop);
     }
   }
 
