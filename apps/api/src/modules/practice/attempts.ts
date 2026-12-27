@@ -24,6 +24,9 @@ export const CLOSING = ['openKey', 'claim'] as const;
 export const isOpen = ({ status }: Pick<AttemptDoc, 'status'>): boolean => status === 'active' || status === 'paused';
 export const isActiveDevice = ({ device }: AttemptDoc, sent: Device | undefined): boolean =>
   sent !== undefined && sent.no === device.no && same(hashOfKey(sent.key), device.hash);
+/** With the time, so that the old device can say when (screen Elsewhere). Nothing else about the visit. */
+export const deviceMoved = ({ device }: AttemptDoc): ApiError =>
+  new ApiError('DEVICE_MOVED', device.no > 1 ? { details: { at: device.since.toISOString() } } : {});
 export const isClaimed = ({ claim }: AttemptDoc): boolean => claim !== undefined && claim.until > now();
 export const notClaimed = (): Filter<AttemptDoc> => ({
   $or: [{ claim: { $exists: false } }, { 'claim.until': { $lte: now() } }],
@@ -83,7 +86,7 @@ export function createAttempts(db: Db) {
     const mine = scopes.self(caller);
     for (let tries = 0; tries < MOST_TRIES; tries++) {
       const doc = await attempts.get(mine, id);
-      if (!isActiveDevice(doc, device)) throw new ApiError('DEVICE_MOVED');
+      if (!isActiveDevice(doc, device)) throw deviceMoved(doc);
       if (!from.includes(doc.status)) throw new ApiError('INVALID_STATE', { details: { status: doc.status } });
       if (turn === 'waits' && isClaimed(doc)) throw new ApiError('TURN_IN_PROGRESS');
       const stillSo: Filter<AttemptDoc> = {
@@ -143,6 +146,16 @@ export function createAttempts(db: Db) {
       const one = await read(caller, id);
       if (isOpen(one.doc)) throw new ApiError('INVALID_STATE', { details: { status: one.doc.status } });
       return { items: turnsFor(one.viewer, one.doc, await contentOf(caller, one.doc), await turnsOf(one)) };
+    },
+
+    /**
+     * Every 15 seconds from the page: whether it is still the active device, and where the visit stands. It writes
+     * nothing. The time away comes with the signals (S5-05).
+     */
+    async heartbeat(caller: Session, id: string, device: Device | undefined) {
+      const doc = await attempts.get(scopes.self(caller), id);
+      if (!isActiveDevice(doc, device)) throw deviceMoved(doc);
+      return { status: doc.status, n: doc.n };
     },
 
     async pause(caller: Session, id: string, device: Device | undefined): Promise<AttemptView> {

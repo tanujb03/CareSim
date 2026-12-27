@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { COLLECTION_NAMES } from '../data/migrations.ts';
 import type { Session } from '../http/session.ts';
 import { newId } from '../ids.ts';
+import { PIN } from './people.ts';
 import { attemptOf, FROM_DEVICE, saveAssignment, saveVersion, turnOf } from './practice.ts';
 import type { TestServer } from './server.ts';
 
@@ -159,6 +160,8 @@ const BODIES: { readonly [K in RouteId]?: unknown } = {
   'people.remove': {},
   'batches.update': { rev: 0, name: 'New name' },
   'attempts.pause': { break: false },
+  'attempts.heartbeat': { visible: true },
+  'attempts.move': { secret: PIN, reason: 'battery' },
   'attempts.turn': { turnId: newId(), n: 1, text: 'Namaste', input: 'text' },
 };
 

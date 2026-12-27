@@ -157,6 +157,7 @@ export const MoveAttempt = z.strictObject({
   secret: Secret,
   reason: z.enum(['closed_tab', 'battery', 'network', 'other']),
 });
+export type MoveAttempt = z.infer<typeof MoveAttempt>;
 export const SendSignals = z.strictObject({
   signals: z
     .array(

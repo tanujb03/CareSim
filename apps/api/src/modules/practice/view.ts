@@ -149,10 +149,15 @@ export function attemptFor(
   };
 }
 
-/** What the page needs to open the door: the room, who is in it, and his first line. */
-export function startView(doc: AttemptDoc, content: ScenarioContent, deviceKey: string): AttemptStart {
+/** What the page needs to open the door: the room, who is in it, his first line, and what was said until now. */
+export function startView(
+  doc: AttemptDoc,
+  content: ScenarioContent,
+  deviceKey: string,
+  turns: readonly TurnDoc[] = [],
+): AttemptStart {
   const { language } = doc;
-  const view = attemptFor('traineeDuring', doc, content, []); // The key is given only before the first turn.
+  const view = attemptFor('traineeDuring', doc, content, turns);
   const [first] = content.stages;
   return {
     ...view,

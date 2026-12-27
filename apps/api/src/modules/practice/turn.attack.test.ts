@@ -13,7 +13,7 @@ import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { newToken } from '../../keyed.ts';
 import type { CrashAfter, CrashOrder } from '../../test/crash.ts';
-import { attemptOf, BATH, DEVICE, saveVersion } from '../../test/practice.ts';
+import { attemptOf, BATH, DEVICE, deviceDoc, saveVersion } from '../../test/practice.ts';
 import { testDatabase } from '../../test/server.ts';
 import { createAttempts, hashOfKey } from './attempts.ts';
 import { standIn } from './minds.ts';
@@ -199,7 +199,7 @@ test('INV-05 INV-06 INV-07 INV-08 60 visits with everything at once: no gap, no 
         // "Continue here" on another device (S3-03).
         const { no } = ((await attempts().findOne({ _id: one.id })) as AttemptDoc).device;
         const key = hashOfKey(newToken());
-        const next = { no: no + 1, hash: hashOfKey(key), chance: '', signInId: newId() };
+        const next = deviceDoc({ key, no: no + 1 });
         const moved = await attempts().findOneAndUpdate(
           { _id: one.id, 'device.no': no },
           { $set: { device: next }, $unset: { claim: '' } },
