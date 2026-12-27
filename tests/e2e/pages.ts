@@ -83,9 +83,15 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       const wrong = { code: 'BAD_CREDENTIALS', message: '', retry: 'no', requestId: 'x', details: { triesLeft: 4 } };
       await page.route('**/api/v1/attempts/*/device', (route) => route.fulfill({ status: 401, json: wrong }));
       await openVisit(page, ELSEWHERE);
+      await page.getByLabel('Why are you moving it?').selectOption('The network failed');
       await page.getByLabel('Your PIN').fill('111222');
       await page.getByRole('button', { name: 'Bring it here' }).click();
       await page.getByText('This is not your PIN').waitFor();
+    },
+    'without a reason or a PIN': async (page) => {
+      await openVisit(page, ELSEWHERE);
+      await page.getByRole('button', { name: 'Bring it here' }).click();
+      await page.getByText('Something is missing').first().waitFor();
     },
     'from a tab of this browser that is closed': async (page) => {
       await openVisit(page, { ...ELSEWHERE, sameBrowser: true });

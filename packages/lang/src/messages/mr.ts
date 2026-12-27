@@ -215,6 +215,7 @@ export const mr: Draft = {
     earlierAfternoon: null,
     earlierEvening: null,
     why: null,
+    chooseReason: null,
     battery: null,
     closed_tab: null,
     network: null,

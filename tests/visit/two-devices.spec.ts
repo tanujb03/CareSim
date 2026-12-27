@@ -47,6 +47,7 @@ async function say(page: Page, text: string) {
   await page.getByRole('button', { name: 'Say it' }).click();
 }
 async function bring(page: Page, button = 'Bring it here') {
+  if (button === 'Bring it here') await page.getByLabel('Why are you moving it?').selectOption('Something else');
   await page.getByLabel('Your PIN').first().fill(PIN);
   await page.getByRole('button', { name: button }).click();
 }

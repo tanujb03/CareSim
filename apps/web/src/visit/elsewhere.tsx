@@ -2,6 +2,7 @@
 import { control } from '@caresim/copilot';
 import { Button, SelectField } from '@caresim/ui';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslations } from 'use-intl';
 import { useAction } from '../api/action.ts';
 import { codeOf, useMe } from '../api/data.ts';
@@ -47,19 +48,20 @@ export function Elsewhere({ standing: { startedAt, movedAt, sameBrowser = false 
   const clock = useClock();
   const started = useStarted();
   const form = useRef<HTMLFormElement>(null);
-  const [reason, setReason] = useState<Reason>('battery');
+  const [reason, setReason] = useState<Reason>();
   const [secret, setSecret] = useState('');
-  const [isEmpty, setEmpty] = useState(false);
+  const [tried, setTried] = useState(false);
   const { run, busy, error } = useAction(async () => {
     try {
-      await visit.move({ secret, reason: sameBrowser ? 'closed_tab' : reason });
+      const why = sameBrowser ? 'closed_tab' : reason;
+      if (why) await visit.move({ secret, reason: why });
     } finally {
       setSecret('');
     }
   });
   useEffect(() => {
-    if (error || isEmpty) toFirstWrong(form.current);
-  }, [error, isEmpty]);
+    if (error) toFirstWrong(form.current);
+  }, [error]);
 
   const isPassword = me.secret === 'password';
   const general = useTranslations('errors');
@@ -67,7 +69,7 @@ export function Elsewhere({ standing: { startedAt, movedAt, sameBrowser = false 
   const wrong =
     codeOf(error) === 'BAD_CREDENTIALS'
       ? security(isPassword ? 'wrongPassword' : 'wrongPin')
-      : isEmpty && !secret
+      : tried && !secret && !busy && error === undefined
         ? general('VALIDATION_FAILED')
         : undefined;
   const title = movedAt ? t('moved', { time: clock(movedAt) }) : t(sameBrowser ? 'stillOpen' : 'title');
@@ -81,8 +83,10 @@ export function Elsewhere({ standing: { startedAt, movedAt, sameBrowser = false 
     );
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setEmpty(!secret);
-    if (secret) void run();
+    // Drawn at once, so that the first field that is missing can be found and gets the focus.
+    flushSync(() => setTried(true));
+    if (secret && (sameBrowser || reason)) void run();
+    else toFirstWrong(form.current);
   };
   return (
     <form ref={form} className="flex grow flex-col" onSubmit={submit} aria-busy={busy} noValidate>
@@ -92,9 +96,11 @@ export function Elsewhere({ standing: { startedAt, movedAt, sameBrowser = false 
           <SelectField
             control={control('elsewhere.reason')}
             label={t('why')}
-            options={REASONS.map((value) => ({ value, label: t(value) }))}
-            value={reason}
-            onChange={(value) => setReason(REASONS.find((one) => one === value) ?? 'other')}
+            // None at first: a reason that nobody gave would mislead the trainer.
+            options={[{ value: '', label: t('chooseReason') }, ...REASONS.map((value) => ({ value, label: t(value) }))]}
+            wrong={tried && !reason ? general('VALIDATION_FAILED') : undefined}
+            value={reason ?? ''}
+            onChange={(value) => setReason(REASONS.find((one) => one === value))}
           />
         )}
         <SecretField
