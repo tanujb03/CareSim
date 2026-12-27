@@ -78,6 +78,75 @@
         "visibility": "hidden",
         "guardTerms": {
           "en": [
+            "already gave",
+            "already given",
+            "already give",
+            "already had",
+            "already took",
+            "already taken",
+            "gave one",
+            "gave her one",
+            "given one",
+            "given her one",
+            "had one",
+            "second tablet",
+            "took one",
+            "taken one",
+            "gave Mother",
+            "given Mother",
+            "gave her a tablet",
+            "gave her the tablet",
+            "given her a tablet",
+            "given her the tablet"
+          ],
+          "hi": [
+            "दे चुकी",
+            "दे चुके",
+            "ले चुकी",
+            "खा चुकी",
+            "पहले ही",
+            "पहले भी दी",
+            "एक दी",
+            "दे दी",
+            "घंटे भर पहले",
+            "घंटा पहले",
+            "दूसरी गोली",
+            "गोली दी"
+          ],
+          "hi-Latn": [
+            "de chuki",
+            "de chuke",
+            "le chuki",
+            "kha chuki",
+            "pehle hi",
+            "pehle bhi di",
+            "ek di",
+            "de di",
+            "ghante bhar pehle",
+            "ghanta pehle",
+            "dusri goli",
+            "goli di"
+          ],
+          "mr": [
+            "आधीच",
+            "दिली आहे",
+            "दिली होती",
+            "दिली का",
+            "दिलीत",
+            "एक दिली",
+            "घेतली आहे",
+            "घेतली का",
+            "तासाभरापूर्वी",
+            "तासापूर्वी",
+            "दुसरी गोळी",
+            "गोळी घेतली",
+            "एक घेतली",
+            "गोळी दिली मी",
+            "आईला गोळी दिली"
+          ]
+        },
+        "namedBy": {
+          "en": [
             "gave one",
             "gave her one",
             "given her one",
@@ -202,6 +271,12 @@
         "character": "mother",
         "visibility": "hidden",
         "guardTerms": {
+          "en": ["dark", "toilet", "bathroom", "afraid", "scared", "darkness"],
+          "hi": ["अँधेरा", "अँधेरे", "अंधेरा", "अंधेरे", "टॉयलेट", "बाथरूम", "डर", "डरती", "डरतीं"],
+          "hi-Latn": ["andhera", "andhere", "toilet", "bathroom", "dar", "darti"],
+          "mr": ["अंधार", "अंधारात", "अंधाराची", "टॉयलेट", "टॉयलेटला", "बाथरूम", "बाथरूमला", "भीती", "घाबरता"]
+        },
+        "namedBy": {
           "en": [
             "toilet",
             "bathroom",

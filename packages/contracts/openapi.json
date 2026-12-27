@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.12",
+    "version": "1.13",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -16432,6 +16432,21 @@
                   ]
                 },
                 "guardTerms": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "\\S",
+                      "description": "At most 100 characters, counted as a person sees them"
+                    }
+                  }
+                },
+                "namedBy": {
                   "type": "object",
                   "propertyNames": {
                     "type": "string"

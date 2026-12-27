@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.12, locked** |
+| Version | **1.13, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 129 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -28,6 +28,7 @@
 | 1.10 | Day 3 | Section 5.1: `closed` in `reply`. The 30th turn closes a visit without an ending, and the page could not know | Agreed by the lead |
 | 1.11 | Day 3 | Section 3: Version has `note`, `pausedBecause` and `findingsAre`, all optional. Both screens show what the author told the reviewer and why a scenario was paused, and nothing could. A page must not read "nothing found" at once as "checked" | Agreed by the lead |
 | 1.12 | Day 4 | Section 3: Assignment has `scenarioId`, optional, for a trainer or manager only. A draft could not say which languages are ready. Section 4.5: update, open and reopen can answer `LANGUAGE_NOT_READY`, because a language can be switched off while a draft waits | Agreed by the lead |
+| 1.13 | Day 4 | Section 4.4: a fact in a scenario may have `namedBy`, optional, beside `guardTerms`. One list could not both keep a secret and notice that a trainee has named it | The lead and the coordinator, while Tanuj asked to go on without them |
 
 ---
 
@@ -229,7 +230,7 @@ Official criteria are never edited or generated here.
 
 ### 4.4 Scenario studio
 
-`:n` is the version number. Content follows section 6 of the design document. One more condition, `names` with the ID of a hidden fact. True only for the event `named_hidden_fact` about that fact.
+`:n` is the version number. Content follows section 6 of the design document. One more condition, `names` with the ID of a hidden fact. True only for the event `named_hidden_fact` about that fact. A fact may have `namedBy`: the words in each language that count as naming it. Without it, `guardTerms` counts for that too.
 
 | Route | Who | Send | Get back | Errors | Marks |
 |---|---|---|---|---|---|

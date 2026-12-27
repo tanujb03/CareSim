@@ -139,6 +139,7 @@ test('what other packages can use', () => {
     'findWords',
     'groupOf',
     'keepProven',
+    'namingTerms',
     'playEvent',
     'playTurn',
     'quickFindings',

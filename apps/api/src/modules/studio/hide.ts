@@ -13,7 +13,9 @@ type Words = ScenarioContent['text'][string];
 
 function hiderFor(contents: readonly ScenarioContent[]) {
   const hidden = contents.flatMap(({ facts }) => facts).filter(({ visibility }) => visibility === 'hidden');
-  const terms = hidden.flatMap(({ guardTerms }) => Object.values(guardTerms).flat().map(wordsOf));
+  // Both lists. An author may have thought of a word for the one and not for the other.
+  const lists = hidden.flatMap(({ guardTerms, namedBy }) => [guardTerms, namedBy ?? {}]);
+  const terms = lists.flatMap((list) => Object.values(list).flat().map(wordsOf));
   const isTold = (text: string) => {
     const said = wordsOf(text); // Once for all terms: cleaning takes far longer than looking.
     return terms.some((term) => findWords(said, term) !== undefined);

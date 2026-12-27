@@ -4,6 +4,7 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-320 | 4 | `namedBy` stands in for `guardTerms` language by language, and one function of the engine, `namingTerms`, says what names a fact | Every reader looks at both lists | An author may need the second list in English only, and nobody can forget the rule |
 | B-311 | 4 | Before a visit starts, a trainee reads about it in their own language if it is approved and offered there, else in English, else in the first one that is. `apps/api/src/readable.ts`, for set visits and free practice | In their own language in any case | Nobody has approved those words. Decided by the lead |
 | B-310 | 4 | A closed visit is opened again until its old last day or a later one | Any day that has not passed | Design 5.2: "Trainer extends". An open visit cannot be made shorter either |
 | B-309 | 4 | A manager who does a visit as a trainee gets the trainee's side of it, and the manager's of all others | The manager's of all | They must be told what is recorded before they start, as everybody is (API 3) |

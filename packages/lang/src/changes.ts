@@ -29,6 +29,7 @@ const ENGLISH = {
     ...{ safetyCritical: 'The mark “about safety”', age: 'The age', languages: 'The languages', voice: 'The voice' },
     ...{ figure: 'The figure', speechStyle: 'The way of speaking', character: 'Who knows it', kind: 'The kind' },
     ...{ visibility: 'Whether it is a secret', guardTerms: 'The words that give it away', start: 'The start' },
+    namedBy: 'The words that count as naming it',
     ...{ cue: 'What the body does', nudge: 'What happens when nothing is said', afterMs: 'The wait before that' },
     ...{
       group: 'The group',

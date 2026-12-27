@@ -122,7 +122,10 @@ export const ScenarioContent = z.strictObject({
         /** Who knows it. Two people in a room have separate knowledge. */
         character: key.optional(),
         visibility: z.enum(['known', 'hidden']),
+        /** What nobody in the scene may say before the fact is told. Broad: one word can give it away. */
         guardTerms: byLanguage(z.array(words(LIMITS.name)).max(LIMITS.guardTerms)),
+        /** What counts as naming it, when a trainee says it. Narrow. Without a language here, its `guardTerms` count. */
+        namedBy: byLanguage(z.array(words(LIMITS.name)).max(LIMITS.guardTerms)).optional(),
       }),
     )
     .refine((facts) => facts.filter((f) => f.visibility === 'hidden').length <= LIMITS.hiddenFacts, {

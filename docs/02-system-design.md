@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.15, locked** |
+| Version | **1.16, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -41,6 +41,7 @@
 | 1.13 | Day 4 | 14.2, 14.4 | An AI service is shown marks in place of names, IDs and centre details. The key or press that stops the sparrow does only that | Section 18 forbids those words, and did not say how the Copilot does without them. A press that means "stop" could otherwise hit a button that has just moved under the finger | Agreed by the lead |
 | 1.14 | Day 4 | 15.2, 24 | Mr. Joshi speaks with a ready Indian voice of a speech service, which Tanuj chose by ear. SP-7 asks about that voice | Tanuj heard every sample of the described voices, and none sounded Indian | Agreed by the lead |
 | 1.15 | Day 4 | 10.2, 18, 21 | What a person types goes only to services that may not train with it | Google's free plan may train with what it gets, and people may read it | Agreed by the lead |
+| 1.16 | Day 4 | 6 | A hidden fact may have a second list, `namedBy`: the words that count as naming it | One list did two jobs. To keep a secret its words must be broad, to notice that a trainee has named it they must be narrow | The lead and the coordinator, while Tanuj asked to go on without them |
 
 ---
 
@@ -350,7 +351,7 @@ A scenario version is one document. Facts and rules contain no language; wording
 | `meta` | Title, setting, care role, topics, safety flag, difficulty, content note | – |
 | `criteria` | Links to course criteria or centre goals, marked `official` or `centre` | 1–8 |
 | `characters` | Persona, age, languages, voice, 3D figure, speech style | 1–2 |
-| `facts` | ID, visibility (`known` or `hidden`), `guardTerms` per language, optional `tell` | ≤ 10 hidden |
+| `facts` | ID, visibility (`known` or `hidden`), `guardTerms` per language: what nobody in the scene may say before the fact is told. Optional `namedBy` per language: what counts as naming it; without it, `guardTerms` counts for both. Optional `tell` | ≤ 10 hidden |
 | `vars` | Whole numbers from 0 to 10. `trust` is always present. Two is usually enough | ≤ 4 |
 | `stages` | Named moments: stage direction, body cue, fallback lines, and a nudge: what his body does if nothing is said for a while. A nudge has no words, so nothing unsaved is ever spoken | ≤ 12 |
 | `events` | Those from the shared library it uses, plus its own | ≤ 30 |
@@ -392,7 +393,7 @@ A scenario version is one document. Facts and rules contain no language; wording
 | `quiet` | `asked_open_question` |
 | Leaving, when that led to a `partial` ending | `acknowledged_feeling` |
 
-**`named_hidden_fact`** is raised by code, not AI, when the trainee uses a hidden fact's guard term first, for example asking "Are you afraid of falling?" before he has said so. The event carries the fact's ID, and the scenario's rules decide what happens: normally the fact unlocks if trust is high enough, and otherwise he deflects. Without this, the character would be forbidden from using the word the trainee just said.
+**`named_hidden_fact`** is raised by code, not AI, when the trainee first uses one of the words that name a hidden fact, for example asking "Are you afraid of falling?" before he has said so. The event carries the fact's ID, and the scenario's rules decide what happens: normally the fact unlocks if trust is high enough, and otherwise he deflects. Without this, the character would be forbidden from using the word the trainee just said.
 
 **Evidence behind scenario 1.** A University of East Anglia study linked refusals of care to hurried, persistent or controlling carers, and success to inviting the person to take part, putting them at ease and guiding each step. Returning later was a named strategy, so *"I'll come back in a while"* can be a **good** ending, but only once some trust exists. Said as the very first line, it gives the partial ending "left too soon". An earlier draft allowed an instant win.
 

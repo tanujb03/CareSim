@@ -48,6 +48,12 @@
         "character": "fernandes",
         "visibility": "hidden",
         "guardTerms": {
+          "en": ["leg", "legs", "hip", "hips", "broken", "broke", "fracture", "fractured"],
+          "hi": ["पैर", "पैरों", "टाँग", "टांग", "कूल्हा", "कूल्हे", "हड्डी"],
+          "hi-Latn": ["pair", "pairon", "taang", "tang", "kulha", "kulhe", "haddi"],
+          "mr": ["पाय", "पायाला", "पायात", "पायच", "मांडी", "मांडीत", "खुबा", "खुब्यात", "हाड"]
+        },
+        "namedBy": {
           "en": [
             "leg hurts",
             "leg hurt",
