@@ -18,6 +18,8 @@ export interface Flight {
   tap(beakIsDown: () => void, signal: AbortSignal): Promise<void>;
   /** Stands still and looks down at what a person must press. */
   look(): void;
+  /** Gives up its place, because the words need it more. */
+  makeRoom(): void;
   /** Puts the ring on a control without flying there. */
   mark(element: HTMLElement | undefined, how?: 'here' | 'press'): void;
   /** Flies back to where it rests. */
@@ -102,6 +104,7 @@ export function createFlight(): Flight {
       if (state) set({ ...state, pose: 'land' });
     },
     look: () => state && set({ ...state, pose: 'look' }),
+    makeRoom: () => state && !state.noRoom && set({ ...state, noRoom: true }),
     mark,
     async home(signal) {
       mark(undefined);

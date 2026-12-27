@@ -19,9 +19,13 @@ export function SparrowOnPage({ hand }: { hand: Hand }) {
       {isInView && !noRoom && <Sparrow {...bird} />}
       <SparrowNote
         about={asked?.label}
-        place={(size) =>
-          asked && bird ? noteSpot(asked.element, { ...bird.at, turned, noRoom }, size) : { x: 0, y: 0, names: false }
-        }
+        place={(size) => {
+          if (!asked || !bird) return { x: 0, y: 0, names: false };
+          const spot = noteSpot(asked.element, { ...bird.at, turned, noRoom }, size);
+          // Before anything is painted, it is placed once more without the bird.
+          if (spot.covers) flight.makeRoom();
+          return spot;
+        }}
       />
     </div>
   );

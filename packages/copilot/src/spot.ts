@@ -117,10 +117,12 @@ export function spotOn(element: HTMLElement, asks = false): Stand {
 }
 
 /**
- * Where "Please press this yourself" stands: near the button and on no words. "names": it stands no nearer to it than to
- * something else, so it has to name the button.
+ * "names": it stands no nearer to its button than to something else, so it has to name it. "covers": there is no place
+ * where it lies on no words.
  */
-export function noteSpot(element: HTMLElement, bird: Stand, note: Size): Spot & { names: boolean } {
+type NoteSpot = Spot & { names: boolean; covers: boolean };
+/** Where "Please press this yourself" stands: near the button and on no words. */
+export function noteSpot(element: HTMLElement, bird: Stand, note: Size): NoteSpot {
   const size = sizeOfBird();
   const control = wholeOf(element).getBoundingClientRect();
   const { left, right, top, bottom } = control;
@@ -150,14 +152,15 @@ export function noteSpot(element: HTMLElement, bird: Stand, note: Size): Spot & 
   ].filter(fits);
   const near = places.find(isRight) ?? nearest(control, note).find(isRight);
   // On a phone the next button is right below, and the question right above. Then it says which button it means.
-  if (near) return { ...near, names: false };
+  if (near) return { ...near, names: false, covers: false };
   const all = nearest(control, note);
   // A question that fills the whole window: where it covers least, and never on the button. It moves when they scroll.
   const covers = (spot: Spot) =>
     [...words, ...boxes].reduce((sum, other) => sum + shared(boxAt(spot), other), meet(boxAt(spot), control) ? 1e9 : 0);
   const least = () =>
     all.reduce((best, spot) => (covers(spot) < covers(best) ? spot : best), all[0] ?? { x: STEP, y: STEP });
-  return { ...(all.find(isFree) ?? least()), names: true };
+  const free = all.find(isFree);
+  return { ...(free ?? least()), names: true, covers: !free };
 }
 
 /** Where it rests: on the white line at the foot of the side band, or on the bar of a phone. */
