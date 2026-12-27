@@ -15,6 +15,7 @@ import {
   useState,
 } from 'react';
 import { createData } from './api/data.ts';
+import { HandProvider } from './copilot/hand.tsx';
 import { Words } from './language/words.tsx';
 import { type Look, lookCookie } from './look.ts';
 
@@ -77,7 +78,9 @@ export function Providers({ look, messages, children }: { look: Look; messages: 
       <Wish value={wish}>
         <Words language={said.language} messages={said.messages}>
           <LinkProvider link={Routed}>
-            <ControlListProvider list={list}>{children}</ControlListProvider>
+            <ControlListProvider list={list}>
+              <HandProvider registry={list}>{children}</HandProvider>
+            </ControlListProvider>
           </LinkProvider>
         </Words>
       </Wish>

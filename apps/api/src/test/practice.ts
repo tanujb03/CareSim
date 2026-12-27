@@ -26,6 +26,15 @@ export const saveVersion = (db: Db, centreId: string, more: Partial<VersionDoc> 
   put(db, 'scenarioVersions', {
     ...{ _id: newId(), centreId, scenarioId: newId(), n: 1, status: 'published', content: BATH },
     languages: ['en', 'hi', 'mr'].map((language) => ({ language, approved: language !== 'hi' })),
+    ...{
+      rev: 0,
+      changedBy: newId(),
+      changedAt: new Date(),
+      authorId: newId(),
+      writerIds: [],
+      findings: [],
+      decisions: [],
+    },
     ...more,
   });
 

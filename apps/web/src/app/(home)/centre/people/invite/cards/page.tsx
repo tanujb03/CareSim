@@ -41,7 +41,7 @@ function Cards({ cards, onLeave }: { cards: Card[]; onLeave: () => void }) {
     <div className="wide">
       <h1 className="title no-print">{t('title', { count: cards.length })}</h1>
       <p className="body no-print">{t('once')}</p>
-      <div className="cards">
+      <div className="cards" data-private="">
         {sheetsOf(cards).map((sheet) => (
           <div key={sheet[0]?.id} className="card-sheet">
             {sheet.map(({ id, name, login, code }) => (

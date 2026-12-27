@@ -1,4 +1,4 @@
-import type { TurnInput } from '@caresim/contracts';
+import { masked, type TurnInput } from '@caresim/contracts';
 import {
   ENGINE_VERSION,
   groupOf,
@@ -21,7 +21,6 @@ import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { newToken } from '../../keyed.ts';
 import { CLOSING, deviceMoved, isActiveDevice, isClaimed, isOpen, notClaimed } from './attempts.ts';
-import { masked } from './masks.ts';
 import type { Minds } from './minds.ts';
 import type { PracticeParts } from './service.ts';
 import { cueOf, endedAs, fallbackLines, liveTurn } from './view.ts';

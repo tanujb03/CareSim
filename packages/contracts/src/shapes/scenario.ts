@@ -213,6 +213,11 @@ export const Version = z.strictObject({
   content: ScenarioContent,
   fingerprint: z.string().optional(),
   findings: z.array(Finding),
+  /** Quick ones were found without walking: nothing found says nothing about the rest. Missing: never looked at. */
+  findingsAre: z.enum(['quick', 'full']).optional(),
+  /** What the author told the reviewer. */
+  note: line.optional(),
+  pausedBecause: line.optional(),
   decisions: z.array(
     z.strictObject({ by: Ref, at: At, decision: Decision, reason: line, languages: z.array(Language) }),
   ),

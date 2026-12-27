@@ -1,5 +1,13 @@
 'use client';
-import { type ComponentType, type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  type ComponentType,
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { classes } from './classes.ts';
 import { type Control, useControl } from './controls.tsx';
 import {
@@ -199,7 +207,7 @@ export interface CopilotSparrowProps {
 export function CopilotSparrow({ at, act, onDone }: CopilotSparrowProps) {
   const still = useReducedMotion();
   const [from, setFrom] = useState(at);
-  const [pose, setPose] = useState<'fly' | 'land' | 'tap' | 'look'>('land');
+  const [pose, setPose] = useState<SparrowPose>('land');
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
@@ -223,21 +231,46 @@ export function CopilotSparrow({ at, act, onDone }: CopilotSparrowProps) {
     };
   }, [at.x, at.y, act, still]);
 
+  return <Sparrow from={from} at={at} pose={pose} />;
+}
+
+/** How it is drawn at this moment. "land": it stands and looks round. */
+export type SparrowPose = 'fly' | 'land' | 'tap' | 'look';
+export interface SparrowProps {
+  /** Where it came from. */
+  from: Spot;
+  at: Spot;
+  pose: SparrowPose;
+  /** The person stopped it: it stays where it is, even in the air. */
+  held?: boolean;
+  /** It stands left of what it looks at, so it is turned round. */
+  turned?: boolean;
+  /** With less motion it fades out before it appears at the next place. */
+  leaving?: boolean;
+  /** Counts the places, so that it fades in at each new one, and not when the page moves under it. */
+  landing?: number;
+}
+
+/** The bird alone, for whoever keeps the time: CopilotSparrow above, and the Copilot's hand. */
+export function Sparrow(props: SparrowProps) {
+  const { from, at, pose, held = false, turned = false, leaving = false } = props;
+  const { landing = `${at.x} ${at.y}` } = props;
+  const still = useReducedMotion();
   const bend = { x: (from.x + at.x) / 2, y: Math.min(from.y, at.y) - Math.abs(at.x - from.x) / 8 };
   const path = `M${from.x} ${from.y} Q${bend.x} ${bend.y} ${at.x} ${at.y}`;
   const flying = pose === 'fly';
-  // The pictures look to the left. Only in flight is the bird turned round, so that it never flies tail first.
-  const toTheRight = flying && at.x > from.x;
+  // The pictures look to the left. It never flies tail first, and never turns its tail to what it points at.
+  const toTheRight = flying ? at.x > from.x : turned;
   return (
-    <div className="sparrow-layer" aria-hidden="true">
+    <div className={classes('sparrow-layer', held && 'is-held')} aria-hidden="true">
       {flying && (
         <svg aria-hidden="true">
           <path className="sparrow-trail" pathLength={1} d={path} />
         </svg>
       )}
       <span
-        key={still ? `${at.x} ${at.y}` : 'sparrow'}
-        className={classes('sparrow', `sparrow--${pose}`, toTheRight && 'sparrow--right')}
+        key={still ? landing : 'sparrow'}
+        className={classes('sparrow', `sparrow--${pose}`, toTheRight && 'sparrow--right', leaving && 'is-leaving')}
         style={flying ? { offsetPath: `path("${path}")` } : { left: at.x, top: at.y }}
       >
         <span className="clay" />
@@ -246,5 +279,41 @@ export function CopilotSparrow({ at, act, onDone }: CopilotSparrowProps) {
   );
 }
 
-/** The pictures in strip-peck. */
-const PECK = 7;
+/** The pictures in strip-peck. In the fifth the beak is down. */
+export const PECK = 7;
+export const BEAK_DOWN = 5;
+
+export interface SparrowNoteProps {
+  /** The words on the button, for whoever cannot see where the sparrow stands. Nothing: there is nothing to say. */
+  about: string | undefined;
+  /** Where its upper left corner goes, once its size is known. "names": it must also show the words on the button. */
+  place: (size: { width: number; height: number }) => Spot & { names: boolean };
+}
+
+/** What it says near a button that only a person may press. Its place is there from the start, so that a screen reader hears it come. */
+export function SparrowNote({ about, place }: SparrowNoteProps) {
+  const say = useWords();
+  const note = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const shown = note.current;
+    if (!shown) return;
+    shown.classList.remove('is-naming');
+    let at = place(shown.getBoundingClientRect());
+    if (at.names) {
+      // With the button's words it is larger, so its place is looked for again.
+      shown.classList.add('is-naming');
+      at = place(shown.getBoundingClientRect());
+    }
+    shown.style.translate = `${at.x}px ${at.y}px`;
+  });
+  return (
+    <div aria-live="polite">
+      {about !== undefined && (
+        <p ref={note} className="sparrow-note">
+          <span className="sparrow-note-about">{about}. </span>
+          {say('copilot.pressYourself')}
+        </p>
+      )}
+    </div>
+  );
+}

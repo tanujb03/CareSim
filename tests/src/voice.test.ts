@@ -52,6 +52,13 @@ test('INV-23 the voice is described in words, without the name of a speaker, and
   expect(notebook).not.toMatch(/files\.upload|drive\.mount/);
 });
 
+test('both models get a numba that Python 3.11 can install', () => {
+  const installs = cells.filter(({ source }) => source.includes('"uv", "pip", "install"'));
+  expect(installs).toHaveLength(2);
+  for (const { source } of installs)
+    for (const one of ['numba==0.61.2', 'llvmlite==0.44.0', 'numpy==1.26.4']) expect(source).toContain(`"${one}"`);
+});
+
 test('nobody can look up how a sample was made before they have chosen one', () => {
   const beforeTheChoice = notebook.split('#@title 7. Choose')[0] ?? '';
   expect(beforeTheChoice).toContain('make_archive("/content/mr-joshi-samples", "zip", "/content/voice", "samples")');

@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Version | 1.2 |
+| Version | 1.3 |
 | Written | 23 December 2026 (Day 0). Changed on Day 3: one listener instead of five |
-| Status | Method chosen. **The voice itself has not been made or heard yet** |
+| Status | Method tried on Day 3. **No voice from it was kept** |
 | Rules | Design document section 15.2 and INV-23 |
 | Tanuj's turn | **Day +9**, about 30 minutes. Nothing to do before then |
 
@@ -31,17 +31,17 @@ Mr. Joshi, about 75, a retired schoolteacher from Pune. He has dementia, but he 
 
 ## 3. How to make it
 
-Both models ask you to accept their terms on Hugging Face first. **Tanuj does this with his own account on Day +9.** Then run `concept/voice/make_voice.py` in a free Google Colab notebook with a GPU.
+Both models ask you to accept their terms on Hugging Face first. **Tanuj does this with his own account on Day +9.** Then run `concept/voice/mr_joshi_voice.ipynb` in Google Colab with a free GPU. It holds a copy of `make_voice.py` and does these steps.
 
 | Step | Command | Result | Then |
 |---|---|---|---|
-| 1 | `python make_voice.py try` | 6 descriptions × 3 takes, in Hindi | Listen. Pick the best one |
-| 2 | Rename the pick to `reference.wav` | Mr. Joshi's voice, about 10 seconds | Keep it safe. Everything depends on it |
+| 1 | `python make_voice.py try` | 6 descriptions × 3 takes and one ordinary voice, in Hindi, numbered and mixed | Listen. Note the number of the best one |
+| 2 | `python make_voice.py pick <number>` | Mr. Joshi's voice, at most 14.5 seconds | Keep it safe. Everything depends on it |
 | 3 | `python make_voice.py lines` | All lines in section 4.2, in Hindi and Marathi | Listen for skipped words. Make a bad line again |
 
-**The script has not been run yet**, because the models need that account. Expect small fixes on the first run.
+**There is no voice yet.** The notebook ran on Day 3, and Tanuj kept none of the voices, because they sound foreign.
 
-**Test (SP-7).** Five people hear three lines, without being told anything, and say how old the speaker is. Pass: at least four say over 65, and nobody says "computer" first. The line check in section 4.3 happens at the same time.
+**Test (SP-7).** Tanuj hears numbered samples without knowing how each was made, with an ordinary voice among them. Pass: Tanuj picks one of the described voices and not the ordinary one, and does not hear a computer first. This is one listener, who built the project, and that is said wherever the voice is described.
 
 ## 4. How he speaks
 

@@ -7,6 +7,7 @@ import { newId } from '../ids.ts';
 import { PIN } from './people.ts';
 import { attemptOf, FROM_DEVICE, saveAssignment, saveVersion, turnOf } from './practice.ts';
 import type { TestServer } from './server.ts';
+import { saveScenario, WITHOUT_GOALS } from './studio.ts';
 
 /** The names of the IDs in a route's path. A version number or a purpose is not an ID. */
 const idsIn = (id: RouteId) =>
@@ -15,8 +16,11 @@ const idsIn = (id: RouteId) =>
 /** Every route that takes an ID, except those for things that all centres share. */
 export const ROUTES_WITH_ID = ROUTE_IDS.filter((id) => idsIn(id).length > 0 && ROUTES[id].scope !== 'platform');
 
-/** New IDs that the browser has just chosen, and those of the official course, which belongs to no centre. */
-const NOT_OF_A_CENTRE = ['id', 'turnId', 'frameworkId', 'criterionId', 'criterionIds', 'strengths'];
+/**
+ * New IDs that the browser has just chosen, and those of the official course, which belongs to no centre. A scenario
+ * may also name a goal of its centre: studio/save.test.ts tries that with another centre's.
+ */
+const NOT_OF_A_CENTRE = ['id', 'turnId', 'frameworkId', 'criterionId', 'criterionIds', 'strengths', 'rubric'];
 
 /** Every field that takes the ID of something else, however deep and whatever its name, such as handOverTo. */
 function idFields(schema: RouteEntry['body'] | RouteEntry['query']): string[] {
@@ -114,6 +118,12 @@ const ITEMS: Readonly<Record<string, (db: Db, centre: Centre) => Promise<Item>>>
   },
   goals: async (db, { centreId }) =>
     save(db, 'goals', { _id: newId(), centreId, text: { en: 'Goal' }, criterionIds: [], active: true, rev: 0 }),
+  scenarios: async (db, centre) => {
+    await ITEMS.batches?.(db, centre); // With them the centre itself is there.
+    const { centreId, people } = centre;
+    const version = await saveScenario(db, { centreId, authorId: people.trainer.userId });
+    return { params: { id: version.scenarioId, n: '1' }, in: 'scenarios' };
+  },
   attempts: async (db, centre) => {
     await ITEMS.batches?.(db, centre);
     const { centreId, batchId, people } = centre;
@@ -162,8 +172,17 @@ const BODIES: { readonly [K in RouteId]?: unknown } = {
   'attempts.pause': { break: false },
   'attempts.heartbeat': { visible: true },
   'attempts.move': { secret: PIN, reason: 'battery' },
+  'versions.create': { from: 1 },
+  'versions.save': { rev: 0, content: WITHOUT_GOALS },
+  'versions.submit': {},
+  'versions.decide': { decision: 'approve', reason: 'Safe to teach', languages: ['en'] },
+  'versions.suspend': { reason: 'A joke at turn 4' },
+  'versions.restore': { reason: 'It is none' },
   'attempts.turn': { turnId: newId(), n: 1, text: 'Namaste', input: 'text' },
 };
+
+/** The same for a question in the address. */
+const QUERIES: { readonly [K in RouteId]?: string } = { 'versions.compare': '?since=1' };
 
 /** Everything the other centre has, in every collection, and the item itself. */
 async function contentOf(db: Db, { centreId }: Centre, item?: Item): Promise<string> {
@@ -202,6 +221,11 @@ const INSIDE: Inside = {
     await ITEMS.batches?.(db, centre);
     const ids = { trainerIds: [centre.memberOf.trainer], memberIds: [centre.memberOf.trainee] };
     return { params: { id: centre.batchId }, body: { rev: 0, ...ids } };
+  },
+  'scenarios.create': async (db, centre) => {
+    const { centreId, people } = centre;
+    const { _id: copyFrom } = await saveScenario(db, { centreId, authorId: people.trainer.userId });
+    return { body: { id: newId(), title: { en: 'A copy' }, copyFrom } };
   },
   // The trainer did something in each centre. They have another ID in each.
   'audit.list': async (db, centre) => {
@@ -341,9 +365,11 @@ export async function leaksOf(id: RouteId, server: TestServer, db: Db): Promise<
   const [own, other] = [await make(db, mine), await make(db, theirs)];
 
   const call = async (as: Session, params: Item['params']) => {
-    const path = route.path.replace(/:(\w+)/g, (_, name: string) => params[name] ?? newId());
+    // A version has a number and no ID.
+    const path = route.path.replace(/:(\w+)/g, (_, name: string) => params[name] ?? (name === 'n' ? '1' : newId()));
     const body = route.body ? { body: JSON.stringify(BODIES[id]) } : {};
-    const { status, text } = await server.call(path, { method: route.method, as, headers: CLICKED, ...body });
+    const sent = { method: route.method, as, headers: CLICKED, ...body };
+    const { status, text } = await server.call(`${path}${QUERIES[id] ?? ''}`, sent);
     // The request ID differs in every answer.
     const { requestId: _, ...answer } = text.startsWith('{') ? JSON.parse(text) : { text };
     return { status, code: answer.code as string | undefined, same: JSON.stringify({ status, answer }) };

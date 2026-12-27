@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.12",
+    "version": "1.13",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -16200,6 +16200,19 @@
               ],
               "additionalProperties": false
             }
+          },
+          "findingsAre": {
+            "type": "string",
+            "enum": [
+              "quick",
+              "full"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "pausedBecause": {
+            "type": "string"
           },
           "decisions": {
             "type": "array",

@@ -14,10 +14,17 @@ type ClosedOf<K extends RouteId> = Of<K>['copilot'] extends 'never' ? { closed: 
 /** A critical control says the address of its route, so that confirm.ts can compare what is pressed with what is sent. */
 type PathOf<K extends RouteId> = Of<K>['critical'] extends true ? { path: Of<K>['path'] } : { path?: undefined };
 
+/**
+ * What somebody may type there, or what it may say, that no answer of the API has as a name of its own: names of people
+ * or of what belongs to a centre. "words": a name may stand anywhere in it, also one that is on no other page and that
+ * nobody has saved, so the Copilot gets no word of it (SDD 18).
+ */
+type Holds = { readonly holds?: 'people' | 'groups' | 'words' };
+
 type WithRoute = {
-  [K in RouteId]: { readonly route: K; readonly risk: RiskOf<K> } & Readonly<ClosedOf<K> & PathOf<K>>;
+  [K in RouteId]: { readonly route: K; readonly risk: RiskOf<K> } & Readonly<ClosedOf<K> & PathOf<K>> & Holds;
 }[RouteId];
-type WithoutRoute = {
+type WithoutRoute = Holds & {
   readonly route?: undefined;
   readonly path?: undefined;
   readonly risk: 'safe' | 'change';
@@ -52,7 +59,7 @@ export const CONTROLS = {
 
   'messages.back': { risk: 'safe' },
   'messages.readAll': { route: 'notifications.read', risk: 'change' },
-  'messages.open': { route: 'notifications.read', risk: 'safe' },
+  'messages.open': { route: 'notifications.read', risk: 'safe', holds: 'words' },
 
   'me.openLanguage': { risk: 'safe' },
   'me.language': { route: 'me.update', risk: 'change' },
@@ -74,7 +81,7 @@ export const CONTROLS = {
   'security.endDevice': { route: 'me.endSession', risk: 'safe', closed: true },
 
   'people.invite': { risk: 'safe' },
-  'people.search': { route: 'people.list', risk: 'safe' },
+  'people.search': { route: 'people.list', risk: 'safe', holds: 'people' },
   'people.view': { route: 'people.list', risk: 'safe' },
   'people.row': { risk: 'safe' },
   'people.more': { risk: 'safe' },
@@ -108,7 +115,7 @@ export const CONTROLS = {
   'invite.back': { risk: 'safe' },
   'invite.kind': { risk: 'safe' },
   'invite.batch': { risk: 'safe' },
-  'invite.names': { risk: 'safe' },
+  'invite.names': { risk: 'safe', holds: 'people' },
   'invite.send': { route: 'people.invite', path: '/api/v1/people', risk: 'critical' },
   'invite.toBatches': { risk: 'safe' },
 
@@ -121,7 +128,7 @@ export const CONTROLS = {
   'batches.row': { risk: 'safe' },
   'batches.open': { risk: 'safe' },
   'batches.new': { risk: 'safe' },
-  'batches.name': { route: 'batches.update', risk: 'change' },
+  'batches.name': { route: 'batches.update', risk: 'change', holds: 'groups' },
   'batches.course': { route: 'batches.update', risk: 'change' },
   'batches.trainer': { route: 'batches.update', risk: 'change' },
   'batches.create': { route: 'batches.create', risk: 'change' },
@@ -129,17 +136,17 @@ export const CONTROLS = {
   'batches.openArchive': { risk: 'safe' },
   'batches.archive': { route: 'batches.archive', path: '/api/v1/batches/:id/archive', risk: 'critical' },
   'batches.keep': { risk: 'safe' },
-  'batches.settle': { risk: 'safe' },
+  'batches.settle': { risk: 'safe', holds: 'words' },
   'batch.choose': { risk: 'safe' },
   'batch.newCode': { route: 'people.resetSecret', risk: 'safe', closed: true },
 
-  'settings.name': { route: 'centre.update', risk: 'change' },
+  'settings.name': { route: 'centre.update', risk: 'change', holds: 'groups' },
   'settings.language': { route: 'centre.update', risk: 'change' },
   'settings.keep': { route: 'centre.update', risk: 'change' },
   'settings.tries': { route: 'centre.update', risk: 'change' },
   'settings.publish': { route: 'centre.update', risk: 'change' },
   'settings.save': { route: 'centre.update', risk: 'change' },
-  'settings.settle': { risk: 'safe' },
+  'settings.settle': { risk: 'safe', holds: 'words' },
 
   'activity.who': { route: 'audit.list', risk: 'safe' },
   'activity.from': { route: 'audit.list', risk: 'safe' },

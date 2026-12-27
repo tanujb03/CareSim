@@ -46,6 +46,7 @@ export const UI_WORDS = [
   'copilot.message',
   'copilot.sayOrType',
   'copilot.hold',
+  'copilot.pressYourself',
   'calendar.earlier',
   'calendar.later',
   'calendar.passed',
