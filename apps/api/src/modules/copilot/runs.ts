@@ -21,6 +21,7 @@ import { newToken } from '../../keyed.ts';
 import type { Identity } from '../identity/service.ts';
 import type { CopilotMind } from './mind.ts';
 import { createNames, type Hidden, openAll } from './names.ts';
+import { createTruth, type Ending } from './truth.ts';
 import { CHANGES_WITHOUT_PLAN, changesIn, type Kept, MOST_KEPT, type Move, nextMove, type Result } from './steps.ts';
 
 // A run of the Copilot (SDD 14.3): a request, and what became of it, step by step. The model proposes. What goes out is
@@ -68,6 +69,7 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
   const runs = scoped(db, 'copilotRuns');
   const attempts = scoped(db, 'attempts');
   const { hide } = createNames(db);
+  const truth = createTruth(db);
 
   /** "Refused while the person has an independent attempt open" (API 4.11, INV-11). */
   async function mustBeOn(caller: Session): Promise<void> {
@@ -104,11 +106,22 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
     const what = screen.controls.find(({ id }) => id === controlId)?.label ?? controlId;
     return copilotText(action, language, { what, value });
   };
+  const TO = { click: 'toClick', type: 'toType', choose: 'toChoose' } as const;
+  const toDo = (step: Kept, screen: CopilotScreen, language: Language): Kept => {
+    const what = screen.controls.find(({ id }) => id === step.controlId)?.label ?? step.controlId;
+    return { ...step, to: copilotText(TO[step.action], language, { what, value: step.value ?? '' }) };
+  };
 
   function sendStep(doc: CopilotRunDoc, screen: CopilotScreen, step: Kept, language: Language): Outcome {
     const n = doc.n + 1;
-    const steps = [...doc.steps, { n, did: didText(step, screen, language), result: '' }];
-    return { changes: { n, steps, status: 'working' }, last: { event: 'step', data: { n, ...step } } };
+    const { to = '', ...sent } = step;
+    const about = {
+      did: didText(step, screen, language),
+      to,
+      changes: step.action !== 'type' && changesIn([step], screen.controls) > 0,
+    };
+    const steps = [...doc.steps, { n, ...about, result: '', worked: false, failed: false, confirmed: false }];
+    return { changes: { n, steps, status: 'working' }, last: { event: 'step', data: { n, ...sent } } };
   }
   function handOver(screen: CopilotScreen, controlId: string, language: Language): Outcome {
     const id = screen.controls.find((one) => one.id === controlId)?.id ?? controlId;
@@ -122,18 +135,31 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
     return { changes: { status, summary, kept: [] }, last: { event: 'done', data: { summary } } };
   }
 
+  /** The last sentence says what the log holds, and not what a model believes (SDD 14.3). */
+  async function endTruly(caller: Session, doc: CopilotRunDoc, how: Ending, language: Language) {
+    const left = [...new Set([...doc.left, ...doc.kept.flatMap(({ to }) => to ?? [])])];
+    const summary = await truth.summary(caller, { ...doc, left }, how, language);
+    return end(how === 'finished' ? 'done' : 'stopped', summary);
+  }
+
   /** Turns what a model thinks into one answer. Nothing goes out that the page does not allow (INV-10). */
-  async function follow(doc: CopilotRunDoc, screen: CopilotScreen, move: Move & { do: 'think' }, language: Language) {
+  async function follow(
+    caller: Session,
+    doc: CopilotRunDoc,
+    screen: CopilotScreen,
+    move: Move & { do: 'think' },
+    language: Language,
+  ) {
     const thought = await think(doc, screen, move);
     const counted = { calls: doc.calls + 1, fails: move.fails, page: screen.page };
     const with_ = ({ changes, ...rest }: Outcome): Outcome => ({ changes: { ...counted, ...changes }, ...rest });
     const { next, words, choices, plan } = thought;
     if (next === 'health') return with_(end('done', copilotText('health', language)));
-    if (next === 'done') return with_(end('done', copilotText('finished', language)));
-    if (next === 'cannot') return with_(end('stopped', words.trim() || copilotText('cannot', language)));
+    if (next === 'done') return with_(await endTruly(caller, doc, 'finished', language));
+    if (next === 'cannot') return with_(await endTruly(caller, doc, 'cannot', language));
     if (next === 'ask') {
       const question = words.trim();
-      if (question === '') return with_(end('stopped', copilotText('cannot', language)));
+      if (question === '') return with_(await endTruly(caller, doc, 'cannot', language));
       return with_({
         changes: { status: 'asking', asked: question, kept: [] },
         last: { event: 'ask', data: { question, options: choices } },
@@ -142,11 +168,12 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
     const kept = thought.steps
       .slice(0, MOST_KEPT)
       .map(
-        ({ action, control, value }): Kept => ({ action, controlId: control, ...(value === null ? {} : { value }) }),
+        ({ action, control, value }): Kept =>
+          toDo({ action, controlId: control, ...(value === null ? {} : { value }) }, screen, language),
       );
     const now_ = nextMove({ ...doc, ...counted, kept, startedAt: doc.createdAt }, screen, { ok: true }, now());
     if (now_.do === 'handover') return with_(handOver(screen, now_.control.id, language));
-    if (now_.do === 'stop') return with_(end('stopped', copilotText('stopped', language)));
+    if (now_.do === 'stop') return with_(await endTruly(caller, { ...doc, kept }, 'stopped', language));
     // It named nothing that the page allows. Counted as a step that did not work, so that it cannot go on for ever.
     if (now_.do === 'think') return undefined;
     const sent = sendStep({ ...doc, ...counted }, screen, now_.step, language);
@@ -162,7 +189,13 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
   }
 
   /** The next answer for this page: a kept step, or what a model thinks about it. */
-  async function answer(doc: CopilotRunDoc, screen: CopilotScreen, result: Result | undefined, language: Language) {
+  async function answer(
+    caller: Session,
+    doc: CopilotRunDoc,
+    screen: CopilotScreen,
+    result: Result | undefined,
+    language: Language,
+  ) {
     let run = doc;
     let told = result;
     for (;;) {
@@ -172,8 +205,8 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
         return { ...sent, changes: { ...sent.changes, kept: [...move.rest], fails: move.fails, calls: run.calls } };
       }
       if (move.do === 'handover') return handOver(screen, move.control.id, language);
-      if (move.do === 'stop') return end('stopped', copilotText('stopped', language));
-      const outcome = await follow(run, screen, move, language);
+      if (move.do === 'stop') return endTruly(caller, run, 'stopped', language);
+      const outcome = await follow(caller, run, screen, move, language);
       if (outcome) return outcome;
       run = { ...run, calls: run.calls + 1, fails: move.fails, kept: [] };
       told = { ok: false, why: 'not_on_page' };
@@ -210,7 +243,17 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
       const { text: request, hidden } = await hide(caller, asked);
       const scope = scopes.self(caller);
       const claim = claimOf();
-      const empty = { status: 'working' as const, steps: [], answers: [], kept: [], n: 0, calls: 0, fails: 0 };
+      const empty = {
+        status: 'working' as const,
+        steps: [],
+        answers: [],
+        kept: [],
+        left: [],
+        saved: 0,
+        n: 0,
+        calls: 0,
+        fails: 0,
+      };
       const { doc, isNew } = await runs.create(
         scope,
         { _id: id, request },
@@ -222,7 +265,7 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
       }
       try {
         await mustHaveRequestsLeft(caller);
-        const outcome = await answer(doc, screen, undefined, await identity.languageOf(caller));
+        const outcome = await answer(caller, doc, screen, undefined, await identity.languageOf(caller));
         await save(caller, id, { token: claim.token, key: 'start', hidden }, outcome, tell);
       } catch (error) {
         // Nothing was done yet, so the run ends here and the person may ask again.
@@ -249,14 +292,23 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
       try {
         const language = await identity.languageOf(caller);
         const word = result.ok ? 'worked' : result.why === 'page_changed' ? 'changed' : 'failed';
-        const steps = doc.steps.map((one) =>
-          one.n === n && one.result === '' ? { ...one, result: copilotText(word, language) } : one,
-        );
+        const saved = (await truth.savedIn(caller, doc)).length;
+        const confirmed = saved > doc.saved;
+        const last = doc.steps.find((one) => one.n === n && one.result === '');
+        const told = { result: copilotText(word, language), worked: result.ok, failed: word === 'failed', confirmed };
+        const steps = doc.steps.map((one) => (one === last ? { ...one, ...told } : one));
+        // What did not work is missing until something is saved after it, or until it works.
+        const missing = [...(last ? [last.to] : []), ...doc.kept.flatMap(({ to }) => to ?? [])];
+        const left = confirmed
+          ? []
+          : result.ok
+            ? doc.left.filter((one) => one !== last?.to)
+            : [...new Set([...doc.left, ...missing])];
         const heard = said === undefined ? undefined : await hide(caller, said, doc.hidden);
         const hidden = heard?.hidden ?? doc.hidden;
         const answers = heard ? [...doc.answers, { question: doc.asked ?? '', answer: heard.text }] : doc.answers;
-        const outcome = await answer({ ...doc, steps, answers }, screen, result, language);
-        const changes = { steps, answers, hidden: { ...hidden }, ...outcome.changes };
+        const outcome = await answer(caller, { ...doc, steps, answers, left, saved }, screen, result, language);
+        const changes = { steps, answers, left, saved, hidden: { ...hidden }, ...outcome.changes };
         await save(caller, id, { token: claim.token, key, hidden }, { ...outcome, changes }, tell);
       } catch (error) {
         await release(caller, id, claim.token);
@@ -269,7 +321,14 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
       const scope = scopes.self(caller);
       const status = by === 'critical' ? ('waiting_for_person' as const) : ('stopped' as const);
       const open = { status: { $nin: ['done', 'stopped'] satisfies Status[] } };
-      const saved = await runs.noteIf(scope, id, open, { status, kept: [] }, { without: ['claim', 'asked'] });
+      const before = await runs.get(scope, id);
+      // It may have been saved in the moment before the person stopped it.
+      const confirmed = (await truth.savedIn(caller, before)).length > before.saved;
+      const steps = before.steps.map((one) => (one.result === '' ? { ...one, confirmed } : one));
+      const { changes } = await endTruly(caller, { ...before, steps }, 'stopped', await identity.languageOf(caller));
+      const summary = status === 'stopped' && changes.summary !== undefined ? { summary: changes.summary } : {};
+      const ended = { status, kept: [], ...summary };
+      const saved = await runs.noteIf(scope, id, open, ended, { without: ['claim', 'asked'] });
       return view(saved ?? (await runs.get(scope, id)));
     },
 
@@ -284,5 +343,7 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
   };
 }
 
-const view = ({ _id, request, status, steps, summary, hidden }: CopilotRunDoc): CopilotRun =>
-  openAll({ id: _id, request, status, steps, ...(summary === undefined ? {} : { summary }) }, hidden);
+const view = ({ _id, request, status, steps, summary, hidden }: CopilotRunDoc): CopilotRun => {
+  const shown = steps.map(({ n, did, result }) => ({ n, did, result }));
+  return openAll({ id: _id, request, status, steps: shown, ...(summary === undefined ? {} : { summary }) }, hidden);
+};

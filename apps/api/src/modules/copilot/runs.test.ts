@@ -76,7 +76,9 @@ test('one thought gives several steps, and they go out one at a time, each on th
   expect(await step(2)).toMatchObject([{ event: 'step', data: { n: 3, controlId: 'batches.create' } }]);
   // The third step needed no thought.
   expect(asked).toHaveLength(2);
-  expect(await step(3)).toEqual([{ event: 'done', data: { summary: 'Done.' } }]);
+  expect(await step(3)).toEqual([
+    { event: 'done', data: { summary: 'On the page, but not confirmed: Pressed “Save”.' } },
+  ]);
   expect(asked[2]?.done).toEqual([
     'Pressed “New batch”: Done',
     'Typed “Dawn” into “Name”: Done',
@@ -92,7 +94,9 @@ test('a step naming a control that is not on the screen never reaches the browse
     { next: 'steps', steps: [press('batches.new')] },
   ]);
   // Twice nothing that is there: it ends, and no name of a control has gone out.
-  expect(await start()).toEqual([{ event: 'done', data: { summary: 'I stopped before it was finished.' } }]);
+  expect(await start()).toEqual([
+    { event: 'done', data: { summary: 'I stopped before it was finished. Nothing was changed.' } },
+  ]);
   expect(asked).toHaveLength(2);
   const other = person([
     { next: 'steps', steps: [press('made.up')] },
@@ -284,4 +288,125 @@ test('a name that is on no page goes to the model as a mark, and to the browser 
   expect(seen).toContain('Find [person 1]');
   for (const name of ['Rohit', 'Sane']) expect(seen).not.toContain(name);
   expect(await runs.list(caller, { limit: 1 })).toMatchObject({ items: [{ request: 'Find Rohit' }] });
+});
+
+/** What the API writes down when a call of the Copilot has saved something. */
+const log = (caller: Session, action: string, target: { kind: string; id: string }, more: object = {}) =>
+  db.collection<{ _id: string }>('audit').insertOne({
+    ...{ _id: newId(), centreId: caller.centreId, actorId: caller.userId, byCopilot: true, createdAt: new Date() },
+    ...{ action, target, ...more },
+  } as { _id: string });
+const batch = async (caller: Session, name: string) => {
+  const _id = newId();
+  await db
+    .collection<{ _id: string }>('batches')
+    .insertOne({ _id, centreId: caller.centreId, name } as { _id: string });
+  return { kind: 'batch', id: _id };
+};
+
+test('the last sentence says what the log confirms, and not what a person did by hand or a model believes', async () => {
+  const { caller, start, step } = person([
+    { next: 'steps', steps: [type('batches.name', 'Dawn'), press('batches.create')] },
+    { next: 'done', words: 'I also invited 12 people and published everything' },
+  ]);
+  const before = new Date(Date.now() - 60_000);
+  await log(caller, 'batches.archive', await batch(caller, 'Old one'), { createdAt: before });
+  await start(FORM);
+  await step(1);
+  await log(caller, 'batches.create', await batch(caller, 'Dawn'));
+  await log(caller, 'batches.update', await batch(caller, 'By hand'), { byCopilot: false });
+  await log({ ...caller, userId: newId() }, 'batches.update', await batch(caller, 'Somebody else'));
+  expect(await step(2)).toEqual([{ event: 'done', data: { summary: 'Done: Made Dawn.' } }]);
+});
+
+test('the third of five steps fails: it says what was done and what was not', async () => {
+  const course = control('batches.course', 'Course', { kind: 'choice', risk: 'change' });
+  const trainer = control('batches.trainer.id-1', '[name 1]', { kind: 'choice', risk: 'change' });
+  const screen = { ...FORM, controls: [...FORM.controls, course, trainer] };
+  const steps = [
+    press('batches.create'),
+    type('batches.name', 'Dawn'),
+    { action: 'choose' as const, control: trainer.id, value: 'on' },
+    { action: 'choose' as const, control: course.id, value: 'HSS' },
+    press('batches.create'),
+  ];
+  const { caller, start, step, runs, id } = person([
+    { next: 'steps', steps },
+    { next: 'steps', steps: steps.slice(2) },
+  ]);
+  await start(screen);
+  await log(caller, 'batches.create', await batch(caller, 'Noon'));
+  await step(1, screen);
+  await step(2, screen);
+  const failed = { ok: false, why: 'disabled' };
+  expect(await step(3, screen, failed)).toMatchObject([{ event: 'step', data: { controlId: trainer.id } }]);
+  const summary =
+    'I stopped before it was finished. Done: Made Noon. ' +
+    'Not done: choose “on” for “[name 1]”; choose “HSS” for “Course”; press “Save”.';
+  expect(await step(4, screen, failed)).toEqual([{ event: 'done', data: { summary } }]);
+  expect(await runs.list(caller, { limit: 1 })).toMatchObject({ items: [{ id, status: 'stopped', summary }] });
+});
+
+test('what is not in the log is named as seen, not as confirmed, and typing alone is no change', async () => {
+  const language = control('me.language', 'Language', { kind: 'choice', risk: 'change' });
+  const screen = { ...FORM, controls: [language, NAME] };
+  const { start, step } = person([
+    { next: 'steps', steps: [{ action: 'choose', control: language.id, value: 'English' }, type(NAME.id, 'x')] },
+    { next: 'done' },
+  ]);
+  await start(screen);
+  await step(1, screen);
+  const summary = 'On the page, but not confirmed: Chose “English” for “Language”.';
+  expect(await step(2, screen)).toEqual([{ event: 'done', data: { summary } }]);
+});
+
+test('stopped by the person, it says so too', async () => {
+  const { caller, start, runs, id } = person([{ next: 'steps', steps: [press(NEW.id), press(SAVE.id)] }]);
+  await start(FORM);
+  const { status, summary } = await runs.stop(caller, id, { by: 'person' });
+  expect([status, summary]).toEqual([
+    'stopped',
+    'I stopped before it was finished. Nothing was changed. Not done: press “Save”.',
+  ]);
+});
+
+test('a step that failed is named at the end, also when the rest was saved and the model says it is done', async () => {
+  const course = control('batches.course', 'Course', { kind: 'choice', risk: 'change' });
+  const screen = { ...FORM, controls: [...FORM.controls, course] };
+  const choose = { action: 'choose' as const, control: course.id, value: 'HSS' };
+  const { caller, start, step } = person([
+    { next: 'steps', steps: [choose] },
+    { next: 'steps', steps: [press(SAVE.id)] },
+    { next: 'done' },
+  ]);
+  await start(screen);
+  await step(1, screen, { ok: false, why: 'disabled' });
+  await log(caller, 'batches.create', await batch(caller, 'Dawn'));
+  const summary = 'Done: Made Dawn. Not done: choose “HSS” for “Course”.';
+  expect(await step(2, screen)).toEqual([{ event: 'done', data: { summary } }]);
+});
+
+test('stopped in the middle of a save, it does not say that nothing was changed', async () => {
+  const steps = [press(SAVE.id)];
+  const [unknown, known] = [person([{ next: 'steps', steps }]), person([{ next: 'steps', steps }])];
+  await unknown.start(FORM);
+  expect((await unknown.runs.stop(unknown.caller, unknown.id, { by: 'person' })).summary).toBe(
+    'I stopped before it was finished. On the page, but not confirmed: Pressed “Save”.',
+  );
+  await known.start(FORM);
+  await log(known.caller, 'batches.create', await batch(known.caller, 'Dawn'));
+  expect((await known.runs.stop(known.caller, known.id, { by: 'person' })).summary).toBe(
+    'I stopped before it was finished. Done: Made Dawn.',
+  );
+});
+
+test('when it cannot go on, what a model says of it is not repeated, and what was saved is', async () => {
+  const { caller, start, step } = person([
+    { next: 'steps', steps: [press(SAVE.id)] },
+    { next: 'cannot', words: 'I already invited everybody' },
+  ]);
+  await start(FORM);
+  await log(caller, 'batches.create', await batch(caller, 'Dawn'));
+  const summary = 'I can’t do that here. Done: Made Dawn.';
+  expect(await step(1)).toEqual([{ event: 'done', data: { summary } }]);
 });

@@ -199,7 +199,24 @@ export type CopilotRunDoc = Doc & {
   /** What marks such as "[person 1]" stand for: words that this person typed. */
   hidden: Record<string, string>;
   status: 'working' | 'asking' | 'waiting_for_person' | 'done' | 'stopped';
-  steps: { n: number; did: string; result: string }[];
+  steps: {
+    n: number;
+    did: string;
+    result: string;
+    /** What it was, as something still to do. */
+    to: string;
+    /** By the risk of its control. */
+    changes: boolean;
+    /** The browser said so. Neither of the two while it is not known, or when the person was quicker. */
+    worked: boolean;
+    failed: boolean;
+    /** The log has an entry that came with it. */
+    confirmed: boolean;
+  }[];
+  /** Entries that the Copilot has made in the log during this run. */
+  saved: number;
+  /** What was meant to be done since the last save and was not, in words. */
+  left: string[];
   answers: { question: string; answer: string }[];
   /** What it has asked and not heard yet. */
   asked?: string;
@@ -209,7 +226,7 @@ export type CopilotRunDoc = Doc & {
   calls: number;
   fails: number;
   /** The steps that the model has named and that wait, and the page they are for. */
-  kept: { action: 'click' | 'type' | 'choose'; controlId: string; value?: string }[];
+  kept: { action: 'click' | 'type' | 'choose'; controlId: string; value?: string; to?: string }[];
   page: string;
   /** While a model thinks, no second answer is worked out. */
   claim?: { token: string; until: Date };

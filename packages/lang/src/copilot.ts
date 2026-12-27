@@ -8,15 +8,23 @@ const en = {
   click: 'Pressed “{what}”',
   type: 'Typed “{value}” into “{what}”',
   choose: 'Chose “{value}” for “{what}”',
+  /** The same as something still to do. */
+  toClick: 'press “{what}”',
+  toType: 'type “{value}” into “{what}”',
+  toChoose: 'choose “{value}” for “{what}”',
   /** How it ended. */
   worked: 'Done',
-  failed: 'It did not work',
+  failed: 'That didn’t work',
   changed: 'You changed something meanwhile',
   handover: 'Please press this yourself',
   health:
     'I can’t help with health, medicine or treatment. Please ask your care supervisor. If someone is in danger, call 112.',
   cannot: 'I can’t do that here.',
-  finished: 'Done.',
+  /** What the server has saved, what was only seen on the page, and what is missing. */
+  saved: 'Done: {list}.',
+  seen: 'On the page, but not confirmed: {list}.',
+  nothing: 'Nothing was changed.',
+  left: 'Not done: {list}.',
   stopped: 'I stopped before it was finished.',
 } as const;
 export type CopilotWord = keyof typeof en;

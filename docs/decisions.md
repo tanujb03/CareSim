@@ -4,6 +4,8 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-361 | 4 | A step of the Copilot that failed is named at the end, also when the model says that all is done. If it was stopped in the middle of a change, it says that this is not confirmed | Trusting "done" | A form can be saved without the choice that did not work, and nobody would notice |
+| B-360 | 4 | The Copilot's last sentence is made from the log: what this person's Copilot has saved since the run began. What was only seen on the page is called not confirmed. The model's own words are not used in it | Repeating what the model says it did | Design 14.3: "what the server confirmed, not what the model believes" |
 | B-299 | 4 | A name in a request that no page has shown is hidden by the server, which looks it up among the people of the caller's own centre: `[person 1]`. It goes back as the person typed it. A word of the app in small letters, such as "more", stays a word | Asking about every unknown word, or sending it | Design 18. The browser cannot know who works in a centre |
 | B-298 | 4 | Whether a request is long enough for a plan is counted from the controls too, not only taken from the model | Trusting its number | "For tasks with more than two changes" is a promise to the person |
 | B-297 | 4 | The Copilot's own sentences are in `packages/lang/src/copilot.ts`, for the server only, in English | The packs of the interface | A phone would download them for nothing |

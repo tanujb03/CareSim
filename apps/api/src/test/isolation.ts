@@ -136,6 +136,8 @@ const ITEMS: Readonly<Record<string, (db: Db, centre: Centre) => Promise<Item>>>
       answers: [],
       kept: [],
       hidden: {},
+      left: [],
+      saved: 0,
       n: 0,
       calls: 0,
       fails: 0,

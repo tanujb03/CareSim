@@ -4,10 +4,12 @@ import type { CopilotScreen } from '@caresim/contracts';
 // the page it sees, and this decides, one at a time, whether each may still go out on the page as it is now.
 
 type Control = CopilotScreen['controls'][number];
+/** "to": in words, as something still to do. */
 export type Kept = {
   readonly action: 'click' | 'type' | 'choose';
   readonly controlId: string;
   readonly value?: string;
+  readonly to?: string;
 };
 
 /** "25 steps per task, 2 failed tries per step, 3 minutes in total" (SDD 14.3). Calls: a free day has 100 for everybody. */
