@@ -26,6 +26,12 @@ export const fitting = (values: Values): Values =>
 export const keeping = (saved: Values, { limit, camera, supervised }: Values): Values =>
   saved.mode === 'independent' ? saved : { ...saved, limit, camera, supervised };
 
+/** The words under the title of one visit: whether it is open, and its last day, ahead or over. */
+export function lineOf(status: 'open' | 'closed', hasPassed: boolean) {
+  if (status === 'open') return hasPassed ? 'openWasDue' : 'openUntil';
+  return hasPassed ? 'closedWasDue' : 'closedIsDue';
+}
+
 /** What the API gets of some of them. Hints go with the kind. */
 export const bodyOf = (some: Partial<Values>): Omit<Body, 'rev'> => ({
   ...some,
