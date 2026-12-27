@@ -17,6 +17,11 @@ const LANGUAGE: Readonly<Record<Language, string>> = {
   mr: 'Marathi, in Devanagari',
 };
 
+/** `other`: somebody else in the room, by the name they have in the scene. */
+type Line =
+  | { readonly who: 'carer' | 'you'; readonly text: string }
+  | { readonly who: 'other'; readonly name: string; readonly text: string };
+
 export type Speaking = {
   readonly language: Language;
   readonly name: string;
@@ -25,7 +30,9 @@ export type Speaking = {
   readonly others: readonly string[];
   /** What this person knows and may say: facts that are no secret, and secrets that are told. */
   readonly knows: readonly { readonly id: string; readonly fact: string }[];
-  /** What they may show of what they still hide, without saying why. */
+  /** What this person begins to tell with this very reply. The trainee has just earned it. */
+  readonly tells: readonly { readonly id: string; readonly fact: string }[];
+  /** What can be seen of what is still hidden. */
   readonly shows: readonly string[];
   /** The stage direction of this moment. */
   readonly direction: string;
@@ -34,7 +41,7 @@ export type Speaking = {
   /** What the carer has just done, in words. */
   readonly seen: readonly string[];
   /** The last lines, the oldest first. The carer's newest line is the last one. */
-  readonly lines: readonly { readonly who: 'carer' | 'you' | 'other'; readonly text: string }[];
+  readonly lines: readonly Line[];
   /** The visit ends with this reply. */
   readonly closing: boolean;
 };
@@ -45,25 +52,31 @@ export type Said = z.infer<typeof Answer>;
 const listed = (items: readonly string[], none: string) =>
   items.length > 0 ? items.map((one) => `- ${one}`).join('\n') : `- ${none}`;
 
+const facts = (known: Speaking['knows']) =>
+  listed(
+    known.map(({ id, fact }) => `${id}: ${fact}`),
+    'nothing beyond who you are',
+  );
+
 /** What never changes on a visit comes first, because a service need not count again what it has just read. */
 export async function patientMessages(speaking: Speaking): Promise<Message[]> {
-  const { language, name, persona, others, knows, shows, direction, trust, seen, lines, closing } = speaking;
+  const { language, name, persona, others, knows, tells, shows, direction, trust, seen, lines, closing } = speaking;
   // Neither the marks nor a line of somebody else can be typed by a trainee: "<", ">" and line ends are taken out.
   const plain = (one: string) => one.replace(/[<>\s\p{Cc}]+/gu, ' ').trim();
   const room = others.length > 0 ? `\nAlso in the room: ${others.join(', ')}. You speak only for yourself.` : '';
   const now = [
-    `What you know:\n${listed(
-      knows.map(({ id, fact }) => `${id}: ${fact}`),
-      'nothing beyond who you are',
-    )}`,
-    `What you may only show, never explain:\n${listed(shows, 'nothing')}`,
+    `What you know:\n${facts(knows)}`,
+    ...(tells.length > 0
+      ? [`What you have just decided to tell. Say it now, in your own few words:\n${facts(tells)}`]
+      : []),
+    `What can be seen in the room by itself:\n${listed(shows, 'nothing')}`,
     `This moment: ${direction}`,
     `You and the carer: ${trust}`,
     `What the carer has just done:\n${listed(seen, 'nothing that stands out')}`,
     ...(closing ? ['The visit ends now. Close the conversation in a natural way, as this person would.'] : []),
     `<said_in_the_room>\n${lines
       .slice(-LINES)
-      .map((line) => `${line.who}: ${plain(line.text)}`)
+      .map((line) => `${line.who === 'other' ? plain(line.name) : line.who}: ${plain(line.text)}`)
       .join('\n')}\n</said_in_the_room>`,
     `Say what you say next, in ${LANGUAGE[language]}.`,
   ];

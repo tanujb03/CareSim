@@ -29,7 +29,7 @@
 | 1.11 | Day 3 | Section 3: Version has `note`, `pausedBecause` and `findingsAre`, all optional. Both screens show what the author told the reviewer and why a scenario was paused, and nothing could. A page must not read "nothing found" at once as "checked" | Agreed by the lead |
 | 1.12 | Day 4 | Section 3: Assignment has `scenarioId`, optional, for a trainer or manager only. A draft could not say which languages are ready. Section 4.5: update, open and reopen can answer `LANGUAGE_NOT_READY`, because a language can be switched off while a draft waits | Agreed by the lead |
 | 1.13 | Day 4 | Section 4.4: a fact in a scenario may have `namedBy`, optional, beside `guardTerms`. One list could not both keep a secret and notice that a trainee has named it | The lead and the coordinator, while Tanuj asked to go on without them |
-| 1.14 | Day 4 | Section 4.4: a rule in a scenario may have `answeredBy`, optional. Two people are in the room, and the scenario decides who answers, not an AI | Agreed by the lead |
+| 1.14 | Day 4 | Section 4.4: a rule in a scenario may have `answeredBy`, optional. Two people are in the room, and the scenario decides who answers, not an AI. `reply` in TurnView has `by`, optional, because the page could not say who spoke | Agreed by the lead |
 
 ---
 
@@ -135,7 +135,7 @@ Only the fields that matter to a caller. Exact limits live in the Zod schemas.
 | **AttemptView** | `id`, `kind`, `mode`, `status`, `n`, `language`, `mood`: 1 to 5, `cue`, `nudge`, `spokenTurns`, `turns` (TurnView), `endedAs`. **On any other device only:** `id`, `title`, `startedAt`, `elsewhere`: true |
 | **AttemptSummary** | `id`, `kind`, `title`, `status`, `started`, `garland`: list of bloom, half, droop or knot; `reviewed`, `shared` |
 | **TurnInput** | `turnId`, `n`: the last turn number seen, `text`: up to 2,000 characters, `heard`: speech before correction, `input`: text or voice, `body`: up to 3 of `event`, `source`; `voice`: `ms`, `pauses`, `wordsPerMinute`, `overlaps`. **`text`, `body` or both, never neither** |
-| **TurnView** | `turnId`, `n`, `at`, `text`, `body`, `cue`, `reply` (`text`, `language`, `audioUrl`), `hint`, `nudge` (`afterMs`, `cue`, `description`): what his body does if nothing is said for a while. After the attempt also `events`, `moodChange`, `because` |
+| **TurnView** | `turnId`, `n`, `at`, `text`, `body`, `cue`, `reply` (`text`, `language`, `audioUrl`, `by`: the character who says it, only when the scenario has more than one), `hint`, `nudge` (`afterMs`, `cue`, `description`): what his body does if nothing is said for a while. After the attempt also `events`, `moodChange`, `because` |
 | **Debrief** | `status`: preparing, ready or partial; `version`, `selfRating`, `wentWell`, `points` (up to 3: `id`, `turn`, `quote`, `why`, `better`), `safety`, `criteria` (design section 11.2, with `aiResult` when a trainer changed it), `missedSomething`: yes or no, `pathNotTaken` (up to 2, or `nothingBetter`), `tips`, `disagreements`, `reviewed`, `trainerNotes` |
 | **QueueItem** | `attemptId`, trainee, scenario, `flags`: safety, disagreement or uncertain; `scoresFirst`, `waitingSince` |
 | **Evidence** | Everything in Debrief, all TurnView fields, `factsNeverFound`: for the trainer only, never a trainee or an assessor; `overrides` (AI result, trainer result, `reason`, who, when), `comments`, `signalCount`, `versions`: scenario, engine, prompts and models |

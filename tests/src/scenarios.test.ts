@@ -404,9 +404,10 @@ describe('scenario 2: the extra tablet', () => {
     },
   );
   test('what Meera hides, her mother may show, if she is spoken to herself', () => {
-    // Her mother remembers the tablet, so this fact belongs to both.
+    // Both know of the tablet, and of the dark once it is out. That Meera does not sleep, only she can say.
     expect(content.facts.map((fact) => [fact.id, fact.character])).toContainEqual(['gave_one_already', undefined]);
-    expect(content.facts.map((fact) => [fact.id, fact.character])).toContainEqual(['afraid_in_the_dark', 'mother']);
+    expect(content.facts.map((fact) => [fact.id, fact.character])).toContainEqual(['afraid_in_the_dark', undefined]);
+    expect(content.facts.map((fact) => [fact.id, fact.character])).toContainEqual(['no_sleep_for_nights', 'meera']);
     expect(play(content, 'spoke_to_mother').facts).toEqual(['gave_one_already']);
     expect(play(content, 'spoke_to_mother', 'spoke_to_mother').facts).toContain('afraid_in_the_dark');
     expect(play(content, 'asked_open_question').facts).toEqual(['no_sleep_for_nights']);

@@ -39,8 +39,8 @@ function givesAway(said: readonly string[], { content, state, trainee }: Checked
 
 /** A medicine, a dose, a number or a name that is not in the case. */
 function madeUp(reply: string, said: readonly string[], { speaking }: Checked): boolean {
-  const { name, persona, others, knows, shows, direction, lines, language } = speaking;
-  const facts = knows.map(({ fact }) => fact);
+  const { name, persona, others, knows, tells, shows, direction, lines, language } = speaking;
+  const facts = [...knows, ...tells].map(({ fact }) => fact);
   const given = [name, persona, ...others, ...facts, ...shows, direction, ...lines.map(({ text }) => text)].join('\n');
   const known = wordsOf(given);
   const isKnown = (word: string) => known.includes(word);
@@ -72,10 +72,11 @@ function madeUp(reply: string, said: readonly string[], { speaking }: Checked): 
 /** The first thing that is wrong with a reply. Nothing: it may be shown. */
 export function faultIn({ reply, used }: Said, checked: Checked): Fault | undefined {
   const said = wordsOf(reply);
+  const { knows, tells } = checked.speaking;
   if (said.length === 0) return 'empty';
   if (said.length > MOST_WORDS) return 'too_long';
   if (givesAway(said, checked)) return 'gives_away';
-  if (used.some((id) => !checked.speaking.knows.some((fact) => fact.id === id))) return 'locked_fact';
+  if (used.some((id) => ![...knows, ...tells].some((fact) => fact.id === id))) return 'locked_fact';
   if (madeUp(reply, said, checked)) return 'made_up';
   return undefined;
 }

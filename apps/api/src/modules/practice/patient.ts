@@ -25,6 +25,8 @@ type Moment = {
   readonly speaker: string;
   /** The events of this turn that counted. */
   readonly seen: readonly string[];
+  /** The facts that were told before this turn began. */
+  readonly toldBefore: readonly string[];
   readonly lines: readonly Line[];
   readonly closing: boolean;
 };
@@ -45,20 +47,24 @@ export function speakerOf({ characters, rules }: ScenarioContent, ran: readonly 
 export function whatHeKnows(
   { characters, facts, text }: ScenarioContent,
   state: State,
-  { language, speaker, seen, lines, closing }: Moment,
+  { language, speaker, seen, toldBefore, lines, closing }: Moment,
 ): Speaking {
   const words = text.en ?? {};
   const nameOf = (id: string) => words.characters?.[id]?.name ?? id;
   // Two people in a room have separate knowledge. What belongs to nobody, both know.
   const own = facts.filter(({ character }) => character === undefined || character === speaker);
   const isTold = ({ id, visibility }: (typeof facts)[number]) => visibility === 'known' || state.facts.includes(id);
+  const isNew = ({ id }: (typeof facts)[number]) => state.facts.includes(id) && !toldBefore.includes(id);
+  const worded = (which: (one: (typeof facts)[number]) => boolean) =>
+    own.filter(which).flatMap(({ id }) => {
+      const fact = words.facts?.[id]?.fact;
+      return fact === undefined ? [] : [{ id, fact }];
+    });
   return {
     ...{ language, lines, closing, name: nameOf(speaker), persona: words.characters?.[speaker]?.persona ?? '' },
     others: characters.flatMap(({ id }) => (id === speaker ? [] : [nameOf(id)])),
-    knows: own.filter(isTold).flatMap(({ id }) => {
-      const fact = words.facts?.[id]?.fact;
-      return fact === undefined ? [] : [{ id, fact }];
-    }),
+    knows: worded((one) => isTold(one) && !isNew(one)),
+    tells: worded(isNew),
     shows: own.flatMap((one) => (isTold(one) ? [] : (words.facts?.[one.id]?.tell ?? []))),
     direction: words.stages?.[state.stage]?.direction ?? '',
     trust: TRUST[moodOf(state) - 1] ?? TRUST[0],

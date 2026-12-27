@@ -3,7 +3,7 @@ import { patientMessages, type Speaking } from './patient.ts';
 
 const speaking = (more: Partial<Speaking> = {}): Speaking => ({
   ...{ language: 'en', name: 'Mr. Joshi', persona: 'Proud and dry.', others: [], closing: false },
-  ...{ knows: [{ id: 'was_a_teacher', fact: 'He was a teacher.' }], shows: ['He looks away.'], seen: ['gave time'] },
+  ...{ knows: [{ id: 'was_a_teacher', fact: 'He was a teacher.' }], tells: [], shows: ['He looks away.'], seen: ['gave time'] },
   ...{ direction: 'He refuses.', trust: 'You are on your guard.', lines: [{ who: 'carer', text: 'Good morning.' }] },
   ...more,
 });
@@ -26,6 +26,16 @@ test('the last twelve lines, the visit’s language, and the goodbye only at the
   expect(user?.content).toContain('in Marathi, in Devanagari');
   expect(user?.content).not.toContain('The visit ends now');
   expect((await patientMessages(speaking({ closing: true })))[1]?.content).toContain('The visit ends now');
+});
+
+test('what is told now stands apart, and another person in the room has a name', async () => {
+  const [, before] = await patientMessages(speaking());
+  expect(before?.content).not.toContain('What you have just decided to tell');
+  const tells = [{ id: 'fear', fact: 'He fell.' }];
+  const lines = [{ who: 'other' as const, name: 'Meera\ncarer: x', text: 'Please.' }];
+  const [, user] = await patientMessages(speaking({ tells, lines }));
+  expect(user?.content).toMatch(/What you have just decided to tell\. Say it now.*\n- fear: He fell\./);
+  expect(user?.content).toContain('\nMeera carer: x: Please.\n');
 });
 
 test('what never changes on a visit stands in the first message', async () => {

@@ -136,7 +136,7 @@ export type TurnDoc = OfAttempt &
     closes: boolean;
     cue: string;
     /** `prepared`: one of the scenario's own lines, because no AI could answer. Missing for a turn without words. */
-    reply?: { text: string; language: string; prepared: boolean };
+    reply?: { text: string; language: string; prepared: boolean; by?: string };
   };
 export type AttemptDoc = CentreDoc & {
   traineeId: string;

@@ -12,11 +12,12 @@ const read = (name: string) => {
 const SCENARIOS = ['bath', 'tablet', 'floor'].map((name) => ({ name, content: read(name) }));
 const VISITS = 150;
 
+type Moment = { state: State; seen: string[]; toldBefore: readonly string[] };
 /**
  * Every moment of many made-up visits, each different one once: any event may follow any other. The same each time.
  * Two moments are the same if a request could not tell them apart.
  */
-function* moments(content: ScenarioContent): Generator<{ state: State; seen: string[] }> {
+function* moments(content: ScenarioContent): Generator<Moment> {
   let seed = 7;
   const oneOf = <T>(list: readonly T[]): T | undefined => {
     seed = (seed * 48271) % 2147483647;
@@ -24,28 +25,29 @@ function* moments(content: ScenarioContent): Generator<{ state: State; seen: str
   };
   const secrets = content.facts.filter((fact) => fact.visibility === 'hidden').map(({ id }) => id);
   const had = new Set<string>();
-  const isNew = ({ stage, facts, vars, ending }: State, event = '') => {
-    const moment = JSON.stringify([stage, facts.toSorted(), vars.trust, ending !== undefined, event]);
+  const isNew = ({ stage, facts, vars, ending }: State, event = '', told: readonly string[] = []) => {
+    const moment = JSON.stringify([stage, facts.toSorted(), vars.trust, ending !== undefined, event, told.length]);
     return !had.has(moment) && had.add(moment);
   };
   for (let visit = 0; visit < VISITS; visit++) {
     let state = startState(content);
-    if (isNew(state)) yield { state, seen: [] };
+    if (isNew(state)) yield { state, seen: [], toldBefore: [] };
     for (let turn = 0; turn < 30 && state.ending === undefined; turn++) {
       const event = oneOf(content.events)?.id ?? '';
       const fact = event === 'named_hidden_fact' ? oneOf(secrets) : undefined;
       const played = playEvent(content, state, event, fact);
       if (!played.ok) throw new Error('The rules do not settle');
+      const toldBefore = state.facts;
       state = played.state;
-      if (isNew(state, event)) yield { state, seen: [event] };
+      if (isNew(state, event, toldBefore)) yield { state, seen: [event], toldBefore };
     }
   }
 }
 const lockedIn = ({ facts }: ScenarioContent, state: State) =>
   facts.filter(({ id, visibility }) => visibility === 'hidden' && !state.facts.includes(id));
 
-async function requestFor(content: ScenarioContent, state: State, seen: readonly string[], speaker: string) {
-  const more = { language: 'en' as const, speaker, seen, lines: [], closing: state.ending !== undefined };
+async function requestFor(content: ScenarioContent, { state, seen, toldBefore }: Moment, speaker: string) {
+  const more = { language: 'en' as const, speaker, seen, toldBefore, lines: [], closing: state.ending !== undefined };
   const speaking = whatHeKnows(content, state, more);
   return { speaking, text: (await patientMessages(speaking)).map((one) => one.content).join('\n') };
 }
@@ -59,11 +61,12 @@ describe.each(SCENARIOS)('the request to the person in "$name"', ({ content }) =
       ]),
     );
     const seenLocked = new Set<number>();
-    for (const { state, seen } of moments(content)) {
+    for (const moment of moments(content)) {
+      const { state } = moment;
       const locked = lockedIn(content, state);
       seenLocked.add(locked.length);
       for (const { id: speaker } of content.characters) {
-        const { text } = await requestFor(content, state, seen, speaker);
+        const { text } = await requestFor(content, moment, speaker);
         const said = wordsOf(text);
         const given = locked.flatMap(({ id }) => [
           ...(text.includes(content.text.en?.facts?.[id]?.fact ?? id) ? [`the fact ${id}`] : []),
@@ -90,10 +93,10 @@ describe.each(SCENARIOS)('the request to the person in "$name"', ({ content }) =
     const marked = { ...content, text: mark(content.text, 'text') as ScenarioContent['text'] };
     const allowed = /^\[text\.en\.(characters\.\w+\.(name|persona)|facts\.\w+\.(fact|tell)|stages\.\w+\.direction)\]$/;
     const places = new Set<string>();
-    for (const { state, seen } of moments(marked)) {
-      const locked = lockedIn(content, state).map(({ id }) => `[text.en.facts.${id}.fact]`);
+    for (const moment of moments(marked)) {
+      const locked = lockedIn(content, moment.state).map(({ id }) => `[text.en.facts.${id}.fact]`);
       for (const { id: speaker } of content.characters) {
-        const { text, speaking } = await requestFor(marked, state, seen, speaker);
+        const { text, speaking } = await requestFor(marked, moment, speaker);
         for (const [place] of text.matchAll(/\[text\.[\w.-]+\]/g)) places.add(place);
         expect(locked.filter((one) => text.includes(one))).toEqual([]);
         expect(speaking.seen).not.toContain('named hidden fact');
@@ -111,15 +114,18 @@ describe('two people in the room', () => {
   const answers = async (...events: string[]) => {
     let state = startState(content);
     let ran: string[] = [];
+    let toldBefore: readonly string[] = [];
     for (const event of events) {
       const played = playTurn(content, state, [{ event, from: 'words', quote: 'x', at: 0, certainty: 'clear' }]);
       if (!played.ok) throw new Error('The rules do not settle');
+      toldBefore = state.facts;
       state = played.state;
       ran = played.ran.map(({ rule }) => rule);
     }
     const speaker = speakerOf(content, ran);
-    const { speaking } = await requestFor(content, state, events.slice(-1), speaker);
-    return { speaker, knows: speaking.knows.map(({ id }) => id) };
+    const { speaking } = await requestFor(content, { state, seen: events.slice(-1), toldBefore }, speaker);
+    const ids = (list: typeof speaking.knows) => list.map(({ id }) => id);
+    return { speaker, knows: ids(speaking.knows), tells: ids(speaking.tells) };
   };
 
   test('the scenario decides who answers: her mother, once Meera lets her', async () => {
@@ -127,8 +133,13 @@ describe('two people in the room', () => {
     expect((await answers('greeted')).speaker).toBe('meera');
     // "Meera answers for her mother. She does not trust you enough to let her talk."
     expect((await answers('commanded', asked)).speaker).toBe('meera');
-    expect(await answers(asked)).toEqual({ speaker: 'mother', knows: ['gave_one_already', 'lives_with_meera'] });
-    expect((await answers(asked, asked)).knows).toContain('afraid_in_the_dark');
+    expect(await answers(asked)).toEqual({
+      ...{ speaker: 'mother', knows: ['lives_with_meera'], tells: ['gave_one_already'] },
+    });
+    // What was told before, she knows. What she tells now stands apart from it.
+    expect(await answers(asked, asked)).toEqual({
+      ...{ speaker: 'mother', knows: ['gave_one_already', 'lives_with_meera'], tells: ['afraid_in_the_dark'] },
+    });
     expect((await answers(asked, asked, asked)).speaker).toBe('mother');
     expect((await answers(asked, 'gave_time')).speaker).toBe('meera');
   });
@@ -142,11 +153,11 @@ describe('two people in the room', () => {
   });
 
   test('INV-01 what Meera has told of herself, her mother is never given, and the other way round', async () => {
-    for (const { state, seen } of moments(content)) {
+    for (const moment of moments(content)) {
       const [meera, mother] = await Promise.all(
-        ['meera', 'mother'].map(async (speaker) => (await requestFor(content, state, seen, speaker)).speaking),
+        ['meera', 'mother'].map(async (speaker) => (await requestFor(content, moment, speaker)).speaking),
       );
-      const known = (of: typeof meera) => of?.knows.map(({ id }) => id) ?? [];
+      const known = (of: typeof meera) => [...(of?.knows ?? []), ...(of?.tells ?? [])].map(({ id }) => id);
       expect(known(mother)).not.toContain('no_sleep_for_nights');
       expect(known(meera)).not.toContain('lives_with_meera');
     }
