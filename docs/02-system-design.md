@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.14, locked** |
+| Version | **1.15, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -40,6 +40,7 @@
 | 1.12 | Day 3 | 9.3 | The server can work out a device key again, for the same request sent twice | Section 16.1 asks that the same request gives the first result. With the hash alone, a lost answer would lose the key | Agreed by the lead |
 | 1.13 | Day 4 | 14.2, 14.4 | An AI service is shown marks in place of names, IDs and centre details. The key or press that stops the sparrow does only that | Section 18 forbids those words, and did not say how the Copilot does without them. A press that means "stop" could otherwise hit a button that has just moved under the finger | Agreed by the lead |
 | 1.14 | Day 4 | 15.2, 24 | Mr. Joshi speaks with a ready Indian voice of a speech service, which Tanuj chose by ear. SP-7 asks about that voice | Tanuj heard every sample of the described voices, and none sounded Indian | Agreed by the lead |
+| 1.15 | Day 4 | 10.2, 18 | What a person types goes only to services that may not train with it | Google's free plan may train with what it gets, and people may read it | Agreed by the lead |
 
 ---
 
@@ -606,6 +607,7 @@ The Debrief may see hidden facts, because it runs after the attempt. Any fact th
 |---|---|
 | Interface | `complete(job, messages, schema, options)` returns checked data, or a typed failure |
 | Order | Each job has an ordered list in settings, for example `AI_CHAIN_PATIENT` |
+| Who gets a person's words | Only providers named in the settings for that (section 18). When their free calls for the day are used up, he answers with prepared lines |
 | Model names | Only in settings, never in code. Providers retire models at short notice |
 | Moving on | After a timeout, rate limit, server error, or two invalid answers |
 | Circuit breaker | A provider failing 5 times in a minute is skipped for 2 minutes |
@@ -1152,7 +1154,7 @@ Y = yes. O = own only. B = own batches. C = with the trainee's consent. T = time
 | Large or strange requests | Size limits: 2,000 characters a turn, 60 seconds of audio |
 | Vulnerable packages | Weekly automated check |
 
-**AI providers** receive no names, IDs or centre details. Services that may use content for training receive only demo and fictional data, which in this project is all data.
+**AI providers** receive no names, IDs or centre details. What a person types or says goes only to services that may not train with it. The settings name them, and a test holds it. A service that may use content for training receives only lines that we made up ourselves, for tests.
 
 **Indian data protection.** Most duties under the 2025 rules start on 13 May 2027. The design already includes clear notices in the user's language, separate consent for voice, movement camera, presence check and photo, easy withdrawal, deletion on request, and access logs. This is a design guide, not legal advice.
 
