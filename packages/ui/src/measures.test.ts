@@ -44,7 +44,7 @@ test('every component size is used, and every name used exists', () => {
   const known = new Set([...all.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
   const used = new Set([...all.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]));
   // Set by a component while it runs.
-  const running = new Set(['--turns']);
+  const running = new Set(['--turns', '--radix-popover-content-available-height']);
   expect([...used].filter((n) => !known.has(n) && !running.has(n ?? ''))).toEqual([]);
   expect(measures.map((m) => m.name).filter((n) => !used.has(n))).toEqual([]);
 });
