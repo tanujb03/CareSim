@@ -31,7 +31,10 @@ export function aiMinds(ai: Ai, note: (fault: Fault) => void): Minds {
           language: known(language),
           // What the trainee sees at this moment. In English, as everything else that describes the scene to a model.
           scene: lineIn(content, 'en', (words) => words.stages?.[before.stage]?.cue),
-          before: lines.map(({ by, text: said }) => ({ who: by ? 'other' : 'trainee', text: neutral.hide(said) })),
+          before: lines.map(({ by, text: said }) => ({
+            who: by ? 'other' : 'trainee',
+            text: neutral.hide(said, by ? 'scene' : 'trainee'),
+          })),
           events: content.events.map(({ id, group }) => ({
             ...{ id, harmful: group === 'unsafe' },
             means: content.text.en?.events?.[id]?.meaning,
@@ -46,7 +49,10 @@ export function aiMinds(ai: Ai, note: (fault: Fault) => void): Minds {
     async reply({ text, language, state, speaker, events, closing, moment }, signal) {
       const { content, before, lines, neutral } = await moment();
       const nameOf = (id: string) => content.text.en?.characters?.[id]?.name ?? id;
-      const hidden = [...lines, { text }].map((line) => ({ ...line, text: neutral.hide(line.text) }));
+      const hidden = [...lines, { text }].map((line) => ({
+        ...line,
+        text: neutral.hide(line.text, 'by' in line && line.by ? 'scene' : 'trainee'),
+      }));
       const told = hidden.map(({ text: said, ...line }): Line => {
         const by = 'by' in line ? line.by : undefined;
         if (by === undefined) return { who: 'carer', text: said };

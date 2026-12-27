@@ -154,8 +154,27 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
         ...(reply ? [{ by: reply.by ?? speakerOf(content, []), text: reply.text }] : []),
       ]);
     const whole = [...people.map(({ login }) => login), ...(centre ? [centre.name] : [])];
-    const neutral = neutralFor({ names: people.map(({ name }) => name), whole, content });
+    const neutral = neutralFor({ names: people.map(({ name }) => name), whole, content, told: doc.state.facts });
     return { content, before: doc.state, lines, neutral };
+  }
+
+  /**
+   * Our own code finds the naming of a secret, and only while he still keeps it (SDD 6). A trainee who has the name of
+   * somebody in it, and only says who they are, has guessed nothing.
+   */
+  async function namedIn(
+    content: VersionDoc['content'],
+    { state, language }: Claimed,
+    text: string,
+    moment: () => Promise<Moment>,
+  ): Promise<TurnEvent[]> {
+    if (!content.events.some(({ id }) => id === NAMING)) return [];
+    const found = findNamed(content, text, language).filter(({ fact }) => !state.facts.includes(fact));
+    if (found.length === 0) return [];
+    const without = findNamed(content, (await moment()).neutral.hide(text), language);
+    return found
+      .filter(({ fact }) => without.some((one) => one.fact === fact))
+      .map(({ fact, at }) => ({ event: NAMING, from: 'system', fact, at }));
   }
 
   /** Step 4: "Listener, quote check, rules engine." */
@@ -176,10 +195,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
         : await inTime(minds.listen(listening, signal), signal).catch(() => {
             throw new ApiError('AI_BUSY');
           });
-    // Our own code finds the naming of a secret, and only while he still keeps it (SDD 6).
-    const named = findNamed(content, listening.text, doc.language).flatMap(({ fact, at }): TurnEvent[] =>
-      events.includes(NAMING) && !doc.state.facts.includes(fact) ? [{ event: NAMING, from: 'system', fact, at }] : [],
-    );
+    const named = await namedIn(content, doc, listening.text, moment);
     // Only here do an AI's words become events, and only with their proof (INV-03).
     const result = playTurn(content, doc.state, [...moved, ...keepProven(listening.text, heard), ...named]);
     if (!result.ok) throw new Error(`The rules do not settle: ${result.fault.rules.join(', ')}`);

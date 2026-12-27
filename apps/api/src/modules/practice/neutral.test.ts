@@ -4,7 +4,7 @@ import { BATH } from '../../test/practice.ts';
 import { neutralFor } from './neutral.ts';
 
 const asha = (name = 'Asha Pawar') =>
-  neutralFor({ names: [name], whole: ['SHAKTI-9150', 'Shakti Care Centre'], content: BATH });
+  neutralFor({ names: [name], whole: ['SHAKTI-9150', 'Shakti Care Centre'], content: BATH, told: [] });
 
 describe('what a service reads of the trainee’s words', () => {
   test.each([

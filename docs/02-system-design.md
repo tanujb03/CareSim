@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.17, locked** |
+| Version | **1.18, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -43,6 +43,7 @@
 | 1.15 | Day 4 | 10.2, 18, 21 | What a person types goes only to services that may not train with it | Google's free plan may train with what it gets, and people may read it | Agreed by the lead |
 | 1.16 | Day 4 | 6 | A hidden fact may have a second list, `namedBy`: the words that count as naming it | One list did two jobs. To keep a secret its words must be broad, to notice that a trainee has named it they must be narrow | The lead and the coordinator, while Tanuj asked to go on without them |
 | 1.17 | Day 4 | 6, 10.1 | A rule may name who answers when it has run. CHK-20 looks at that name too. The Patient gives no body cue | Two people are in the room, and the scenario decides who answers, not an AI. The cue comes from the stage and is shown before his words | Agreed by the lead |
+| 1.18 | Day 4 | 18 | Which names an AI provider never receives: the trainee's, and those of trainers and managers | It said "no names". A classmate's name that somebody says can't be told from an ordinary word | Agreed by the lead |
 
 ---
 
@@ -1156,7 +1157,7 @@ Y = yes. O = own only. B = own batches. C = with the trainee's consent. T = time
 | Large or strange requests | Size limits: 2,000 characters a turn, 60 seconds of audio |
 | Vulnerable packages | Weekly automated check |
 
-**AI providers** receive no names, IDs or centre details. What a person types or says goes only to services that may not train with it. The settings name them, and a test holds it. A service that may use content for training receives only lines that we made up ourselves, for tests.
+**AI providers** receive no name of the trainee, their trainers or managers, no IDs and no centre details. What a person types or says goes only to services that may not train with it. The settings name them, and a test holds it. A service that may use content for training receives only lines that we made up ourselves, for tests.
 
 **Indian data protection.** Most duties under the 2025 rules start on 13 May 2027. The design already includes clear notices in the user's language, separate consent for voice, movement camera, presence check and photo, easy withdrawal, deletion on request, and access logs. This is a design guide, not legal advice.
 

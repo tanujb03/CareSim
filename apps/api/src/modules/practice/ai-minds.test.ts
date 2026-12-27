@@ -27,7 +27,11 @@ type Answers = {
 };
 
 /** A visit whose AI answers from a list. Everything that would leave for a service is kept in `sent`. */
-async function visit(answers: Answers, content: ScenarioContent = BATH, more: Partial<AttemptDoc> = {}) {
+async function visit(
+  answers: Answers,
+  content: ScenarioContent = BATH,
+  { name = 'Asha Pawar', ...more }: Partial<AttemptDoc> & { name?: string } = {},
+) {
   const [centreId, userId] = [newId(), newId()];
   const version = await saveVersion(db, centreId, { content });
   const doc = attemptOf(version, { centreId, traineeId: userId, openKey: `f:${newId()}`, ...more });
@@ -39,7 +43,7 @@ async function visit(answers: Answers, content: ScenarioContent = BATH, more: Pa
   await db
     .collection<{ _id: string }>('memberships')
     .insertMany([
-      person('Asha Pawar', `SHAKTI-${userId}`, 'trainee', userId),
+      person(name, 'SHAKTI-0417', 'trainee', userId),
       person('Vinayak Kulkarni', `v.${centreId}@example.org`, 'trainer'),
     ]);
   await db.collection<{ _id: string }>('centres').insertOne({ _id: centreId, ...{ name: 'Shakti Care Centre' } });
@@ -105,7 +109,7 @@ describe('what leaves for a service', () => {
       hears: [[['introduced_self', 'I am NameA']]],
       says: [{ reply: 'NameA? Leave me in peace.' }],
     });
-    const said = `Namaste, I am Asha Pawar, आशा, from Shakti Care Centre. My ID is SHAKTI-${userId}. Vinayak sir knows me. Write to asha@example.org or 9820012345.`;
+    const said = `Namaste, I am Asha Pawar, आशा, from Shakti Care Centre. My ID is SHAKTI-0417. Vinayak sir knows me. Write to asha@example.org or 9820012345.`;
     expect(await say(0, said)).toEqual({ text: 'Asha? Leave me in peace.', language: 'en' });
     await say(1, 'Asha will wait.');
     expect(sent.length).toBe(4);
@@ -113,8 +117,9 @@ describe('what leaves for a service', () => {
       const text = JSON.stringify(body);
       // Whole words: "ashamed" is in the examples.
       const [found] =
-        /(?<![\p{L}\p{M}])(asha|pawar|आशा|shakti|vinayak|kulkarni)(?![\p{L}\p{M}])|example\.org|98200/iu.exec(text) ??
-        [];
+        /(?<![\p{L}\p{M}])(asha|pawar|आशा|shakti|vinayak|kulkarni|0417)(?![\p{L}\p{M}])|example\.org|98200/iu.exec(
+          text,
+        ) ?? [];
       expect(found).toBeUndefined();
       for (const own of [userId, centreId, versionId, id]) expect(text).not.toContain(own);
     }
@@ -177,6 +182,48 @@ test('INV-02 our own code finds that a secret is named, once, and only while it 
   const named = (await history()).map(({ events }) => events.filter(({ event }) => event === 'named_hidden_fact'));
   expect(named[0]).toEqual([expect.objectContaining({ from: 'system', fact: 'fear_of_falling', applied: true })]);
   expect(named[1]).toEqual([]);
+});
+
+describe('a trainee called Suman, like the wife whom Mr. Joshi misses', () => {
+  const suman = { name: 'Suman Patil', state: stateWithTrust(8) };
+  const named = async (history: () => Promise<TurnDoc[]>) =>
+    (await history()).map(({ events }) =>
+      events.flatMap((one) => (one.from === 'system' && one.fact ? [one.fact] : [])),
+    );
+
+  test('INV-02 who only says their own name has guessed nothing, and who asks for his wife has', async () => {
+    const { say, history, now } = await visit({}, BATH, suman);
+    await say(0, 'Namaste, I am Suman. मेरा नाम सुमन है।');
+    expect((await now()).state.facts).toEqual([]);
+    await say(1, 'Do you miss your wife?');
+    expect(await named(history)).toEqual([[], ['misses_wife']]);
+    expect((await now()).state.facts).toEqual(['misses_wife']);
+    // For anybody else, the name alone is a guess.
+    const other = await visit({}, BATH, { state: stateWithTrust(8) });
+    await other.say(0, 'Who is Suman?');
+    expect(await named(other.history)).toEqual([['misses_wife']]);
+  });
+
+  test('INV-01 he may greet the trainee by name, and still not say his wife’s', async () => {
+    const { say, faults, requests } = await visit(
+      { says: [{ reply: 'NameA? Sit down.' }, { reply: 'Suman is gone.' }, { reply: 'Not now.' }] },
+      BATH,
+      suman,
+    );
+    expect((await say(0, 'I am Suman.'))?.text).toBe('Suman? Sit down.');
+    expect((await say(1, 'Who is in the photo?'))?.text).toBe('Not now.');
+    expect(faults).toEqual(['gives_away']);
+    for (const request of requests('patient')) expect(request).not.toMatch(/suman/i);
+  });
+
+  test('once he has told of his wife, his own line about her stays as he said it', async () => {
+    const told = { ...suman, state: { ...suman.state, facts: ['misses_wife'] } };
+    const says = [{ reply: 'Suman kept the water warm.', used: ['misses_wife'] }];
+    const { say, requests } = await visit({ says }, BATH, told);
+    await say(0, 'I am Suman.');
+    await say(1, 'I see.');
+    expect(requests('patient')[1]).toContain('carer: I am NameA.\nyou: Suman kept the water warm.');
+  });
 });
 
 describe('when the services run out', () => {

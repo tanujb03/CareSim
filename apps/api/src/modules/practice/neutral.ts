@@ -42,16 +42,24 @@ type Known = {
   readonly names: readonly string[];
   /** Replaced only as a whole: the login ID and the name of the centre are made of ordinary words. */
   readonly whole: readonly string[];
-  readonly content: Pick<ScenarioContent, 'text'>;
+  readonly content: Pick<ScenarioContent, 'text' | 'facts'>;
+  /** The hidden facts that are told already. */
+  readonly told: readonly string[];
 };
 
 /** One for each turn. The same word gets the same label in everything that is sent for it. */
-export function neutralFor({ names, whole, content }: Known) {
+export function neutralFor({ names, whole, content, told }: Known) {
   // A trainee may have the name of somebody in the scene. That name is ours, and says nothing about them.
   const inScene = new Set(
     Object.values(content.text).flatMap(({ characters = {} }) =>
       Object.values(characters).flatMap((one) => wordsIn(one.name ?? '').map(spelled)),
     ),
+  );
+  // Or that of somebody in a secret, such as his wife. Once he has told of her, he means her and not the trainee.
+  const inTold = new Set(
+    content.facts
+      .filter(({ id }) => told.includes(id))
+      .flatMap(({ guardTerms = {} }) => Object.values(guardTerms).flatMap((terms) => terms.map(spelled))),
   );
   const own = names.flatMap(wordsIn).filter((word) => word.length > 1 && !inScene.has(spelled(word)));
   const phrases = whole.map((one) => wordsIn(one).map(spelled)).filter((one) => one.length > 0);
@@ -69,8 +77,8 @@ export function neutralFor({ names, whole, content }: Known) {
     });
 
   return {
-    /** The text as a service may read it. */
-    hide(text: string): string {
+    /** The text as a service may read it. `of`: who said it. */
+    hide(text: string, of: 'trainee' | 'scene' = 'trainee'): string {
       const found = [...text.matchAll(WORD)].map((one) => ({
         word: one[0],
         from: one.index,
@@ -82,7 +90,8 @@ export function neutralFor({ names, whole, content }: Known) {
         const { word = '', from = 0 } = found[i] ?? {};
         const phrase = phrases.find((one) => one.every((part, j) => spelled(found[i + j]?.word ?? '') === part));
         const isFirst = i === 0 || /[.!?।\n]/u.test(text.slice(found[i - 1]?.to, from));
-        if (!phrase && !isOwn(word, isFirst)) continue;
+        const isHers = of === 'scene' && inTold.has(spelled(word));
+        if (!phrase && (isHers || !isOwn(word, isFirst))) continue;
         i += (phrase?.length ?? 1) - 1;
         const to = found[i]?.to ?? text.length;
         hidden += text.slice(done, from) + labelFor(text.slice(from, to));
