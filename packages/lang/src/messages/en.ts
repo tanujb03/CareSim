@@ -40,7 +40,7 @@ export const en = {
     TURN_IN_PROGRESS: 'Your last message is still on its way. Wait a moment.',
     TURN_OUT_OF_ORDER: 'This page is behind. Load it again.',
     TURN_LOST: 'Your last message may not be saved. Look at the conversation, then go on.',
-    DEVICE_MOVED: 'You continued on another device.',
+    DEVICE_MOVED: 'This visit moved to another device.',
     SCORES_FIRST: "Give your own scores first. Then you can see the AI's.",
     RATE_LIMITED: 'That was a lot at once. Wait a moment, then try again.',
     DEMO_LIMIT: "Today's demo visits are used up. Try the version without AI.",
