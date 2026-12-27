@@ -3,7 +3,7 @@ import type { ControlRegistry } from '@caresim/copilot';
 import type { Hand } from '@caresim/copilot/act';
 import { useRouter } from 'next/navigation';
 import { type ComponentType, createContext, type ReactNode, useCallback, useContext, useRef, useState } from 'react';
-import { calls, privateWords } from '../api/heard.ts';
+import { actsWhile, calls, privateWords } from '../api/heard.ts';
 
 const AskForHand = createContext<() => Promise<Hand>>(() => Promise.reject(new Error('Put a HandProvider around it')));
 /** Gives the Copilot's hand. Its code is loaded when it is first wanted, so no page is slower because of it (SDD 20). */
@@ -19,6 +19,8 @@ export function HandProvider({ registry, children }: { registry: ControlRegistry
       const go = (path: string) => router.push(path);
       const hand = createHand({ registry, cover: createCover(privateWords), calls, go });
       privateWords.onNewStart(hand.end);
+      // Not while the person has stopped it, and not when it waits for their own press.
+      actsWhile(() => hand.doing() === 'working');
       setShown({ hand, Bird: SparrowOnPage });
       return hand;
     });

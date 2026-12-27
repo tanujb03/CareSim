@@ -1,6 +1,6 @@
 import type { AnswerOf, ErrorAnswer, ErrorCode, RequestOf } from '@caresim/contracts';
 import { ADDRESSES, type Called } from './addresses.ts';
-import { callBegins, privateWords } from './heard.ts';
+import { actingHeaders, callBegins, privateWords } from './heard.ts';
 
 /** Longer than the free server needs to wake up. After this we say that nobody answers. */
 const LONGEST = 90_000;
@@ -74,7 +74,7 @@ async function ask<K extends Called>(id: K, sends: Sends<K>, extra: Extra): Prom
   const [method] = ADDRESSES[id];
   const { path, body } = written(id, sends);
   const requestId = crypto.randomUUID();
-  const headers = new Headers({ 'X-Request-Id': requestId });
+  const headers = new Headers({ 'X-Request-Id': requestId, ...actingHeaders() });
   if (extra.antiForgery !== undefined) headers.set('X-Anti-Forgery', extra.antiForgery);
   if (extra.confirm !== undefined) headers.set('X-Confirm', extra.confirm);
   if (body !== undefined) headers.set('Content-Type', 'application/json');

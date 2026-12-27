@@ -16,6 +16,17 @@ export function isHere(who: string | undefined): void {
   else if (before !== undefined) privateWords.startAnew();
 }
 
+let isActing = () => false;
+/** Whoever carries out steps for the Copilot says here when it does. */
+export function actsWhile(when: () => boolean): void {
+  isActing = when;
+}
+/**
+ * "Every call carries X-Acting: copilot" (API 2.4). Set where every call of the app passes, so no page can forget it.
+ * The server writes it into the log, and refuses whatever needs a person (INV-10, the second lock).
+ */
+export const actingHeaders = (): Readonly<Record<string, string>> => (isActing() ? { 'X-Acting': 'copilot' } : {});
+
 let open = 0;
 let made = 0;
 /** Calls on their way, and all there have been. The Copilot waits until none is left. */
