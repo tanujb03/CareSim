@@ -24,6 +24,8 @@ export type AskSettings = {
   readonly folder: string;
   /** Calls in a day for each model of a provider. */
   readonly limits: Readonly<Partial<Record<ProviderName, number>>>;
+  /** Milliseconds from one call to the next, because a minute has its limits too. */
+  readonly pace?: Readonly<Partial<Record<ProviderName, number>>>;
   readonly keyOf?: (provider: ProviderName) => string;
   readonly send?: typeof fetch;
 };
@@ -57,10 +59,11 @@ function countIn(file: string): DayCount {
   };
 }
 
-export function createAsk({ folder, limits, keyOf = (one) => readKey(keyFile(one)), send }: AskSettings) {
+export function createAsk({ folder, limits, pace = {}, keyOf = (one) => readKey(keyFile(one)), send }: AskSettings) {
   mkdirSync(folder, { recursive: true });
   const calls: CallRecord[] = [];
   const keys: Partial<Record<ProviderName, string>> = {};
+  let free = 0;
   const count = countIn(join(folder, 'calls-of-the-day.json'));
   return {
     /** Every call of this run, without words. */
@@ -70,6 +73,8 @@ export function createAsk({ folder, limits, keyOf = (one) => readKey(keyFile(one
       const file = join(folder, `${createHash('sha256').update(about).digest('hex').slice(0, 24)}.json`);
       const known = shape.safeParse(Reflect.get(Object(read(file)), 'data'));
       if (known.success) return { ok: true, data: known.data, by: link, saved: true };
+      await new Promise((go) => setTimeout(go, free - Date.now()));
+      free = Date.now() + (pace[link.provider] ?? 0);
       keys[link.provider] ??= keyOf(link.provider);
       const settings: AiSettings = {
         chains: { ...NOBODY, [job]: [link] },

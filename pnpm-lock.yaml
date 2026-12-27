@@ -467,6 +467,9 @@ importers:
 
   packages/ai:
     dependencies:
+      '@caresim/lang':
+        specifier: workspace:*
+        version: link:../lang
       zod:
         specifier: 'catalog:'
         version: 4.6.7

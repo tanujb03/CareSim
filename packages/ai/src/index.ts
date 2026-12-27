@@ -1,3 +1,4 @@
+export { listeningWords } from '@caresim/lang';
 export {
   type Ai,
   type CallRecord,
@@ -9,3 +10,13 @@ export {
 } from './complete.ts';
 export { type Message, PROVIDERS, type ProviderName, type Tokens } from './providers.ts';
 export { type AiSettings, JOBS, type Job, type Link, leftOutForPeople, readAiSettings } from './settings.ts';
+export {
+  checkHeard,
+  type Heard,
+  LISTENER_PROMPT,
+  ListenerAnswer,
+  type Listening,
+  listen,
+  listenerMessages,
+  NOT_HEARD,
+} from './listener.ts';
