@@ -6,7 +6,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 **S3-02**, saving a turn, whatever happens. Built, and waiting for the lead. By calling the API, a trainee starts a visit, speaks, moves, and hears him answer in a stream; pauses, finishes, gives up; shares or deletes free practice. Each turn is saved once, whatever fails on the way. A stand-in takes the place of the AI until S3-04. No screens yet.
 
-**S2-05**, the studio's server side, beside it: every step in the life of a scenario, saving, checking, review, publishing, comparing and coverage, by calling the API. It waits for the lead. **S2-09**, Mr. Joshi's voice: Tanuj chose a ready one by ear on Day 4, Sarvam Bulbul v3, speaker `rahul`. `tools/voice-lines.mjs` makes the lines. All are made, and Tanuj is listening to them. The files stay outside the repository, because its terms forbid handing them out, so S5 needs a place for them.
+**S2-05**, the studio's server side, beside it: every step in the life of a scenario, saving, checking, review, publishing, comparing and coverage, by calling the API. It waits for the lead. **S2-09**, Mr. Joshi's voice: Tanuj chose a ready one by ear on Day 4, Sarvam Bulbul v3, speaker `rahul`. `tools/voice-lines.mjs` makes the lines. Tanuj chose 40 lines one by one; the "hmm" is left out. The files stay outside the repository, because its terms forbid handing them out, so S5 needs a place for them.
 
 ## Next
 
@@ -108,4 +108,3 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 |---|---|
 | Any | Read the Hindi and Marathi of scenario 1 aloud, about 20 minutes, and mark anything nobody would say. The list is in the report of S2-04 |
 | +8 | Free Vercel, Render and Atlas accounts |
-| Any | Say which of Mr. Joshi's lines sound wrong |

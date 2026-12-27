@@ -4,9 +4,9 @@
 |---|---|
 | Version | 1.4 |
 | Written | 23 December 2026 (Day 0). Changed on Day 3: one listener instead of five. On Day 4: a ready voice instead of a described one, because Tanuj heard every sample of the described voices, and none sounded Indian |
-| Status | **Voice chosen by ear on Day 4:** Sarvam Bulbul v3, speaker `rahul`. All lines are made; Tanuj is listening to them |
+| Status | **Voice chosen by ear on Day 4:** Sarvam Bulbul v3, speaker `rahul`. 40 lines are made and chosen by ear, one by one |
 | Rules | Design document section 15.2 and INV-23 |
-| Tanuj's turn | Say which lines sound wrong |
+| Tanuj's turn | Nothing now |
 
 ## 1. Who we are listening for
 
@@ -37,10 +37,22 @@ Tanuj puts the service's key at `%USERPROFILE%\.caresim\sarvam.txt`, encrypted b
 | Step | Command | Result | Then |
 |---|---|---|---|
 | 1 | `node tools/voice-lines.mjs try` | Five lines at three slower paces | Listen. Choose the pace |
-| 2 | `node tools/voice-lines.mjs lines <pace>` | All lines in section 4.2, in Hindi and Marathi | Listen for wrong or skipped words |
+| 2 | `node tools/voice-lines.mjs lines` | All lines in section 4.2, in Hindi and Marathi, each at its own pace from `concept/voice/lines.csv` | Listen for wrong or skipped words |
 | 3 | The same with `--only hi-03 --again` | That one line anew | The voice varies a little each time, so a file that sounds right is kept and never made again |
 
-The script says the price before it sends anything. All lines together cost about ₹3 of the free ₹100.
+The script says the price before it sends anything. All lines, with every trial, cost ₹4.70 of the free ₹100.
+
+**What Tanuj's ear decided on Day 4.** 40 of the 42 lines were kept.
+
+| | Pace | |
+|---|---|---|
+| Most lines, both languages | 0.7 | His usual pace |
+| Hindi refusals: 3, 4, 6 | 0.9 | He is short with you. 5 and 7 stayed at 0.7 |
+| Marathi 4, 5, 11, 15, 19, 20 | 0.75 to 0.85 | At 0.7 Marathi often dragged, or left long gaps |
+| Hindi 10 and 13 | 0.8, and 0.6 with 1 | "…" and full stops gave wrong pauses. 10 was written with a comma and its pause cut to 0.35 seconds. 13 was made in two parts with 0.4 seconds between them |
+| 9, the "hmm" | – | **Left out.** A real "hmm" is a small sound, half a nod. The voice read it out as a word, in six spellings. He looks down in silence instead |
+
+For live replies: start at 0.7 in both languages, try 0.8 where Marathi drags, send no "…" to the voice, and no "hmm". This rests on one listener and 40 short lines.
 
 **The files stay out of the public repository.** The terms forbid handing out the sound on its own, as separate files or samples. Playing it inside the app is allowed. Where the app fetches the files from is decided in S5.
 

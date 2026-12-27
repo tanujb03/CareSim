@@ -1,6 +1,7 @@
 // Makes Mr. Joshi's prepared lines with a ready voice of Sarvam: Bulbul v3, speaker "rahul", which Tanuj chose by ear.
 //   node tools/voice-lines.mjs try            five lines at three slower paces, and a page to listen to them
-//   node tools/voice-lines.mjs lines <pace>   every line at the pace that was chosen
+//   node tools/voice-lines.mjs lines          every line at its own pace, chosen by ear: hi_pace and mr_pace in lines.csv
+//   node tools/voice-lines.mjs lines <pace>   every line at this one pace
 //   --most <characters>  sends more than 1,000 characters      --again  makes lines anew that are there already
 //   --only hi-03         this one line and nothing else
 // Their terms do not allow handing out the finished files on their own, and this repository is public. So the files stay in
@@ -21,6 +22,8 @@ const LANGUAGES = { hi: 'hi-IN', mr: 'mr-IN' };
 /** Rupees for 1,000 characters, pay as you go, before tax. */
 const PRICE = 3;
 const MOST = 1000;
+/** Written another way for the voice, because it then sounded right. The app still shows the line as it is in the list. */
+const SAID = { 'hi-10': 'अच्छा, बैठो।', 'mr-11': 'नाव काय तुझं बाळा?' };
 const TRY = { lines: { hi: [3, 14, 18], mr: [3, 18] }, paces: [0.9, 0.8, 0.7] };
 
 /** The rows of a small CSV file. A field in quotes may hold commas. */
@@ -133,7 +136,7 @@ function everything(step, lines, pace) {
       language,
       line,
       pace: at,
-      text: row[language],
+      text: SAID[`${language}-${String(line).padStart(2, '0')}`] ?? row[language],
     };
   };
   if (step === 'try')
@@ -141,17 +144,21 @@ function everything(step, lines, pace) {
       numbers.flatMap((n) => TRY.paces.map((at) => one(language, n, at))),
     );
   if (step === 'lines') {
-    if (!(pace >= 0.5 && pace <= 2))
-      throw new Error('Name the pace that was chosen, from 0.5 to 2: node tools/voice-lines.mjs lines 0.8');
-    return Object.keys(LANGUAGES).flatMap((language) => lines.map((l) => one(language, Number(l.n), pace)));
+    if (pace !== undefined && !(pace >= 0.5 && pace <= 2)) throw new Error('A pace is a number from 0.5 to 2');
+    // A line without a pace is left out: Tanuj heard it, and none of its takes was good.
+    return Object.keys(LANGUAGES).flatMap((language) =>
+      lines
+        .filter((l) => pace !== undefined || l[`${language}_pace`])
+        .map((l) => one(language, Number(l.n), pace ?? Number(l[`${language}_pace`]))),
+    );
   }
-  throw new Error('Say what to do: try, or lines <pace>');
+  throw new Error('Say what to do: try, or lines');
 }
 
 async function main([step, ...rest]) {
   const lines = readLines(readFileSync(join(ROOT, 'docs/concept/voice/lines.csv'), 'utf8'));
   const after = (name) => (rest.includes(name) ? (rest[rest.indexOf(name) + 1] ?? '') : undefined);
-  const wanted = plan(step, lines, Number(rest[0]), after('--only'));
+  const wanted = plan(step, lines, /^\d/.test(rest[0] ?? '') ? Number(rest[0]) : undefined, after('--only'));
   const most = Number(after('--most') ?? MOST);
   if (!Number.isInteger(most) || most < 1) throw new Error('--most needs a number of characters');
   const folder = join(ROOT, 'private/voice', step);

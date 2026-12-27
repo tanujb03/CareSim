@@ -146,8 +146,13 @@ test('without a key it says so in one sentence', () => {
   expect(existsSync(nowhere)).toBe(false);
 });
 
-test('all lines need a pace that somebody chose', () => {
-  expect(() => plan('lines', LINES, Number.NaN)).toThrow('pace');
+test('each line has the pace that was chosen by ear, and the hmm is left out', () => {
+  const all = plan('lines', LINES) as { name: string; language: string; line: number; pace: number }[];
+  expect(all).toHaveLength(40);
+  expect(all.filter((w) => w.line === 9)).toEqual([]);
+  expect(all.find((w) => w.language === 'hi' && w.line === 3)?.pace).toBe(0.9);
+  expect(all.find((w) => w.language === 'mr' && w.line === 3)?.pace).toBe(0.7);
   expect(plan('lines', LINES, 0.8)).toHaveLength(42);
+  expect(() => plan('lines', LINES, 3)).toThrow('pace');
   expect(listeningPage(plan('try', LINES)).match(/<audio/g)).toHaveLength(15);
 });
