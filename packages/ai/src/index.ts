@@ -22,3 +22,4 @@ export {
   listenerShape,
   NOT_HEARD,
 } from './listener.ts';
+export { PATIENT_PROMPT, patientMessages, type Said, type Speaking, speak } from './patient.ts';
