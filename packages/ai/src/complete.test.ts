@@ -1,0 +1,189 @@
+import { expect, test, vi } from 'vitest';
+import { z } from 'zod';
+import { type CallRecord, createAi, type DayCount, type Options } from './complete.ts';
+import type { AiSettings, Link } from './settings.ts';
+
+const KEYS = { groq: 'key-of-groq', gemini: 'key-of-gemini' };
+const SAID = 'May I sit beside you, Mr. Joshi?';
+const SHAPE = z.strictObject({ reply: z.string() });
+const [BIG, SPARE, GOOGLE]: Link[] = [
+  { provider: 'groq', model: 'big' },
+  { provider: 'groq', model: 'spare' },
+  { provider: 'gemini', model: 'flash' },
+] as const;
+const MADE_UP: Options = { words: 'made up', prompt: 'patient/1' };
+const PERSON: Options = { words: 'of a person', prompt: 'patient/1' };
+
+type Sent = { url: string; key: string; body: Record<string, unknown> };
+type Reaction = Response | 'unplugged' | 'silent';
+const says = (content: unknown) =>
+  Response.json({
+    choices: [{ message: { content: typeof content === 'string' ? content : JSON.stringify(content) } }],
+    usage: { prompt_tokens: 100, completion_tokens: 9, prompt_tokens_details: { cached_tokens: 64 } },
+  });
+const HELLO = () => says({ reply: 'Come in.' });
+
+function setUp(
+  chain: readonly (Link | undefined)[],
+  react: (sent: Sent, n: number) => Reaction,
+  more: Partial<AiSettings> & { used?: Record<string, number> } = {},
+) {
+  const { used = {}, ...settings } = more;
+  const [sent, records]: [Sent[], CallRecord[]] = [[], []];
+  const clock = { now: 1_000_000 };
+  const counts = new Map(Object.entries(used));
+  const count: DayCount = {
+    add: async (model) => {
+      counts.set(model, (counts.get(model) ?? 0) + 1);
+      return counts.get(model) ?? 0;
+    },
+    read: async (model) => counts.get(model) ?? 0,
+  };
+  const send: typeof fetch = async (url, init) => {
+    const key = new Headers(init?.headers).get('authorization') ?? '';
+    const one = { url: String(url), key, body: JSON.parse(String(init?.body)) };
+    sent.push(one);
+    const reaction = react(one, sent.length);
+    if (reaction === 'unplugged') throw new TypeError(`fetch failed for ${KEYS.groq}: ${SAID}`);
+    if (reaction !== 'silent') return reaction;
+    return new Promise((_, stop) => init?.signal?.addEventListener('abort', () => stop(init.signal?.reason)));
+  };
+  const links = chain.flatMap((one) => one ?? []);
+  const ai = createAi({
+    settings: {
+      chains: { listener: links, patient: links, debrief: [], copilot: [], drafter: [] },
+      ...{ keys: KEYS, limits: { groq: 100, gemini: 100 }, forPeople: ['groq'], ...settings },
+    },
+    ...{ count, record: (call) => void records.push(call), send, time: () => clock.now },
+  });
+  const run = (options: Options = MADE_UP) => ai.complete('patient', [{ role: 'user', content: SAID }], SHAPE, options);
+  const models = () => sent.map(({ body }) => body['model']);
+  return { run, sent, records, counts, clock, models };
+}
+test('the first in the chain answers, in the shape that was asked for', async () => {
+  const { run, sent, records } = setUp([BIG, SPARE], HELLO);
+  expect(await run()).toEqual({ ok: true, data: { reply: 'Come in.' }, by: BIG });
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ url: 'https://api.groq.com/openai/v1/chat/completions', key: 'Bearer key-of-groq' });
+  expect(sent[0]?.body).toMatchObject({
+    messages: [{ role: 'user', content: SAID }],
+    response_format: {
+      type: 'json_schema',
+      json_schema: {
+        ...{ name: 'patient', strict: true },
+        schema: { type: 'object', required: ['reply'], additionalProperties: false },
+      },
+    },
+  });
+  expect(records).toMatchObject([{ job: 'patient', ...BIG, prompt: 'patient/1', tried: 1, outcome: 'answered' }]);
+  expect(records[0]?.tokens).toEqual({ in: 100, out: 9, cached: 64 });
+});
+
+test('unplugged, over its limit, broken or silent: the next one is asked', async () => {
+  for (const [reaction, outcome] of [
+    ['unplugged', 'unreachable'],
+    [new Response('no', { status: 429 }), 429],
+    [new Response('no', { status: 503 }), 503],
+  ] as const) {
+    const { run, records } = setUp([BIG, SPARE], (_, n) => (n === 1 ? reaction : HELLO()));
+    expect(await run()).toMatchObject({ ok: true, by: SPARE });
+    expect(records.map((one) => one.outcome)).toEqual([outcome, 'answered']);
+  }
+  const { run, records } = setUp([BIG, SPARE], (_, n) => (n === 1 ? 'silent' : HELLO()));
+  expect(await run({ ...MADE_UP, timeout: 20 })).toMatchObject({ ok: true, by: SPARE });
+  expect(records.map((one) => one.outcome)).toEqual(['timeout', 'answered']);
+});
+
+test('an answer of another shape: once more, then the next one', async () => {
+  const wrong = [says('no JSON at all'), says({ reply: 7 }), says({ answer: 'x' }), Response.json({})];
+  for (const first of wrong) {
+    const { run, models, records } = setUp([BIG, SPARE], (_, n) => (n <= 2 ? first.clone() : HELLO()));
+    expect(await run()).toMatchObject({ ok: true, by: SPARE });
+    expect(models()).toEqual(['big', 'big', 'spare']);
+    expect(records.map((one) => [one.tried, one.outcome])).toEqual([
+      [1, 'invalid'],
+      [2, 'invalid'],
+      [1, 'answered'],
+    ]);
+  }
+  const { run } = setUp([BIG, SPARE], () => says('never'));
+  expect(await run()).toEqual({ ok: false, why: 'failing' });
+});
+
+test('a provider that failed five times in a minute rests for two', async () => {
+  const { run, sent, clock } = setUp([BIG], () => 'unplugged', { limits: { groq: 1000 } });
+  for (let i = 0; i < 4; i++) await run();
+  clock.now += 61_000; // These four are too long ago to count.
+  for (let i = 0; i < 5; i++) expect(await run()).toEqual({ ok: false, why: 'failing' });
+  expect(sent).toHaveLength(9);
+  await run();
+  clock.now += 119_000;
+  await run();
+  expect(sent).toHaveLength(9);
+  clock.now += 2000;
+  await run();
+  expect(sent).toHaveLength(10);
+});
+
+test('a model over its limit is left alone for as long as it says, and its neighbour is asked', async () => {
+  const tooMany = () => new Response('', { status: 429, headers: { 'retry-after': '7' } });
+  const { run, models, clock } = setUp([BIG, SPARE], ({ body }) => (body['model'] === 'big' ? tooMany() : HELLO()));
+  await run();
+  await run();
+  expect(models()).toEqual(['big', 'spare', 'spare']);
+  clock.now += 7001;
+  await run();
+  expect(models()).toEqual(['big', 'spare', 'spare', 'big', 'spare']);
+});
+
+test('INV-18 no call over the limit of the day, also with many at once. At 90% a model comes last', async () => {
+  const near = setUp([BIG, SPARE], HELLO, { used: { 'groq:big': 90 } });
+  await near.run();
+  expect(near.models()).toEqual(['spare']);
+
+  const { run, models } = setUp([BIG, SPARE], HELLO, {
+    limits: { groq: 10 },
+    used: { 'groq:big': 7, 'groq:spare': 9 },
+  });
+  const ends = await Promise.all(Array.from({ length: 12 }, () => run()));
+  expect(models().filter((model) => model === 'big')).toHaveLength(3);
+  expect(models().filter((model) => model === 'spare')).toHaveLength(1);
+  expect(ends.filter(({ ok }) => ok)).toHaveLength(4);
+  expect(await run()).toEqual({ ok: false, why: 'used_up' });
+
+  const noLimit = setUp([BIG], HELLO, { limits: {} });
+  expect(await noLimit.run()).toEqual({ ok: false, why: 'used_up' });
+  expect(noLimit.sent).toEqual([]);
+});
+
+test('what a person said goes only to providers named for that, wherever another stands in the chain', async () => {
+  const { run, sent } = setUp([GOOGLE, BIG, SPARE], () => 'unplugged');
+  expect(await run(PERSON)).toEqual({ ok: false, why: 'failing' });
+  expect(sent.map(({ url }) => new URL(url).host)).toEqual(['api.groq.com', 'api.groq.com']);
+  const only = setUp([GOOGLE], HELLO);
+  expect(await only.run(PERSON)).toEqual({ ok: false, why: 'none' });
+  expect(only.sent).toEqual([]);
+  // Lines that we made up may go there.
+  expect(await only.run()).toMatchObject({ ok: true, by: GOOGLE });
+  expect(only.sent[0]?.key).toBe('Bearer key-of-gemini');
+});
+
+test('stopped by whoever asked: nobody else is asked, and it is no fault of the provider', async () => {
+  const stop = new AbortController();
+  const { run, sent, records } = setUp([BIG, SPARE], () => 'silent');
+  const asked = run({ ...PERSON, signal: stop.signal });
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  stop.abort();
+  expect(await asked).toEqual({ ok: false, why: 'stopped' });
+  expect(await run({ ...PERSON, signal: stop.signal })).toEqual({ ok: false, why: 'stopped' });
+  expect([sent.length, records.map((one) => one.outcome)]).toEqual([1, ['stopped']]);
+});
+
+test('what is written down holds no words, no key and nothing that a service said', async () => {
+  const echo = new Response(`Bad request: ${SAID} ${KEYS.groq}`, { status: 400 });
+  const { run, records } = setUp([BIG, SPARE, GOOGLE], (_, n) => (n === 1 ? echo : n === 2 ? 'unplugged' : HELLO()));
+  await run();
+  expect(records.map((one) => one.outcome)).toEqual([400, 'unreachable', 'answered']);
+  const written = JSON.stringify(records);
+  for (const secret of [SAID, 'Joshi', 'Come in', 'key-of', 'Bad request']) expect(written).not.toContain(secret);
+});

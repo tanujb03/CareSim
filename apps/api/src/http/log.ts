@@ -1,3 +1,4 @@
+import type { CallRecord } from '@caresim/ai';
 import type { ErrorCode, RouteId } from '@caresim/contracts';
 import { type DestinationStream, pino } from 'pino';
 import type { Settings } from '../settings.ts';
@@ -30,6 +31,8 @@ export function whereItBroke(error: unknown): { name: string; at?: string[] } {
 export type Log = {
   finished(request: Finished): void;
   broke(where: { readonly requestId?: string; readonly job?: string }, error: unknown): void;
+  /** One call to an AI service: which job, whom, how long, and what came of it. Never a word of it (SDD 10.2). */
+  asked(call: CallRecord): void;
   /** For fixed sentences about the server itself, never about a request. */
   server(event: string, numbers?: Readonly<Record<string, number>>): void;
 };
@@ -40,6 +43,8 @@ export function createLog(level: Settings['LOG_LEVEL'], destination?: Destinatio
     finished: ({ requestId, route, roles, ms, status, code, cutOff }) =>
       logger.info({ requestId, route, roles, ms, status, code, cutOff }),
     broke: ({ requestId, job }, error) => logger.error({ requestId, job, error: whereItBroke(error) }),
+    asked: ({ job, provider, model, prompt, ms, tokens, tried, outcome }) =>
+      logger.info({ job, provider, model, prompt, ms, tokens, tried, outcome }, 'An AI service was asked'),
     server: (event, numbers) => logger.info(numbers ?? {}, event),
   };
 }

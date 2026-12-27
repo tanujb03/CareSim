@@ -1,0 +1,94 @@
+import type { z } from 'zod';
+
+// The services that answer in the common chat format, and one call to one of them. Read on 27 December 2026:
+// console.groq.com/docs/api-reference, /structured-outputs, /reasoning and /errors, and aistudio.google.com/docs/openai.
+
+export type Message = { readonly role: 'system' | 'user' | 'assistant'; readonly content: string };
+export type Tokens = { readonly in: number; readonly out: number; readonly cached: number };
+
+type Provider = {
+  readonly address: string;
+  /** What a model needs so that it thinks briefly and keeps its thoughts out of the answer. */
+  readonly extras: (model: string) => Readonly<Record<string, unknown>>;
+};
+
+export const PROVIDERS = {
+  groq: {
+    address: 'https://api.groq.com/openai/v1/chat/completions',
+    extras: (model) =>
+      model.startsWith('openai/gpt-oss')
+        ? { reasoning_effort: 'low', include_reasoning: false }
+        : { reasoning_effort: 'none', reasoning_format: 'hidden' },
+  },
+  // Its free plan may train with what it gets. Which providers may get a person's words, the settings say (SDD 18).
+  gemini: {
+    address: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+    extras: () => ({ reasoning_effort: 'low' }),
+  },
+} as const satisfies Record<string, Provider>;
+export type ProviderName = keyof typeof PROVIDERS;
+export const isProvider = (name: string): name is ProviderName => Object.hasOwn(PROVIDERS, name);
+
+export type Call = {
+  readonly provider: ProviderName;
+  readonly model: string;
+  readonly key: string;
+  readonly messages: readonly Message[];
+  readonly shape: { readonly name: string; readonly schema: Readonly<Record<string, unknown>> };
+  readonly maxTokens: number;
+  readonly temperature: number;
+};
+/** Why there is no answer. A number is the status of the service. Never what it said: that may repeat our words. */
+export type Failure = { readonly ok: false; readonly why: 'unreachable' | number; readonly waitSeconds?: number };
+export type Answer = { readonly ok: true; readonly content: unknown; readonly tokens: Tokens };
+
+const numberIn = (value: unknown, ...path: string[]): number => {
+  const found = path.reduce<unknown>((at, name) => Reflect.get(Object(at), name), value);
+  return typeof found === 'number' && Number.isFinite(found) ? found : 0;
+};
+/** JSON, or nothing: a model may write anything. */
+function parsed(text: unknown): unknown {
+  if (typeof text !== 'string') return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/** One request to one model. Follows no redirect, because the key must reach nobody else. */
+export async function ask(call: Call, signal: AbortSignal, send: typeof fetch): Promise<Answer | Failure> {
+  const { address, extras } = PROVIDERS[call.provider];
+  const body = {
+    ...{ model: call.model, messages: call.messages, temperature: call.temperature },
+    ...{ max_completion_tokens: call.maxTokens, ...extras(call.model) },
+    response_format: { type: 'json_schema', json_schema: { ...call.shape, strict: true } },
+  };
+  try {
+    const answer = await send(address, {
+      ...{ method: 'POST', redirect: 'error', signal, body: JSON.stringify(body) },
+      headers: { authorization: `Bearer ${call.key}`, 'content-type': 'application/json' },
+    });
+    if (!answer.ok) {
+      const wait = Number(answer.headers.get('retry-after'));
+      await answer.body?.cancel();
+      return { ok: false, why: answer.status, ...(wait > 0 ? { waitSeconds: wait } : {}) };
+    }
+    const given: unknown = await answer.json();
+    const choices: unknown = Reflect.get(Object(given), 'choices');
+    const message: unknown = Array.isArray(choices) ? Reflect.get(Object(choices[0]), 'message') : undefined;
+    return {
+      ok: true,
+      content: parsed(Reflect.get(Object(message), 'content')),
+      tokens: {
+        in: numberIn(given, 'usage', 'prompt_tokens'),
+        out: numberIn(given, 'usage', 'completion_tokens'),
+        cached: numberIn(given, 'usage', 'prompt_tokens_details', 'cached_tokens'),
+      },
+    };
+  } catch {
+    return { ok: false, why: 'unreachable' };
+  }
+}
+
+export type Shape<T> = z.ZodType<T>;
