@@ -24,6 +24,8 @@ type Answers = {
   /** Calls in a day, for all models together. */
   limit?: number;
   wait?: number;
+  /** Who is asked, for both jobs. */
+  chain?: string;
 };
 
 /** A visit whose AI answers from a list. Everything that would leave for a service is kept in `sent`. */
@@ -49,16 +51,19 @@ async function visit(
   await db.collection<{ _id: string }>('centres').insertOne({ _id: centreId, ...{ name: 'Shakti Care Centre' } });
 
   const { settings } = readAiSettings({
-    ...{ AI_CHAIN_LISTENER: 'groq:one', AI_CHAIN_PATIENT: 'groq:one', AI_KEY_GROQ: 'key', AI_LIMIT_GROQ: '99' },
+    ...{ AI_CHAIN_LISTENER: answers.chain ?? 'groq:one', AI_CHAIN_PATIENT: answers.chain ?? 'groq:one' },
+    ...{ AI_KEY_GROQ: 'key', AI_LIMIT_GROQ: '99', AI_KEY_GEMINI: 'other key', AI_LIMIT_GEMINI: '99' },
     ...(answers.limit === undefined ? {} : { AI_LIMIT_GROQ: String(answers.limit) }),
   });
   const sent: Sent[] = [];
+  const hosts: string[] = [];
   const faults: string[] = [];
   const [hears, says] = [[...(answers.hears ?? [])], [...(answers.says ?? [])]];
   let calls = 0;
-  const send = (async (_, init) => {
+  const send = (async (address, init) => {
     const body = JSON.parse(String(init?.body)) as Sent;
     sent.push(body);
+    hosts.push(new URL(String(address)).host);
     if (answers.wait) await new Promise((later) => setTimeout(later, answers.wait));
     const isListener = body.response_format.json_schema.name === 'listener';
     const answer = isListener ? (hears.shift() ?? []) : (says.shift() ?? { reply: 'Leave me in peace.' });
@@ -103,7 +108,7 @@ async function visit(
     sent
       .filter((one) => one.response_format.json_schema.name === job)
       .map(({ messages }) => messages.map((one) => one.content).join('\n'));
-  return { say, sent, faults, history, now, requests, userId, centreId, versionId: version._id, id: doc._id };
+  return { say, sent, hosts, faults, history, now, requests, userId, centreId, versionId: version._id, id: doc._id };
 }
 
 describe('what leaves for a service', () => {
@@ -130,6 +135,13 @@ describe('what leaves for a service', () => {
     const [first] = await history();
     expect(first?.text).toContain('I am Asha Pawar');
     expect(first?.events).toContainEqual(expect.objectContaining({ event: 'introduced_self', quote: 'I am Asha' }));
+  });
+
+  test('goes only to a provider that may have a person’s words, in both jobs, even if another stands first', async () => {
+    const { say, sent, hosts } = await visit({ chain: 'gemini:flash, groq:one' });
+    await say(0, 'May I sit beside you?');
+    expect(sent.map((one) => one.response_format.json_schema.name)).toEqual(['listener', 'patient']);
+    expect(hosts).toEqual(['api.groq.com', 'api.groq.com']);
   });
 
   test('INV-01 the Listener reads no hidden fact, and the Patient none that is still locked', async () => {
@@ -193,6 +205,19 @@ test('INV-02 our own code finds that a secret is named, once, and only while it 
   const named = (await history()).map(({ events }) => events.filter(({ event }) => event === 'named_hidden_fact'));
   expect(named[0]).toEqual([expect.objectContaining({ from: 'system', fact: 'fear_of_falling', applied: true })]);
   expect(named[1]).toEqual([]);
+});
+
+test('INV-02 to name what he has told already is no guess, and changes nothing', async () => {
+  const told = { ...stateWithTrust(6), facts: ['fear_of_falling'] };
+  const after = async (text: string) => {
+    const { say, history, now } = await visit({}, BATH, { state: told });
+    await say(0, text);
+    const [turn] = await history();
+    return { events: turn?.events, ran: turn?.ran, state: (await now()).state };
+  };
+  const named = await after('Are you afraid that you will fall?');
+  expect(JSON.stringify(named)).not.toContain('named_hidden_fact');
+  expect(named).toEqual(await after('It is a fine morning.'));
 });
 
 describe('a trainee called Suman, like the wife whom Mr. Joshi misses', () => {
