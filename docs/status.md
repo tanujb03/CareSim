@@ -46,7 +46,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 |---|---|---|
 | The name of another trainee, if somebody says it on a visit, reaches the AI service. The names of the trainee, the trainers and managers don't | S3-04 | More names would also hide more ordinary words. Look again if a class uses it and it happens |
 | `pause.spec.ts`, "stopped at 20 random moments", failed once in a full run: a quarter of a second after Escape the sparrow stood 3 px further right and 4 px lower, at 1182, 131 in place of 1179, 127 | S3-03 | Builder 4, S4 |
-| After a refresh, a visit has neither its opening line nor the briefing or the room: only starting and moving bring them | S3-03 | S3-06, first as a change of the API contract |
 | A phone without network still shows the conversation after the visit has moved away. It forgets it as soon as it has a network again | S3-03 | It stays: nobody can tell it before |
 | Two devices were tried in Chromium only, not in Safari or Firefox, nor on two real phones | S3-03 | S3-06.4, by hand |
 | A turn that was lost on its way has to be said again by hand. Sending the same one again by itself is missing | S3-03 | S3-06.4 |

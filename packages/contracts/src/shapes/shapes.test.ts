@@ -98,6 +98,10 @@ const attempt = {
   cue: 'looks_up',
   spokenTurns: 5,
   turns: [turnView],
+  description: 'He looks up.',
+  briefing: 'x',
+  opening: { text: 'कौन है?', cue: 'looks_up' },
+  scene: { room: 'bedroom', figures: ['older_man_sweater'], people: [{ id: 'joshi', name: 'जोशी जी' }] },
 };
 const debrief = {
   status: 'ready',
@@ -252,9 +256,6 @@ const EXAMPLES: Record<keyof typeof SHAPES, [good: object, bad: object]> = {
       ...attempt,
       deviceKey: 'k',
       deviceNo: 1,
-      briefing: 'x',
-      opening: { text: 'कौन है?', cue: 'looks_up' },
-      scene: { room: 'bedroom', figures: ['older_man_sweater'] },
     },
     { deviceNo: 0 },
   ],

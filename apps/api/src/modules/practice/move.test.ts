@@ -238,9 +238,11 @@ describe('INV-07: moving a visit to another device', () => {
     const { first, id } = visit;
     const { turn: lost, go } = await listening(visit);
     const { answer } = await move(first, id, { reason: 'closed_tab' });
-    later(TURN_TIMES.claim - 5_000);
+    const until = (await saved(id)).claim?.until.getTime() ?? 0;
+    expect(until - Date.now()).toBeLessThanOrEqual(TURN_TIMES.claim);
+    setNow(new Date(until - 1));
     expect(await speak(first, id, answer, 0)).toBe(409);
-    later(TURN_TIMES.claim + 5_000);
+    setNow(new Date(until));
     expect(await speak(first, id, answer, 0)).toBe(200);
     go();
     await expect(lost).rejects.toMatchObject({ code: 'TURN_LOST' });
@@ -270,7 +272,11 @@ describe('INV-07: moving a visit to another device', () => {
       const { answer, text } = await phone.call('GET', `/attempts/${id}`, undefined, headers);
       const own = phone === first ? { sameBrowser: true } : {};
       expect(answer).toEqual({ id, title: expect.any(String), startedAt: expect.any(String), elsewhere: true, ...own });
-      const raw = text.replaceAll(id, '').replaceAll(doc.centreId, '');
+      // Whose visit it is stands in the title, which may be told.
+      const raw = text
+        .replaceAll(id, '')
+        .replaceAll(doc.centreId, '')
+        .replace(doc.title.en ?? '', '');
       expect([...words].filter((one) => raw.includes(one))).toEqual([]);
     }
     // And once it has moved, the first one hears no more than when. It is not the last browser any more.

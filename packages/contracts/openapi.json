@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.15",
+    "version": "1.16",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -17656,6 +17656,9 @@
             "type": "string",
             "pattern": "^[a-z][a-z0-9_]{0,59}$"
           },
+          "description": {
+            "type": "string"
+          },
           "nudge": {
             "type": "object",
             "properties": {
@@ -17679,10 +17682,82 @@
             ],
             "additionalProperties": false
           },
+          "hint": {
+            "type": "string"
+          },
           "spokenTurns": {
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
+          },
+          "briefing": {
+            "type": "string"
+          },
+          "opening": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "cue": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,59}$"
+              },
+              "audioUrl": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text",
+              "cue"
+            ],
+            "additionalProperties": false
+          },
+          "scene": {
+            "type": "object",
+            "properties": {
+              "room": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,59}$"
+              },
+              "figures": {
+                "minItems": 1,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                }
+              },
+              "people": {
+                "minItems": 1,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "room",
+              "figures",
+              "people"
+            ],
+            "additionalProperties": false
           },
           "turns": {
             "type": "array",
@@ -17821,52 +17896,6 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 9007199254740991
-          },
-          "briefing": {
-            "type": "string"
-          },
-          "opening": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string"
-              },
-              "cue": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9_]{0,59}$"
-              },
-              "audioUrl": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "text",
-              "cue"
-            ],
-            "additionalProperties": false
-          },
-          "scene": {
-            "type": "object",
-            "properties": {
-              "room": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9_]{0,59}$"
-              },
-              "figures": {
-                "minItems": 1,
-                "maxItems": 2,
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "pattern": "^[a-z][a-z0-9_]{0,59}$"
-                }
-              }
-            },
-            "required": [
-              "room",
-              "figures"
-            ],
-            "additionalProperties": false
           }
         },
         "required": [
@@ -17878,13 +17907,14 @@
           "language",
           "mood",
           "cue",
+          "description",
           "spokenTurns",
-          "turns",
-          "deviceKey",
-          "deviceNo",
           "briefing",
           "opening",
-          "scene"
+          "scene",
+          "turns",
+          "deviceKey",
+          "deviceNo"
         ],
         "additionalProperties": false
       },
@@ -18209,6 +18239,9 @@
             "type": "string",
             "pattern": "^[a-z][a-z0-9_]{0,59}$"
           },
+          "description": {
+            "type": "string"
+          },
           "nudge": {
             "type": "object",
             "properties": {
@@ -18232,10 +18265,82 @@
             ],
             "additionalProperties": false
           },
+          "hint": {
+            "type": "string"
+          },
           "spokenTurns": {
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
+          },
+          "briefing": {
+            "type": "string"
+          },
+          "opening": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "cue": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,59}$"
+              },
+              "audioUrl": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text",
+              "cue"
+            ],
+            "additionalProperties": false
+          },
+          "scene": {
+            "type": "object",
+            "properties": {
+              "room": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,59}$"
+              },
+              "figures": {
+                "minItems": 1,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                }
+              },
+              "people": {
+                "minItems": 1,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "room",
+              "figures",
+              "people"
+            ],
+            "additionalProperties": false
           },
           "turns": {
             "type": "array",
@@ -18262,7 +18367,11 @@
           "language",
           "mood",
           "cue",
+          "description",
           "spokenTurns",
+          "briefing",
+          "opening",
+          "scene",
           "turns"
         ],
         "additionalProperties": false

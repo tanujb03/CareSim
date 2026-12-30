@@ -93,8 +93,24 @@ export const FullAttempt = z.strictObject({
   language: Language,
   mood,
   cue: key,
+  /** What his body does now, in words. */
+  description: line,
   nudge: Nudge.optional(),
+  /** Only for the trainee, while the visit goes on, and never on an independent one. */
+  hint: line.optional(),
   spokenTurns: count,
+  briefing: line,
+  /** His first line, with which the door opens. No turn holds it. */
+  opening: z.strictObject({ text: line, cue: key, audioUrl: line.optional() }),
+  scene: z.strictObject({
+    room: key,
+    figures: z.array(key).min(1).max(LIMITS.characters),
+    /** Who is there, by the ID that `reply.by` names. */
+    people: z
+      .array(z.strictObject({ id: key, name: line }))
+      .min(1)
+      .max(LIMITS.characters),
+  }),
   turns: z.array(TurnView),
   endedAs: EndingKind.optional(),
 });
@@ -118,9 +134,6 @@ export const AttemptStart = FullAttempt.extend({
   turns: z.array(LiveTurn),
   deviceKey: z.string(),
   deviceNo: z.int().min(1),
-  briefing: line,
-  opening: z.strictObject({ text: line, cue: key, audioUrl: line.optional() }),
-  scene: z.strictObject({ room: key, figures: z.array(key).min(1).max(LIMITS.characters) }),
 });
 export type AttemptStart = z.infer<typeof AttemptStart>;
 

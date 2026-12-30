@@ -12,6 +12,7 @@ import type { Session, SignIn } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { newToken } from '../../keyed.ts';
 import { CLOSING, hashOfKey, isOpen } from './attempts.ts';
+import { createHints } from './hint.ts';
 import type { PracticeParts } from './service.ts';
 import { startView, titlesOf } from './view.ts';
 
@@ -64,6 +65,7 @@ export function createStart({ client, db, identity }: PracticeParts) {
   const attempts = scoped(db, 'attempts');
   const versions = scoped(db, 'scenarioVersions');
   const assignments = scoped(db, 'assignments');
+  const hintFor = createHints(db);
   const batches = scoped(db, 'batches');
   const centres = scoped(db, 'centres');
 
@@ -163,7 +165,13 @@ export function createStart({ client, db, identity }: PracticeParts) {
     if (!isNew || doc.device.no !== 1 || doc.device.signInId !== signIn.id)
       throw new ApiError('ATTEMPT_OPEN', { details: { attemptId: doc._id } });
     const { content } = await versions.get(scopes.centre(caller), doc.versionId);
-    return startView(doc, content, identity.attemptKey(doc._id, 1, doc.device.chance));
+    return startView(
+      doc,
+      content,
+      identity.attemptKey(doc._id, 1, doc.device.chance),
+      [],
+      await hintFor(caller, doc, content, []),
+    );
   }
 
   /** Nothing else may be open. What only time has closed is tidied here, so that it does not block anybody (INV-21). */
@@ -235,7 +243,9 @@ export function createStart({ client, db, identity }: PracticeParts) {
       );
     });
     if (!isNew) return again(caller, signIn, asked, doc);
-    return startView(doc, version.content, identity.attemptKey(id, 1, doc.device.chance));
+    const { content } = version;
+    const key = identity.attemptKey(id, 1, doc.device.chance);
+    return startView(doc, content, key, [], await hintFor(caller, doc, content, []));
   }
 
   return { start, offered, liveOf, isClosedFor };

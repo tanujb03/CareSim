@@ -140,46 +140,60 @@ export const elsewhere = (doc: AttemptDoc, sameBrowser: boolean): z.infer<typeof
   ...(sameBrowser ? { sameBrowser } : {}),
 });
 
+/** His first line, with which the door opens. It is said, though no turn holds it. */
+export const openingOf = (content: ScenarioContent, language: string): string =>
+  lineIn(content, language, ({ stages }) => stages?.[content.stages[0]?.id ?? '']?.fallback?.[0]);
+
+/** What the page needs to open the door, also after a refresh: the room, who is in it, and his first line. */
+function doorOf(content: ScenarioContent, language: string) {
+  const { cue } = cueOf(content, startState(content), language);
+  return {
+    briefing: lineIn(content, language, (words) => words.briefing),
+    opening: { text: openingOf(content, language), cue },
+    scene: {
+      room: content.meta.setting ?? '',
+      figures: content.characters.flatMap(({ figure }) => figure ?? []),
+      people: content.characters.map(({ id }) => ({
+        id,
+        name: lineIn(content, language, (words) => words.characters?.[id]?.name),
+      })),
+    },
+  };
+}
+
 /** The one function that prepares an attempt for a viewer (API 6). */
 export function attemptFor(
   viewer: Viewer,
   doc: AttemptDoc,
   content: ScenarioContent,
   turns: readonly TurnDoc[],
+  hint?: string,
 ): z.infer<typeof FullAttempt> {
   if (!maySee(viewer, 'words') || !maySee(viewer, 'mood')) throw new ApiError('FORBIDDEN');
   const { state, language } = doc;
   const ended = endedAs(content, state);
   return {
     ...{ id: doc._id, kind: doc.kind, mode: doc.mode, status: doc.status, language, n: doc.n },
-    ...{ mood: moodOf(state), cue: stageOf(content, state).cue, spokenTurns: doc.spokenTurns },
+    ...cueOf(content, state, language),
     ...nudgeOf(content, state, language),
+    ...(hint !== undefined && viewer === 'traineeDuring' ? { hint } : {}),
+    ...{ spokenTurns: doc.spokenTurns, ...doorOf(content, language) },
     turns: turnsFor(viewer, doc, content, turns),
     ...(ended ? { endedAs: ended } : {}),
   };
 }
 
-/** His first line, with which the door opens. It is said, though no turn holds it. */
-export const openingOf = (content: ScenarioContent, language: string): string =>
-  lineIn(content, language, ({ stages }) => stages?.[content.stages[0]?.id ?? '']?.fallback?.[0]);
-
-/** What the page needs to open the door: the room, who is in it, his first line, and what was said until now. */
-export function startView(
+/** The visit, and the key with which this device may act in it. */
+export const startView = (
   doc: AttemptDoc,
   content: ScenarioContent,
   deviceKey: string,
-  turns: readonly TurnDoc[] = [],
-): AttemptStart {
-  const { language } = doc;
-  const view = attemptFor('traineeDuring', doc, content, turns);
-  return {
-    ...view,
-    ...{ deviceKey, deviceNo: doc.device.no },
-    briefing: lineIn(content, language, (words) => words.briefing),
-    opening: { text: openingOf(content, language), cue: view.cue },
-    scene: { room: content.meta.setting ?? '', figures: content.characters.flatMap(({ figure }) => figure ?? []) },
-  };
-}
+  turns: readonly TurnDoc[],
+  hint: string | undefined,
+): AttemptStart => ({
+  ...attemptFor('traineeDuring', doc, content, turns, hint),
+  ...{ deviceKey, deviceNo: doc.device.no },
+});
 
 export const summaryOf = (doc: AttemptDoc): AttemptSummary => ({
   ...{ id: doc._id, kind: doc.kind, title: titleIn(doc.title, doc.language), status: doc.status },

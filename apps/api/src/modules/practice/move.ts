@@ -10,6 +10,7 @@ import type { Session, SignIn } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { newToken } from '../../keyed.ts';
 import { deviceMoved, hashOfKey, isClaimed, isOpen } from './attempts.ts';
+import { createHints } from './hint.ts';
 import type { PracticeParts } from './service.ts';
 import { mustAllowCamera, SAME_REQUEST } from './start.ts';
 import { startView } from './view.ts';
@@ -28,6 +29,7 @@ export function createMove({ client, db, identity }: Pick<PracticeParts, 'client
   const versions = scoped(db, 'scenarioVersions');
   const turns = scoped(db, 'turns');
   const signals = scoped(db, 'signals');
+  const hintFor = createHints(db);
 
   /** The caller's own, and still going on. */
   async function openOne(caller: Session, id: string): Promise<AttemptDoc> {
@@ -52,7 +54,8 @@ export function createMove({ client, db, identity }: Pick<PracticeParts, 'client
   async function begun(caller: Session, doc: AttemptDoc): Promise<AttemptStart> {
     const { content } = await versions.get(scopes.centre(caller), doc.versionId);
     const said = await turns.list(await scopes.attempt(caller, doc._id), { attemptId: doc._id });
-    return startView(doc, content, identity.attemptKey(doc._id, doc.device.no, doc.device.chance), said);
+    const key = identity.attemptKey(doc._id, doc.device.no, doc.device.chance);
+    return startView(doc, content, key, said, await hintFor(caller, doc, content, said));
   }
 
   return async function move(
