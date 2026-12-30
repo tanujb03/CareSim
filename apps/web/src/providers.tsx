@@ -18,6 +18,9 @@ import { createData } from './api/data.ts';
 import { HandProvider } from './copilot/hand.tsx';
 import { Words } from './language/words.tsx';
 import { type Look, lookCookie } from './look.ts';
+// The error page, the page that is not found and every layout show this. Here it is loaded once for all of them, and not
+// once for each, which was 6.6 KB more on every page.
+import './shell/trouble.tsx';
 
 type Wishes = Pick<Settings, 'theme' | 'motion'> & { language: string; keep: boolean };
 const Wish = createContext<(wishes: Wishes | undefined) => void>(() => {});
