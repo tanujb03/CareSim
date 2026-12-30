@@ -1,6 +1,6 @@
 import { type Ai, listen, speak } from '@caresim/ai';
 import { LANGUAGES, type Language } from '@caresim/lang';
-import type { Minds } from './minds.ts';
+import { type Minds, NoCallLeft } from './minds.ts';
 import { type Line, whatHeKnows } from './patient.ts';
 import { type Fault, faultIn } from './reply-check.ts';
 import { lineIn } from './view.ts';
@@ -43,7 +43,8 @@ export function aiMinds(ai: Ai, note: (fault: Fault) => void): Minds {
         },
         { words: 'of a person', signal },
       );
-      if (!answer.ok) throw new Error(`Nobody could listen: ${answer.why}`);
+      if (!answer.ok)
+        throw answer.why === 'used_up' ? new NoCallLeft() : new Error(`Nobody could listen: ${answer.why}`);
       return answer.data.events.map((one) => ({ ...one, quote: neutral.show(one.quote) }));
     },
 

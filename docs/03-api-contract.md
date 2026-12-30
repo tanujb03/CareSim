@@ -32,6 +32,7 @@
 | 1.14 | Day 4 | Section 4.4: a fact in a scenario may have `namedBy`, optional, beside `guardTerms`. One list could not both keep a secret and notice that a trainee has named it | The lead and the coordinator, while Tanuj asked to go on without them |
 | 1.15 | Day 4 | Section 4.4: a rule in a scenario may have `answeredBy`, optional. Two people are in the room, and the scenario decides who answers, not an AI. `reply` in TurnView has `by`, optional, because the page could not say who spoke. Section 5.1: `safetyStop` has a `kind`, because the two lead to different pages. TurnView has `wordsNotKept`: what somebody says in a real emergency is not kept, and only the trainee sees that there was one | Agreed by the lead |
 | 1.16 | Day 8 | AttemptView also has `briefing`, `opening` and `scene`, which only AttemptStart had. New in it: `description`, what his body does in words; `hint`; and in `scene` the `people` with their names | After a refresh the room was empty. The page could not say what his body does before the first turn, who speaks, or give the first hint | Agreed by the lead |
+| 1.16 | Day 8 | `AI_BUSY` of attempts.turn may have `details.usedUp` | “Practice is busy today” must be true. A service that only fails may be back in a minute | Agreed by the lead |
 
 ---
 
@@ -518,7 +519,7 @@ Every error has the same shape: `code`, `message` in the person's language, `ret
 | `SCORES_FIRST` | 409 | no | Give your own scores before seeing or changing AI results |
 | `RATE_LIMITED` | 429 | later | Too many requests. `Retry-After` says how long |
 | `DEMO_LIMIT` | 429 | no | Demo limit reached. Offer the version that needs no AI |
-| `AI_BUSY` | 503 | later | Every AI service is at its limit or failing. Nothing was saved |
+| `AI_BUSY` | 503 | later | Every AI service is at its limit or failing. Nothing was saved. `details.usedUp` is true only if no call is left today |
 | `SPEECH_UNAVAILABLE` | 503 | later | Use text |
 | `DB_UNAVAILABLE` | 503 | later | Cannot save right now |
 | `INTERNAL` | 500 | once | Our fault. `requestId` helps find it |

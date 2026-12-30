@@ -36,6 +36,9 @@ export type Asked = OfMoment & {
   /** The visit ends with this turn, so the character closes the conversation (SDD 5.3). */
   readonly closing: boolean;
 };
+/** Nobody can listen before tomorrow: every AI service has been asked as often as it may be in a day. */
+export class NoCallLeft extends Error {}
+
 export type Minds = {
   /** Throws if no service can answer. Then the turn is not saved, and can be sent again. */
   listen(heard: Heard, signal: AbortSignal): Promise<readonly HeardEvent[]>;

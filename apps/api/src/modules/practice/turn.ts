@@ -25,7 +25,7 @@ import { newId } from '../../ids.ts';
 import { newToken } from '../../keyed.ts';
 import { CLOSING, deviceMoved, isActiveDevice, isClaimed, isOpen, notClaimed } from './attempts.ts';
 import { createHints } from './hint.ts';
-import type { Minds, Moment } from './minds.ts';
+import { type Minds, type Moment, NoCallLeft } from './minds.ts';
 import { neutralFor } from './neutral.ts';
 import { speakerOf } from './patient.ts';
 import type { PracticeParts } from './service.ts';
@@ -211,8 +211,8 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
     const heard =
       text === undefined
         ? []
-        : await inTime(minds.listen(listening, signal), signal).catch(() => {
-            throw new ApiError('AI_BUSY');
+        : await inTime(minds.listen(listening, signal), signal).catch((error) => {
+            throw new ApiError('AI_BUSY', error instanceof NoCallLeft ? { details: { usedUp: true } } : {});
           });
     const proven = keepProven(listening.text, heard);
     if (proven.some((one) => one.event === EMERGENCY && one.from === 'words' && one.certainty === 'clear'))
