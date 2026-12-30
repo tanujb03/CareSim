@@ -146,8 +146,9 @@ function TableRow<Row>(props: TableRowProps<Row>) {
       tabIndex={reachable ? 0 : -1}
       onFocus={(e) => e.target === e.currentTarget && onSelect()}
       onClick={(e) => {
-        // A button inside the row does its own work.
-        if (e.target instanceof Element && e.target.closest('a, button')) return;
+        // A button inside the row does its own work, and so does its menu, which stands somewhere else on the page.
+        if (!(e.target instanceof Element) || !e.currentTarget.contains(e.target)) return;
+        if (e.target.closest('a, button')) return;
         onOpen();
       }}
     >
