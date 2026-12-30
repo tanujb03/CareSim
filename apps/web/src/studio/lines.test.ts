@@ -1,10 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { ScenarioContent } from '@caresim/contracts';
 import { expect, test } from 'vitest';
-import bathFile from '../../../../content/scenarios/bath.json' with { type: 'json' };
 import * as edits from './edits.ts';
 import { GROUPS, isMissing, languagesOf, linesOf, wordsAt } from './lines.ts';
 
-const bath = ScenarioContent.parse(bathFile.content);
+const bath = ScenarioContent.parse(
+  JSON.parse(readFileSync(new URL('../../../../content/scenarios/bath.json', import.meta.url), 'utf8')).content,
+);
 const missing = (content: ScenarioContent, language: string) =>
   GROUPS.flatMap((group) => linesOf(content, group)).filter((line) => isMissing(content, language, line));
 
