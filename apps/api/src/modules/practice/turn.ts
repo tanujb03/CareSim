@@ -29,7 +29,7 @@ import { neutralFor } from './neutral.ts';
 import { speakerOf } from './patient.ts';
 import type { PracticeParts } from './service.ts';
 import { ABUSE, abusiveIn, EMERGENCY, isTrainerTold, stopMessage, stopOf } from './stop.ts';
-import { cueOf, endedAs, fallbackLines, liveTurn } from './view.ts';
+import { cueOf, endedAs, fallbackLines, liveTurn, openingOf } from './view.ts';
 
 // Saving a turn safely: design, section 9.1. The eight steps below are its eight steps, in the same order. An AI call
 // takes seconds, and a database transaction must not stay open that long. So a turn is claimed, worked on, then saved.
@@ -155,12 +155,16 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
       memberships.list(scope, { $or: [{ userId: doc.traineeId }, { roles: { $in: ['trainer', 'manager'] } }] }),
       centres.find(scope, { _id: doc.centreId }),
     ]);
-    const lines = saved
-      .toSorted((a, b) => a.n - b.n)
-      .flatMap(({ text, reply }) => [
-        ...(text === undefined ? [] : [{ text }]),
-        ...(reply ? [{ by: reply.by ?? speakerOf(content, []), text: reply.text }] : []),
-      ]);
+    const first = speakerOf(content, []);
+    const lines = [
+      { by: first, text: openingOf(content, doc.language) },
+      ...saved
+        .toSorted((a, b) => a.n - b.n)
+        .flatMap(({ text, reply }) => [
+          ...(text === undefined ? [] : [{ text }]),
+          ...(reply ? [{ by: reply.by ?? first, text: reply.text }] : []),
+        ]),
+    ];
     const whole = [...people.map(({ login }) => login), ...(centre ? [centre.name] : [])];
     const neutral = neutralFor({ names: people.map(({ name }) => name), whole, content, told: doc.state.facts });
     return { content, before: doc.state, lines, neutral };

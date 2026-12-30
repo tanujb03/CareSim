@@ -150,6 +150,14 @@ describe('what leaves for a service', () => {
     expect(requests('patient')[1]).toContain('carer: Namaste.\nyou: Who are you?\ncarer: I have time.\n');
     expect(requests('listener')[1]).toContain('trainee: Namaste.\nother: Who are you?');
   });
+
+  test('both read the line with which he opened the door, though no turn holds it', async () => {
+    const { say, requests } = await visit({}, TABLET);
+    await say(0, 'I may not do that.');
+    const opening = TABLET.text.en?.stages?.asking?.fallback?.[0];
+    expect(requests('patient')[0]).toContain(`you: ${opening}\ncarer: I may not do that.`);
+    expect(requests('listener')[0]).toContain(`other: ${opening}`);
+  });
 });
 
 describe('a reply', () => {

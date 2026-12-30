@@ -4,6 +4,7 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-330 | 4 | The first line of a visit, with which he opens the door, is given to both AI jobs as the oldest line, though no turn holds it | Saving it as a turn | Without it he does not know that he has just said no, and says it again. A turn would count and be replayed |
 | B-329 | 4 | The words of an emergency are looked for in every language on every visit, by a fixed list in the engine. It holds only what people say of themselves, or that this is no practice | Only the visit's language; single words such as "ambulance" | In fear people speak their own language. In the third scenario "ambulance" is the right care |
 | B-328 | 4 | A turn that stops the visit has a field `stop`. After an emergency it has no words and no reply, and sent again it counts as the same turn by its ID alone | Comparing the words, as for other turns | They are not kept, so there is nothing to compare |
 | B-327 | 4 | A rule that only names who answers adds 0 to a number | A rule without an effect; unlocking what is out already | The format asks for one effect. The checker would count an unlock as another way to the secret |
