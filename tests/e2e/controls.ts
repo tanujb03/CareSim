@@ -1,5 +1,6 @@
 import { ROUTES } from '@caresim/contracts';
 import { namedControl } from '@caresim/copilot';
+import '@caresim/copilot/studio';
 import type { Page } from '@playwright/test';
 
 /** Whatever a person can press, fill in or reach with the Tab key. */

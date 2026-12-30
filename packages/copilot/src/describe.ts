@@ -1,15 +1,15 @@
 import type { CopilotScreen } from '@caresim/contracts';
 import { LIMITS, RAW_LENGTH_FACTOR } from '@caresim/contracts';
 import type { ControlEntry } from '@caresim/ui';
-import { type CONTROLS, type ControlName, findControl } from './list.ts';
+import { type CONTROLS, findControl } from './list.ts';
+import type { STUDIO } from './studio.ts';
 
 // What only the Copilot needs. Load it together with the Copilot, by its own address, "@caresim/copilot/describe":
 // a page must stay under the limit of design section 20, and it needs none of this.
 
 /** The controls that the Copilot may see. */
-export type OpenControlName = {
-  [K in ControlName]: (typeof CONTROLS)[K] extends { readonly closed: true } ? never : K;
-}[ControlName];
+type OpenOf<List> = { [K in keyof List]: List[K] extends { readonly closed: true } ? never : K }[keyof List];
+export type OpenControlName = OpenOf<typeof CONTROLS> | OpenOf<typeof STUDIO>;
 
 /** What each control does, in one sentence (SDD 14.2). People see the label instead. One without a sentence does not compile. */
 export const DESCRIBE = {
@@ -139,6 +139,40 @@ export const DESCRIBE = {
 
   'trouble.tryAgain': 'Tries again to load this page.',
   'trouble.home': 'Goes back to the first page.',
+
+  'nav.scenarios': 'Goes to the scenarios.',
+  'scenarios.new': 'Asks how a new scenario should begin.',
+  'scenarios.search': 'Finds scenarios by name or goal.',
+  'scenarios.view': 'Shows all scenarios, drafts, those in review or those published.',
+  'scenarios.row': 'One scenario. Opens what can be done with it.',
+  'scenarios.openOne': 'Opens this scenario to read or change it.',
+  'scenarios.more': 'Opens what can be done with this scenario.',
+  'scenarios.newVersion': 'Makes a new draft with the contents of the newest version.',
+  'scenarios.askPause': 'Asks whether to pause this scenario.',
+  'scenarios.askRestore': 'Asks whether to start this scenario again.',
+  'scenarios.askRetire': 'Asks whether to retire this scenario.',
+  'scenarios.askDiscard': 'Asks whether to throw away the draft.',
+  'scenarios.why': 'The reason. Others read it.',
+  'scenarios.pause': 'Pauses this scenario.',
+  'scenarios.restore': 'Starts this scenario again.',
+  'scenarios.retire': 'Retires this scenario for good.',
+  'scenarios.discard': 'Throws away the draft for good.',
+  'scenarios.keep': 'Closes the question. Nothing is changed.',
+  'scenario.create.how': 'Chooses how the new scenario begins. Nothing is made yet.',
+  'scenario.create.from': 'Chooses the scenario to begin with. Nothing is made yet.',
+  'scenario.create.name': 'The name of the new scenario.',
+  'scenario.create.make': 'Makes the draft and opens it.',
+  'scenario.create.leave': 'Closes the question. Nothing is made.',
+
+  'studio.back': 'Goes back to the scenarios.',
+  'studio.part': 'Shows another part of this scenario.',
+  'studio.newVersion': 'Makes a new draft with the contents of this version.',
+  'studio.addPerson': 'Adds a person to this scenario.',
+  'studio.person.name': 'The name of this person. Saves by itself.',
+  'studio.person.age': 'The age of this person. Saves by itself.',
+  'studio.person.speech': 'How this person speaks. Saves by itself.',
+  'studio.person.figure': 'What this person looks like. Saves by itself.',
+  'studio.person.language': 'Ticks one language that this person speaks. Saves by itself.',
 } as const satisfies Record<OpenControlName, string>;
 
 /** One control as the Copilot is shown it (API 3). */

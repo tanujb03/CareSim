@@ -1,0 +1,70 @@
+import type { Control } from '@caresim/ui';
+import { addControls, controlOf, type NamedControl } from './list.ts';
+
+// The controls of the scenario studio, by name, as in list.ts. They load with the studio, "@caresim/copilot/studio",
+// because every page loads list.ts, and a page must stay under the limit of design section 20.
+
+export const STUDIO = {
+  'scenarios.new': { risk: 'safe' },
+  'scenarios.search': { route: 'scenarios.list', risk: 'safe' },
+  'scenarios.view': { route: 'scenarios.list', risk: 'safe' },
+  'scenarios.row': { risk: 'safe' },
+  'scenarios.openOne': { risk: 'safe' },
+  'scenarios.more': { risk: 'safe' },
+  'scenarios.newVersion': { route: 'versions.create', risk: 'change' },
+  'scenarios.askPause': { risk: 'safe' },
+  'scenarios.askRestore': { risk: 'safe' },
+  'scenarios.askRetire': { risk: 'safe' },
+  'scenarios.askDiscard': { risk: 'safe' },
+  'scenarios.why': { risk: 'change', holds: 'words' },
+  'scenarios.pause': { route: 'versions.suspend', path: '/api/v1/scenarios/:id/versions/:n/suspend', risk: 'critical' },
+  'scenarios.restore': {
+    route: 'versions.restore',
+    path: '/api/v1/scenarios/:id/versions/:n/restore',
+    risk: 'critical',
+  },
+  'scenarios.retire': { route: 'versions.retire', path: '/api/v1/scenarios/:id/versions/:n/retire', risk: 'critical' },
+  'scenarios.discard': {
+    route: 'versions.discard',
+    path: '/api/v1/scenarios/:id/versions/:n/discard',
+    risk: 'critical',
+  },
+  'scenarios.keep': { risk: 'safe' },
+  // Nothing in the box is sent before "Make the draft".
+  'scenario.create.how': { risk: 'change' },
+  'scenario.create.from': { risk: 'change' },
+  'scenario.create.name': { risk: 'change' },
+  'scenario.create.make': { route: 'scenarios.create', risk: 'change' },
+  'scenario.create.leave': { risk: 'safe' },
+
+  'studio.back': { risk: 'safe' },
+  'studio.part': { risk: 'safe' },
+  'studio.newVersion': { route: 'versions.create', risk: 'change' },
+  // What two people wrote can hold a secret.
+  'studio.settle': { route: 'versions.save', risk: 'change', closed: true },
+  'studio.addPerson': { route: 'versions.save', risk: 'change' },
+  'studio.person.name': { route: 'versions.save', risk: 'change', holds: 'people' },
+  'studio.person.age': { route: 'versions.save', risk: 'change' },
+  'studio.person.speech': { route: 'versions.save', risk: 'change' },
+  'studio.person.figure': { route: 'versions.save', risk: 'change' },
+  'studio.person.language': { route: 'versions.save', risk: 'change' },
+  // Closed, because the Copilot may never read what a person hides (INV-01), and this is where it is written.
+  'studio.person.persona': { route: 'versions.save', risk: 'change', closed: true },
+  'studio.fact.row': { risk: 'safe', closed: true },
+  'studio.fact.add': { route: 'versions.save', risk: 'change', closed: true },
+  'studio.fact.wording': { route: 'versions.save', risk: 'change', closed: true },
+  'studio.fact.kind': { route: 'versions.save', risk: 'change', closed: true },
+  'studio.fact.tell': { route: 'versions.save', risk: 'change', closed: true },
+  'studio.fact.gives': { route: 'versions.save', risk: 'change', closed: true },
+  'studio.fact.opens': { route: 'versions.save', risk: 'change', closed: true },
+  'studio.fact.trust': { route: 'versions.save', risk: 'change', closed: true },
+  'studio.fact.addWay': { route: 'versions.save', risk: 'change', closed: true },
+  'studio.fact.dropWay': { route: 'versions.save', risk: 'change', closed: true },
+  'studio.fact.drop': { route: 'versions.save', risk: 'change', closed: true },
+} as const satisfies Record<string, NamedControl>;
+
+export type StudioControlName = keyof typeof STUDIO;
+addControls(STUDIO);
+
+/** What a component of the studio needs to register it, as "control" of list.ts. */
+export const control = (name: StudioControlName, item?: string): Control => controlOf(name, STUDIO[name], item);

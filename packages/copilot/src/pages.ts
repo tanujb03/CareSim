@@ -17,6 +17,9 @@ export const PAGES = {
   '/centre/people/invite': 'For managers. Inviting trainees or staff.',
   '/centre/batches': 'For managers. All batches, making one, its trainers and its course.',
   '/centre/activity': 'For managers. Who changed what, and when.',
+  '/scenarios':
+    'For trainers, reviewers and managers. All scenarios: drafts, those in review and those published, and making one.',
+  '/scenarios/[id]/versions/[n]/people': 'One version of a scenario: who is in it, and what they know.',
   '/centre/settings': 'For managers. The name, the languages and the rules of the centre.',
 } as const satisfies Record<`/${string}`, string>;
 

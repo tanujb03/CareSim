@@ -3,6 +3,7 @@ import type { Control } from '@caresim/ui';
 
 // Every control of the app, by name (SDD 14.2). Every page loads this list, so it holds only what a page needs. The
 // sentence that tells the Copilot what a control does is in describe.ts.
+// A part that few people open has a list of its own, such as studio.ts.
 // Only the types of the route list are used here, so that a page does not load all of it.
 
 type Of<K extends RouteId> = (typeof ROUTES)[K];
@@ -204,6 +205,8 @@ export const CONTROLS = {
 
   'trouble.tryAgain': { risk: 'safe' },
   'trouble.home': { risk: 'safe' },
+
+  'nav.scenarios': { risk: 'safe' },
 } as const satisfies Record<string, NamedControl>;
 
 export type ControlName = keyof typeof CONTROLS;
@@ -213,19 +216,26 @@ export type ControlName = keyof typeof CONTROLS;
  * For a critical route it is what stands in the address, in that order: "id", or "id.n" for a version of a scenario.
  */
 export function control(name: ControlName, item?: string): Control {
-  return { id: item === undefined ? name : `${name}.${item}`, risk: CONTROLS[name].risk };
+  return controlOf(name, CONTROLS[name], item);
+}
+export const controlOf = (name: string, { risk }: NamedControl, item?: string): Control => ({
+  id: item === undefined ? name : `${name}.${item}`,
+  risk,
+});
+
+let known: Readonly<Record<string, NamedControl>> = CONTROLS;
+/** A part of the app with many controls of its own brings its list when it loads, such as studio.ts. */
+export function addControls(list: Readonly<Record<string, NamedControl>>): void {
+  known = { ...known, ...list };
 }
 
 /** An entry of the list with its name, and which item it was, if the control on the page named one. */
 export type FoundControl = { readonly name: string; readonly entry: NamedControl; readonly item: string | undefined };
 
 /** Finds a control on the page. An item, such as "messages.open.7", has the entry of its list. */
-export function findControl(
-  id: string,
-  known: Readonly<Record<string, NamedControl>> = CONTROLS,
-): FoundControl | undefined {
+export function findControl(id: string, among = known): FoundControl | undefined {
   for (let name = id; name; name = name.slice(0, Math.max(0, name.lastIndexOf('.')))) {
-    const entry = Object.hasOwn(known, name) ? known[name] : undefined;
+    const entry = Object.hasOwn(among, name) ? among[name] : undefined;
     if (entry) return { name, entry, item: name === id ? undefined : id.slice(name.length + 1) };
   }
   return undefined;
