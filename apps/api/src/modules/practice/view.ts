@@ -82,12 +82,13 @@ export function turnFor(
   // sentence of every rule that ran for it. Those rules carry only the event, so all of them go if one guess has to.
   const isGuess = (event: (typeof events)[number]) =>
     !maySeeLockedFacts(viewer) && event.from === 'system' && event.fact !== undefined && !unlocked.includes(event.fact);
-  const guesses = new Set(events.filter(isGuess).map(({ event }) => event));
   // Why a visit stopped at an emergency is the trainee's own affair, perhaps about their health (SDD 18). Everybody else
-  // sees only that it stopped.
+  // sees only that it stopped, also if a rule of the scenario ran for it.
   const isOwn = viewer === 'traineeDuring' || viewer === 'traineeAfter';
-  const shown = events.filter((event) => !isGuess(event) && (isOwn || event.event !== EMERGENCY));
-  const because = [...new Set(ran.flatMap(({ rule, event }) => (guesses.has(event) ? [] : [rule])))]
+  const isHidden = (event: (typeof events)[number]) => isGuess(event) || (!isOwn && event.event === EMERGENCY);
+  const hidden = new Set(events.filter(isHidden).map(({ event }) => event));
+  const shown = events.filter((event) => !isHidden(event));
+  const because = [...new Set(ran.flatMap(({ rule, event }) => (hidden.has(event) ? [] : [rule])))]
     .map((rule) => lineIn(content, language, (words) => words.because?.[rule]))
     .filter((line) => line !== '');
   return {

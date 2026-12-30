@@ -129,18 +129,27 @@ describe('a real emergency', () => {
   });
 
   test('is shown as the reason to the trainee alone, and abuse also to the trainer', async () => {
+    // A scenario may have a rule of its own for it, with a sentence that says why.
+    const because = { ...BATH.text.en?.because, stops: 'You were in danger yourself.' };
+    const content: ScenarioContent = {
+      ...BATH,
+      events: [...BATH.events, { id: 'real_emergency', group: 'unsafe' }],
+      rules: [...BATH.rules, { id: 'stops', on: 'real_emergency', do: [{ add: 'trust', by: 0 }] }],
+      text: { ...BATH.text, en: { ...BATH.text.en, because } },
+    };
     const views = async (text: string, minds: Minds) => {
-      const { say, now, history } = await visit(BATH, 'assigned');
+      const { say, now, history } = await visit(content, 'assigned');
       await say(text, minds);
       const [doc, turns] = [await now(), await history()];
       return (['traineeAfter', 'trainer', 'assessor'] as const).map((viewer) =>
-        JSON.stringify(turnsFor(viewer, doc, BATH, turns)),
+        JSON.stringify(turnsFor(viewer, doc, content, turns)),
       );
     };
     const [own, ...others] = await views('I can’t breathe', NOBODY);
     expect(own).toContain('real_emergency');
     expect(own).toContain('wordsNotKept');
-    for (const seen of others) expect(seen).not.toMatch(/emergency|wordsNotKept/);
+    expect(own).toContain('in danger yourself');
+    for (const seen of others) expect(seen).not.toMatch(/emergency|wordsNotKept|danger/);
     const abuse = await views('You old fool.', hearing(['abusive_language', 'old fool']));
     for (const seen of abuse) expect(seen).toContain('abusive_language');
   });
