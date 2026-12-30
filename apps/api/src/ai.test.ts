@@ -50,8 +50,28 @@ test('INV-18 a restart does not forget what was used today. A day later it begin
   const fresh = () => startAi({ settings, counts, log: listening().log, send: async () => hello() });
   expect([(await ask(fresh())).ok, (await ask(fresh())).ok]).toEqual([true, true]);
   expect(await ask(fresh())).toEqual({ ok: false, why: 'used_up' });
-  setNow(new Date(Date.now() + 25 * 3_600_000));
+  setNow(new Date(Date.now() + 26 * 3_600_000));
   expect((await ask(fresh())).ok).toBe(true);
+  setNow();
+});
+
+test('INV-18 no 24 hours ever have more calls than the limit, whenever the first one was', async () => {
+  let sent = 0;
+  const send = async () => {
+    sent += 1;
+    return hello();
+  };
+  const ai = startAi({ settings: settingsOf('groq:rolling', 6), counts, log: listening().log, send });
+  const start = Date.now();
+  const at = (hours: number) => setNow(new Date(start + hours * 3_600_000));
+  await ask(ai);
+  at(23.8);
+  for (let i = 0; i < 8; i++) await ask(ai);
+  expect(sent).toBe(6);
+  // The first call is a day old. The five others are not.
+  at(26);
+  for (let i = 0; i < 8; i++) await ask(ai);
+  expect(sent).toBe(7);
   setNow();
 });
 

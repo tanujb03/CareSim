@@ -45,18 +45,18 @@ const read = (file: string): unknown => (existsSync(file) ? JSON.parse(readFileS
 
 /** Counts in a file, so that a second run on the same day goes on where the first one stopped. */
 function countIn(file: string): DayCount {
-  type Counts = Record<string, { count: number; until: number }>;
-  const all = (): Counts => (read(file) as Counts | undefined) ?? {};
-  const countOf = (model: string) => {
+  /** When each call was made. Those of the last 24 hours count, wherever the day of a service begins. */
+  const all = () => (read(file) as Record<string, unknown> | undefined) ?? {};
+  const callsOf = (model: string): number[] => {
     const found = all()[model];
-    return found && found.until > Date.now() ? found : { count: 0, until: Date.now() + DAY };
+    return Array.isArray(found) ? found.filter((at) => at > Date.now() - DAY) : [];
   };
   return {
-    read: async (model) => countOf(model).count,
+    read: async (model) => callsOf(model).length,
     add: async (model) => {
-      const { count, until } = countOf(model);
-      writeFileSync(file, JSON.stringify({ ...all(), [model]: { count: count + 1, until } }, null, 2));
-      return count + 1;
+      const calls = [...callsOf(model), Date.now()];
+      writeFileSync(file, JSON.stringify({ ...all(), [model]: calls }, null, 2));
+      return calls.length;
     },
   };
 }
