@@ -4,6 +4,7 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-332 | 8 | For a minute after a page has opened a visit, and after `TURN_IN_PROGRESS`, it asks every 5 seconds whether his answer is there. Then every 15 seconds again | Every 15 seconds in any case; a new field that says he is thinking | The tab may have been closed in the middle of a turn. Nobody should sit in front of a silent man for 15 seconds when his answer is saved |
 | B-331 | 4 | A word of the centre's name, and a name that is also an ordinary word, is hidden where a name would stand: with a capital inside a sentence, or after "I am", "from" and the like | Every use of the word; only the whole name of the centre | "I am Asha from Shakti" named the centre. "Grace" or "more" must stay a word elsewhere |
 | B-330 | 4 | The first line of a visit, with which he opens the door, is given to both AI jobs as the oldest line, though no turn holds it | Saving it as a turn | Without it he does not know that he has just said no, and says it again. A turn would count and be replayed |
 | B-329 | 4 | The words of an emergency are looked for in every language on every visit, by a fixed list in the engine. It holds only what people say of themselves, or that this is no practice | Only the visit's language; single words such as "ambulance" | In fear people speak their own language. In the third scenario "ambulance" is the right care |

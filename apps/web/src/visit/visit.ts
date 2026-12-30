@@ -8,6 +8,8 @@ import type { takeTab } from './one-tab.ts';
 
 /** SDD 9.3. */
 export const HEARTBEAT = 15_000;
+/** So long can a turn be under way (SDD 9.1). After that it is saved, or it never will be. */
+const TURN = 60_000;
 /** Another tab that is just closing, such as the same page a moment ago, may take this long before we speak of it. */
 const CLOSING_TAB = 400;
 
@@ -66,6 +68,12 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   /** Turns that were sent and have no answer yet. */
   let talking = 0;
+  /**
+   * Until then he may still answer something that this page did not say: it was closed or loaded again in the middle of a
+   * turn. So we ask for it more often.
+   */
+  let answerUntil = 0;
+  const nextBeat = () => (Date.now() < answerUntil ? ASK_AGAIN : HEARTBEAT);
 
   function giveUpTab(): void {
     leaveTab?.();
@@ -122,7 +130,7 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     const { deviceKey, deviceNo, ...attempt } = { deviceKey: '', deviceNo: 0, ...answer };
     here(attempt);
     clearTimeout(timer);
-    if (!isOver(attempt)) timer = setTimeout(beat, HEARTBEAT);
+    if (!isOver(attempt)) timer = setTimeout(beat, nextBeat());
   }
   function here(attempt: Attempt): void {
     show({ at: 'here', attempt });
@@ -134,7 +142,9 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     const mine = work;
     try {
       const answer = await send('attempts.get', { params: { id } }, { device: keys.of(id), signal: mine.signal });
-      if (!mine.signal.aborted) take(answer);
+      if (mine.signal.aborted) return;
+      answerUntil = Date.now() + TURN;
+      take(answer);
     } catch (error) {
       if (!mine.signal.aborted) fail(error);
     }
@@ -154,7 +164,10 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     if (mine.signal.aborted || standing.at !== 'here') return;
     // Meanwhile the page may have heard of a newer turn by itself.
     if ('elsewhere' in answer) take(answer);
-    else if (answer.n >= standing.attempt.n) hold({ ...standing.attempt, ...answer });
+    else if (answer.n >= standing.attempt.n) {
+      answerUntil = 0;
+      hold({ ...standing.attempt, ...answer });
+    }
   }
 
   /** Every call that only the active device may make. DEVICE_MOVED ends the visit here, whoever hears it first. */
@@ -179,7 +192,7 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     if (standing.at !== 'here' || isOver(standing.attempt)) return;
     const mine = work;
     clearTimeout(timer);
-    timer = setTimeout(beat, HEARTBEAT);
+    timer = setTimeout(beat, nextBeat());
     const body = { visible: document.visibilityState === 'visible' };
     asActive(async (extra) => {
       const { status, n } = await send('attempts.heartbeat', { params: { id }, body }, extra);
@@ -252,6 +265,7 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
         // Somebody has left the page: the next one asks again, and gets the same key.
         if (mine.signal.aborted) return;
         keys.keep(id, started);
+        answerUntil = Date.now() + TURN;
         hold(started);
       });
     },
@@ -282,6 +296,7 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
       } catch (error) {
         // His body goes back to how it was (SDD 9.1). Then we ask: the visit may have moved, or the turn is saved after all.
         change({ cue, mood });
+        if (codeOf(error) === 'TURN_IN_PROGRESS') answerUntil = Date.now() + TURN;
         beat();
         throw error;
       }

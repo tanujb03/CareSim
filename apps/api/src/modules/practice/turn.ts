@@ -106,7 +106,8 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
         ...(asked.text === undefined ? [hasStoodStill()] : []),
       ],
     };
-    const mine = { token: newToken(), turnId: asked.turnId, until: new Date(now().getTime() + times.claim) };
+    const until = new Date(now().getTime() + times.claim);
+    const mine = { token: newToken(), turnId: asked.turnId, until, device: device.no };
     const doc = await attempts.noteIf(scopes.self(caller), _id, ask, { claim: mine });
     return doc && { ...doc, claim: mine };
   }
@@ -257,7 +258,8 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
 
   /**
    * Step 7: "Save in a transaction: add the turn, update the attempt. Succeeds only if the claim token still matches."
-   * Moving, giving up and a pause take the claim away, so nothing unfinished is saved after them.
+   * Another device, giving up and a pause take the claim away, so nothing unfinished is saved after them. A tab that
+   * was closed and opened again leaves it: closing it is no way to undo what went badly.
    */
   async function save(caller: Session, doc: Claimed, turn: NewTurn, endedAs: AttemptDoc['endedAs']): Promise<TurnDoc> {
     const time = now();

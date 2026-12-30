@@ -119,7 +119,8 @@ export type DeviceDoc = {
 export type SignalDoc = OfAttempt & Pick<Signal, 'kind' | 'count' | 'turn'> & { at: Date; reason?: MoveReason };
 export type MoveReason = MoveAttempt['reason'];
 /** Who works on a turn now, and until when nobody else may (SDD 9.1). */
-export type ClaimDoc = { token: string; turnId: string; until: Date };
+/** `device`: the number of the key it was claimed with. The same browser may have a newer one meanwhile (SDD 9.3). */
+export type ClaimDoc = { token: string; turnId: string; until: Date; device: number };
 /** How trust moved in one turn, or a knot where something unsafe happened (SDD 12.7). */
 export type Flower = AttemptSummary['garland'][number];
 /**

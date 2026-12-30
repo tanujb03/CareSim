@@ -235,6 +235,48 @@ describe('an answer that was lost, or came late', () => {
     expect(visit.now()).toEqual({ at: 'here', attempt: two });
   });
 
+  test('INV-07 the tab was closed while he was thinking: his answer to that comes by itself, within 5 seconds', async () => {
+    const before = { ...STARTED, n: 0, spokenTurns: 0, turns: [] };
+    const answers: Answers = {
+      'attempts.get': () => ({ ...STUB, sameBrowser: true }),
+      'attempts.move': () => before,
+      'attempts.heartbeat': () => ({ status: 'active', n: 0 }),
+      'attempts.turn': () => {
+        throw new CallFailed('TURN_IN_PROGRESS', 'x');
+      },
+    };
+    const { visit, sent } = tab(answers);
+    await isAt(visit, 'elsewhere');
+    await visit.move({ secret: '123456', reason: 'closed_tab' });
+    await expect(visit.say({ text: 'Hello?', input: 'text' })).rejects.toMatchObject({ code: 'TURN_IN_PROGRESS' });
+    expect(visit.now()).toMatchObject({ at: 'here', attempt: { turns: [] } });
+    Object.assign(answers, {
+      'attempts.get': () => FULL,
+      'attempts.heartbeat': () => ({ status: 'active', n: 1 }),
+      'attempts.turn': () => 'saved',
+    });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(visit.now()).toMatchObject({ at: 'here', attempt: { n: 1, turns: [{ text: WORDS }] } });
+    await visit.say({ text: 'Hello?', input: 'text' });
+    expect(visit.now()).toMatchObject({ attempt: { n: 2 } });
+    // From then on it is quiet again.
+    const asked = sent.length;
+    await vi.advanceTimersByTimeAsync(HEARTBEAT - 1000);
+    expect(sent.length - asked).toBeLessThanOrEqual(1);
+  });
+
+  test('if that answer never comes, it stops asking so often after a minute', async () => {
+    const { visit, sent } = tab({
+      'attempts.get': () => FULL,
+      'attempts.heartbeat': () => ({ status: 'active', n: 1 }),
+    });
+    await isAt(visit, 'here');
+    await vi.advanceTimersByTimeAsync(60_000 + HEARTBEAT);
+    const asked = sent.length;
+    await vi.advanceTimersByTimeAsync(4 * HEARTBEAT);
+    expect(sent.length - asked).toBe(4);
+  });
+
   test('a heartbeat that is older than the last turn does not open a visit that is over', async () => {
     let answer = (_: unknown) => {};
     const { visit } = await begin({

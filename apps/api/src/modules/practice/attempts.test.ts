@@ -445,7 +445,7 @@ describe('trying a version out', () => {
       await db.collection<AttemptDoc>('attempts').insertOne(doc);
       return doc._id;
     };
-    const claim = { token: 'x', turnId: newId(), until: new Date(Date.now() + MINUTE) };
+    const claim = { token: 'x', turnId: newId(), until: new Date(Date.now() + MINUTE), device: 1 };
     const ends = [
       await make({ traineeId: trainer.userId, claim }),
       await make({ traineeId: reviewer.userId, status: 'paused' }),
@@ -573,7 +573,7 @@ describe('the table of SDD 5.3', () => {
 
   test('TURN_IN_PROGRESS: pausing and finishing wait for a turn. Giving up throws it away', async () => {
     const { visit, does } = await visiting();
-    const claim = { token: 'x', turnId: newId(), until: new Date(Date.now() + MINUTE) };
+    const claim = { token: 'x', turnId: newId(), until: new Date(Date.now() + MINUTE), device: 1 };
     await change(visit.id, { claim });
     for (const name of ['pause', 'finish'] as const)
       expect(result(await does(name))).toEqual([409, 'TURN_IN_PROGRESS']);
@@ -583,13 +583,13 @@ describe('the table of SDD 5.3', () => {
 
   test('a claim that ran out blocks nothing, and cannot be used after a pause', async () => {
     const { visit, does } = await visiting();
-    await change(visit.id, { claim: { token: 'x', turnId: newId(), until: new Date(Date.now() - 1) } });
+    await change(visit.id, { claim: { token: 'x', turnId: newId(), until: new Date(Date.now() - 1), device: 1 } });
     expect((await does('pause')).answer.status).toBe('paused');
     expect(await saved(visit.id)).not.toHaveProperty('claim');
   });
 
   test('what happens between the look and the write counts: a turn that begins, or another device', async () => {
-    const claim = { token: 'x', turnId: newId(), until: new Date(Date.now() + MINUTE) };
+    const claim = { token: 'x', turnId: newId(), until: new Date(Date.now() + MINUTE), device: 1 };
     for (const [meanwhile, code] of [
       [{ claim }, 'TURN_IN_PROGRESS'],
       [{ 'device.no': 2, 'device.hash': 'another' }, 'DEVICE_MOVED'],

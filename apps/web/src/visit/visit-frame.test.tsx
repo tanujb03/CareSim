@@ -67,3 +67,8 @@ test('a visit that comes here takes the focus along', async () => {
   await show({ at: 'otherTab' });
   expect(focused()).toBe('This visit is open in another tab');
 });
+
+test('INV-01 all that is shown of a visit is marked as private, so the Copilot is shown nothing of it', async () => {
+  await show(HERE);
+  expect(screen.getByLabelText('What you say').closest('[data-private]')).not.toBeNull();
+});
