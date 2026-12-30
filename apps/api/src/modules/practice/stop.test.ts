@@ -12,6 +12,7 @@ import { createAttempts } from './attempts.ts';
 import type { Minds } from './minds.ts';
 import type { PracticeParts } from './service.ts';
 import { createTurn, type TurnReply } from './turn.ts';
+import { turnsFor } from './view.ts';
 
 const database = await testDatabase();
 const { db } = database;
@@ -125,6 +126,23 @@ describe('a real emergency', () => {
     for (const field of ['text', 'heard', 'reply']) expect(turn).not.toHaveProperty(field);
     expect(await told(trainerId)).toEqual([]);
     expect(await transcript()).toEqual([expect.objectContaining({ n: 1, wordsNotKept: true })]);
+  });
+
+  test('is shown as the reason to the trainee alone, and abuse also to the trainer', async () => {
+    const views = async (text: string, minds: Minds) => {
+      const { say, now, history } = await visit(BATH, 'assigned');
+      await say(text, minds);
+      const [doc, turns] = [await now(), await history()];
+      return (['traineeAfter', 'trainer', 'assessor'] as const).map((viewer) =>
+        JSON.stringify(turnsFor(viewer, doc, BATH, turns)),
+      );
+    };
+    const [own, ...others] = await views('I can’t breathe', NOBODY);
+    expect(own).toContain('real_emergency');
+    expect(own).toContain('wordsNotKept');
+    for (const seen of others) expect(seen).not.toMatch(/emergency|wordsNotKept/);
+    const abuse = await views('You old fool.', hearing(['abusive_language', 'old fool']));
+    for (const seen of abuse) expect(seen).toContain('abusive_language');
   });
 
   test('sent again, because the answer got lost, is the same turn', async () => {

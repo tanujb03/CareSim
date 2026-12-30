@@ -748,7 +748,7 @@
 
 - The attempt becomes stopped, and never counts.
 - On a laptop the number is large text, because a call may not be possible.
-- The words are not kept. In the transcript stands “These words were not kept.”
+- The words are not kept. In the transcript stands “These words were not kept.” Only the trainee reads that. Everybody else sees “This visit was stopped. It doesn’t use up a try.”
 
 **When abuse stops a visit.** The same page without the number and without the link to call. It reads: “This visit stops here because of the words that were used. In real work they would hurt somebody. It doesn’t use up a try.” For a visit that a trainer set, one sentence more: “Your trainer is told that it stopped.” One control, the usual way home.
 

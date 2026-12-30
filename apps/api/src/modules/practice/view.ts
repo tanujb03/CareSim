@@ -12,6 +12,7 @@ import { type State, startState } from '@caresim/engine';
 import type { z } from 'zod';
 import type { AttemptDoc, TurnDoc } from '../../data/collections.ts';
 import { ApiError } from '../../http/errors.ts';
+import { EMERGENCY } from './stop.ts';
 import { maySee, maySeeLockedFacts, type Viewer } from './who-sees.ts';
 
 /** A line in the language of the visit. In a draft it may still be missing there, and then the English one is shown. */
@@ -82,14 +83,17 @@ export function turnFor(
   const isGuess = (event: (typeof events)[number]) =>
     !maySeeLockedFacts(viewer) && event.from === 'system' && event.fact !== undefined && !unlocked.includes(event.fact);
   const guesses = new Set(events.filter(isGuess).map(({ event }) => event));
-  const shown = events.filter((event) => !isGuess(event));
+  // Why a visit stopped at an emergency is the trainee's own affair, perhaps about their health (SDD 18). Everybody else
+  // sees only that it stopped.
+  const isOwn = viewer === 'traineeDuring' || viewer === 'traineeAfter';
+  const shown = events.filter((event) => !isGuess(event) && (isOwn || event.event !== EMERGENCY));
   const because = [...new Set(ran.flatMap(({ rule, event }) => (guesses.has(event) ? [] : [rule])))]
     .map((rule) => lineIn(content, language, (words) => words.because?.[rule]))
     .filter((line) => line !== '');
   return {
     ...{ turnId: turn.turnId, n: turn.n, at: turn.at.toISOString(), cue: turn.cue },
     ...(turn.text === undefined ? {} : { text: turn.text }),
-    ...(turn.stop === 'emergency' ? { wordsNotKept: true as const } : {}),
+    ...(turn.stop === 'emergency' && isOwn ? { wordsNotKept: true as const } : {}),
     ...(turn.body === undefined ? {} : { body: turn.body }),
     ...(turn.reply ? { reply: replyOf(turn.reply) } : {}),
     ...nudgeOf(content, turn.state, language),
@@ -153,19 +157,19 @@ export function attemptFor(
   };
 }
 
+/** His first line, with which the door opens. It is said, though no turn holds it. */
+export const openingOf = (content: ScenarioContent, language: string): string =>
+  lineIn(content, language, ({ stages }) => stages?.[content.stages[0]?.id ?? '']?.fallback?.[0]);
+
 /** What the page needs to open the door: the room, who is in it, and his first line. */
 export function startView(doc: AttemptDoc, content: ScenarioContent, deviceKey: string): AttemptStart {
   const { language } = doc;
   const view = attemptFor('traineeDuring', doc, content, []); // The key is given only before the first turn.
-  const [first] = content.stages;
   return {
     ...view,
     ...{ deviceKey, deviceNo: doc.device.no },
     briefing: lineIn(content, language, (words) => words.briefing),
-    opening: {
-      text: lineIn(content, language, (words) => first && words.stages?.[first.id]?.fallback?.[0]),
-      cue: view.cue,
-    },
+    opening: { text: openingOf(content, language), cue: view.cue },
     scene: { room: content.meta.setting ?? '', figures: content.characters.flatMap(({ figure }) => figure ?? []) },
   };
 }
