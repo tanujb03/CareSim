@@ -69,8 +69,8 @@ export async function listenerMessages({ text, language, scene, before, events }
       const examples = [...yes.map((one) => `yes: "${one}"`), ...not.map((one) => `no: "${one}"`)].join('; ');
       return `- ${id}: ${means ?? usual ?? id.replaceAll('_', ' ')}${examples ? ` (${examples})` : ''}`;
     });
-  // The marks cannot be typed by a trainee: whatever looks like one is taken out of the text.
-  const plain = (one: string) => one.replace(/[<>]/g, ' ');
+  // Neither the marks nor a line of somebody else can be typed by a trainee: "<", ">" and line ends are taken out.
+  const plain = (one: string) => one.replace(/[<>\s\p{Cc}]+/gu, ' ').trim();
   const earlier = before.slice(-4).map((line) => `${line.who}: ${plain(line.text)}`);
   return [
     {
