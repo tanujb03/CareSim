@@ -56,6 +56,7 @@ export default function People() {
           <Person
             key={person.id}
             person={person}
+            place={String(at + 1)}
             facts={facts.filter(({ character }) => character === person.id || (character === undefined && at === 0))}
             chosen={chosen}
             onChoose={choose}
@@ -98,9 +99,16 @@ export default function People() {
   );
 }
 
-type PersonProps = { person: Character; facts: Fact[]; chosen: string | undefined; onChoose: (id: string) => void };
+/** "place" is where this person stands in the scenario. It names their controls, because an ID can hold their name. */
+type PersonProps = {
+  person: Character;
+  place: string;
+  facts: Fact[];
+  chosen: string | undefined;
+  onChoose: (id: string) => void;
+};
 
-function Person({ person, facts, chosen, onChoose }: PersonProps) {
+function Person({ person, place, facts, chosen, onChoose }: PersonProps) {
   const t = useTranslations('studio');
   const language = useLanguageName();
   const nameOf = useNameOf();
@@ -115,16 +123,16 @@ function Person({ person, facts, chosen, onChoose }: PersonProps) {
       <h2 className="heading">{t('person.heading', { name, age: person.age })}</h2>
       <div className="form-half">
         <TextField
-          control={control('studio.person.name', id)}
+          control={control('studio.person.name', place)}
           label={t('person.name')}
           autoComplete="off"
           value={words?.name ?? ''}
           disabledWhy={disabledWhy}
           onChange={(next) => change(write(['text', 'en', 'characters', id, 'name'], next))}
         />
-        <Age person={person} />
+        <Age person={person} place={place} />
         <SelectField
-          control={control('studio.person.speech', id)}
+          control={control('studio.person.speech', place)}
           label={t('person.speaks', { name })}
           options={[
             { value: '', label: t('person.choose') },
@@ -136,7 +144,7 @@ function Person({ person, facts, chosen, onChoose }: PersonProps) {
           onChange={(next) => change(set(at('speechStyle'), next || undefined))}
         />
         <SelectField
-          control={control('studio.person.figure', id)}
+          control={control('studio.person.figure', place)}
           label={t('person.figure')}
           options={[
             { value: '', label: t('person.choose') },
@@ -165,7 +173,7 @@ function Person({ person, facts, chosen, onChoose }: PersonProps) {
               return (
                 <Checkbox
                   key={code}
-                  control={control('studio.person.language', `${id}.${code}`)}
+                  control={control('studio.person.language', `${place}.${code}`)}
                   label={language(code)}
                   on={isOn}
                   disabledWhy={isOn && languages.length === 1 ? t('person.oneLanguage') : undefined}
@@ -184,7 +192,7 @@ function Person({ person, facts, chosen, onChoose }: PersonProps) {
         </fieldset>
       )}
       <TextField
-        control={control('studio.person.persona', id)}
+        control={control('studio.person.persona', place)}
         label={t('person.persona', { name })}
         help={t('person.personaNote')}
         rows={4}
@@ -192,12 +200,12 @@ function Person({ person, facts, chosen, onChoose }: PersonProps) {
         disabledWhy={disabledWhy}
         onChange={(next) => change(write(['text', 'en', 'characters', id, 'persona'], next))}
       />
-      <Known name={name} facts={facts} chosen={chosen} onChoose={onChoose} of={id} />
+      <Known name={name} place={place} facts={facts} chosen={chosen} onChoose={onChoose} of={id} />
     </section>
   );
 }
 
-function Age({ person: { id, age } }: { person: Character }) {
+function Age({ person: { id, age }, place }: Pick<PersonProps, 'person' | 'place'>) {
   const t = useTranslations('studio.person');
   const { change, lockedWhy } = useStudio();
   // What is typed stands until it is a number again, so that somebody can clear the box and write another.
@@ -206,7 +214,7 @@ function Age({ person: { id, age } }: { person: Character }) {
   const isAge = (value: string) => read(value) <= OLDEST;
   return (
     <TextField
-      control={control('studio.person.age', id)}
+      control={control('studio.person.age', place)}
       label={t('age')}
       autoComplete="off"
       value={typed === undefined || (isAge(typed) && read(typed) !== age) ? String(age) : typed}
@@ -223,7 +231,7 @@ function Age({ person: { id, age } }: { person: Character }) {
 type KnownProps = Omit<PersonProps, 'person'> & { name: string; of: string };
 
 /** Every fact, open or secret. A secret always shows its lock, and what stands for it until it is out. */
-function Known({ name, facts, chosen, onChoose, of }: KnownProps) {
+function Known({ name, place, facts, chosen, onChoose, of }: KnownProps) {
   const t = useTranslations('studio.fact');
   const { content, change, lockedWhy, seesSecrets } = useStudio();
   const words = content.text.en?.facts;
@@ -261,7 +269,7 @@ function Known({ name, facts, chosen, onChoose, of }: KnownProps) {
           );
         })}
       </ul>
-      {!lockedWhy && <Button control={control('studio.fact.add', of)} kind="text" label={t('add')} onClick={add} />}
+      {!lockedWhy && <Button control={control('studio.fact.add', place)} kind="text" label={t('add')} onClick={add} />}
     </div>
   );
 }

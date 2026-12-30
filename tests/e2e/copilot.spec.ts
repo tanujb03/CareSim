@@ -128,7 +128,8 @@ for (const [path, states] of Object.entries(PAGES))
 
 test('every built page is on the Copilot’s map, or it is away there', () => {
   const pages = Object.keys(PAGES);
-  for (const page of pages) expect(isOpen(page.replace('[id]', '7')), page).toBe(!AWAY.some((away) => away === page));
+  for (const page of pages)
+    expect(isOpen(page.replace('[id]', '7').replace('[n]', '1')), page).toBe(!AWAY.some((away) => away === page));
   for (const away of AWAY) expect(pages).toContain(away);
 });
 
