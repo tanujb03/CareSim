@@ -133,7 +133,7 @@ describe('a real emergency', () => {
     const because = { ...BATH.text.en?.because, stops: 'You were in danger yourself.' };
     const content: ScenarioContent = {
       ...BATH,
-      events: [...BATH.events, { id: 'real_emergency', group: 'unsafe' }],
+      events: [...BATH.events, { id: 'real_emergency', group: 'unsafe', own: false }],
       rules: [...BATH.rules, { id: 'stops', on: 'real_emergency', do: [{ add: 'trust', by: 0 }] }],
       text: { ...BATH.text, en: { ...BATH.text.en, because } },
     };
