@@ -114,13 +114,13 @@ describe('what leaves for a service', () => {
     });
     const said = `Namaste, I am Asha Pawar, आशा, from Shakti Care Centre. My ID is SHAKTI-0417. Vinayak sir knows me. Write to asha@example.org or 9820012345.`;
     expect(await say(0, said)).toEqual({ text: 'Asha? Leave me in peace.', language: 'en' });
-    await say(1, 'Asha will wait.');
+    await say(1, 'Asha will wait. I come from Shakti, Ashatai says so.');
     expect(sent.length).toBe(4);
     for (const body of sent) {
       const text = JSON.stringify(body);
       // Whole words: "ashamed" is in the examples.
       const [found] =
-        /(?<![\p{L}\p{M}])(asha|pawar|आशा|shakti|vinayak|kulkarni|0417)(?![\p{L}\p{M}])|example\.org|98200/iu.exec(
+        /(?<![\p{L}\p{M}])(asha|ashatai|pawar|आशा|shakti|vinayak|kulkarni|0417)(?![\p{L}\p{M}])|example\.org|98200/iu.exec(
           text,
         ) ?? [];
       expect(found).toBeUndefined();

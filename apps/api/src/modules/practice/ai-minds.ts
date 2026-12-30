@@ -5,8 +5,9 @@ import { type Line, whatHeKnows } from './patient.ts';
 import { type Fault, faultIn } from './reply-check.ts';
 import { lineIn } from './view.ts';
 
-// The two jobs of a turn, done by an AI (SDD 10). Whatever leaves here for a service has gone through `neutral.hide`, and
-// is marked as a person's words, so that it goes only to services that may not train with them (SDD 18).
+// The two jobs of a turn, done by an AI (SDD 10). Whatever was said on the visit goes through `neutral.hide` before it
+// leaves for a service. The scenario itself goes as its author wrote it. All of it is marked as a person's words, so that
+// it reaches only services that may not train with them (SDD 18).
 
 /** For one call. Two of them fit into the time that the Listener leaves. */
 const FOR_ONE_REPLY = 5500;

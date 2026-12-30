@@ -165,8 +165,10 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
           ...(reply ? [{ by: reply.by ?? first, text: reply.text }] : []),
         ]),
     ];
-    const whole = [...people.map(({ login }) => login), ...(centre ? [centre.name] : [])];
-    const neutral = neutralFor({ names: people.map(({ name }) => name), whole, content, told: doc.state.facts });
+    const neutral = neutralFor({
+      ...{ names: people.map(({ name }) => name), whole: people.map(({ login }) => login), centre: centre?.name },
+      ...{ content, told: doc.state.facts },
+    });
     return { content, before: doc.state, lines, neutral };
   }
 

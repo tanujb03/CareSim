@@ -50,6 +50,8 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | A phone without network still shows the conversation after the visit has moved away. It forgets it as soon as it has a network again | S3-03 | It stays: nobody can tell it before |
 | Two devices were tried in Chromium only, not in Safari or Firefox, nor on two real phones | S3-03 | S3-06.4, by hand |
 | A turn that was lost on its way has to be said again by hand. Sending the same one again by itself is missing | S3-03 | S3-06.4 |
+| A name that is also a word, such as Grace or More, leaves for the AI service at the start of a sentence and in small letters, unless "I am" or the like stands before it. So does a single word of the centre's name | S3-04 | Hiding every "more" would take ordinary words away from the Listener. Accepted |
+| Whatever the author of a scenario writes goes to the AI service as it is. A real centre or trainer named there would leave too | S3-04 | A sentence for authors in the studio, S2-06 |
 | A name that is on no page yet, such as somebody to invite, is not known in the browser. If a person says it to the Copilot, it would reach the AI service | S4-01 | S4-02: the server knows the names of the centre |
 | A few names sound too different in their two spellings, such as Gaikwad and गायकवाड. Asked in the other script than the page has, such a name would reach the AI service. The search does not find it either | S4-01 | S4-02, with the names on the server |
 | Whether a screen reader or voice control stops the sparrow was tested only with made-up events, not with NVDA or TalkBack | S4-01 | S4-03, with the panel |
