@@ -7,7 +7,17 @@ import { type Sends, written } from './call.ts';
 import { ASK_AGAIN, codeOf, useSend, willPass } from './data.ts';
 
 /** Those that need a person's own press (API 2.4). */
-type Critical = Extract<Called, 'people.invite' | 'people.setRoles' | 'people.remove' | 'batches.archive'>;
+type Critical = Extract<
+  Called,
+  | 'people.invite'
+  | 'people.setRoles'
+  | 'people.remove'
+  | 'batches.archive'
+  | 'versions.suspend'
+  | 'versions.restore'
+  | 'versions.retire'
+  | 'versions.discard'
+>;
 
 /** Long enough for a call that was still on its way when the connection came back. */
 export const SETTLES = 2000;

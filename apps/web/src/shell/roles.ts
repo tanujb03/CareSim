@@ -5,6 +5,7 @@ import { READY_LANGUAGES } from '@caresim/lang';
 export const isTrainee = ({ active }: Me): boolean => active?.roles.every((role) => role === 'trainee') ?? false;
 
 export const isManager = ({ active }: Me): boolean => active?.roles.includes('manager') ?? false;
+export const isReviewer = ({ active }: Me): boolean => active?.roles.includes('reviewer') ?? false;
 export const isTrainer = ({ active }: Me): boolean => active?.roles.includes('trainer') ?? false;
 
 /** The first page of each person. Trainers and reviewers get theirs with their own chapters. */

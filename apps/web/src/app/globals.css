@@ -48,6 +48,10 @@
 .list > li > svg {
   color: var(--ink-soft);
 }
+.about-safety {
+  display: inline-flex;
+  color: var(--kumkum);
+}
 
 /* The lower half of the door, where the form is. */
 .threshold {

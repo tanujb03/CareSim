@@ -1,0 +1,225 @@
+'use client';
+import { control } from '@caresim/copilot/studio';
+import { Button, Checkbox, EyeIcon, LockIcon, SelectField, Tag, TextField } from '@caresim/ui';
+import { useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
+import { offeredTo, useLanguageName } from '../centre/languages.ts';
+import { addFact, addPerson, type Character, canAddPerson, type Fact, freeId, set, write } from './edits.ts';
+import { FactPanel } from './fact.tsx';
+import { useNameOf, useStudio } from './frame.tsx';
+
+const STYLES = ['short_and_slow', 'clear_and_quick', 'quick_and_tired', 'brisk_and_dry'] as const;
+const FIGURES = ['joshi', 'meera', 'mother', 'fernandes'] as const;
+const OLDEST = 120;
+
+/** The screen StudioPeople: who is in it, what they know, and beside it one fact. */
+export default function People() {
+  const t = useTranslations('studio');
+  const { content, change, lockedWhy } = useStudio();
+  const { characters, facts } = content;
+  const [chosen, setChosen] = useState(() => facts.find(({ visibility }) => visibility === 'hidden')?.id);
+  const beside = useRef<HTMLHeadingElement>(null);
+  const choose = (id: string) => {
+    setChosen(id);
+    // On a phone the fact stands below the list, so it comes into view.
+    requestAnimationFrame(() => beside.current?.focus());
+  };
+  const fact = facts.find(({ id }) => id === chosen);
+  return (
+    <div className="cols-side">
+      <div className="grid gap-6">
+        {characters.length === 0 && <p>{t('person.none')}</p>}
+        {characters.map((person, at) => (
+          <Person
+            key={person.id}
+            person={person}
+            facts={facts.filter(({ character }) => character === person.id || (character === undefined && at === 0))}
+            chosen={chosen}
+            onChoose={choose}
+          />
+        ))}
+        {!lockedWhy && (
+          <p>
+            <Button
+              control={control('studio.addPerson')}
+              kind="paper"
+              label={t('person.add')}
+              disabledWhy={canAddPerson(content) ? undefined : t('person.most')}
+              onClick={() => change((now) => addPerson(freeId('person', now.characters))(now))}
+            />
+          </p>
+        )}
+      </div>
+      <aside data-private>
+        {fact ? (
+          <FactPanel key={fact.id} fact={fact} heading={beside} />
+        ) : (
+          facts.length > 0 && <p className="soft">{t('fact.pickOne')}</p>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+type PersonProps = { person: Character; facts: Fact[]; chosen: string | undefined; onChoose: (id: string) => void };
+
+function Person({ person, facts, chosen, onChoose }: PersonProps) {
+  const t = useTranslations('studio');
+  const language = useLanguageName();
+  const nameOf = useNameOf();
+  const { content, change, lockedWhy: disabledWhy } = useStudio();
+  const { id, languages } = person;
+  const words = content.text.en?.characters?.[id];
+  const name = nameOf(id);
+  const at = (field: string) => ['characters', id, field];
+  const known = (value: string, all: readonly string[]) => (all.includes(value) || !value ? [] : [value]);
+  return (
+    <section className="grid gap-4">
+      <h2 className="heading">{t('person.heading', { name, age: person.age })}</h2>
+      <div className="form-half">
+        <TextField
+          control={control('studio.person.name', id)}
+          label={t('person.name')}
+          autoComplete="off"
+          value={words?.name ?? ''}
+          disabledWhy={disabledWhy}
+          onChange={(next) => change(write(['text', 'en', 'characters', id, 'name'], next))}
+        />
+        <Age person={person} />
+        <SelectField
+          control={control('studio.person.speech', id)}
+          label={t('person.speaks', { name })}
+          options={[
+            { value: '', label: t('person.choose') },
+            ...STYLES.map((style) => ({ value: style, label: t(`speech.${style}`) })),
+            ...known(person.speechStyle ?? '', STYLES).map((value) => ({ value, label: value })),
+          ]}
+          value={person.speechStyle ?? ''}
+          disabledWhy={disabledWhy}
+          onChange={(next) => change(set(at('speechStyle'), next || undefined))}
+        />
+        <SelectField
+          control={control('studio.person.figure', id)}
+          label={t('person.figure')}
+          options={[
+            { value: '', label: t('person.choose') },
+            ...FIGURES.map((figure) => ({ value: figure, label: t(`figures.${figure}`) })),
+            ...known(person.figure ?? '', FIGURES).map((value) => ({ value, label: value })),
+          ]}
+          value={person.figure ?? ''}
+          disabledWhy={disabledWhy}
+          // Every figure has a voice of its own.
+          onChange={(next) =>
+            change((now) => set(at('voice'), next || undefined)(set(at('figure'), next || undefined)(now)))
+          }
+        />
+      </div>
+      {disabledWhy ? (
+        <div className="field">
+          <span className="work-label">{t('person.languages')}</span>
+          <p>{languages.map(language).join(', ')}</p>
+        </div>
+      ) : (
+        <fieldset className="field">
+          <legend>{t('person.languages')}</legend>
+          <div className="flex flex-wrap gap-4">
+            {[...new Set([...offeredTo(languages), ...languages])].map((code) => {
+              const isOn = languages.includes(code);
+              return (
+                <Checkbox
+                  key={code}
+                  control={control('studio.person.language', `${id}.${code}`)}
+                  label={language(code)}
+                  on={isOn}
+                  disabledWhy={isOn && languages.length === 1 ? t('person.oneLanguage') : undefined}
+                  onChange={(on) =>
+                    change(set(at('languages'), on ? [...languages, code] : languages.filter((one) => one !== code)))
+                  }
+                />
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
+      <TextField
+        control={control('studio.person.persona', id)}
+        label={t('person.persona', { name })}
+        help={t('person.personaNote')}
+        rows={4}
+        value={words?.persona ?? ''}
+        disabledWhy={disabledWhy}
+        onChange={(next) => change(write(['text', 'en', 'characters', id, 'persona'], next))}
+      />
+      <Known name={name} facts={facts} chosen={chosen} onChoose={onChoose} of={id} />
+    </section>
+  );
+}
+
+function Age({ person: { id, age } }: { person: Character }) {
+  const t = useTranslations('studio.person');
+  const { change, lockedWhy } = useStudio();
+  // What is typed stands until it is a number again, so that somebody can clear the box and write another.
+  const [typed, setTyped] = useState<string>();
+  const read = (value: string) => (/^\d{1,3}$/.test(value.trim()) ? Number(value) : Number.NaN);
+  const isAge = (value: string) => read(value) <= OLDEST;
+  return (
+    <TextField
+      control={control('studio.person.age', id)}
+      label={t('age')}
+      autoComplete="off"
+      value={typed === undefined || (isAge(typed) && read(typed) !== age) ? String(age) : typed}
+      disabledWhy={lockedWhy}
+      check={(value) => (isAge(value) ? undefined : t('ageWrong'))}
+      onChange={(next) => {
+        setTyped(next);
+        if (isAge(next)) change(set(['characters', id, 'age'], read(next)));
+      }}
+    />
+  );
+}
+
+type KnownProps = Omit<PersonProps, 'person'> & { name: string; of: string };
+
+/** Every fact, open or secret. A secret always shows its lock, and what stands for it until it is out. */
+function Known({ name, facts, chosen, onChoose, of }: KnownProps) {
+  const t = useTranslations('studio.fact');
+  const { content, change, lockedWhy, seesSecrets } = useStudio();
+  const words = content.text.en?.facts;
+  const add = () => {
+    const id = freeId('fact', content.facts);
+    change(addFact(id, of));
+    onChoose(id);
+  };
+  return (
+    <div data-private>
+      <h3 className="heading">{t('knows', { name })}</h3>
+      {!seesSecrets && <p className="small soft">{t('place')}</p>}
+      <ul className="list">
+        {facts.map(({ id, visibility }) => {
+          const isSecret = visibility === 'hidden';
+          const tell = words?.[id]?.tell;
+          const fact = words?.[id]?.fact ?? t('unwritten');
+          return (
+            <li key={id}>
+              <div className="flex-1">
+                <Button
+                  className="text-start"
+                  control={control('studio.fact.row', id)}
+                  kind="text"
+                  label={fact}
+                  expanded={id === chosen}
+                  onClick={() => onChoose(id)}
+                />
+                <p className="small soft">{!isSecret ? t('fromStart') : tell ? t('until', { tell }) : t('noTell')}</p>
+              </div>
+              <Tag icon={isSecret ? LockIcon : EyeIcon} tone={isSecret ? 'plain' : 'soft'}>
+                {t(isSecret ? 'secret' : 'open')}
+              </Tag>
+            </li>
+          );
+        })}
+      </ul>
+      {!lockedWhy && <Button control={control('studio.fact.add', of)} kind="text" label={t('add')} onClick={add} />}
+    </div>
+  );
+}

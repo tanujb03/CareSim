@@ -29,6 +29,29 @@ export async function menuOf(page: Page, name: string, what: string) {
   await page.getByRole('menuitem', { name: what }).click();
 }
 
+/** A copy of Mr. Joshi's visit, open as a draft on its first page. The three scenarios themselves stay as they are. */
+export async function copyScenario(page: Page, name: string, who: Staff = 'trainer') {
+  await signIn(page, who);
+  await page.goto('/scenarios');
+  await page.getByRole('button', { name: 'New scenario' }).click();
+  const box = page.getByRole('dialog', { name: 'New scenario' });
+  await box.getByLabel('Start from an example').check();
+  await box.getByLabel('Which one?').selectOption('Mr. Joshi doesn’t want a bath');
+  await box.getByLabel('What is it called?').fill(name);
+  await box.getByRole('button', { name: 'Make the draft' }).click();
+  await page.waitForURL(/\/scenarios\/[0-9a-f-]{36}\/versions\/1\/people$/);
+  await page.getByRole('heading', { name, level: 1 }).waitFor();
+}
+
+/** Opens the box for something in the menu of a scenario. */
+async function askAbout(page: Page, who: Staff, title: string, what: string) {
+  await signIn(page, who);
+  await page.goto('/scenarios');
+  await page.getByRole('button', { name: `More for ${title}` }).click();
+  await page.getByRole('menuitem', { name: what }).click();
+  await page.getByRole('dialog').waitFor();
+}
+
 /**
  * How to open every built page, in each of its states that shows other controls. A test fails when a built page is not
  * here, so a new screen cannot be forgotten.
@@ -381,6 +404,60 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.route('**/api/v1/notifications?*', (route) => route.fulfill({ json: { items } }));
       await page.goto('/messages');
       await page.getByText('The extra tablet, 2 hours ago').waitFor();
+    },
+  },
+  '/scenarios': {
+    'as a trainer': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/scenarios');
+      await page.getByRole('row', { name: /Mr. Joshi doesn’t want a bath/ }).waitFor();
+    },
+    'as a trainee, who may not': async (page) => {
+      await signIn(page, 'trainee');
+      await page.goto('/scenarios');
+      await page.getByText('This page belongs to people who write or review scenarios').waitFor();
+    },
+    'with the box for a new one': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/scenarios');
+      await page.getByRole('button', { name: 'New scenario' }).click();
+      await page.getByLabel('Copy a scenario').check();
+      await page.getByLabel('Which one?').waitFor();
+    },
+    'pausing one': async (page) => {
+      await askAbout(page, 'trainer', 'The extra tablet', 'Pause');
+    },
+    'retiring one': async (page) => {
+      await askAbout(page, 'anyManager', 'The extra tablet', 'Retire');
+    },
+    'throwing away a draft': async (page) => {
+      // Several tests open this, and each needs a draft with a name of its own.
+      const name = `A draft to throw away ${Date.now()}`;
+      await copyScenario(page, name);
+      await askAbout(page, 'trainer', name, 'Throw away the draft');
+    },
+  },
+  '/scenarios/[id]/versions/[n]/people': {
+    'of a draft': async (page) => {
+      await copyScenario(page, 'A draft with people');
+      await page.getByLabel('What Mr. Joshi lets slip').waitFor();
+    },
+    'of a live version, which nobody can change': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/scenarios');
+      await page.getByRole('link', { name: 'Open Mr. Joshi doesn’t want a bath' }).click();
+      await page.getByText('Version 1 is live and cannot be changed.').waitFor();
+      await page.getByLabel('What Mr. Joshi lets slip').waitFor();
+    },
+    'of an empty scenario': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/scenarios');
+      await page.getByRole('button', { name: 'New scenario' }).click();
+      await page.getByLabel('What is it called?').fill('An empty one');
+      await page.getByRole('button', { name: 'Make the draft' }).click();
+      await page.getByRole('button', { name: 'Add a person' }).click();
+      await page.getByRole('button', { name: 'Add a fact' }).click();
+      await page.getByRole('group', { name: 'Is it a secret?' }).waitFor();
     },
   },
 };

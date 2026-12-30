@@ -9,6 +9,7 @@ import {
   type FewPlaces,
   GraduationCapIcon,
   HistoryIcon,
+  MapIcon,
   type Place,
   SettingsIcon,
   SideNavigation,
@@ -18,7 +19,7 @@ import {
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
-import { isManager, isTrainee, isTrainer } from './roles.ts';
+import { isManager, isReviewer, isTrainee, isTrainer } from './roles.ts';
 import { SignedIn } from './signed-in.tsx';
 
 /** The frame of every page for people who are signed in. */
@@ -34,7 +35,16 @@ function usePlaces(me: Me): Place[] {
   const t = useTranslations('shell');
   const path = usePathname();
   const isAt = (href: string) => path === href || path.startsWith(`${href}/`);
-  type Name = 'visits' | 'people' | 'assignments' | 'batches' | 'activity' | 'settings' | 'messages' | 'me';
+  type Name =
+    | 'visits'
+    | 'people'
+    | 'assignments'
+    | 'scenarios'
+    | 'batches'
+    | 'activity'
+    | 'settings'
+    | 'messages'
+    | 'me';
   // Only pages that exist. The others join with the chapters that build them.
   const place = (name: Name, icon: Place['icon'], href = `/${name}`, also = href): Place => ({
     ...{ control: control(`nav.${name}`), label: t(name), href, icon },
@@ -50,7 +60,8 @@ function usePlaces(me: Me): Place[] {
     place('settings', SettingsIcon, '/centre/settings'),
   ];
   const visits = isTrainer(me) ? [place('assignments', ClipboardListIcon)] : [];
-  const work = [...visits, ...(isManager(me) ? centre : isTrainer(me) ? [place('batches', UsersIcon)] : [])];
+  const studio = isTrainer(me) || isReviewer(me) || isManager(me) ? [place('scenarios', MapIcon)] : [];
+  const work = [...visits, ...studio, ...(isManager(me) ? centre : isTrainer(me) ? [place('batches', UsersIcon)] : [])];
   return [...work, { ...place('messages', BellIcon), count: me.unread }, own];
 }
 
