@@ -132,10 +132,11 @@ export function turnsFor(
 }
 
 /** What anyone may see of an attempt that is still open, on a device that is not the active one (INV-07). */
-export const elsewhere = (doc: AttemptDoc): z.infer<typeof AttemptElsewhere> => ({
+export const elsewhere = (doc: AttemptDoc, sameBrowser: boolean): z.infer<typeof AttemptElsewhere> => ({
   ...{ id: doc._id, title: titleIn(doc.title, doc.language) },
   startedAt: doc.startedAt.toISOString(),
   elsewhere: true,
+  ...(sameBrowser ? { sameBrowser } : {}),
 });
 
 /** The one function that prepares an attempt for a viewer (API 6). */
@@ -161,10 +162,15 @@ export function attemptFor(
 export const openingOf = (content: ScenarioContent, language: string): string =>
   lineIn(content, language, ({ stages }) => stages?.[content.stages[0]?.id ?? '']?.fallback?.[0]);
 
-/** What the page needs to open the door: the room, who is in it, and his first line. */
-export function startView(doc: AttemptDoc, content: ScenarioContent, deviceKey: string): AttemptStart {
+/** What the page needs to open the door: the room, who is in it, his first line, and what was said until now. */
+export function startView(
+  doc: AttemptDoc,
+  content: ScenarioContent,
+  deviceKey: string,
+  turns: readonly TurnDoc[] = [],
+): AttemptStart {
   const { language } = doc;
-  const view = attemptFor('traineeDuring', doc, content, []); // The key is given only before the first turn.
+  const view = attemptFor('traineeDuring', doc, content, turns);
   return {
     ...view,
     ...{ deviceKey, deviceNo: doc.device.no },

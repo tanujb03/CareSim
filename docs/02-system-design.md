@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.19, locked** |
+| Version | **1.20, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -40,11 +40,12 @@
 | 1.12 | Day 3 | 9.3 | The server can work out a device key again, for the same request sent twice | Section 16.1 asks that the same request gives the first result. With the hash alone, a lost answer would lose the key | Agreed by the lead |
 | 1.13 | Day 4 | 14.2, 14.4 | An AI service is shown marks in place of names, IDs and centre details. The key or press that stops the sparrow does only that | Section 18 forbids those words, and did not say how the Copilot does without them. A press that means "stop" could otherwise hit a button that has just moved under the finger | Agreed by the lead |
 | 1.14 | Day 4 | 15.2, 24 | Mr. Joshi speaks with a ready Indian voice of a speech service, which Tanuj chose by ear. SP-7 asks about that voice | Tanuj heard every sample of the described voices, and none sounded Indian | Agreed by the lead |
-| 1.15 | Day 4 | 10.2, 18, 21 | What a person types goes only to services that may not train with it | Google's free plan may train with what it gets, and people may read it | Agreed by the lead |
-| 1.16 | Day 4 | 6 | A hidden fact may have a second list, `namedBy`: the words that count as naming it | One list did two jobs. To keep a secret its words must be broad, to notice that a trainee has named it they must be narrow | The lead and the coordinator, while Tanuj asked to go on without them |
-| 1.17 | Day 4 | 6, 10.1 | A rule may name who answers when it has run. CHK-20 looks at that name too. The Patient gives no body cue | Two people are in the room, and the scenario decides who answers, not an AI. The cue comes from the stage and is shown before his words | Agreed by the lead |
-| 1.18 | Day 4 | 18 | Which names an AI provider never receives: the trainee's, and those of trainers and managers | It said "no names". A classmate's name that somebody says can't be told from an ordinary word | Agreed by the lead |
-| 1.19 | Day 4 | 4.1, 18 | Both safety events are listened for on every visit. The third turn with abuse stops it. The words of an emergency are not kept. `evals` may import the practice module | The design said "repeated" and gave no number. An emergency may be about the trainee's own health. What is measured has to be what runs | Agreed by the lead |
+| 1.15 | Day 4 | 19 | A visit that moved away says "This visit moved to another device at 4:32" | The person in front of the old device may not be the one who moved it | Agreed by the lead |
+| 1.16 | Day 4 | 10.2, 18, 21 | What a person types goes only to services that may not train with it | Google's free plan may train with what it gets, and people may read it | Agreed by the lead |
+| 1.17 | Day 4 | 6 | A hidden fact may have a second list, `namedBy`: the words that count as naming it | One list did two jobs. To keep a secret its words must be broad, to notice that a trainee has named it they must be narrow | The lead and the coordinator, while Tanuj asked to go on without them |
+| 1.18 | Day 4 | 6, 10.1 | A rule may name who answers when it has run. CHK-20 looks at that name too. The Patient gives no body cue | Two people are in the room, and the scenario decides who answers, not an AI. The cue comes from the stage and is shown before his words | Agreed by the lead |
+| 1.19 | Day 4 | 18 | Which names an AI provider never receives: the trainee's, and those of trainers and managers | It said "no names". A classmate's name that somebody says can't be told from an ordinary word | Agreed by the lead |
+| 1.20 | Day 4 | 4.1, 18 | Both safety events are listened for on every visit. The third turn with abuse stops it. The words of an emergency are not kept. `evals` may import the practice module | The design said "repeated" and gave no number. An emergency may be about the trainee's own health. What is measured has to be what runs | Agreed by the lead |
 
 ---
 
@@ -1180,7 +1181,7 @@ Y = yes. O = own only. B = own batches. C = with the trainee's consent. T = time
 | Speech output fails | Text continues | Next voice source |
 | Server slept with work waiting | Debrief appears a little late | On waking, overdue jobs run first |
 | Connection lost | "Reconnecting", message kept on the device | Sent once on return, same turn ID |
-| Device moved | "You continued on another device" | Conversation cleared here |
+| Device moved | "This visit moved to another device at 4:32" | Conversation cleared here |
 | Server asleep | Landing works; "Waking up, about a minute" | Health request sent on page load |
 | Database unavailable | "We can't save right now" | No turn accepted; nothing pretended |
 | 3D fails or is slow | Still pictures | Level lowered and remembered |

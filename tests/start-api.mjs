@@ -178,6 +178,17 @@ await db.collection('notifications').insertMany(
     createdAt: new Date(Date.now() - (2 - n) * 7_200_000),
   })),
 );
+// For the visits on two phones (../visit): the bath 40 times, one for each repeat.
+const { STAND_IN_DELAY } = process.env;
+if (STAND_IN_DELAY) {
+  const bath = await db.collection('scenarioVersions').findOne({ _id: '0193f2a0-7777-7abc-8def-012345678900' });
+  await db.collection('scenarioVersions').insertMany(
+    Array.from({ length: 40 }, (_, n) => {
+      const end = `7abc-8def-0123456789${String(n).padStart(2, '0')}`;
+      return { ...bath, _id: `0193f2a0-7788-${end}`, scenarioId: `0193f2a0-6688-${end}`, status: 'published' };
+    }),
+  );
+}
 await client.close();
 
-await import('../apps/api/dist/main.js');
+await import(STAND_IN_DELAY ? './slow-api.mjs' : '../apps/api/dist/main.js');

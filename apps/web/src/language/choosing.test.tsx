@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import type { Me } from '@caresim/contracts';
 import { type Language, loadMessages, NOT_TRANSLATED } from '@caresim/lang';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import MePage from '../app/(home)/me/page.tsx';
@@ -10,6 +10,11 @@ import { type Look, readLook } from '../look.ts';
 import { Providers } from '../providers.tsx';
 import { firstOf } from '../shell/roles.ts';
 import { SignedIn } from '../shell/signed-in.tsx';
+
+// A part of Me is loaded when it is first shown, and on a busy laptop that took longer than the usual second. This test
+// measures no speed.
+configure({ asyncUtilTimeout: 5000 });
+vi.setConfig({ testTimeout: 20_000 });
 
 // Only English is ready until S5-03, so choosing is tested here, with a list of its own.
 const given = vi.hoisted(() => ({ ready: [] as string[] }));

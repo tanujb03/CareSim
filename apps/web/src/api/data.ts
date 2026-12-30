@@ -3,7 +3,7 @@ import type { AnswerOf, Me } from '@caresim/contracts';
 import { QueryClient, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import type { Called } from './addresses.ts';
-import { CallFailed, call, type Extra, type Sends } from './call.ts';
+import { CallFailed, call, type Extra, follow, type Sends } from './call.ts';
 
 /** While nobody answers, we ask again by ourselves this often. */
 export const ASK_AGAIN = 5000;
@@ -73,13 +73,13 @@ export function useMe(): Me {
   return data;
 }
 
-/** Sends a change, with the value that proves it comes from our own page (API 2.2). */
-export function useSend() {
+/** Does it with the value that proves it comes from our own page (API 2.2), and again if that may help. */
+function useProof() {
   const data = useQueryClient();
   return useCallback(
-    async <K extends Called>(id: K, sends: Sends<K>, extra: Extra = {}): Promise<AnswerOf<K>> => {
+    async <T>(work: (proof: Extra) => Promise<T>, extra: Extra): Promise<T> => {
       const me = data.getQueryData(ME.queryKey);
-      const send = (as = me) => call(id, sends, { ...extra, antiForgery: as?.antiForgery });
+      const send = (as = me) => work({ ...extra, antiForgery: as?.antiForgery });
       try {
         return await send();
       } catch (error) {
@@ -98,4 +98,21 @@ export function useSend() {
     },
     [data],
   );
+}
+
+/** Sends a change. */
+export function useSend() {
+  const proven = useProof();
+  return useCallback(
+    <K extends Called>(id: K, sends: Sends<K>, extra: Extra = {}): Promise<AnswerOf<K>> =>
+      proven((proof) => call(id, sends, proof), extra),
+    [proven],
+  );
+}
+export type Send = ReturnType<typeof useSend>;
+
+/** The same for a route that answers bit by bit. */
+export function useFollow(): typeof follow {
+  const proven = useProof();
+  return useCallback((id, sends, extra, hear) => proven((proof) => follow(id, sends, proof, hear), extra), [proven]);
 }

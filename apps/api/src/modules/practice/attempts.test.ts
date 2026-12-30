@@ -641,10 +641,12 @@ describe('INV-07: the active device', () => {
     await other.signIn(login);
     const stub = { id: visit.id, title: BATH.text.en?.title, startedAt: expect.any(String), elsewhere: true };
     expect((await get(other, visit.id)).answer).toEqual(stub);
-    expect((await get(phone, visit.id)).answer).toEqual(stub);
+    // The same sign-in, without its key: its tab was closed.
+    const own = { ...stub, sameBrowser: true };
+    expect((await get(phone, visit.id)).answer).toEqual(own);
     // Sending something is not enough: it has to be the right key, with the number of today.
     for (const wrong of [{ 'x-device-key': 'a'.repeat(64) }, { 'x-device-no': '2' }])
-      expect((await get(phone, visit.id, { ...device, ...wrong })).answer).toEqual(stub);
+      expect((await get(phone, visit.id, { ...device, ...wrong })).answer).toEqual(own);
     await does('pause');
     expect((await get(other, visit.id)).answer).toEqual(stub);
     expect((await get(phone, visit.id, device)).answer).toMatchObject({ status: 'paused', cue: 'wary' });

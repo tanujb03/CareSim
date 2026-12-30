@@ -23,7 +23,7 @@ import { ApiError, toApiError } from '../../http/errors.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { newToken } from '../../keyed.ts';
-import { CLOSING, isActiveDevice, isClaimed, isOpen, notClaimed } from './attempts.ts';
+import { CLOSING, deviceMoved, isActiveDevice, isClaimed, isOpen, notClaimed } from './attempts.ts';
 import type { Minds, Moment } from './minds.ts';
 import { neutralFor } from './neutral.ts';
 import { speakerOf } from './patient.ts';
@@ -87,7 +87,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
   /** Step 1: "Check the session, permission and mode." The router has checked the first two. */
   async function check(caller: Session, id: string, device: Device | undefined): Promise<AttemptDoc> {
     const doc = await attempts.get(scopes.self(caller), id);
-    if (!isActiveDevice(doc, device)) throw new ApiError('DEVICE_MOVED');
+    if (!isActiveDevice(doc, device)) throw deviceMoved(doc);
     if (doc.needsPhoto && isOpen(doc) && (await photos.count(await scopes.attempt(caller, id))) === 0)
       throw new ApiError('PHOTO_NEEDED');
     return doc;
@@ -126,7 +126,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
     asked: TurnInput,
   ): Promise<TurnDoc | undefined> {
     const doc = await attempts.get(scopes.self(caller), id);
-    if (!isActiveDevice(doc, device)) throw new ApiError('DEVICE_MOVED');
+    if (!isActiveDevice(doc, device)) throw deviceMoved(doc);
     const saved = await savedTurn(caller, id, asked.turnId);
     if (saved && isSame(saved, asked)) return saved;
     // Whatever number it came with: this turn has its place already, with other words.
@@ -380,7 +380,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
     /** For a page whose stream broke off (API 9.2). "Not found" means: send the same turn again. */
     async saved(caller: Session, id: string, turnId: string, device: Device | undefined) {
       const doc = await attempts.get(scopes.self(caller), id);
-      if (!isActiveDevice(doc, device)) throw new ApiError('DEVICE_MOVED');
+      if (!isActiveDevice(doc, device)) throw deviceMoved(doc);
       const turn = await savedTurn(caller, id, turnId);
       if (!turn) throw new ApiError(isClaimed(doc) && doc.claim?.turnId === turnId ? 'TURN_IN_PROGRESS' : 'NOT_FOUND');
       return liveTurn(turn, (await versions.get(scopes.centre(caller), doc.versionId)).content, doc.language);

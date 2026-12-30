@@ -122,7 +122,8 @@ export function newPhone(server: TestServer, own: Record<string, string> = {}) {
       if (value) jar.set(name, value);
       else jar.delete(name);
     }
-    const answer = res.text ? res.json() : undefined;
+    // A stream is no JSON. Those tests read `text`.
+    const answer = res.text && !res.headers.get('content-type')?.includes('event-stream') ? res.json() : undefined;
     if (answer?.antiForgery) headers['x-anti-forgery'] = answer.antiForgery;
     return { ...res, answer };
   }

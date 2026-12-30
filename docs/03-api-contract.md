@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.14, locked** |
+| Version | **1.15, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 129 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -28,8 +28,9 @@
 | 1.10 | Day 3 | Section 5.1: `closed` in `reply`. The 30th turn closes a visit without an ending, and the page could not know | Agreed by the lead |
 | 1.11 | Day 3 | Section 3: Version has `note`, `pausedBecause` and `findingsAre`, all optional. Both screens show what the author told the reviewer and why a scenario was paused, and nothing could. A page must not read "nothing found" at once as "checked" | Agreed by the lead |
 | 1.12 | Day 4 | Section 3: Assignment has `scenarioId`, optional, for a trainer or manager only. A draft could not say which languages are ready. Section 4.5: update, open and reopen can answer `LANGUAGE_NOT_READY`, because a language can be switched off while a draft waits | Agreed by the lead |
-| 1.13 | Day 4 | Section 4.4: a fact in a scenario may have `namedBy`, optional, beside `guardTerms`. One list could not both keep a secret and notice that a trainee has named it | The lead and the coordinator, while Tanuj asked to go on without them |
-| 1.14 | Day 4 | Section 4.4: a rule in a scenario may have `answeredBy`, optional. Two people are in the room, and the scenario decides who answers, not an AI. `reply` in TurnView has `by`, optional, because the page could not say who spoke. Section 5.1: `safetyStop` has a `kind`, because the two lead to different pages. TurnView has `wordsNotKept`: what somebody says in a real emergency is not kept | Agreed by the lead |
+| 1.13 | Day 3 | Sections 4.6 and 7.2: `attempts.move` can answer `DEVICE_MOVED`; `DEVICE_MOVED` says when. Two devices can ask at once; the screen Elsewhere shows the time. Section 3: AttemptView elsewhere has `sameBrowser`, when the visit was last held by this same sign-in. The page can then say Carry on | Agreed by the lead |
+| 1.14 | Day 4 | Section 4.4: a fact in a scenario may have `namedBy`, optional, beside `guardTerms`. One list could not both keep a secret and notice that a trainee has named it | The lead and the coordinator, while Tanuj asked to go on without them |
+| 1.15 | Day 4 | Section 4.4: a rule in a scenario may have `answeredBy`, optional. Two people are in the room, and the scenario decides who answers, not an AI. `reply` in TurnView has `by`, optional, because the page could not say who spoke. Section 5.1: `safetyStop` has a `kind`, because the two lead to different pages. TurnView has `wordsNotKept`: what somebody says in a real emergency is not kept, and only the trainee sees that there was one | Agreed by the lead |
 
 ---
 
@@ -132,7 +133,7 @@ Only the fields that matter to a caller. Exact limits live in the Zod schemas.
 | **AssignmentSettings** | `batchId`, `recipientIds` or everyone, `mode`: guided or independent, `languages`, `inputs`: text, voice or both, `due`, `limit`, `camera`: off, presence or presence_photo; `supervised`, `hints`, `exceptions` (`traineeId`, `due`, `limit`) |
 | **Assignment** | `id`, `rev`, `status`, scenario title and `version`, AssignmentSettings, for a trainer or manager also `scenarioId`, for a trainee also `briefing`, `contentNote`, `attemptsLeft`, `myStatus` and what will be recorded, **before** they start |
 | **AttemptStart** | AttemptView, `deviceKey`, `deviceNo`, `briefing`, `opening` (`text`, `cue`, `audioUrl`), `scene`: which room and figure |
-| **AttemptView** | `id`, `kind`, `mode`, `status`, `n`, `language`, `mood`: 1 to 5, `cue`, `nudge`, `spokenTurns`, `turns` (TurnView), `endedAs`. **On any other device only:** `id`, `title`, `startedAt`, `elsewhere`: true |
+| **AttemptView** | `id`, `kind`, `mode`, `status`, `n`, `language`, `mood`: 1 to 5, `cue`, `nudge`, `spokenTurns`, `turns` (TurnView), `endedAs`. **On any other device only:** `id`, `title`, `startedAt`, `elsewhere`: true, and `sameBrowser`: true if the visit was last held by this same sign-in |
 | **AttemptSummary** | `id`, `kind`, `title`, `status`, `started`, `garland`: list of bloom, half, droop or knot; `reviewed`, `shared` |
 | **TurnInput** | `turnId`, `n`: the last turn number seen, `text`: up to 2,000 characters, `heard`: speech before correction, `input`: text or voice, `body`: up to 3 of `event`, `source`; `voice`: `ms`, `pauses`, `wordsPerMinute`, `overlaps`. **`text`, `body` or both, never neither** |
 | **TurnView** | `turnId`, `n`, `at`, `text`, `wordsNotKept`: yes, if it sounded like a real emergency, and for the trainee alone, `body`, `cue`, `reply` (`text`, `language`, `audioUrl`, `by`: the character who says it, only when the scenario has more than one), `hint`, `nudge` (`afterMs`, `cue`, `description`): what his body does if nothing is said for a while. After the attempt also `events`, `moodChange`, `because` |
@@ -288,7 +289,7 @@ Routes marked **D** need the device headers from section 2.3. A trainee's own at
 | **attempts.resume**<br>`POST /attempts/:id/resume` | trainee, trainer, reviewer | – | AttemptView | `DEVICE_MOVED`, `INVALID_STATE` | **N** **D** |
 | **attempts.finish**<br>`POST /attempts/:id/finish` | trainee, trainer, reviewer | – | AttemptView, `completed` | `TURN_IN_PROGRESS`, `DEVICE_MOVED`, `INVALID_STATE` | **C** **D** |
 | **attempts.abandon**<br>`POST /attempts/:id/abandon` | trainee, trainer, reviewer | – | AttemptView, `abandoned` | `DEVICE_MOVED`, `INVALID_STATE` | **C** **D** |
-| **attempts.move**<br>`POST /attempts/:id/device` | trainee | `secret`, `reason`: closed_tab, battery, network or other | AttemptStart with a new device key | `BAD_CREDENTIALS`, `SIGN_IN_LOCKED`, `INVALID_STATE`, `CONSENT_REQUIRED` | **N** **A** **G** |
+| **attempts.move**<br>`POST /attempts/:id/device` | trainee | `secret`, `reason`: closed_tab, battery, network or other | AttemptStart with a new device key | `BAD_CREDENTIALS`, `SIGN_IN_LOCKED`, `DEVICE_MOVED`, `INVALID_STATE`, `CONSENT_REQUIRED` | **N** **A** **G** |
 | **attempts.photo**<br>`PUT /attempts/:id/photo` | trainee | JPEG, at most 60 KB | Nothing | `CONSENT_REQUIRED`, `DEVICE_MOVED`, `INVALID_STATE` | **N** **D** **G** |
 | **attempts.signals**<br>`POST /attempts/:id/signals` | trainee | 1 to 20 of `kind`, `count`, `ms`, `turn` | Nothing | `DEVICE_MOVED` | **N** **D** |
 | **attempts.transcript**<br>`GET /attempts/:id/turns` | trainee, trainer, reviewer | – | List of TurnView, once no longer in progress | `INVALID_STATE` | – |
@@ -385,7 +386,7 @@ Two health routes sit outside `/api/v1`: `/health` and `/ready`.
 | `attempts.get` | Device headers are optional. Without the right ones, an open attempt gives only the stub |
 | `attempts.abandon` | Clears any turn in progress. A lost phone is handled by moving the attempt first |
 | `attempts.start` | Starting a `preview` or `demo` ends the previous one of the same kind. Nobody should be blocked by a tab they closed |
-| `attempts.move` | A new device needs its own consent for the camera and start photo. If the same browser is only reopening a closed tab, it is recorded as `reopened`, and **not** as a signal |
+| `attempts.move` | A new device needs its own consent for the camera and start photo. If the same browser is only reopening a closed tab, it is recorded as `reopened`, and **not** as a signal. If another device moved the visit while this request was on its way, the answer is `DEVICE_MOVED`. Asking again moves it |
 | `attempts.turn` | `PHOTO_NEEDED` if the assignment asks for a start photo and none has arrived |
 | `debrief.get` | While `preparing`, ask every 2 seconds for 30 seconds, then every 10 |
 | `notifications.list` | Ask once a minute, only while the page is visible |
@@ -512,7 +513,7 @@ Every error has the same shape: `code`, `message` in the person's language, `ret
 | `TURN_IN_PROGRESS` | 409 | later | This attempt is still working on a turn |
 | `TURN_OUT_OF_ORDER` | 409 | no | `details.n` gives the last saved turn. Fetch the attempt |
 | `TURN_LOST` | 409 | no | The turn could not be saved. Fetch the attempt, then decide |
-| `DEVICE_MOVED` | 409 | no | The attempt continues on another device. Clear the screen |
+| `DEVICE_MOVED` | 409 | no | The attempt continues on another device. Clear the screen. `details.at` says when it moved, if it did |
 | `SCORES_FIRST` | 409 | no | Give your own scores before seeing or changing AI results |
 | `RATE_LIMITED` | 429 | later | Too many requests. `Retry-After` says how long |
 | `DEMO_LIMIT` | 429 | no | Demo limit reached. Offer the version that needs no AI |

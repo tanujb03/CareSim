@@ -1792,7 +1792,7 @@ export const ROUTES = {
     body: MoveAttempt,
     output: AttemptStart,
     status: 200,
-    errors: ['BAD_CREDENTIALS', 'SIGN_IN_LOCKED', 'INVALID_STATE', 'CONSENT_REQUIRED'],
+    errors: ['BAD_CREDENTIALS', 'SIGN_IN_LOCKED', 'DEVICE_MOVED', 'INVALID_STATE', 'CONSENT_REQUIRED'],
     roles: ['trainee'],
     scope: 'attempt',
     critical: false,

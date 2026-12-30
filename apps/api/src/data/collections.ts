@@ -4,9 +4,11 @@ import type {
   CentreRole,
   Framework,
   Goal,
+  MoveAttempt,
   Purpose,
   ScenarioContent,
   Settings,
+  Signal,
   TurnInput,
   Version,
 } from '@caresim/contracts';
@@ -107,9 +109,15 @@ export type DeviceDoc = {
   hash: string;
   /** What makes the key impossible to guess. Without the server's own key it says nothing about it. */
   chance: string;
-  /** The sign-in that got the key. */
+  /** The sign-in that got the key: a tab that was closed by accident is told apart from another phone by it. */
   signInId: string;
+  /** Since when it is the active one, and after which turn. */
+  since: Date;
+  turn: number;
 };
+/** A fact about a visit, never a score (SDD 11.4). S5-05 adds the others. */
+export type SignalDoc = OfAttempt & Pick<Signal, 'kind' | 'count' | 'turn'> & { at: Date; reason?: MoveReason };
+export type MoveReason = MoveAttempt['reason'];
 /** Who works on a turn now, and until when nobody else may (SDD 9.1). */
 export type ClaimDoc = { token: string; turnId: string; until: Date };
 /** How trust moved in one turn, or a knot where something unsafe happened (SDD 12.7). */
@@ -158,6 +166,8 @@ export type AttemptDoc = CentreDoc & {
   spokenTurns: number;
   /** One flower for each saved turn. */
   garland: Flower[];
+  /** What the trainer asked for. */
+  camera: AssignmentSettings['camera'];
   /** The visit was set with a start photo, so no turn is taken before there is one. */
   needsPhoto?: boolean;
   state: State;
@@ -333,7 +343,7 @@ export type ScopedDocs = {
   turns: TurnDoc;
   debriefs: OfAttempt & { version: number };
   reviews: OfAttempt & { createdAt: Date };
-  signals: OfAttempt & { kind: string };
+  signals: SignalDoc;
   photos: OfAttempt & { deleteBy: Date };
   grants: GrantDoc;
   audit: AuditDoc;

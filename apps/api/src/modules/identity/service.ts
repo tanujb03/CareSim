@@ -83,6 +83,15 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
   const deviceHash = (device: string) => keyed(keys.session, 'device', device);
   const antiForgeryOf = (token: string) => keyed(keys.csrf, 'anti-forgery', token);
 
+  /**
+   * Somebody who is signed in shows again that it is them. Counted for this sign-in, and not for the device: whoever
+   * holds an unlocked phone can delete its cookies.
+   */
+  const prove = ({ login, secretHash }: UserDoc, signIn: SignIn, secret: string): Promise<void> =>
+    locks.guard({ login, device: signIn.id, isKnown: true }, async () => {
+      if (!(await isSecret(secretHash, secret))) throw new ApiError('BAD_CREDENTIALS');
+    });
+
   const isTrainee = (own: readonly OwnMembership[], { operator, login }: UserDoc) =>
     !operator && !isEmail(login) && own.every(({ roles }) => roles.every((role) => role === 'trainee'));
 
@@ -211,6 +220,12 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
      */
     attemptKey: (attemptId: string, no: number, chance: string): string =>
       keyed(keys.fingerprint, 'attempt-device', attemptId, String(no), chance),
+    /** The PIN or password again, before a visit moves to another device (SDD 9.3). */
+    async proveSecret({ userId }: Session, signIn: SignIn, secret: string): Promise<void> {
+      const user = await repo.user(userId);
+      if (!user) throw new ApiError('UNAUTHENTICATED');
+      await prove(user, signIn, secret);
+    },
     /** A new one-time code for one login: the code itself, to be shown once, and what is saved of it. */
     newCode(
       login: string,
@@ -393,14 +408,9 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       const user = await repo.user(userId);
       if (!user) throw new ApiError('UNAUTHENTICATED');
       newSecretProblem('next', user.login, next);
-      const { login, secretHash } = user;
+      const { secretHash } = user;
       const device = deviceHash(browser.recognise());
-      // Counted for this sign-in, and not for the device: whoever holds an unlocked phone can delete its cookies.
-      await locks
-        .guard({ login, device: signIn.id, isKnown: true }, async () => {
-          if (!(await isSecret(secretHash, current))) throw new ApiError('BAD_CREDENTIALS');
-        })
-        .catch(inCommonWords);
+      await prove(user, signIn, current).catch(inCommonWords);
       if (secretHash === undefined) throw new ApiError('BAD_CREDENTIALS');
       const nextHash = await hashSecret(next);
       await together(client, async (session) => {
