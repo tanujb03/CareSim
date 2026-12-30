@@ -230,7 +230,7 @@
     align-items: center;
     margin-bottom: var(--door-gap);
   }
-  .tabs button {
+  .tabs :is(button, a) {
     appearance: none;
     flex: none;
     background: none;
@@ -243,16 +243,21 @@
     color: var(--ink-soft);
     cursor: pointer;
   }
-  .tabs button[aria-selected="true"] {
+  .tabs a {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+  }
+  .tabs :is([aria-selected="true"], [aria-current="page"]) {
     color: var(--ink);
     font-weight: 700;
     border-color: var(--ink);
   }
-  .tabs button:focus-visible {
+  .tabs :is(button, a):focus-visible {
     outline-offset: calc(-1 * var(--rule-3));
   }
   @media (pointer: coarse) {
-    .tabs button {
+    .tabs :is(button, a) {
       min-height: var(--finger);
     }
   }
