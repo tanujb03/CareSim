@@ -4,5 +4,5 @@ import { VisitFrame } from './visit-frame.tsx';
 
 /** Everything of a visit in one piece, so that nothing has to be loaded any more when it moves away. */
 export default function OpenVisit({ id }: { id: string }) {
-  return <VisitFrame id={id}>{(attempt) => <Said attempt={attempt} />}</VisitFrame>;
+  return <VisitFrame id={id}>{({ attempt }) => <Said attempt={attempt} />}</VisitFrame>;
 }

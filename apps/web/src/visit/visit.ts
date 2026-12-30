@@ -5,6 +5,7 @@ import { ASK_AGAIN, codeOf, type Send, willPass } from '../api/data.ts';
 import { newId } from '../api/new-id.ts';
 import type { deviceKeys } from './device-keys.ts';
 import type { takeTab } from './one-tab.ts';
+import { waitFor } from './wait-for.ts';
 
 /** SDD 9.3. */
 export const HEARTBEAT = 15_000;
@@ -14,10 +15,23 @@ const TURN = 60_000;
 const CLOSING_TAB = 400;
 
 type Full = Exclude<AttemptView, { elsewhere: true }>;
-/** The visit as this device sees it. What only starting and moving bring is missing after a refresh. */
-export type Attempt = Full & Partial<Pick<AttemptStart, 'briefing' | 'opening' | 'scene'>>;
+/** The visit as this device sees it. */
+export type Attempt = Full;
 export type Reason = Sends<'attempts.move'>['body']['reason'];
-type Said = Omit<Sends<'attempts.turn'>['body'], 'turnId' | 'n'>;
+export type Said = Omit<Sends<'attempts.turn'>['body'], 'turnId' | 'n'>;
+/** Why his answer does not come yet. In each case the words are kept here and sent again by themselves. */
+export type Trouble = 'noConnection' | 'cannotSave' | 'busy';
+/** What was said, for as long as it is not saved. */
+export type Saying = { readonly said: Said; readonly trouble?: Trouble };
+export type Here = {
+  readonly at: 'here';
+  readonly attempt: Attempt;
+  readonly saying?: Saying | undefined;
+  /** They want a break. It begins on the page at once, also while the server cannot be told yet. */
+  readonly resting?: boolean | undefined;
+};
+/** Is there a break? After 30 quiet minutes the visit pauses by itself (SDD 5.3). `false`: they are on their way back. */
+export const isResting = ({ attempt, resting }: Here): boolean => resting ?? attempt.status === 'paused';
 
 /** Where the visit stands, for this tab. Only "here" holds a word of the conversation (INV-07). */
 export type Standing =
@@ -34,7 +48,7 @@ export type Standing =
       readonly movedAt?: string;
       readonly sameBrowser?: boolean;
     }
-  | { readonly at: 'here'; readonly attempt: Attempt };
+  | Here;
 
 type Parts = {
   readonly id: string;
@@ -43,7 +57,30 @@ type Parts = {
   readonly keys: Pick<typeof deviceKeys, 'of' | 'keep' | 'forget'>;
   readonly takeTab: typeof takeTab;
 };
+type Hear = (heard: Heard<'attempts.turn'>) => void;
 export type Visit = ReturnType<typeof createVisit>;
+
+/** The same turn again after 2, 4, and then every 8 seconds (SDD 19). */
+const AGAIN = [2000, 4000, 8000];
+/** An AI service at its limit needs longer, and every try costs one of its calls. */
+const BUSY_AGAIN = [5000, 10_000, 20_000, 30_000];
+/** Whether he is still at it, or whether a break may begin. */
+const LOOK_AGAIN = 2000;
+const nth = (waits: readonly number[], n: number): number => waits[Math.min(n, waits.length - 1)] ?? LOOK_AGAIN;
+
+/** What may pass, and how long until it is worth another try. Nothing: the words go back to the person. */
+function troubleOf(error: unknown, failures: number): { trouble?: Trouble; wait: number } | undefined {
+  const code = codeOf(error);
+  const told = error instanceof CallFailed && error.opensAt ? error.opensAt.getTime() - Date.now() : 0;
+  if (code === 'UNREACHABLE') return { trouble: 'noConnection', wait: nth(AGAIN, failures) };
+  if (code === 'DB_UNAVAILABLE') return { trouble: 'cannotSave', wait: nth(AGAIN, failures) };
+  if (code === 'AI_BUSY') return { trouble: 'busy', wait: Math.max(told, nth(BUSY_AGAIN, failures)) };
+  // A second movement too soon, or many people behind one address. Nobody is told off: it only takes a moment longer.
+  if (code === 'RATE_LIMITED') return { wait: Math.max(told, 1000) };
+  // "Retry: once" (API 7.2).
+  if (code === 'INTERNAL' && failures === 0) return { wait: LOOK_AGAIN };
+  return undefined;
+}
 
 const isOver = ({ status }: Attempt) => status !== 'active' && status !== 'paused';
 /** The visit is not this person's: somebody else has signed in meanwhile, in another tab. */
@@ -73,6 +110,7 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
    * turn. So we ask for it more often.
    */
   let answerUntil = 0;
+  let pausing: Promise<void> | undefined;
   const nextBeat = () => (Date.now() < answerUntil ? ASK_AGAIN : HEARTBEAT);
 
   function giveUpTab(): void {
@@ -133,7 +171,7 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     if (!isOver(attempt)) timer = setTimeout(beat, nextBeat());
   }
   function here(attempt: Attempt): void {
-    show({ at: 'here', attempt });
+    show({ ...(standing.at === 'here' ? standing : {}), at: 'here', attempt });
     // Nobody can act in it any more, so every tab may show it.
     if (isOver(attempt)) giveUpTab();
   }
@@ -165,7 +203,7 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     // Meanwhile the page may have heard of a newer turn by itself.
     if ('elsewhere' in answer) take(answer);
     else if (answer.n >= standing.attempt.n) {
-      answerUntil = 0;
+      if (answer.n > standing.attempt.n) answerUntil = 0;
       hold({ ...standing.attempt, ...answer });
     }
   }
@@ -186,6 +224,148 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
   const change = (to: Partial<Attempt>) => {
     if (standing.at === 'here') here({ ...standing.attempt, ...to });
   };
+  const mark = (to: Pick<Here, 'saying' | 'resting'>) => {
+    if (standing.at === 'here') show({ ...standing, ...to });
+  };
+  const nIs = () => (standing.at === 'here' ? standing.attempt.n : undefined);
+
+  /** Sends one turn once, and shows what comes back. */
+  async function sendTurn(body: Sends<'attempts.turn'>['body'], hear: Hear): Promise<void> {
+    if (standing.at !== 'here') return;
+    const mine = work;
+    const { cue, description, mood } = standing.attempt;
+    try {
+      await asActive((extra) =>
+        follow('attempts.turn', { params: { id }, body }, extra, (heard) => {
+          if (mine.signal.aborted || standing.at !== 'here') return;
+          const { turns, status } = standing.attempt;
+          if (heard.event === 'cue') change(heard.data);
+          if (heard.event === 'reply') {
+            const { turn, closed, ended, safetyStop } = heard.data;
+            const over = safetyStop ? ('stopped' as const) : ('completed' as const);
+            const end = { status: closed ? over : status, ...(ended ? { endedAs: ended } : {}) };
+            const { nudge: _, ...before } = standing.attempt;
+            const nudge = turn.nudge ? { nudge: turn.nudge } : {};
+            const all = [...turns.filter(({ turnId }) => turnId !== turn.turnId), turn];
+            const spokenTurns = before.spokenTurns + (turn.body ? 0 : 1);
+            show({ ...standing, saying: undefined });
+            here({ ...before, ...nudge, spokenTurns, turns: all, n: turn.n, ...end });
+          }
+          hear(heard);
+        }),
+      );
+    } catch (error) {
+      // His body goes back to how it was (SDD 9.1).
+      change({ cue, description, mood });
+      throw error;
+    }
+  }
+
+  /**
+   * "Connection lost: asks for the saved turn; if it was never saved, sends it again with the same ID" (Screens,
+   * PracticeThinking). Gives "saved" once the page has it, "working" while he is still at it, and else "unknown".
+   */
+  async function askFor(turnId: string): Promise<'saved' | 'working' | 'unknown'> {
+    const mine = work;
+    try {
+      await asActive(async (extra) => {
+        await send('attempts.savedTurn', { params: { id, turnId } }, extra).catch((error) => {
+          // This turn, and not the visit.
+          if (codeOf(error) === 'NOT_FOUND') throw new Error('No such turn');
+          throw error;
+        });
+      });
+      if (mine.signal.aborted) return 'unknown';
+      await catchUp();
+      return 'saved';
+    } catch (error) {
+      return codeOf(error) === 'TURN_IN_PROGRESS' ? 'working' : 'unknown';
+    }
+  }
+
+  /** The same turn with the same ID, until it is saved or until it cannot be said any more. Then it throws why. */
+  async function sayUntilSaved(said: Said, hear: Hear): Promise<void> {
+    if (standing.at !== 'here') return;
+    const mine = work;
+    const turnId = newId();
+    const { n } = standing.attempt;
+    const has = () => standing.at === 'here' && standing.attempt.turns.some((turn) => turn.turnId === turnId);
+    for (let failures = 0; !mine.signal.aborted; failures++) {
+      try {
+        return await sendTurn({ turnId, n, ...said }, hear);
+      } catch (error) {
+        if (mine.signal.aborted) return;
+        const code = codeOf(error);
+        const passes = troubleOf(error, failures);
+        if (passes) {
+          mark({ saying: { said, ...(passes.trouble ? { trouble: passes.trouble } : {}) } });
+          await waitFor(passes.wait, mine.signal, code === 'UNREACHABLE');
+        } else if (code === 'INVALID_STATE' && isPausedIn(error)) {
+          // Nobody said anything for 30 minutes. "The page resumes, then sends the same turnId again" (API 5).
+          await resumed();
+          continue;
+        } else if (code !== 'TURN_IN_PROGRESS' && code !== 'TURN_LOST' && code !== 'TURN_OUT_OF_ORDER') throw error;
+        // Whatever it was, the server may have it all the same, or still be at it.
+        for (;;) {
+          if (mine.signal.aborted) return;
+          const found = await askFor(turnId);
+          if (found === 'saved' || has()) return;
+          if (found === 'unknown') break;
+          mark({ saying: { said } });
+          await waitFor(LOOK_AGAIN, mine.signal);
+        }
+        if (passes) {
+          // During a break nothing is said for them.
+          while (standing.at === 'here' && isResting(standing) && !mine.signal.aborted)
+            await waitFor(LOOK_AGAIN, mine.signal);
+          continue;
+        }
+        // Something else was saved meanwhile, or is under way: what a closed tab said. Then this is no answer to it.
+        if (code === 'TURN_IN_PROGRESS') answerUntil = Date.now() + TURN;
+        await catchUp().catch(() => undefined);
+        if (mine.signal.aborted || has()) return;
+        if (code !== 'TURN_LOST' || nIs() !== n) throw error;
+      }
+    }
+  }
+  const isPausedIn = (error: unknown) =>
+    error instanceof CallFailed && error.details !== undefined && Reflect.get(error.details, 'status') === 'paused';
+
+  /** Asks again and again until the server knows it, or `isWanted` says that nobody wants it any more. */
+  async function untilDone(isWanted: () => boolean, ask: () => Promise<Full | undefined>): Promise<void> {
+    const mine = work;
+    for (let failures = 0; isWanted() && !mine.signal.aborted; failures++) {
+      try {
+        const answer = await ask();
+        if (!mine.signal.aborted && answer) here({ ...answer });
+        return;
+      } catch (error) {
+        if (mine.signal.aborted) return;
+        // While he answers, "the button simply waits" (SDD 9.1).
+        const passes = codeOf(error) === 'TURN_IN_PROGRESS' ? { wait: LOOK_AGAIN } : troubleOf(error, failures);
+        if (!passes) {
+          await catchUp().catch(() => undefined);
+          return;
+        }
+        await waitFor(passes.wait, mine.signal, codeOf(error) === 'UNREACHABLE');
+      }
+    }
+  }
+  const step = async (name: 'attempts.pause' | 'attempts.resume'): Promise<Full | undefined> => {
+    let answer: AttemptView | undefined;
+    await asActive(async (extra) => {
+      answer =
+        name === 'attempts.pause'
+          ? await send(name, { params: { id }, body: { break: true } }, extra)
+          : await send(name, { params: { id } }, extra);
+    });
+    return answer && !('elsewhere' in answer) ? answer : undefined;
+  };
+  const resumed = () =>
+    untilDone(
+      () => standing.at === 'here',
+      () => step('attempts.resume'),
+    );
 
   /** Asks whether the visit is still here: every 15 seconds, and at once when somebody looks at the page again. */
   function beat(): void {
@@ -270,36 +450,42 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
       });
     },
 
-    /** Says or does something in the visit. `hear` gets each event as it comes. */
-    async say(said: Said, hear: (heard: Heard<'attempts.turn'>) => void = () => {}): Promise<void> {
-      if (standing.at !== 'here') return;
-      const mine = work;
-      const { n, cue, mood } = standing.attempt;
-      const body = { turnId: newId(), n, ...said };
-      const talk = (extra: Extra) =>
-        follow('attempts.turn', { params: { id }, body }, extra, (heard) => {
-          if (mine.signal.aborted || standing.at !== 'here') return;
-          const { turns, status } = standing.attempt;
-          if (heard.event === 'cue') change({ cue: heard.data.cue, mood: heard.data.mood });
-          if (heard.event === 'reply') {
-            const { turn, closed, ended } = heard.data;
-            const end = { status: closed ? ('completed' as const) : status, ...(ended ? { endedAs: ended } : {}) };
-            change({ turns: [...turns.filter(({ turnId }) => turnId !== turn.turnId), turn], n: turn.n, ...end });
-          }
-          hear(heard);
-        });
+    /**
+     * Says or does something in the visit, and comes back when it is saved. What may pass is tried again by itself, and
+     * `saying` says why it takes so long. Throws if it cannot be said any more: then the words belong to the person again.
+     * `hear` gets each event as it comes.
+     */
+    async say(said: Said, hear: Hear = () => {}): Promise<void> {
+      if (standing.at !== 'here' || talking > 0) return;
       talking += 1;
+      mark({ saying: { said } });
       try {
-        await asActive(talk).finally(() => {
-          talking -= 1;
-        });
-      } catch (error) {
-        // His body goes back to how it was (SDD 9.1). Then we ask: the visit may have moved, or the turn is saved after all.
-        change({ cue, mood });
-        if (codeOf(error) === 'TURN_IN_PROGRESS') answerUntil = Date.now() + TURN;
-        beat();
-        throw error;
+        await sayUntilSaved(said, hear);
+      } finally {
+        talking -= 1;
+        mark({ saying: undefined });
+        // Somebody may have taken the visit while nobody was listening.
+        if (standing.at === 'here' && !isOver(standing.attempt)) beat();
       }
+    },
+
+    /** A break begins on the page at once, whatever is under way. The server is told as soon as it can be. */
+    async rest(): Promise<void> {
+      if (standing.at !== 'here' || standing.resting || isOver(standing.attempt)) return;
+      mark({ resting: true });
+      pausing = untilDone(
+        () => standing.at === 'here' && standing.resting === true && standing.attempt.status === 'active',
+        () => step('attempts.pause'),
+      );
+      await pausing;
+    },
+    /** Back to him, at once as well. */
+    async goBack(): Promise<void> {
+      if (standing.at !== 'here') return;
+      mark({ resting: false });
+      await pausing;
+      if (standing.at === 'here' && standing.resting === false && standing.attempt.status === 'paused') await resumed();
+      if (standing.at === 'here' && standing.resting === false) mark({ resting: undefined });
     },
   };
 }

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { CallFailed } from '../api/call.ts';
 import type { Send } from '../api/data.ts';
 import { deviceKeys } from './device-keys.ts';
-import { createVisit, HEARTBEAT, type Visit } from './visit.ts';
+import { createVisit, HEARTBEAT, type Standing, type Visit } from './visit.ts';
 
 const ID = '0193f2a0-7777-7abc-8def-012345678901';
 const [KEY, NEW_KEY] = ['a'.repeat(64), 'b'.repeat(64)];
@@ -12,14 +12,13 @@ const WORDS = 'I asked him whether I may come in';
 const AT = '2026-12-27T11:02:00.000Z';
 const turn = { turnId: ID, n: 1, at: AT, text: WORDS, cue: 'wary' };
 const FULL = {
-  ...{ id: ID, kind: 'assigned', mode: 'independent', status: 'active', n: 1, language: 'en', mood: 2, cue: 'wary' },
-  ...{ spokenTurns: 1, turns: [turn] },
-} as const satisfies AttemptView;
-const STARTED = {
-  ...FULL,
-  ...{ deviceKey: NEW_KEY, deviceNo: 2, briefing: 'A bath', opening: { text: 'Who is it?', cue: 'wary' } },
-  scene: { room: 'bedroom', figures: ['joshi'] },
-} satisfies AttemptStart;
+  ...({ id: ID, kind: 'assigned', mode: 'independent', status: 'active' } as const),
+  ...{ n: 1, language: 'en', mood: 2, cue: 'wary' },
+  ...{ description: 'He looks away', spokenTurns: 1, turns: [turn] },
+  ...{ briefing: 'A bath', opening: { text: 'Who is it?', cue: 'wary' } },
+  scene: { room: 'bedroom', figures: ['joshi'], people: [{ id: 'joshi', name: 'Mr. Joshi' }] },
+} satisfies AttemptView;
+const STARTED = { ...FULL, deviceKey: NEW_KEY, deviceNo: 2 } satisfies AttemptStart;
 const STUB = { id: ID, title: 'The bath', startedAt: AT, elsewhere: true } as const;
 const moved = () => new CallFailed('DEVICE_MOVED', 'x', { at: AT });
 
@@ -49,10 +48,13 @@ function tab(
     sent.push({ id, key: extra?.device?.key });
     return answers[id]?.();
   };
+  /** The ID of each turn that was sent. */
+  const turnIds: string[] = [];
   const visit = createVisit({
     ...{ id: ID, keys, takeTab },
     send: ((id, _, extra) => answer(id, extra)) as Send,
-    follow: async (id, _, extra, hear) => {
+    follow: async (id, sends, extra, hear) => {
+      turnIds.push((sends as unknown as { body: { turnId: string } }).body.turnId);
       const how = await answer(id, extra);
       if (how === 'reacts, then fails') {
         hear({ event: 'cue', data: { cue: 'turns_away', description: 'He turns away', mood: 1 } } as never);
@@ -64,7 +66,15 @@ function tab(
   });
   const close = visit.open();
   closing.push(close);
-  return { visit, sent, close };
+  return { visit, sent, turnIds, close };
+}
+const notFound = () => {
+  throw new CallFailed('NOT_FOUND', 'x');
+};
+/** Lets the time pass that it needs, and gives what comes of it. */
+async function wait<T>(what: Promise<T>, ms: number): Promise<T> {
+  await vi.advanceTimersByTimeAsync(ms);
+  return what;
 }
 const isAt = (visit: Visit, at: string) => vi.waitFor(() => expect(visit.now().at).toBe(at));
 /** Everything the browser still has of the visit. */
@@ -161,12 +171,12 @@ describe('INV-07 in the browser: the device that lost the visit', () => {
       'attempts.turn': () => {
         throw new CallFailed('TURN_LOST', 'x');
       },
-      'attempts.heartbeat': () => {
+      'attempts.savedTurn': () => {
         throw moved();
       },
     });
     await isAt(visit, 'here');
-    await expect(visit.say({ text: 'Namaste', input: 'text' })).rejects.toMatchObject({ code: 'TURN_LOST' });
+    void visit.say({ text: 'Namaste', input: 'text' }).catch(() => undefined);
     await vi.advanceTimersByTimeAsync(0);
     expect(visit.now()).toEqual({ at: 'elsewhere', movedAt: AT });
   });
@@ -212,13 +222,13 @@ describe('an answer that was lost, or came late', () => {
       },
     });
     Object.assign(all, { 'attempts.get': () => two, 'attempts.heartbeat': () => ({ status: 'active', n: 2 }) });
-    await expect(visit.say({ text: 'Saved', input: 'text' })).rejects.toMatchObject({ code: 'UNREACHABLE' });
-    await vi.advanceTimersByTimeAsync(0);
+    await wait(visit.say({ text: 'Saved', input: 'text' }), 2000);
     expect(visit.now()).toEqual({ at: 'here', attempt: two });
-    expect(sent.at(-1)).toEqual({ id: 'attempts.get', key: KEY });
+    expect(sent.filter(({ id }) => id === 'attempts.turn')).toHaveLength(1);
+    expect(sent.slice(-3, -1).map(({ id }) => id)).toEqual(['attempts.savedTurn', 'attempts.get']);
   });
 
-  test('still no network: the page keeps what it has, and catches up with a later heartbeat', async () => {
+  test('no network: the words are kept, the page says why it waits, and it goes on when the network is back', async () => {
     let isOff = false;
     const offline = (answer: unknown) => () => {
       if (isOff) throw new CallFailed('UNREACHABLE', 'x');
@@ -227,11 +237,14 @@ describe('an answer that was lost, or came late', () => {
     const { visit, all } = await begin({ 'attempts.turn': offline(undefined) });
     isOff = true;
     Object.assign(all, { 'attempts.get': offline(two), 'attempts.heartbeat': offline({ status: 'active', n: 2 }) });
-    await expect(visit.say({ text: 'Saved', input: 'text' })).rejects.toMatchObject({ code: 'UNREACHABLE' });
+    Object.assign(all, { 'attempts.savedTurn': offline(undefined) });
+    const said = { text: 'Saved', input: 'text' } as const;
+    const saying = visit.say(said);
     await vi.advanceTimersByTimeAsync(HEARTBEAT);
-    expect(visit.now()).toEqual({ at: 'here', attempt: FULL });
+    expect(visit.now()).toEqual({ at: 'here', attempt: FULL, saying: { said, trouble: 'noConnection' } });
     isOff = false;
-    await vi.advanceTimersByTimeAsync(HEARTBEAT);
+    window.dispatchEvent(new Event('online'));
+    await saying;
     expect(visit.now()).toEqual({ at: 'here', attempt: two });
   });
 
@@ -244,10 +257,13 @@ describe('an answer that was lost, or came late', () => {
       'attempts.turn': () => {
         throw new CallFailed('TURN_IN_PROGRESS', 'x');
       },
+      // It is about another turn than the one that is under way.
+      'attempts.savedTurn': notFound,
     };
     const { visit, sent } = tab(answers);
     await isAt(visit, 'elsewhere');
     await visit.move({ secret: '123456', reason: 'closed_tab' });
+    Object.assign(answers, { 'attempts.get': () => ({ ...before }) });
     await expect(visit.say({ text: 'Hello?', input: 'text' })).rejects.toMatchObject({ code: 'TURN_IN_PROGRESS' });
     expect(visit.now()).toMatchObject({ at: 'here', attempt: { turns: [] } });
     Object.assign(answers, {
@@ -298,11 +314,11 @@ describe('an answer that was lost, or came late', () => {
   test('his body goes back to how it was when a turn is not saved', async () => {
     const { visit } = await begin({ 'attempts.turn': () => 'reacts, then fails' });
     const seen: unknown[] = [];
-    const lost = visit.say({ text: 'Hurry up', input: 'text' }, () => seen.push(visit.now()));
-    await expect(lost).rejects.toMatchObject({ code: 'AI_BUSY' });
-    expect(seen).toMatchObject([{ attempt: { mood: 1, cue: 'turns_away' } }]);
+    const said = { text: 'Hurry up', input: 'text' } as const;
+    void visit.say(said, () => seen.push(visit.now()));
     await vi.advanceTimersByTimeAsync(0);
-    expect(visit.now()).toEqual({ at: 'here', attempt: FULL });
+    expect(seen).toMatchObject([{ attempt: { mood: 1, cue: 'turns_away' } }]);
+    expect(visit.now()).toEqual({ at: 'here', attempt: FULL, saying: { said, trouble: 'busy' } });
   });
 
   test('a page that the browser brings back begins again: another tab may have the visit by now', async () => {
@@ -408,6 +424,133 @@ describe('one tab', () => {
   });
 });
 
+describe('INV-08 what somebody says is never lost, and sent again with the same ID', () => {
+  const SAID = { text: 'May I sit here?', input: 'text' } as const;
+  const fails = (code: ConstructorParameters<typeof CallFailed>[0], details?: object) => () => {
+    throw new CallFailed(code, 'x', details as never);
+  };
+  async function here(answers: Answers) {
+    deviceKeys.keep(ID, { deviceKey: KEY, deviceNo: 1 });
+    const all: Answers = {
+      'attempts.get': () => FULL,
+      'attempts.heartbeat': () => ({ status: 'active', n: 1 }),
+      'attempts.savedTurn': notFound,
+      ...answers,
+    };
+    const one = tab(all);
+    await isAt(one.visit, 'here');
+    return { ...one, all, now: () => one.visit.now() as Extract<Standing, { at: 'here' }> };
+  }
+
+  test('the database is away: again after 2, 4 and then every 8 seconds, and the page says so', async () => {
+    const { visit, all, turnIds, now } = await here({ 'attempts.turn': fails('DB_UNAVAILABLE') });
+    const saying = visit.say(SAID);
+    const times: number[] = [];
+    for (let second = 0; second < 31; second++) {
+      const before = turnIds.length;
+      await vi.advanceTimersByTimeAsync(second === 0 ? 0 : 1000);
+      if (turnIds.length > before || second === 0) times.push(second);
+    }
+    expect(times).toEqual([0, 2, 6, 14, 22, 30]);
+    expect(now()).toMatchObject({ attempt: { n: 1 }, saying: { said: SAID, trouble: 'cannotSave' } });
+    all['attempts.turn'] = () => 'saved';
+    await wait(saying, 8000);
+    expect(new Set(turnIds).size).toBe(1);
+    expect(now()).toMatchObject({ attempt: { n: 2 } });
+    expect(now().saying).toBeUndefined();
+  });
+
+  test('every AI service is busy: longer and longer waits, because each try costs a call', async () => {
+    const { visit, turnIds, now } = await here({ 'attempts.turn': fails('AI_BUSY') });
+    void visit.say(SAID);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(turnIds).toHaveLength(4);
+    expect(now().saying).toEqual({ said: SAID, trouble: 'busy' });
+  });
+
+  test('a second movement too soon waits and is sent, and nobody is told off', async () => {
+    const { visit, all, turnIds, now } = await here({ 'attempts.turn': fails('RATE_LIMITED') });
+    const doing = visit.say({ body: [{ event: 'came_to_level', source: 'button' }] });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(now().saying?.trouble).toBeUndefined();
+    all['attempts.turn'] = () => 'saved';
+    await wait(doing, 1000);
+    expect(turnIds).toHaveLength(2);
+  });
+
+  test('after 30 quiet minutes it goes on by itself, with the same turn', async () => {
+    const answers: Answers = { 'attempts.turn': fails('INVALID_STATE', { status: 'paused' }) };
+    const { visit, all, sent, turnIds, now } = await here(answers);
+    all['attempts.resume'] = () => {
+      all['attempts.turn'] = () => 'saved';
+      return FULL;
+    };
+    await visit.say(SAID);
+    expect(sent.map(({ id }) => id)).toContain('attempts.resume');
+    expect([turnIds.length, new Set(turnIds).size, now().attempt.n]).toEqual([2, 1, 2]);
+  });
+
+  test('he is still at it, though the connection broke: it waits for his answer, and sends nothing twice', async () => {
+    const answers: Answers = { 'attempts.turn': fails('UNREACHABLE'), 'attempts.savedTurn': fails('TURN_IN_PROGRESS') };
+    const { visit, all, turnIds, now } = await here(answers);
+    const saying = visit.say(SAID);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(now().saying).toEqual({ said: SAID });
+    Object.assign(all, { 'attempts.savedTurn': () => turn, 'attempts.get': () => ({ ...FULL, n: 2 }) });
+    await wait(saying, 2000);
+    expect(turnIds).toHaveLength(1);
+    expect(now().attempt.n).toBe(2);
+  });
+
+  test('something else was saved in its place: the words go back to the person', async () => {
+    const { visit, all, turnIds, now } = await here({ 'attempts.turn': fails('TURN_OUT_OF_ORDER', { n: 2 }) });
+    all['attempts.get'] = () => ({ ...FULL, n: 2 });
+    await expect(visit.say(SAID)).rejects.toMatchObject({ code: 'TURN_OUT_OF_ORDER' });
+    expect([turnIds.length, now().attempt.n, now().saying]).toEqual([1, 2, undefined]);
+  });
+
+  describe('a break', () => {
+    test('begins at once while he is still answering, and his answer is not lost', async () => {
+      const inTheMiddle = Promise.withResolvers<string>();
+      const { visit, all, now } = await here({
+        'attempts.turn': () => inTheMiddle.promise,
+        'attempts.pause': fails('TURN_IN_PROGRESS'),
+      });
+      const saying = visit.say(SAID);
+      const resting = visit.rest();
+      expect(now().resting).toBe(true);
+      await vi.advanceTimersByTimeAsync(4000);
+      inTheMiddle.resolve('saved');
+      await saying;
+      all['attempts.pause'] = () => ({ ...now().attempt, status: 'paused' });
+      await wait(resting, 2000);
+      expect(now()).toMatchObject({ resting: true, attempt: { n: 2, status: 'paused' } });
+      all['attempts.resume'] = () => ({ ...now().attempt, status: 'active' });
+      await visit.goBack();
+      expect(now()).toMatchObject({ resting: undefined, attempt: { n: 2, status: 'active' } });
+    });
+
+    test('begins without a network too, and nothing is said for anybody until they come back', async () => {
+      const off = fails('UNREACHABLE');
+      const { visit, all, turnIds, now } = await here({ 'attempts.turn': off, 'attempts.pause': off });
+      const saying = visit.say(SAID);
+      await vi.advanceTimersByTimeAsync(0);
+      void visit.rest();
+      Object.assign(all, {
+        'attempts.turn': () => 'saved',
+        'attempts.pause': () => ({ ...FULL, status: 'paused' }),
+        'attempts.heartbeat': () => ({ status: now().attempt.status, n: now().attempt.n }),
+      });
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect([turnIds.length, now().resting, now().attempt.status]).toEqual([1, true, 'paused']);
+      all['attempts.resume'] = () => FULL;
+      await visit.goBack();
+      await wait(saying, 2000);
+      expect([new Set(turnIds).size, now().attempt.n]).toEqual([1, 2]);
+    });
+  });
+});
+
 describe('bringing it here', () => {
   test('keeps the key in session storage only, and says it with every call', async () => {
     const { visit, sent } = tab({
@@ -424,10 +567,9 @@ describe('bringing it here', () => {
     expect(localStorage).toHaveLength(0);
     await vi.advanceTimersByTimeAsync(HEARTBEAT);
     await visit.say({ text: 'Namaste', input: 'text' });
-    expect(sent.slice(-2)).toEqual([
-      { id: 'attempts.heartbeat', key: NEW_KEY },
-      { id: 'attempts.turn', key: NEW_KEY },
-    ]);
+    const ids = sent.slice(2);
+    expect(ids).toContainEqual({ id: 'attempts.turn', key: NEW_KEY });
+    expect(new Set(ids.map(({ key }) => key))).toEqual(new Set([NEW_KEY]));
     expect(visit.now()).toMatchObject({ attempt: { n: 2, turns: [{ n: 1 }, { n: 2 }] } });
   });
 
