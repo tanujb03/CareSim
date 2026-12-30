@@ -18,6 +18,8 @@ import { useNewVersion } from './new-version.ts';
 import { createSaver, type Saver, type Saving } from './saver.ts';
 
 type Studio = {
+  /** As the API has it. What is written stands in `content`. */
+  version: Version;
   content: ScenarioContent;
   /** Changes the draft here at once. It saves by itself a second later. */
   change: (edit: Edit) => void;
@@ -40,7 +42,7 @@ export function useNameOf(): (id: string | undefined) => string {
   return (id) => (id && text.en?.characters?.[id]?.name) || t('nameless');
 }
 
-const PARTS = ['people'] as const;
+const PARTS = ['people', 'words', 'goals'] as const;
 /** "Saved just now" is true for this long. */
 const JUST_NOW = 60_000;
 
@@ -114,8 +116,8 @@ function Open({ me, version: one, scenario: all, children }: OpenProps) {
   const content = lockedWhy ? one.content : saving.content;
   const sees = seesSecrets(me);
   const studio = useMemo(
-    () => ({ content, change: saver.change, lockedWhy, seesSecrets: sees }),
-    [content, saver, lockedWhy, sees],
+    () => ({ version: one, content, change: saver.change, lockedWhy, seesSecrets: sees }),
+    [one, content, saver, lockedWhy, sees],
   );
   return (
     <StudioContext value={studio}>

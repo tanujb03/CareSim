@@ -173,6 +173,18 @@ export const DESCRIBE = {
   'studio.person.speech': 'How this person speaks. Saves by itself.',
   'studio.person.figure': 'What this person looks like. Saves by itself.',
   'studio.person.language': 'Ticks one language that this person speaks. Saves by itself.',
+  'studio.words.which': 'Chooses which words of the scenario stand in the table.',
+  'studio.goal.row': 'One goal of this scenario. Shows what a trainee does to reach it.',
+  'studio.goal.add': 'Asks which goal to add.',
+  'studio.goal.from': 'Chooses whether the goal comes from the course or from the centre. Nothing is added yet.',
+  'studio.goal.which': 'Chooses the goal. Nothing is added yet.',
+  'studio.goal.text': 'The words of a new goal of the centre.',
+  'studio.goal.do': 'Adds the goal to this scenario.',
+  'studio.goal.leave': 'Closes the question. Nothing is added.',
+  'studio.goal.shows': 'Something a trainee does. Ticked: it shows this goal. Saves by itself.',
+  'studio.goal.more': 'Adds something else that shows this goal. Saves by itself.',
+  'studio.goal.source': 'Opens the course on the page of those who wrote it.',
+  'studio.goal.drop': 'Removes the goal from this scenario. The goal itself stays.',
 } as const satisfies Record<OpenControlName, string>;
 
 /** One control as the Copilot is shown it (API 3). */

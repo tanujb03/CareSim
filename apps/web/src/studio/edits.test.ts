@@ -72,3 +72,34 @@ test('two people and ten secrets are the most', () => {
   expect([edits.canHideMore(bath), edits.canHideMore(full)]).toEqual([true, false]);
   expect(ScenarioContent.safeParse(full).success).toBe(true);
 });
+
+test('a removed fact comes back with all that belongs to it, and what was written meanwhile stays', () => {
+  const after = edits.dropFact('fear_of_falling')(bath);
+  const later = edits.write(['text', 'en', 'title'], 'Another name')(after);
+  const back = edits.undo(bath, after)(later);
+  expect(back.text.en?.title).toBe('Another name');
+  const byId = <T extends { id: string }>(list: T[]) => [...list].sort((a, b) => (a.id < b.id ? -1 : 1));
+  expect(byId(back.facts)).toEqual(byId(bath.facts));
+  expect(byId(back.rules)).toEqual(byId(bath.rules));
+  expect(back.text.en?.facts).toEqual(bath.text.en?.facts);
+});
+
+test('a goal is added, shown by what a trainee does, and removed again', () => {
+  const id = '0193f2a0-0000-7006-8000-000000000777';
+  const added = edits.addGoal(id, 'official')(bath);
+  expect(edits.shownBy(added, id)).toEqual([]);
+  expect(errors(added)).toContainEqual(expect.stringContaining('CHK-08'));
+  const shown = edits.setShown(id, 'greeted', true)(added);
+  expect(edits.shownBy(shown, id)).toEqual(['greeted']);
+  expect(errors(shown).filter((one) => one.startsWith('CHK-08'))).toEqual([]);
+  expect(edits.shownBy(edits.setShown(id, 'greeted', false)(shown), id)).toEqual([]);
+  expect(edits.dropGoal(id)(shown)).toEqual(bath);
+  expect(ScenarioContent.safeParse(shown).success).toBe(true);
+});
+
+test('a full scenario listens for nothing more, and what it lists already may be used', () => {
+  expect(bath.events).toHaveLength(30);
+  expect([edits.canUse(bath, 'greeted'), edits.canUse(bath, 'reported_accurately')]).toEqual([true, false]);
+  const { events } = bath;
+  expect(edits.canUse({ ...bath, events: events.slice(1) }, 'reported_accurately')).toBe(true);
+});

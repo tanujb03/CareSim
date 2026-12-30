@@ -1,16 +1,30 @@
 'use client';
+import type { ScenarioContent } from '@caresim/contracts';
 import { control } from '@caresim/copilot/studio';
 import { Button, Checkbox, EyeIcon, LockIcon, SelectField, Tag, TextField } from '@caresim/ui';
 import { useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
-import { offeredTo, useLanguageName } from '../centre/languages.ts';
-import { addFact, addPerson, type Character, canAddPerson, type Fact, freeId, set, write } from './edits.ts';
+import { inOrder, offeredTo, useLanguageName } from '../centre/languages.ts';
+import {
+  addFact,
+  addPerson,
+  type Character,
+  canAddPerson,
+  dropFact,
+  type Fact,
+  freeId,
+  set,
+  undo,
+  write,
+} from './edits.ts';
 import { FactPanel } from './fact.tsx';
 import { useNameOf, useStudio } from './frame.tsx';
 
 const STYLES = ['short_and_slow', 'clear_and_quick', 'quick_and_tired', 'brisk_and_dry'] as const;
 const FIGURES = ['joshi', 'meera', 'mother', 'fernandes'] as const;
 const OLDEST = 120;
+
+const undoButton = () => document.querySelector<HTMLElement>('[data-control="studio.fact.undo"]');
 
 /** The screen StudioPeople: who is in it, what they know, and beside it one fact. */
 export default function People() {
@@ -23,6 +37,15 @@ export default function People() {
     setChosen(id);
     // On a phone the fact stands below the list, so it comes into view.
     requestAnimationFrame(() => beside.current?.focus());
+  };
+  const [gone, setGone] = useState<{ before: ScenarioContent; after: ScenarioContent; id: string }>();
+  const drop = (id: string) => {
+    change((before) => {
+      const after = dropFact(id)(before);
+      setGone({ before, after, id });
+      return after;
+    });
+    requestAnimationFrame(() => undoButton()?.focus());
   };
   const fact = facts.find(({ id }) => id === chosen);
   return (
@@ -52,7 +75,21 @@ export default function People() {
       </div>
       <aside data-private>
         {fact ? (
-          <FactPanel key={fact.id} fact={fact} heading={beside} />
+          <FactPanel key={fact.id} fact={fact} heading={beside} onDrop={() => drop(fact.id)} />
+        ) : gone ? (
+          <div role="status">
+            <p>{t('fact.gone')}</p>
+            <Button
+              control={control('studio.fact.undo')}
+              kind="paper"
+              label={t('fact.undo')}
+              onClick={() => {
+                change(undo(gone.before, gone.after));
+                choose(gone.id);
+                setGone(undefined);
+              }}
+            />
+          </div>
         ) : (
           facts.length > 0 && <p className="soft">{t('fact.pickOne')}</p>
         )}
@@ -117,13 +154,13 @@ function Person({ person, facts, chosen, onChoose }: PersonProps) {
       {disabledWhy ? (
         <div className="field">
           <span className="work-label">{t('person.languages')}</span>
-          <p>{languages.map(language).join(', ')}</p>
+          <p>{inOrder(languages).map(language).join(', ')}</p>
         </div>
       ) : (
         <fieldset className="field">
           <legend>{t('person.languages')}</legend>
           <div className="flex flex-wrap gap-4">
-            {[...new Set([...offeredTo(languages), ...languages])].map((code) => {
+            {inOrder([...offeredTo(languages), ...languages]).map((code) => {
               const isOn = languages.includes(code);
               return (
                 <Checkbox
@@ -133,7 +170,12 @@ function Person({ person, facts, chosen, onChoose }: PersonProps) {
                   on={isOn}
                   disabledWhy={isOn && languages.length === 1 ? t('person.oneLanguage') : undefined}
                   onChange={(on) =>
-                    change(set(at('languages'), on ? [...languages, code] : languages.filter((one) => one !== code)))
+                    change(
+                      set(
+                        at('languages'),
+                        on ? inOrder([...languages, code]) : languages.filter((one) => one !== code),
+                      ),
+                    )
                   }
                 />
               );

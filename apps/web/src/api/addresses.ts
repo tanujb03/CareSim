@@ -53,6 +53,7 @@ export const ADDRESSES = {
   'versions.retire': ['POST', '/api/v1/scenarios/:id/versions/:n/retire'],
   'versions.discard': ['POST', '/api/v1/scenarios/:id/versions/:n/discard'],
   'goals.list': ['GET', '/api/v1/goals'],
+  'goals.create': ['POST', '/api/v1/goals'],
   'frameworks.get': ['GET', '/api/v1/frameworks/:id'],
   'frameworks.list': ['GET', '/api/v1/frameworks'],
   'audit.list': ['GET', '/api/v1/audit'],

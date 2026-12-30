@@ -33,6 +33,8 @@ export function put<T>(whole: T, [step, ...rest]: Path, value: unknown): T {
   if (step === undefined) return value as T;
   const fields = asFields(whole) ?? {};
   const inner = rest.length > 0 ? put(fields[step], rest, value) : value;
+  // Nothing to take away, so nothing empty is left behind either.
+  if (inner === undefined && fields[step] === undefined) return whole;
   const next = inner === undefined ? without(fields, step) : { ...fields, [step]: inner };
   return like(whole, next) as T;
 }

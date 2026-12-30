@@ -16,6 +16,13 @@ const NOT_TESTED = 'gu';
 export const offeredTo = (chosen: readonly string[]): string[] =>
   Object.keys(OFFERED).filter((code) => code !== NOT_TESTED || chosen.includes(code));
 
+/** English, Hindi, Hinglish, Marathi, in the order of the screens. One that is not known stands last. */
+export const inOrder = (codes: Iterable<string>): string[] => {
+  const all = Object.keys(OFFERED);
+  const at = (code: string) => (all.includes(code) ? all.indexOf(code) : all.length);
+  return [...new Set(codes)].sort((a, b) => at(a) - at(b));
+};
+
 export function useLanguageName(): (code: string) => string {
   const t = useTranslations('settings');
   return (code) => {

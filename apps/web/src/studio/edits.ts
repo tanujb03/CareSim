@@ -1,7 +1,7 @@
 import type { Condition, Rule, ScenarioContent } from '@caresim/contracts';
 import { LIMITS } from '@caresim/contracts';
 import { groupOf } from '@caresim/engine';
-import { type Path, put } from './merge.ts';
+import { meet, type Path, put } from './merge.ts';
 
 /** What the forms of the studio change in a draft. Nothing here is sent: that is for the saver. */
 
@@ -77,6 +77,11 @@ export const using =
     if (group === undefined || content.events.some(({ id }) => id === event)) return content;
     return { ...content, events: [...content.events, { id: event, group, own: false }] };
   };
+
+/** Whether a rule or a goal may still ask for this event. A scenario lists only so many. */
+export const canUse = ({ events }: ScenarioContent, event: string): boolean =>
+  events.length < LIMITS.events || events.some(({ id }) => id === event);
+export const canAddWay = ({ rules }: ScenarioContent): boolean => rules.length < LIMITS.rules;
 
 /** Naming a secret opens the one that was named, and no other. */
 const about = (rule: Rule, event: string, factId: string): Rule => {
@@ -166,3 +171,48 @@ export const listOf = (typed: string): string[] => [
       .filter(Boolean),
   ),
 ];
+
+/** Brings back what one edit took away. Whatever was written since then stays. */
+export const undo =
+  (before: ScenarioContent, after: ScenarioContent): Edit =>
+  (content) =>
+    meet(after, content, before).content;
+
+type Kind = ScenarioContent['criteria'][number]['kind'];
+export const canAddGoal = ({ criteria }: ScenarioContent): boolean => criteria.length < LIMITS.scenarioCriteria;
+/** Rules judge a new goal. Which of them the AI judges is decided with a reviewer, not here. */
+export const addGoal =
+  (id: string, kind: Kind): Edit =>
+  (content) =>
+    content.criteria.some((one) => one.id === id)
+      ? content
+      : {
+          ...content,
+          criteria: [...content.criteria, { id, kind }],
+          rubric: [...content.rubric, { criterionId: id, judgedBy: 'rule', shownBy: [] }],
+        };
+export const dropGoal =
+  (id: string): Edit =>
+  (content) =>
+    dropWords(
+      {
+        ...content,
+        criteria: content.criteria.filter((one) => one.id !== id),
+        rubric: content.rubric.filter(({ criterionId }) => criterionId !== id),
+      },
+      'rubric',
+      id,
+    );
+export const shownBy = ({ rubric }: ScenarioContent, id: string): readonly string[] =>
+  rubric.find(({ criterionId }) => criterionId === id)?.shownBy ?? [];
+/** Whether something that a trainee does shows the goal. */
+export const setShown =
+  (id: string, event: string, isShown: boolean): Edit =>
+  (content) => {
+    const others = shownBy(content, id).filter((one) => one !== event);
+    const next = isShown ? [...others, event] : others;
+    const rubric = content.rubric.some(({ criterionId }) => criterionId === id)
+      ? content.rubric.map((row) => (row.criterionId === id ? { ...row, shownBy: next } : row))
+      : [...content.rubric, { criterionId: id, judgedBy: 'rule' as const, shownBy: next }];
+    return (isShown ? using(event) : (now: ScenarioContent) => now)({ ...content, rubric });
+  };

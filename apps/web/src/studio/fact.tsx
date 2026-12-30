@@ -5,11 +5,12 @@ import { control } from '@caresim/copilot/studio';
 import { Button, EyeIcon, LockIcon, PickOne, SelectField, Tag, TextField } from '@caresim/ui';
 import { type Ref, useState } from 'react';
 import { useTranslations } from 'use-intl';
-import { useLanguageName } from '../centre/languages.ts';
+import { inOrder, useLanguageName } from '../centre/languages.ts';
 import {
   addWay,
+  canAddWay,
   canHideMore,
-  dropFact,
+  canUse,
   dropWay,
   type Fact,
   listOf,
@@ -26,7 +27,11 @@ import { EVENT_WORDS, OPENING } from './events.ts';
 import { useNameOf, useStudio } from './frame.tsx';
 
 /** One fact: what it is, what shows before it is out, what gives it away, and what opens it. */
-export function FactPanel({ fact, heading }: { fact: Fact; heading: Ref<HTMLHeadingElement> }) {
+type FactPanelProps = { fact: Fact; heading: Ref<HTMLHeadingElement>; onDrop: () => void };
+/** The whole of it stands just below. */
+const firstSentence = (fact: string) => /^.*?(?<!\b(?:Mr|Mrs|Ms|Dr))[.!?।](?=\s)/su.exec(fact)?.[0] ?? fact;
+
+export function FactPanel({ fact, heading, onDrop }: FactPanelProps) {
   const t = useTranslations('studio.fact');
   const nameOf = useNameOf();
   const { content, change, lockedWhy: disabledWhy } = useStudio();
@@ -37,7 +42,7 @@ export function FactPanel({ fact, heading }: { fact: Fact; heading: Ref<HTMLHead
   return (
     <div className="form">
       <h2 ref={heading} tabIndex={-1} className="heading wrap-anywhere">
-        {words?.fact ?? t('unwritten')}
+        {firstSentence(words?.fact ?? t('unwritten'))}
       </h2>
       <TextField
         control={control('studio.fact.wording', id)}
@@ -82,12 +87,7 @@ export function FactPanel({ fact, heading }: { fact: Fact; heading: Ref<HTMLHead
       )}
       {!disabledWhy && (
         <p>
-          <Button
-            control={control('studio.fact.drop', id)}
-            kind="text"
-            label={t('drop')}
-            onClick={() => change(dropFact(id))}
-          />
+          <Button control={control('studio.fact.drop', id)} kind="text" label={t('drop')} onClick={onDrop} />
         </p>
       )}
     </div>
@@ -101,8 +101,8 @@ const alsoTyped = (code: string) => (code === 'hi' ? ['hi', 'hi-Latn'] : [code])
 function Gives({ fact: { id, character, guardTerms } }: { fact: Fact }) {
   const { content } = useStudio();
   const spoken = content.characters.find((one) => one.id === character)?.languages ?? ['en'];
-  const languages = new Set([...spoken.flatMap(alsoTyped), ...Object.keys(guardTerms)]);
-  return [...languages].map((code) => <GivesIn key={code} id={id} code={code} terms={guardTerms[code] ?? []} />);
+  const languages = inOrder([...spoken.flatMap(alsoTyped), ...Object.keys(guardTerms)]);
+  return languages.map((code) => <GivesIn key={code} id={id} code={code} terms={guardTerms[code] ?? []} />);
 }
 
 function GivesIn({ id, code, terms }: { id: string; code: string; terms: readonly string[] }) {
@@ -151,6 +151,7 @@ function Opens({ fact }: { fact: Fact }) {
           <SelectField
             control={control('studio.fact.opens', `${fact.id}.new`)}
             label={t('opens')}
+            disabledWhy={canAddWay(content) ? undefined : t('mostRules')}
             help={isEmpty ? t('noWay') : undefined}
             options={[{ value: '', label: t('choose') }, ...options()]}
             value=""
@@ -165,6 +166,7 @@ function Opens({ fact }: { fact: Fact }) {
               control={control('studio.fact.addWay', fact.id)}
               kind="text"
               label={t('addWay')}
+              disabledWhy={canAddWay(content) ? undefined : t('mostRules')}
               onClick={() => setAdding(true)}
             />
           </p>
@@ -175,13 +177,16 @@ function Opens({ fact }: { fact: Fact }) {
 
 function useEventOptions() {
   const t = useTranslations('studio');
-  const { events, text } = useStudio().content;
+  const { content } = useStudio();
+  const { events, text } = content;
   const nameOf = (event: string) =>
     EVENT_WORDS.has(event) ? t(`events.${event}`) : (text.en?.events?.[event]?.name ?? event);
   const own = events.filter(({ id, own }) => own && !EVENT_WORDS.has(id)).map(({ id }) => id);
   /** "now": what is chosen already is always among them. */
   return (now?: string) =>
-    [...new Set([...OPENING, ...own, ...(now ? [now] : [])])].map((value) => ({ value, label: nameOf(value) }));
+    [...new Set([...OPENING.filter((event) => canUse(content, event)), ...own, ...(now ? [now] : [])])].map(
+      (value) => ({ value, label: nameOf(value) }),
+    );
 }
 
 function Way({ rule, factId }: { rule: Rule; factId: string }) {

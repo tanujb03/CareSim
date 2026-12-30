@@ -61,6 +61,23 @@ export const STUDIO = {
   'studio.fact.addWay': { route: 'versions.save', risk: 'change', closed: true },
   'studio.fact.dropWay': { route: 'versions.save', risk: 'change', closed: true },
   'studio.fact.drop': { route: 'versions.save', risk: 'change', closed: true },
+  'studio.fact.undo': { route: 'versions.save', risk: 'change', closed: true },
+  // Some lines are said only once a secret is out, so their words are closed too.
+  'studio.words.which': { risk: 'safe' },
+  'studio.words.row': { risk: 'safe', closed: true },
+  'studio.words.cell': { risk: 'safe', closed: true },
+  'studio.words.line': { route: 'versions.save', risk: 'change', closed: true },
+  'studio.goal.row': { risk: 'safe' },
+  'studio.goal.add': { risk: 'safe' },
+  'studio.goal.from': { risk: 'change' },
+  'studio.goal.which': { risk: 'change' },
+  'studio.goal.text': { risk: 'change' },
+  'studio.goal.do': { route: 'versions.save', risk: 'change' },
+  'studio.goal.leave': { risk: 'safe' },
+  'studio.goal.shows': { route: 'versions.save', risk: 'change' },
+  'studio.goal.more': { route: 'versions.save', risk: 'change' },
+  'studio.goal.source': { risk: 'safe' },
+  'studio.goal.drop': { route: 'versions.save', risk: 'change' },
 } as const satisfies Record<string, NamedControl>;
 
 export type StudioControlName = keyof typeof STUDIO;

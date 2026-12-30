@@ -48,6 +48,24 @@
 .list > li > svg {
   color: var(--ink-soft);
 }
+/* A line of a scenario in one language. It is pressed to write in it, and reads like the table around it. */
+.line-cell {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: var(--target);
+  align-content: center;
+  text-align: start;
+}
+/* What a person says stands in the letters it is spoken in, as in a visit. */
+.line-cell span[lang]:not([lang="en"]) {
+  font-family: var(--font-person);
+}
+.line-cell[aria-pressed="true"] {
+  text-decoration: underline;
+  text-decoration-thickness: var(--rule-2);
+  text-underline-offset: var(--rule-4);
+}
 .about-safety {
   display: inline-flex;
   color: var(--kumkum);

@@ -460,4 +460,31 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.getByRole('group', { name: 'Is it a secret?' }).waitFor();
     },
   },
+  '/scenarios/[id]/versions/[n]/words': {
+    'of a draft': async (page) => {
+      await copyScenario(page, 'A draft with words');
+      await page.getByRole('link', { name: 'Words', exact: true }).click();
+      await page.getByRole('row', { name: /^Refusing/ }).waitFor();
+    },
+    'of a live version, which nobody can change': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/scenarios');
+      await page.getByRole('link', { name: 'Open Mr. Joshi doesn’t want a bath' }).click();
+      await page.getByRole('link', { name: 'Words', exact: true }).click();
+      await page.getByRole('row', { name: /^Refusing/ }).waitFor();
+    },
+  },
+  '/scenarios/[id]/versions/[n]/goals': {
+    'of a draft': async (page) => {
+      await copyScenario(page, 'A draft with goals');
+      await page.getByRole('link', { name: 'Goals', exact: true }).click();
+      await page.getByText('Judged by: rules, not AI').waitFor();
+    },
+    'adding one': async (page) => {
+      await copyScenario(page, 'A draft with one more goal');
+      await page.getByRole('link', { name: 'Goals', exact: true }).click();
+      await page.getByRole('button', { name: 'Add a goal' }).click();
+      await page.getByRole('dialog', { name: 'Add a goal' }).waitFor();
+    },
+  },
 };
