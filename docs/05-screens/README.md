@@ -783,8 +783,13 @@
 
 **States**
 
-- Same browser, tab closed by accident: one button, “Carry on”, and no signal is recorded
-- The first device shows: “This visit moved to another device at 4:32”, and nothing of the conversation
+- No reason is chosen at first, so that nobody sends one they did not give. Without one, “Bring it here” marks the field
+- Same browser, tab closed by accident: one button, “Carry on”, and no signal is recorded. The title is “Your visit is still open”, then “It started at 4:10 this afternoon.” and the PIN
+- A second tab of the same browser: “This visit is open in another tab”, and “Go on there. If you close that tab, it goes on here.” No button
+- The first device shows: “This visit moved to another device at 4:32”, and nothing of the conversation. Below it stands the same form, with the reason, because bringing it back is a move too
+- Somebody whose login is an email: “Your password” in place of “Your PIN”
+- A trainer whose try-out is open on another device cannot move it. They see the title, when it started, and the button to the first page
+- When it started: “this morning” before 12, “this afternoon” from 12 to 5, “this evening” from 5. On other days: “It started yesterday afternoon at 4:10” and “It started on 24 December at 4:10 in the afternoon”
 
 **Notes**
 
@@ -2038,4 +2043,5 @@
 | 1.5 | Day 3 | Quality: the question is “Does it agree with one careful reader?” | It still said “people” | The lead |
 | 1.6 | Day 4 | PracticeThinking: over 8 seconds he looks down and stays silent. No sound and no line | No spelling of the “hmm” sounded human to Tanuj | Agreed by the lead |
 | 1.7 | Day 4 | AssignmentNew and CopilotAssign: under “Independent” stands “No hints. You can also set tries, the camera and a class code”. Their pictures are older | On a phone the settings stand below, not on the right | Agreed by the lead |
-| 1.10 | Day 8 | Scenarios: the menu asks why for pausing and starting again. Retiring and throwing away say what happens. 1.8 and 1.9 belong to other changes on their way | Their routes take no reason | Agreed by the lead |
+| 1.8 | Day 4 | Elsewhere: the words for a second tab, for a tab that was closed, for bringing a visit back, for a password, for a trainer’s try-out, and for the time it started. No reason is chosen at first. The trainer sees a move of any visit they set. Its picture is older | Building it needed words that were missing. A reason that nobody gave would mislead. Design 5.4 records moves in guided visits too | Agreed by the lead |
+| 1.10 | Day 8 | Scenarios: the menu asks why for pausing and starting again. Retiring and throwing away say what happens. 1.9 belongs to another change on its way | Their routes take no reason | Agreed by the lead |

@@ -30,7 +30,7 @@ export const WERE_OPEN = ['published', 'suspended', 'retired'] as const;
 /** A closed tab never blocks anyone: a new one of these ends the one before (SDD 5.3). */
 const REPLACES: readonly Kind[] = ['preview', 'demo'];
 /** So long the same request, sent again, gets the same key. Later it takes the PIN, as every other device does. */
-const SAME_REQUEST = 2 * 60_000;
+export const SAME_REQUEST = 2 * 60_000;
 
 type Plan = Pick<AttemptDoc, 'mode'> & {
   readonly version: VersionDoc;
@@ -48,6 +48,16 @@ const canBePlayed = (content: ScenarioContent): boolean =>
   content.stages.every(({ cue }) => cue !== undefined) &&
   content.characters.every(({ figure }) => figure !== undefined) &&
   brokenRules(content).length === 0;
+
+/** What the trainer asked for has to be agreed to: at the start, and again before another device (API 4.6). */
+export async function mustAllowCamera(
+  { consents }: Pick<PracticeParts['identity'], 'consents'>,
+  caller: Session,
+  camera: AttemptDoc['camera'],
+): Promise<void> {
+  if (camera !== 'off') await consents.mustHave(caller, 'presence_check');
+  if (camera === 'presence_photo') await consents.mustHave(caller, 'start_photo');
+}
 
 export function createStart({ client, db, identity }: PracticeParts) {
   const scopes = createScopes(db);
@@ -90,8 +100,7 @@ export function createStart({ client, db, identity }: PracticeParts) {
     mustOffer(assignment.languages, asked);
     // Nobody can have a code yet: S5-05 makes them.
     if (assignment.supervised) throw new ApiError('CLASS_CODE_INVALID');
-    if (camera !== 'off') await identity.consents.mustHave(caller, 'presence_check');
-    if (camera === 'presence_photo') await identity.consents.mustHave(caller, 'start_photo');
+    await mustAllowCamera(identity, caller, camera);
     const own = assignment.exceptions?.find(({ traineeId }) => traineeId === caller.userId);
     const limit = mode === 'independent' ? (own?.limit ?? assignment.limit) : undefined; // SDD 5.4
     return { version, mode, assignment, limit, openKey: `a:${id}:${caller.userId}` };
@@ -219,7 +228,8 @@ export function createStart({ client, db, identity }: PracticeParts) {
           ...{ status: 'active', shared: false, startedAt: time, lastTurnAt: time, updatedAt: time },
           ...(assignment ? { batchId: assignment.batchId } : {}),
           ...(assignment?.camera === 'presence_photo' ? { needsPhoto: true } : {}),
-          device: { no: 1, hash, chance, signInId: signIn.id },
+          camera: assignment?.camera ?? 'off',
+          device: { no: 1, hash, chance, signInId: signIn.id, since: time, turn: 0 },
         },
         { session },
       );

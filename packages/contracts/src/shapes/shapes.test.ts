@@ -511,8 +511,8 @@ describe('what goes together', () => {
     const facts = Array.from({ length: 11 }, (_, i) => ({ id: `f${i}`, visibility: 'hidden', guardTerms: {} }));
     expect(SaveVersion.safeParse({ rev: 1, content: { ...content, facts } }).success).toBe(false);
   });
-  test('INV-07 another device gets four fields and no conversation', () =>
-    expect(Object.keys(AttemptElsewhere.shape)).toEqual(['id', 'title', 'startedAt', 'elsewhere']));
+  test('INV-07 another device gets four fields, perhaps that it is the same browser, and no conversation', () =>
+    expect(Object.keys(AttemptElsewhere.shape)).toEqual(['id', 'title', 'startedAt', 'elsewhere', 'sameBrowser']));
   test('a page of anything', () => {
     expect(pageOf(Ref).safeParse({ items: [kavita], next: 'c' }).success).toBe(true);
     expect(pageOf(Ref).safeParse({ items: [kavita] }).success).toBe(true);

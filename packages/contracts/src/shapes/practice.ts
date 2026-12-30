@@ -96,7 +96,11 @@ export const FullAttempt = z.strictObject({
   endedAs: EndingKind.optional(),
 });
 /** All that any other device may see while the attempt is open (INV-07). */
-export const AttemptElsewhere = z.strictObject({ id: Id, title: line, startedAt: At, elsewhere: z.literal(true) });
+export const AttemptElsewhere = z.strictObject({
+  ...{ id: Id, title: line, startedAt: At, elsewhere: z.literal(true) },
+  /** This same sign-in held the visit last, in a tab that is closed. Only for the person whose visit it is. */
+  sameBrowser: z.literal(true).optional(),
+});
 const isOpen = (status: string) => status === 'active' || status === 'paused';
 export const AttemptView = z.union([
   FullAttempt.refine((a) => !isOpen(a.status) || a.turns.every((t) => LiveTurn.safeParse(t).success), {
@@ -157,6 +161,7 @@ export const MoveAttempt = z.strictObject({
   secret: Secret,
   reason: z.enum(['closed_tab', 'battery', 'network', 'other']),
 });
+export type MoveAttempt = z.infer<typeof MoveAttempt>;
 export const SendSignals = z.strictObject({
   signals: z
     .array(

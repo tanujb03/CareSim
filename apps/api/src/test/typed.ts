@@ -1,10 +1,12 @@
-import { ROUTE_IDS, ROUTES, type Role, type RouteEntry } from '@caresim/contracts';
+import { MoveAttempt, ROUTE_IDS, ROUTES, type Role, type RouteEntry } from '@caresim/contracts';
 import type { Db } from 'mongodb';
 import { mayCall } from '../http/router.ts';
 import type { Session } from '../http/session.ts';
 
 /** What the page fills in, and nobody types. */
 const NOT_TYPED = ['route', 'path', 'bodyHash', 'purpose', 'language'];
+/** The four reasons for moving a visit are chosen from a list, and belong in the audit log. */
+const CHOSEN: readonly string[] = MoveAttempt.shape.reason.options;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /** Shorter words are also parts of others, so they are compared as a whole. */
 const LONG = 4;
@@ -18,8 +20,11 @@ type Call = {
 };
 type Answer = { readonly cookies: readonly string[]; readonly text: string };
 
+const isOurs = (value: string, field: string): boolean =>
+  NOT_TYPED.includes(field) || (field === 'reason' && CHOSEN.includes(value)) || UUID.test(value) || !value.trim();
+
 function* stringsIn(value: unknown, field = ''): Generator<string> {
-  if (typeof value === 'string') yield* NOT_TYPED.includes(field) || UUID.test(value) || !value.trim() ? [] : [value];
+  if (typeof value === 'string') yield* isOurs(value, field) ? [] : [value];
   else if (typeof value === 'object' && value !== null)
     for (const [name, inner] of Object.entries(value)) yield* stringsIn(inner, Array.isArray(value) ? field : name);
 }
