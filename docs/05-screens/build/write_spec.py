@@ -8,7 +8,7 @@ w(f'''# CareSim: Screens
 | | |
 |---|---|
 | Document | 05, Screens |
-| Version | **1.7, locked.** Approved by Tanuj. Changes are listed at the end |
+| Version | **1.10, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | Day 0, by Claude |
 | Built from | `../01-product-spec.md`, `../02-system-design.md`, `../03-api-contract.md`, `../04-design-system.md` |
 | Authority | For what is on each screen and its words. For behaviour, `02-system-design.md` wins; for looks, `04-design-system.md` |
@@ -83,6 +83,7 @@ w('''
 | 1.5 | Day 3 | Quality: the question is “Does it agree with one careful reader?” | It still said “people” | The lead |
 | 1.6 | Day 4 | PracticeThinking: over 8 seconds he looks down and stays silent. No sound and no line | No spelling of the “hmm” sounded human to Tanuj | Agreed by the lead |
 | 1.7 | Day 4 | AssignmentNew and CopilotAssign: under “Independent” stands “No hints. You can also set tries, the camera and a class code”. Their pictures are older | On a phone the settings stand below, not on the right | Agreed by the lead |
+| 1.10 | Day 8 | Scenarios: the menu asks why for pausing and starting again. Retiring and throwing away say what happens. 1.8 and 1.9 belong to other changes on their way | Their routes take no reason | Agreed by the lead |
 ''')
 open('../README.md','w').write('\n'.join(o))
 json.dump([dict(name=n,title=S[n]['title'],group=S[n]['page'][2:],width=S[n]['w'],height=S[n]['h'],url=S[n]['spec']['url'],who=S[n]['spec']['who'],data=S[n]['spec']['data'],controls=[dict(label=l,risk=k,route=r or None) for l,k,r in S[n]['spec']['controls']],states=S[n]['spec']['states'],notes=S[n]['spec']['notes'],links=sorted(set(re.findall(r'href="(\w+)\.dc\.html"',S[n]['html'])))) for n in ORDER],open('../screens.json','w'),indent=1,ensure_ascii=False)
