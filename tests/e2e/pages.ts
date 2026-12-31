@@ -77,9 +77,15 @@ const HERE = {
   ...{ spokenTurns: 1, turns: [{ turnId: VISIT, n: 1, at: STARTED, text: 'May I come in?', cue: 'wary' }] },
 };
 /** A visit with an answer of our own. The real ones are in ../visit. */
-async function openVisit(page: Page, answer: object) {
+async function openVisit(
+  page: Page,
+  answer: Record<string, unknown>,
+  beat: object = { json: { status: answer.status, n: 1 } },
+) {
   await signIn(page, 'trainee');
   await page.route('**/api/v1/attempts/*', (route) => route.fulfill({ json: answer }));
+  // The page asks after a few seconds whether the visit is still here. The real API knows nothing of this one.
+  await page.route('**/api/v1/attempts/*/heartbeat', (route) => route.fulfill(beat));
   await page.goto(`/visit/${VISIT}`);
 }
 
@@ -177,8 +183,7 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
     },
     'after it moved away': async (page) => {
       const moved = { code: 'DEVICE_MOVED', message: '', retry: 'no', requestId: 'x', details: { at: STARTED } };
-      await page.route('**/api/v1/attempts/*/heartbeat', (route) => route.fulfill({ status: 409, json: moved }));
-      await openVisit(page, HERE);
+      await openVisit(page, HERE, { status: 409, json: moved });
       await page.getByText('Say why you came.').waitFor();
       await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
       await page.getByRole('heading', { name: /^This visit moved to another device at / }).waitFor();
