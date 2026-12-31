@@ -307,3 +307,25 @@ test('a scenario with a fault is not sent, and one without is', async ({ page })
   await expect(page.getByText('Version 1, in review.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send for review' })).toHaveCount(0);
 });
+
+test('the words that count as guessing a secret stand beside those that give it away, and are saved', async ({
+  page,
+}) => {
+  await copyScenario(page, 'With words for a guess');
+  const gives = page.getByLabel('Words that give it away, English');
+  const guesses = page.getByLabel('Words that count as guessing it, English');
+  await expect(guesses).not.toHaveValue('');
+  const [broad, narrow] = [await gives.inputValue(), await guesses.inputValue()];
+  expect(narrow).not.toBe(broad);
+  await gives.fill(`${broad}, stumble`);
+  await expect(page.getByText('Saved just now')).toBeVisible();
+  await page.reload();
+  await expect(gives).toHaveValue(`${broad}, stumble`);
+  await expect(guesses).toHaveValue(narrow);
+  await guesses.fill('');
+  await expect(page.getByText('Leave this empty to use the words above').first()).toBeVisible();
+  await expect(page.getByText('Saved just now')).toBeVisible();
+  await page.reload();
+  await expect(guesses).toHaveValue('');
+  await expect(gives).toHaveValue(`${broad}, stumble`);
+});

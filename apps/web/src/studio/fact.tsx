@@ -3,7 +3,7 @@ import type { Condition, Rule } from '@caresim/contracts';
 import { LIMITS } from '@caresim/contracts';
 import { control } from '@caresim/copilot/studio';
 import { Button, EyeIcon, LockIcon, PickOne, SelectField, Tag, TextField } from '@caresim/ui';
-import { type Ref, useState } from 'react';
+import { Fragment, type Ref, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { inOrder, useLanguageName } from '../centre/languages.ts';
 import {
@@ -97,15 +97,29 @@ export function FactPanel({ fact, heading, onDrop }: FactPanelProps) {
 /** Hindi is typed in both scripts, so its words are asked for in both. */
 const alsoTyped = (code: string) => (code === 'hi' ? ['hi', 'hi-Latn'] : [code]);
 
-/** The words that give it away, for each language in which somebody could say them. */
-function Gives({ fact: { id, character, guardTerms } }: { fact: Fact }) {
+/**
+ * For each language in which somebody could say it: the words that give it away, and those that count as guessing it.
+ * The first list is broad, because one word can be too much. The second is narrow, or a secret opens too easily.
+ */
+function Gives({ fact: { id, character, guardTerms, namedBy = {} } }: { fact: Fact }) {
   const { content } = useStudio();
   const spoken = content.characters.find((one) => one.id === character)?.languages ?? ['en'];
-  const languages = inOrder([...spoken.flatMap(alsoTyped), ...Object.keys(guardTerms)]);
-  return languages.map((code) => <GivesIn key={code} id={id} code={code} terms={guardTerms[code] ?? []} />);
+  const languages = inOrder([...spoken.flatMap(alsoTyped), ...Object.keys(guardTerms), ...Object.keys(namedBy)]);
+  return languages.map((code) => (
+    <Fragment key={code}>
+      <Terms id={id} list="guardTerms" code={code} terms={guardTerms[code] ?? []} />
+      <Terms id={id} list="namedBy" code={code} terms={namedBy[code] ?? []} />
+    </Fragment>
+  ));
 }
 
-function GivesIn({ id, code, terms }: { id: string; code: string; terms: readonly string[] }) {
+const LISTS = {
+  guardTerms: { control: 'studio.fact.gives', label: 'gives', note: 'givesNote' },
+  namedBy: { control: 'studio.fact.guesses', label: 'guesses', note: 'guessesNote' },
+} as const;
+type TermsProps = { id: string; list: keyof typeof LISTS; code: string; terms: readonly string[] };
+
+function Terms({ id, list, code, terms }: TermsProps) {
   const t = useTranslations('studio.fact');
   const language = useLanguageName();
   const { change, lockedWhy } = useStudio();
@@ -115,9 +129,9 @@ function GivesIn({ id, code, terms }: { id: string; code: string; terms: readonl
   const shown = listOf(typed).join(', ') === all ? typed : all;
   return (
     <TextField
-      control={control('studio.fact.gives', `${id}.${code}`)}
-      label={t('gives', { language: language(code) })}
-      help={t('givesNote')}
+      control={control(LISTS[list].control, `${id}.${code}`)}
+      label={t(LISTS[list].label, { language: language(code) })}
+      help={t(LISTS[list].note)}
       rows={2}
       lang={code}
       value={shown}
@@ -126,7 +140,7 @@ function GivesIn({ id, code, terms }: { id: string; code: string; terms: readonl
       onChange={(next) => {
         setTyped(next);
         const words = listOf(next);
-        change(set(['facts', id, 'guardTerms', code], words.length > 0 ? words : undefined));
+        change(set(['facts', id, list, code], words.length > 0 ? words : undefined));
       }}
     />
   );

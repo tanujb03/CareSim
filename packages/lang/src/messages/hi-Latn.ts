@@ -578,6 +578,8 @@ export const hiLatn: Draft = {
       tellNote: null,
       gives: null,
       givesNote: null,
+      guesses: null,
+      guessesNote: null,
       givesMany: null,
       opens: null,
       choose: null,

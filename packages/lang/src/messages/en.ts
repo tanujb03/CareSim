@@ -649,6 +649,8 @@ export const en = {
       tellNote: 'AI is told this, never the secret',
       gives: 'Words that give it away, {language}',
       givesNote: 'If AI says one too early, the line is thrown away',
+      guesses: 'Words that count as guessing it, {language}',
+      guessesNote: 'Leave this empty to use the words above',
       givesMany: '20 words are the most.',
       opens: 'Opens when they',
       choose: 'Choose what opens it',

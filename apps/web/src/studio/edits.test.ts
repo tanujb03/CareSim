@@ -1,12 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { ScenarioContent } from '@caresim/contracts';
-import { checkScenario } from '@caresim/engine';
+import { checkScenario, namingTerms } from '@caresim/engine';
 import { expect, test } from 'vitest';
 import * as edits from './edits.ts';
+import { meet } from './merge.ts';
 
-const bath = ScenarioContent.parse(
-  JSON.parse(readFileSync(new URL('../../../../content/scenarios/bath.json', import.meta.url), 'utf8')).content,
-);
+const read = (name: string) =>
+  ScenarioContent.parse(
+    JSON.parse(readFileSync(new URL(`../../../../content/scenarios/${name}.json`, import.meta.url), 'utf8')).content,
+  );
+const bath = read('bath');
 const errors = (content: ScenarioContent) =>
   checkScenario(content, ['en'])
     .findings.filter(({ level }) => level === 'error')
@@ -102,4 +105,37 @@ test('a full scenario listens for nothing more, and what it lists already may be
   expect([edits.canUse(bath, 'greeted'), edits.canUse(bath, 'reported_accurately')]).toEqual([true, false]);
   const { events } = bath;
   expect(edits.canUse({ ...bath, events: events.slice(1) }, 'reported_accurately')).toBe(true);
+});
+
+test('whatever else is changed, the words that count as guessing a secret and who answers after a rule stay', () => {
+  const tablet = read('tablet');
+  const kept = ({ facts, rules }: ScenarioContent) => [
+    facts.flatMap(({ id, namedBy }) => (namedBy ? [[id, namedBy]] : [])),
+    rules.flatMap(({ id, answeredBy }) => (answeredBy ? [[id, answeredBy]] : [])),
+  ];
+  const [facts, answers] = kept(tablet);
+  expect(facts?.length).toBeGreaterThan(0);
+  expect(answers?.length).toBeGreaterThan(0);
+
+  const [secret] = tablet.facts.filter(({ namedBy }) => namedBy);
+  const [answered] = tablet.rules.filter(({ answeredBy }) => answeredBy);
+  const [person] = tablet.characters;
+  if (!secret || !answered || !person) throw new Error('The tablet has all three');
+  const mine = edits.set(['facts', secret.id, 'guardTerms', 'en'], ['another word'])(tablet);
+  const theirs = edits.set(['characters', person.id, 'age'], 61)(edits.setTrust(answered.id, 2)(tablet));
+  const { content, clashes } = meet(tablet, mine, theirs);
+  expect(clashes).toEqual([]);
+  expect(content.characters[0]?.age).toBe(61);
+  expect(kept(ScenarioContent.parse(content))).toEqual([facts, answers]);
+});
+
+test('without words of their own for a language, those that give it away count', () => {
+  const [secret] = bath.facts.filter(({ namedBy }) => namedBy);
+  if (!secret) throw new Error('The bath has a secret with such words');
+  const next = Object.keys(secret.namedBy ?? {}).reduce(
+    (now, code) => edits.set(['facts', secret.id, 'namedBy', code], undefined)(now),
+    bath,
+  );
+  const fact = ScenarioContent.parse(next).facts.find(({ id }) => id === secret.id);
+  expect(fact && namingTerms(fact, 'en')).toEqual(secret.guardTerms.en);
 });

@@ -62,6 +62,7 @@ export const STUDIO = {
   'studio.fact.kind': { route: 'versions.save', risk: 'change', closed: true },
   'studio.fact.tell': { route: 'versions.save', risk: 'change', closed: true },
   'studio.fact.gives': { route: 'versions.save', risk: 'change', closed: true },
+  'studio.fact.guesses': { route: 'versions.save', risk: 'change', closed: true },
   'studio.fact.opens': { route: 'versions.save', risk: 'change', closed: true },
   'studio.fact.trust': { route: 'versions.save', risk: 'change', closed: true },
   'studio.fact.addWay': { route: 'versions.save', risk: 'change', closed: true },
