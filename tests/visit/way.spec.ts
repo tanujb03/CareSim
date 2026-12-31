@@ -40,7 +40,7 @@ test('from the door to the good ending, and home again', async ({ page, browser 
   open.push(staff);
   const trainer = await staff.newPage();
   await door(trainer, 'kavita@example.org', PASSWORD);
-  await trainer.waitForURL('**/me');
+  await trainer.waitForURL('**/review');
   await setVisit(trainer);
 
   await door(page, 'SHAKTI-0408', PIN);
