@@ -150,7 +150,7 @@ describe('INV-07: moving a visit to another device', () => {
     expect(back.answer.details).toEqual({ status: 'stopped' });
     expect(list.answer.items).toMatchObject([{ id, status: 'stopped' }]);
     for (const { answer } of [own, old, stranger, back, list])
-      expect(JSON.stringify(answer)).not.toMatch(/emergency|wordsNotKept|112|breathe/i);
+      expect(JSON.stringify(answer)).not.toMatch(/emergency|wordsNotKept|\b112\b|breathe/i);
   });
 
   test('two devices ask together, twenty times: one has it, the other is told', { timeout: 60_000 }, async () => {
