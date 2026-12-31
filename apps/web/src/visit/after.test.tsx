@@ -1,13 +1,26 @@
 // @vitest-environment happy-dom
 import { loadMessages } from '@caresim/lang';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { CallFailed } from '../api/call.ts';
+import { createData, ME } from '../api/data.ts';
 import { Words } from '../language/words.tsx';
 import { After } from './after.tsx';
 import type { Attempt } from './visit.ts';
 
+const { call, send } = vi.hoisted(() => ({ call: vi.fn(), send: vi.fn() }));
 vi.mock('@caresim/scene', () => ({ Room: () => null, warmthOf: (mood: number) => mood }));
-afterEach(cleanup);
+vi.mock('../api/call.ts', async (original) => ({ ...(await original<object>()), call }));
+vi.mock('../api/data.ts', async (original) => ({ ...(await original<object>()), useSend: () => send }));
+beforeEach(() => {
+  vi.resetAllMocks();
+  call.mockResolvedValue({ selfRatingNeeded: true });
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const LINE = 'आज नहीं। पर आप फिर आइए।';
 const ATTEMPT: Attempt = {
@@ -17,6 +30,24 @@ const ATTEMPT: Attempt = {
   scene: { room: 'joshi_room', figures: ['joshi'], people: [{ id: 'joshi', name: 'Mr. Joshi' }] },
 };
 
+async function show(more: Partial<Attempt> = {}) {
+  const data = createData();
+  data.setQueryData(ME.queryKey, { id: 'asha', active: { id: 'm' } } as never);
+  data.setQueryDefaults(ME.queryKey, { staleTime: Number.POSITIVE_INFINITY });
+  render(
+    <QueryClientProvider client={data}>
+      <Words language="en" messages={await loadMessages('en')}>
+        <After attempt={{ ...ATTEMPT, ...more }} />
+      </Words>
+    </QueryClientProvider>,
+  );
+}
+const READY = { status: 'partial', selfRating: { answer: 4 }, points: [] };
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const reads = () => screen.queryByRole('button', { name: 'Read the conversation' });
+const MISSING = 'Something is missing or not filled in right. Look at the marked places.';
+const refused = (code: string) => new CallFailed(code as CallFailed['code'], 'r');
+
 test.each<[string, Partial<Attempt>, string, string | null]>([
   ['the sentence of the ending itself, in the language of the visit', { ending: LINE }, LINE, 'hi'],
   ['also when they finished it, or used every turn', { ending: LINE, spokenTurns: 30 }, LINE, 'hi'],
@@ -25,11 +56,102 @@ test.each<[string, Partial<Attempt>, string, string | null]>([
   ['every turn was used', { spokenTurns: 30 }, 'The visit ends here.', null],
   ['given up, or ended by itself', { status: 'abandoned' }, 'The visit ends here.', null],
 ])('how it ended: %s', async (_, more, words, language) => {
-  render(
-    <Words language="en" messages={await loadMessages('en')}>
-      <After attempt={{ ...ATTEMPT, ...more }} />
-    </Words>,
-  );
+  await show(more);
   const heading = screen.getByRole('heading', { level: 1 });
   expect([heading.textContent, heading.getAttribute('lang')]).toEqual([words, language]);
+});
+
+test('it asks first how it went, with no answer given for them', async () => {
+  await show();
+  const answers = await screen.findAllByRole('radio');
+  expect(answers.map((one) => (one as HTMLInputElement).checked)).toEqual([false, false, false, false, false]);
+  expect(reads()).toBeNull();
+  press('Show me');
+  expect(send).not.toHaveBeenCalled();
+  expect(screen.getByText(MISSING)).toBeTruthy();
+  expect(document.activeElement).toBe(answers[0]);
+
+  send.mockResolvedValue(READY);
+  fireEvent.click(screen.getByRole('radio', { name: 'Well' }));
+  expect(screen.queryByText(MISSING)).toBeNull();
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: '  I waited. ' } });
+  press('Show me');
+  await screen.findByText('Thank you. Your answer is saved.');
+  expect(send).toHaveBeenCalledWith('debrief.selfRate', {
+    params: { id: 'a' },
+    body: { answer: 4, note: 'I waited.' },
+  });
+  expect(screen.getByText(/still being built/)).toBeTruthy();
+  expect(screen.queryByRole('radio')).toBeNull();
+  expect(reads()).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+});
+
+test('an answer that did not arrive stays on the page, and one that was given before counts', async () => {
+  await show();
+  fireEvent.click(await screen.findByRole('radio', { name: 'Badly' }));
+  send.mockRejectedValueOnce(refused('DB_UNAVAILABLE'));
+  press('Show me');
+  await screen.findByText("We can't save right now. Try again in a moment.");
+  expect((screen.getByRole('radio', { name: 'Badly' }) as HTMLInputElement).checked).toBe(true);
+  expect(send).toHaveBeenLastCalledWith('debrief.selfRate', { params: { id: 'a' }, body: { answer: 1 } });
+
+  send.mockRejectedValueOnce(refused('INVALID_STATE'));
+  call.mockResolvedValue(READY);
+  press('Show me');
+  await screen.findByText('Thank you. Your answer is saved.');
+  expect(screen.queryByRole('radio')).toBeNull();
+});
+
+test('while the feedback is prepared a lamp says so, and it asks every 2 seconds, later every 10', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  call.mockResolvedValue({ ...READY, status: 'preparing' });
+  await show();
+  await act(() => vi.advanceTimersByTimeAsync(2000));
+  expect(screen.getByText('Reading your visit.')).toBeTruthy();
+  expect(reads()).toBeTruthy();
+  expect(screen.queryByText(/still being built/)).toBeNull();
+  await act(() => vi.advanceTimersByTimeAsync(28_000));
+  await screen.findByText('Reading your visit. About 20 seconds.');
+  const soon = call.mock.calls.length;
+  expect(soon).toBeGreaterThanOrEqual(14);
+  await act(() => vi.advanceTimersByTimeAsync(30_000));
+  expect(call.mock.calls.length - soon).toBeLessThanOrEqual(5);
+  call.mockResolvedValue(READY);
+  await act(() => vi.advanceTimersByTimeAsync(10_000));
+  await waitFor(() => expect(screen.queryByText(/still being built/)).toBeTruthy());
+  expect(screen.queryByText(/Reading your visit/)).toBeNull();
+});
+
+test('nobody said a word: nothing is asked, and only where tries count does it say that none was used', async () => {
+  call.mockResolvedValue({ ...READY, status: 'ready', selfRating: undefined, nothingSaid: true });
+  await show({ spokenTurns: 0 });
+  await screen.findByText('Nothing was said on this visit, so there is nothing to look at yet.');
+  expect(screen.queryByRole('radio')).toBeNull();
+  expect(screen.queryByText('It did not use up a try.')).toBeNull();
+  cleanup();
+  await show({ spokenTurns: 0, kind: 'assigned', mode: 'independent' });
+  await screen.findByText('It did not use up a try.');
+  cleanup();
+  await show({ kind: 'assigned', mode: 'independent' });
+  expect(screen.queryByText('It did not use up a try.')).toBeNull();
+});
+
+test('a visit that was given up asks for no feedback, and one that ended badly says that it was enough', async () => {
+  await show({ status: 'abandoned' });
+  expect(reads()).toBeTruthy();
+  expect(call).not.toHaveBeenCalled();
+  cleanup();
+  await show({ endedAs: 'poor' });
+  expect(screen.getByText('He has had enough for today.')).toBeTruthy();
+  cleanup();
+  await show({ endedAs: 'good' });
+  expect(screen.queryByText('He has had enough for today.')).toBeNull();
+});
+
+test('without a connection it says so, and the conversation can be read', async () => {
+  call.mockRejectedValue(refused('UNREACHABLE'));
+  await show();
+  await waitFor(() => expect(screen.getAllByRole('status').some((one) => one.textContent !== '')).toBe(true));
+  expect(reads()).toBeTruthy();
 });

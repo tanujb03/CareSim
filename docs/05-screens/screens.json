@@ -1269,10 +1269,16 @@
   ],
   "states": [
    "Feedback still preparing: the diya, “Reading your visit. About 20 seconds”, and Read the conversation",
-   "Ended badly: “He has had enough for today”",
+   "Ended badly: “He has had enough for today” under the heading. “She” or “They” by figure",
    "The heading is the ending’s own wording",
    "Without an ending of its own: “You ended the visit here.” when the trainee finished it, and “The visit ends here.” when every turn was used",
-   "The way home: “Go to my visits”"
+   "The way home: “Go to my visits”",
+   "No answer is chosen at first. “Show me” without one marks the five",
+   "The conversation can be read once the question is answered, or where there is none",
+   "Answered: “Thank you. Your answer is saved.” Until Debrief is built also “The page with your feedback is still being built. You can read the conversation now.”",
+   "Nobody said a word: no question. “Nothing was said on this visit, so there is nothing to look at yet.”",
+   "Where tries are counted and none was used: “It did not use up a try.”",
+   "Given up: no question and no feedback"
   ],
   "notes": [
    "Must be answered before any feedback is sent by the server."

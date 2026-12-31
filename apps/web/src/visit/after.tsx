@@ -1,24 +1,43 @@
 'use client';
+import { usesTry } from '@caresim/contracts';
 import { control } from '@caresim/copilot';
 import { MOST_TURNS } from '@caresim/engine';
 import { Room, warmthOf } from '@caresim/scene';
-import { Button, DemoLabel } from '@caresim/ui';
+import { Button, DemoLabel, Waiting } from '@caresim/ui';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
+import { useMe } from '../api/data.ts';
+import { useProblem } from '../language/problems.ts';
 import { FootBar } from '../shell/foot-bar.tsx';
+import { feedback, feedbackKey, isPreparing } from './feedback.ts';
+import { HowItWent } from './how-it-went.tsx';
 import { useFocus } from './moments.ts';
 import { Said } from './said.tsx';
+import { whoOf } from './scene.ts';
 import type { Attempt } from './visit.ts';
 
-/** How the visit ended, and the way on (screen VisitEnd). S3-08 asks here how the trainee thinks it went. */
+/**
+ * How the visit ended, how the trainee thinks it went, and the way on (screen VisitEnd). Nothing of the feedback is sent
+ * before they have said so. The page with the feedback itself comes with S3-09.
+ */
 export function After({ attempt }: { attempt: Attempt }) {
   const t = useTranslations('after');
   const heading = useFocus();
   const [isReading, setReading] = useState(false);
-  const { ending, endedAs, status, spokenTurns, language, scene, mood, cue, description } = attempt;
+  const problem = useProblem();
+  const me = useMe();
+  const data = useQueryClient();
+  const { id, ending, endedAs, status, spokenTurns, language, scene, mood, cue, description } = attempt;
   // Its own words say how it ended, once they have come. Without an ending of its own it ended because somebody ended
   // it, or because every visit has an end.
   const isTheirs = endedAs === undefined && status !== 'abandoned' && spokenTurns < MOST_TURNS;
+  // One that was given up, or that ended by itself, gets no feedback (design 5.3).
+  const { data: answer, error } = useQuery({ ...feedback(me, id), enabled: status !== 'abandoned' });
+  const mustRate = answer !== undefined && 'selfRatingNeeded' in answer;
+  const given = answer !== undefined && !('selfRatingNeeded' in answer) ? answer : undefined;
+  const isReady = given !== undefined && !isPreparing(given) && !given.nothingSaid;
+  const isCounted = attempt.kind === 'assigned' && attempt.mode === 'independent';
   return (
     <div className="flex min-h-dvh flex-col">
       <div className="visit-after">
@@ -37,17 +56,39 @@ export function After({ attempt }: { attempt: Attempt }) {
         <h1 ref={heading} tabIndex={-1} className="title" lang={ending === undefined ? undefined : language}>
           {ending ?? t(isTheirs ? 'youEnded' : 'itEnds')}
         </h1>
+        {endedAs === 'poor' && <p className="body">{t('enough', { who: whoOf(attempt) })}</p>}
         <DemoLabel />
-        <div className="max-w-[var(--width-text)]">
-          <Button
-            control={control('after.read')}
-            kind="paper"
-            label={t('read')}
-            expanded={isReading}
-            onClick={() => setReading(!isReading)}
+        {mustRate && (
+          <HowItWent
+            id={id}
+            onSaved={(saved) => {
+              data.setQueryData(feedbackKey(me, id), saved);
+              // The button that was pressed is gone.
+              heading.current?.focus();
+            }}
+            onKnown={() => data.invalidateQueries({ queryKey: feedbackKey(me, id) })}
           />
+        )}
+        {isPreparing(answer) && <Waiting what={t('reading')} howLong={t('howLong')} />}
+        <div className="grid max-w-[var(--width-text)] gap-4" role="status">
+          {given?.selfRating && <p className="body">{t('saved')}</p>}
+          {isReady && <p className="body">{t('notBuilt')}</p>}
+          {given?.nothingSaid && <p className="body">{t('nothingSaid')}</p>}
+          {isCounted && !usesTry(attempt) && <p className="body">{t('noTry')}</p>}
+          {error && answer === undefined && <p className="body">{problem(error)}</p>}
         </div>
-        {isReading && <Said attempt={attempt} />}
+        {!mustRate && (
+          <div className="max-w-[var(--width-text)]">
+            <Button
+              control={control('after.read')}
+              kind="paper"
+              label={t('read')}
+              expanded={isReading}
+              onClick={() => setReading(!isReading)}
+            />
+          </div>
+        )}
+        {!mustRate && isReading && <Said attempt={attempt} />}
       </div>
       <FootBar>
         <Button control={control('after.home')} kind="chalk" className="w-full" label={t('home')} href="/" />

@@ -99,7 +99,10 @@ async function openVisit(
 }
 /** After it, on the address that it goes to by itself. */
 const ENDING = 'He agrees to a towel bath in his room.';
-async function openAfter(page: Page, more: object = {}) {
+const RATED = { status: 'partial', version: 1, selfRating: { answer: 3 } };
+/** `answer`: what the feedback says. Without one, how it went is still to be asked. */
+async function openAfter(page: Page, more: object = {}, answer: object = { selfRatingNeeded: true }) {
+  await page.route('**/api/v1/attempts/*/debrief', (route) => route.fulfill({ json: answer }));
   await openVisit(page, { ...HERE, status: 'completed', ...more });
   await page.waitForURL('**/after');
   await page.getByRole('link', { name: 'Go to my visits' }).waitFor();
@@ -252,9 +255,27 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
     },
   },
   '/visit/[id]/after': {
-    'with the ending of the scenario': (page) => openAfter(page, { ending: ENDING, mood: 4, cue: 'looks_up' }),
+    'with the ending of the scenario': async (page) => {
+      await openAfter(page, { ending: ENDING, mood: 4, cue: 'looks_up' });
+      await page.getByRole('radio', { name: 'Mixed' }).waitFor();
+    },
+    'without an answer to how it went': async (page) => {
+      await openAfter(page, { endedAs: 'poor', ending: 'He turns to the wall.', mood: 0 });
+      await page.getByRole('button', { name: 'Show me' }).click();
+      await page.getByRole('group', { name: 'How do you think it went?' }).waitFor();
+    },
+    'while the visit is read': async (page) => {
+      await openAfter(page, {}, { ...RATED, status: 'preparing' });
+      await page.getByText('Reading your visit.').waitFor();
+    },
+    'when nobody said a word': async (page) => {
+      const more = { kind: 'assigned', mode: 'independent', spokenTurns: 0 };
+      await openAfter(page, more, { status: 'ready', version: 1, nothingSaid: true });
+      await page.getByText('It did not use up a try.').waitFor();
+    },
     'reading what was said': async (page) => {
-      await openAfter(page);
+      await openAfter(page, {}, RATED);
+      await page.getByText('Thank you. Your answer is saved.').waitFor();
       await page.getByRole('button', { name: 'Read the conversation' }).click();
       await page.getByText('May I come in?').waitFor();
     },

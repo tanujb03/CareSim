@@ -4,6 +4,9 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-392 | 8 | Until the page with the feedback is built, the end of a visit says that the answer is saved and that the page is still being built | Showing the raw feedback there, or nothing | It is true, and a trainee is not left with a button that does nothing |
+| B-391 | 8 | The conversation can be read at the end only once they have said how it went | Offering it beside the question | The picture has only the question. What they think comes first, before they look anything up |
+| B-390 | 8 | A goal whose wording names what the patient never told is left out of the feedback too, as before the visit | Only before the visit | The same words would tell the same secret afterwards |
 | B-389 | 8 | Names that a centre wrote into its goals, events or the scene are hidden before an AI judges, like those in the talk | Hiding only what was said | A goal such as "Greets as at Shakti Care" names the centre (design 18) |
 | B-388 | 8 | Words that do harm show no goal and earn no praise, also where two quotes only share a word. What was said after a harm that ended the visit is still told under safety | Comparing whole quotes, and stopping at the end | "May I give you the other pill?" asks first, and is harm (INV-13) |
 | B-387 | 8 | The 6 calls hold for all tries of one feedback together. Whoever opens it an hour later or more starts 6 new ones | 6 for each try | Five tries could take 30 calls from everybody's visits (INV-18) |
