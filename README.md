@@ -10,7 +10,7 @@ CareSim is a web app where home-care trainees in India practise moments like thi
 
 ## Status
 
-**Being built, not online yet.** The rules engine, the scenario checker, sign-in, the centre's pages, setting visits, the saving of every turn and Mr. Joshi's moving room work and are tested. Still missing: the AI that listens and answers, the page where a visit is played, and the feedback after it. Progress is in [`docs/status.md`](docs/status.md).
+**Being built, not online yet.** The whole circle can be played on one computer: a trainer writes a scenario, a reviewer approves it, a trainee visits Mr. Joshi by typing and reads how it went, and the trainer reviews it. Still missing: the voice, the helper's own panel, and a real server. Progress is in [`docs/status.md`](docs/status.md).
 
 ## How it works
 

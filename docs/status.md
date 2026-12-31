@@ -4,6 +4,8 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
+**S3-12**, the full demo. One set of tests goes the whole circle, on a phone and on a laptop: a trainer writes a visit, a reviewer tries and approves it, a batch gets it, a trainee visits him and reads the feedback, the trainer comments and changes a result, and the manager sees who changed what. What it found is mended: a trainee now reads the results that their trainer changed, with the first one beside them; the studio no longer loses the last words when a page has to load again; Activity shows a week when the month is new. `pnpm seed` brings three scenarios, and `pnpm phone` opens the app to a phone in the same Wi-Fi. Six visits with the real AI come on 3 January.
+
 **S3-11**, the landing page, and looking around as a guest. The first page is Mr. Joshi's room: a circle of light opens, he looks up, and a stranger can answer him at once, without an account, in English, Hindi or Marathi. After six lines the page says what happened and why, with a garland. When the server sleeps or no AI is left, the same scene goes on in the browser with the real rules and his prepared lines. "Look around first" shows the day of a trainee, a trainer, a manager or a reviewer in a made-up centre; from the first page to a trainer's review it is three presses. What a guest makes is seen by nobody else and is deleted after two hours. System design 1.27. The scrolling story comes with S6-02, voice with S5-01, the film and the class code later.
 
 **S3-10**, the trainer's review. A trainer's first page is now the list of visits that wait, the unsafe ones first. They open one, read it with its evidence, comment on a turn, change a result with a reason, say what the trainee does well, and mark the visit as reviewed; the next one opens by itself. One visit in ten asks for their own scores before anything of the AI is told. Visits without anything to look at are marked together, once each was opened. The page of a batch shows which goals are often missed, with what a trainer reviewed and what only an AI has read as two numbers, and each number opens its list. A manager sees the numbers and no visit. Trainers and reviewers can try a visit themselves, also the version before it is published, and it counts nowhere. Five real visits were played and reviewed in a browser: 11 presses for all five reviews. API contract 1.26, system design 1.26.
@@ -49,6 +51,32 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | S1-03 | One checked list in `packages/contracts`: 128 routes, 31 shapes, errors, permissions and limits, API contract 1.1 and design 1.4. `pnpm dev` shows it at `/api/docs`. `pnpm check` also runs on GitHub. S1-02 was cut to that one file |
 | S1-01 | `pnpm dev` starts the database, API and web app. `pnpm check` runs nine checks. Eleven packages, with a check on who imports whom |
 | S0 | Product spec, system design 1.3, API contract 1.0 (128 routes), design system 1.2, 90 screens 1.0, `CLAUDE.md`, checks on who commits and what is pushed |
+
+## Measured
+
+The targets of the product spec (section 6) and the limits of the design (section 20), on 31 December (S3-12). Everything ran on one cloud machine with 4 cores and no graphics card, server, database and browser together, and with a stand-in for the AI. So it says what our own code needs, not what a person far away feels.
+
+| Measure | Target | Measured | How |
+|---|---|---|---|
+| Attempts to reach another centre that are blocked | 100% | 100%: 51 routes that take an ID in their address and 17 that take one inside, for every role | `isolation.test.ts`. 19 and 5 more routes are not built yet |
+| Turns lost or doubled | 0 | 0 in 180 visits with double sending, moves between devices and claims that ran out | `turn.attack.test.ts`, 60 visits with each of 3 seeds |
+| API without AI, 95 of 100 requests | 200 ms | 51 ms; the longest 121 ms | 25 trainees and 3 of the staff at once for a minute, 908 requests, from the API's own log |
+| A turn without the AI's time, 95 of 100 | none | 48 ms | The same run, 100 turns |
+| Rules engine and checker covered by tests | 90% | 99.7% of the lines, 96.6% of the branches | V8 coverage of `packages/engine`, 421 tests |
+| Accessibility score of the main pages | 95 | 100 on each of 16 pages, all four roles | Lighthouse 13.9.1. It finds only what a program can find |
+| First JavaScript, trainee pages | 180 KB | 178.8 KB at most | `pnpm sizes`, and what a browser loaded on `/visits` |
+| 3D code | 500 KB | 281 KB | What a browser loaded on the first page, compressed as the hosting service does |
+| 3D room | 1.5 MB | 0.84 MB | The same |
+| Sound for one room | 600 KB | 571 KB | The six files |
+| Fonts | English 80 KB, Hindi or Marathi 290 KB | 70 KB, 281 KB and 280 KB | The files, also held by `design.test.ts` |
+| Landing page, main content, phone on 4G | 2.5 s | 1.7 to 2.5 s on slow 4G, 1.4 to 1.7 s on 4G; 12 runs | Lighthouse, a phone and a line that are computed, with the server beside it. Not a real phone |
+| Checker, largest scenario | 2 s in the browser, 15 s on the server | 0.4 to 0.6 s in Node | Five runs. Not on the free server |
+| Swarm of 2,000 | 3 s | 0.15 s at most | Five runs on the largest scenario |
+| Text reply, 95 of 100 | 3 s | **Not measured as a whole.** One call typically takes 1.1 s to listen and 0.6 s to answer | S3-04, real models. The whole turn comes with the visits of 3 January |
+| Body cue after sending, typical | 1.2 s | **Not measured.** It needs the real AI | 3 January |
+| Speech starts after the trainee stops, typical | 2.5 s | **Not measured.** There is no voice yet | S5 |
+
+**Needs something that is not here.** A real phone: the first page on 4G, how smoothly the room moves, a screen reader. The real server: the times of the API and the checker on the free plan, and waking up. A person: whether the AI's judgement agrees with a careful reader.
 
 ## Broken or postponed
 
