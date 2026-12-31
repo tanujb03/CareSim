@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   type AiSettings,
+  type Budget,
   type CallRecord,
   type Completed,
   createAi,
@@ -38,6 +39,9 @@ type Question<T> = {
   readonly prompt: string;
   readonly temperature?: number;
   readonly maxTokens?: number;
+  /** Asked again on purpose, such as "2": then a saved answer is only one of the same time. */
+  readonly again?: string;
+  readonly budget?: Budget | undefined;
 };
 export type Answered<T> = Completed<T> & { readonly saved: boolean };
 
@@ -67,23 +71,36 @@ export function createAsk({ folder, limits, pace = {}, keyOf = (one) => keyFor(o
   const keys: Partial<Record<ProviderName, string>> = {};
   let free = 0;
   const count = countIn(join(folder, 'calls-of-the-day.json'));
+  const openKey = (provider: ProviderName) => {
+    keys[provider] ??= keyOf(provider);
+  };
   return {
+    /** Throws without a key, before anything is asked. */
+    openKey,
     /** Every call of this run, without words. */
     calls,
-    async ask<T>({ job, link, messages, shape, prompt, ...how }: Question<T>): Promise<Answered<T>> {
-      const about = JSON.stringify([link, messages, prompt, ...(Object.keys(how).length > 0 ? [how] : [])]);
+    async ask<T>({ job, link, messages, shape, prompt, again, budget, ...how }: Question<T>): Promise<Answered<T>> {
+      const about = JSON.stringify([
+        ...[link, messages, prompt],
+        ...(Object.keys(how).length > 0 ? [how] : []),
+        ...(again === undefined ? [] : [{ again }]),
+      ]);
       const file = join(folder, `${createHash('sha256').update(about).digest('hex').slice(0, 24)}.json`);
       const known = shape.safeParse(Reflect.get(Object(read(file)), 'data'));
       if (known.success) return { ok: true, data: known.data, by: link, saved: true };
       await new Promise((go) => setTimeout(go, free - Date.now()));
       free = Date.now() + (pace[link.provider] ?? 0);
-      keys[link.provider] ??= keyOf(link.provider);
+      openKey(link.provider);
       const settings: AiSettings = {
         chains: { ...NOBODY, [job]: [link] },
         ...{ keys, limits, forPeople: [] },
       };
       const ai = createAi({ settings, count, record: (call) => void calls.push(call), ...(send ? { send } : {}) });
-      const answer = await ai.complete(job, messages, shape, { words: 'made up', prompt, timeout: 30_000, ...how });
+      const answer = await ai.complete(job, messages, shape, {
+        ...{ words: 'made up' as const, prompt, timeout: 30_000 },
+        ...how,
+        ...(budget ? { budget } : {}),
+      });
       if (answer.ok) writeFileSync(file, JSON.stringify({ link, prompt, messages, data: answer.data }, null, 2));
       return { ...answer, saved: false };
     },
