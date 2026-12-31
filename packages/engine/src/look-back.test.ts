@@ -50,6 +50,13 @@ test('INV-13: a goal is judged by its own events, and something unsafe is never 
   expect(judged(asking, 'asked_permission', 'gave_medical_advice')).toEqual(['shown', 'clear', [1]]);
 });
 
+test('INV-13: words that do harm show no goal, also when they ask first', () => {
+  // "May I give you the other pill?"
+  const asksToHarm = [said('asked_permission', 0), said('gave_medical_advice', 0)];
+  expect(judged(asking, asksToHarm)).toEqual(['not_observed', 'clear', []]);
+  expect(judged(asking, asksToHarm, 'asked_permission')).toEqual(['shown', 'clear', [2]]);
+});
+
 test('nobody is told "not shown" because nothing was heard, or not clearly', () => {
   expect(judged(asking, 'greeted')).toEqual(['not_observed', 'clear', []]);
   expect(judged(asking, [said('asked_permission', 0, 'uncertain')])).toEqual(['not_enough_evidence', 'uncertain', []]);

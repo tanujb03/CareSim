@@ -256,6 +256,18 @@ test('INV-01: what an AI guesses about a fact that was never told is not shown',
   expect(calls).not.toContain(undefined);
 });
 
+test.each(['These words sound like Sunita.', 'He takes insulin, and these words close the talk.'])(
+  'a name or a medicine that nobody spoke of is not shown: %s',
+  async (why) => {
+    const made = [missed([{ ...POINT, why }]), missed([{ ...POINT, line: why }])];
+    const [reason, line] = await Promise.all(
+      made.map((says) => feedbackOn([HELLO, SHORT], { judges: [says], hears: { [why]: ['acknowledged_feeling'] } })),
+    );
+    expect(reason?.debrief.points).toEqual([]);
+    expect(line?.debrief.points[0]).not.toHaveProperty('better');
+  },
+);
+
 test('INV-01: no hidden fact is sent to the AI, unless he told it', async () => {
   const { sent } = await feedbackOn([HELLO, ORDER, SHORT], { judges: [missed()] });
   const facts = BATH.facts

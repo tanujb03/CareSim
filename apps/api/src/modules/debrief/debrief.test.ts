@@ -254,6 +254,16 @@ test('finishing a visit asks for the feedback, and one that was deleted meanwhil
   expect(await one.saved()).toBeNull();
 });
 
+test('a visit that is deleted while its feedback is being made leaves nothing', async () => {
+  const one = await visit();
+  const work = debriefWork({ db, ai: feedbackAi({}).ai });
+  const save = await work['debrief.rules']?.({ payload: { attemptId: one.id }, by: one.trainee, tries: 1 });
+  await db.collection<AttemptDoc>('attempts').deleteOne({ _id: one.id });
+  await client.withSession((session) => session.withTransaction(async () => save?.(session)));
+  expect(save).toBeDefined();
+  expect(await one.saved()).toBeNull();
+});
+
 test('the last turn asks for the feedback', async () => {
   const one = await visit([HELLO], { status: 'active', openKey: `f:${newId()}` });
   const body = { turnId: newId(), n: 1, text: 'offered to return later', input: 'text' };
