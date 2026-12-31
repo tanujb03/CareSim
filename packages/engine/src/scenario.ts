@@ -18,6 +18,8 @@ export type Scenario = ReadOnly<{
   events: ItemOf<'events'>[];
   rules: Rule[];
   endings: ItemOf<'endings'>[];
+  /** Which events show a goal. Only for the look back; small tests have none. */
+  rubric?: ItemOf<'rubric'>[];
   /** Only the "because" sentences, by language and then by rule. */
   text: Record<string, { because?: Record<string, string> | undefined }>;
 }>;
