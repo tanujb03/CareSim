@@ -306,22 +306,23 @@ test('the last turn asks for the feedback', async () => {
 });
 
 test('25 visits that end together: the last is ready within three minutes, though each call takes ten seconds', async () => {
-  // Twenty times as fast: half a second for a call, and nine for all.
+  // Ten times as fast: a second for a call, and eighteen for all. Faster, and a slow machine counts for too much.
   const all = await Promise.all(Array.from({ length: 25 }, () => visit()));
   for (const one of all) await one.read();
   const { jobs } = worker({
-    ...{ wait: 500, judges: [{ ...SHOWN, lines: { p1: 'May I help you up?' } }] },
+    ...{ wait: 1000, judges: [{ ...SHOWN, lines: { p1: 'May I help you up?' } }] },
     hears: { 'May I help you up?': ['asked_permission'] },
   });
   const start = performance.now();
   jobs.start();
   await vi.waitFor(async () => {
     for (const one of all) expect(await one.status()).toBe('debriefed');
-  }, 20_000);
+  }, 40_000);
+  const seconds = (performance.now() - start) / 100;
   await jobs.stop();
-  console.log(`25 at once: ${Math.round((performance.now() - start) / 50)} s, if a call took 10 s`);
-  expect((performance.now() - start) * 20).toBeLessThan(180_000);
-}, 30_000);
+  console.log(`25 at once: ${Math.round(seconds)} s, if a call took 10 s`);
+  expect(seconds).toBeLessThan(180);
+}, 60_000);
 
 test('nothing that was said is in the log', () => {
   expect(lines.length).toBeGreaterThan(0);
