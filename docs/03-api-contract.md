@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.16, locked** |
+| Version | **1.18, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 129 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -33,6 +33,7 @@
 | 1.15 | Day 4 | Section 4.4: a rule in a scenario may have `answeredBy`, optional. Two people are in the room, and the scenario decides who answers, not an AI. `reply` in TurnView has `by`, optional, because the page could not say who spoke. Section 5.1: `safetyStop` has a `kind`, because the two lead to different pages. TurnView has `wordsNotKept`: what somebody says in a real emergency is not kept, and only the trainee sees that there was one | Agreed by the lead |
 | 1.16 | Day 8 | AttemptView also has `briefing`, `opening` and `scene`, which only AttemptStart had. New in it: `description`, what his body does in words; `hint`; and in `scene` the `people` with their names | After a refresh the room was empty. The page could not say what his body does before the first turn, who speaks, or give the first hint | Agreed by the lead |
 | 1.16 | Day 8 | `AI_BUSY` of attempts.turn may have `details.usedUp` | “Practice is busy today” must be true. A service that only fails may be back in a minute | Agreed by the lead |
+| 1.18 | Day 8 | Section 3. Assignment for a trainee: `people`, `practise`, `trainers`, `openAttemptId`. LibraryItem: `people`, `practise`. AttemptView: `ending`, only once the visit is over, and `trainers`, only for the trainee of a visit that was set | The pages before and after a visit say whom one meets, what there is to practise, who can read it, where one left off and how it ended. No answer gave any of it | Agreed by the lead |
 
 ---
 
@@ -131,11 +132,11 @@ Only the fields that matter to a caller. Exact limits live in the Zod schemas.
 | **Version** | `id`, `scenarioId`, `n`, `rev`, `status`, `content`, `fingerprint`, `findings`, `findingsAre`: quick or full (quick ones were found without walking, and say nothing about the rest), `decisions`, `note`: what the author told the reviewer, `pausedBecause`, `languages` with their approval |
 | **CheckReport** | `ok`, `findings` (`code`, `level`, `place`, `message`, `path`: shortest list of events), `size`, `ignored`, `ms`, `engine`. Finding codes go up to CHK-23 |
 | **DraftRun** | `id`, `status`: outlining, waiting, writing, repairing, done, stopped or failed; `outline`, `round`: 1 to 4, `findings`, `version` |
-| **LibraryItem** | `scenarioId`, `title`, `briefing`, `contentNote`, `languages`, `open`: yes or no, `whyClosed`, `myBest`: ending kind |
+| **LibraryItem** | `scenarioId`, `title`, `briefing`, `contentNote`, `languages`, `open`: yes or no, `whyClosed`, `myBest`: ending kind, `people` and `practise` as in Assignment |
 | **AssignmentSettings** | `batchId`, `recipientIds` or everyone, `mode`: guided or independent, `languages`, `inputs`: text, voice or both, `due`, `limit`, `camera`: off, presence or presence_photo; `supervised`, `hints`, `exceptions` (`traineeId`, `due`, `limit`) |
-| **Assignment** | `id`, `rev`, `status`, scenario title and `version`, AssignmentSettings, for a trainer or manager also `scenarioId`, for a trainee also `briefing`, `contentNote`, `attemptsLeft`, `myStatus` and what will be recorded, **before** they start |
+| **Assignment** | `id`, `rev`, `status`, scenario title and `version`, AssignmentSettings, for a trainer or manager also `scenarioId`, for a trainee also `briefing`, `contentNote`, `attemptsLeft`, `myStatus`, `people` (`name`, `age`), `practise`: the centre's own goals in the scenario, as texts, `trainers`: the names of who trains the batch now, `openAttemptId`: their own open visit, and what will be recorded, **before** they start |
 | **AttemptStart** | AttemptView, `deviceKey`, `deviceNo` |
-| **AttemptView** | `id`, `kind`, `mode`, `status`, `n`, `language`, `mood`: 1 to 5, `cue`, `description`: what his body does, in words, `nudge`, `hint`: only for the trainee while the visit goes on, `spokenTurns`, `briefing`, `opening` (`text`, `cue`, `audioUrl`): the first line, which no turn holds, `scene`: which `room` and `figures`, and the `people` (`id`, `name`), `turns` (TurnView), `endedAs`. **On any other device only:** `id`, `title`, `startedAt`, `elsewhere`: true, and `sameBrowser`: true if the visit was last held by this same sign-in |
+| **AttemptView** | `id`, `kind`, `mode`, `status`, `n`, `language`, `mood`: 1 to 5, `cue`, `description`: what his body does, in words, `nudge`, `hint`: only for the trainee while the visit goes on, `spokenTurns`, `briefing`, `opening` (`text`, `cue`, `audioUrl`): the first line, which no turn holds, `scene`: which `room` and `figures`, and the `people` (`id`, `name`), `turns` (TurnView), `endedAs`, `ending`: how it ended, in the scenario's own words, only once the visit is over, `trainers`: as in Assignment, only for the trainee, on a visit that was set. **On any other device only:** `id`, `title`, `startedAt`, `elsewhere`: true, and `sameBrowser`: true if the visit was last held by this same sign-in |
 | **AttemptSummary** | `id`, `kind`, `title`, `status`, `started`, `garland`: list of bloom, half, droop or knot; `reviewed`, `shared` |
 | **TurnInput** | `turnId`, `n`: the last turn number seen, `text`: up to 2,000 characters, `heard`: speech before correction, `input`: text or voice, `body`: up to 3 of `event`, `source`; `voice`: `ms`, `pauses`, `wordsPerMinute`, `overlaps`. **`text`, `body` or both, never neither** |
 | **TurnView** | `turnId`, `n`, `at`, `text`, `wordsNotKept`: yes, if it sounded like a real emergency, and for the trainee alone, `body`, `cue`, `reply` (`text`, `language`, `audioUrl`, `by`: the character who says it, only when the scenario has more than one), `hint`, `nudge` (`afterMs`, `cue`, `description`): what his body does if nothing is said for a while. After the attempt also `events`, `moodChange`, `because` |
