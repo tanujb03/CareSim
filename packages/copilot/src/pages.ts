@@ -16,6 +16,8 @@ export const PAGES = {
   '/centre/people': 'For managers. Everybody in the centre, what they do, and moving a trainee to another batch.',
   '/centre/people/invite': 'For managers. Inviting trainees or staff.',
   '/centre/batches': 'For managers. All batches, making one, its trainers and its course.',
+  '/centre/coverage':
+    'For trainers, reviewers and managers. What the course asks, which visits can show it, and the goals of the centre.',
   '/centre/activity': 'For managers. Who changed what, and when.',
   '/scenarios':
     'For trainers, reviewers and managers. All scenarios: drafts, those in review and those published, and making one.',

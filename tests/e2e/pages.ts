@@ -578,4 +578,24 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.getByText('Walked all').waitFor();
     },
   },
+  '/centre/coverage': {
+    'as a manager': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/coverage');
+      await page.getByText('Asks before acting').waitFor();
+      await page.getByRole('table').waitFor();
+    },
+    'as a reviewer, who only reads': async (page) => {
+      await signIn(page, 'reviewer');
+      await page.goto('/centre/coverage');
+      await page.getByText('Asks before acting').waitFor();
+      await page.getByRole('table').waitFor();
+    },
+    'changing a goal': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/coverage');
+      await page.getByRole('button', { name: 'Change “Asks before acting”' }).click();
+      await page.getByRole('dialog', { name: 'Change a goal' }).waitFor();
+    },
+  },
 };

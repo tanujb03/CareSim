@@ -9,6 +9,7 @@ import {
   type FewPlaces,
   GraduationCapIcon,
   HistoryIcon,
+  ListChecksIcon,
   MapIcon,
   type Place,
   SettingsIcon,
@@ -41,6 +42,7 @@ function usePlaces(me: Me): Place[] {
     | 'assignments'
     | 'scenarios'
     | 'batches'
+    | 'coverage'
     | 'activity'
     | 'settings'
     | 'messages'
@@ -56,6 +58,7 @@ function usePlaces(me: Me): Place[] {
   const centre = [
     place('people', UsersIcon, '/centre/people'),
     place('batches', GraduationCapIcon, '/centre/batches', '/batches'),
+    place('coverage', ListChecksIcon, '/centre/coverage'),
     place('activity', HistoryIcon, '/centre/activity'),
     place('settings', SettingsIcon, '/centre/settings'),
   ];

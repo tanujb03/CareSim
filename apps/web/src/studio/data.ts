@@ -24,6 +24,12 @@ export const course = (id: string) =>
     staleTime: Number.POSITIVE_INFINITY,
     enabled: id !== '',
   });
+/** Which published scenarios of this centre can show each criterion of a course. */
+export const coverage = (me: Me, frameworkId: string) =>
+  queryOptions({
+    queryKey: [...SCENARIOS, ...of(me), 'coverage', frameworkId],
+    queryFn: async ({ signal }) => (await call('coverage.get', { query: { frameworkId } }, { signal })).items,
+  });
 
 type Ask = { status?: Status; q?: string; criterionId?: string };
 const by = async (ask: Ask, signal: AbortSignal): Promise<Scenario[]> =>

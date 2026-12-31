@@ -37,6 +37,15 @@ export const STUDIO = {
   'scenario.create.make': { route: 'scenarios.create', risk: 'change' },
   'scenario.create.leave': { risk: 'safe' },
 
+  'coverage.course': { risk: 'safe' },
+  'coverage.source': { risk: 'safe' },
+  'coverage.add': { risk: 'safe' },
+  'coverage.change': { risk: 'safe' },
+  'coverage.text': { risk: 'change' },
+  'coverage.save': { route: 'goals.update', risk: 'change' },
+  'coverage.make': { route: 'goals.create', risk: 'change' },
+  'coverage.leave': { risk: 'safe' },
+
   'studio.back': { risk: 'safe' },
   'studio.part': { risk: 'safe' },
   'studio.send': { route: 'versions.submit', risk: 'change' },

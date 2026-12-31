@@ -12,7 +12,7 @@ export type Aim = {
   course?: Pick<Framework, 'code' | 'version' | 'sourceUrl' | 'checkedOn'> & { unit: string };
 };
 /** The title of a unit begins with its code, as in "HSS/N6006: Provide…". */
-const codeOf = (title: string) => title.split(':', 1)[0] ?? title;
+export const codeOf = (title: string) => title.split(':', 1)[0] ?? title;
 export const aimOf = ({ id, text }: Goal): Aim => ({ id, text: text.en ?? Object.values(text)[0] ?? '' });
 
 /** Every goal that a scenario here may have: the centre's own, and those of the courses, each with where it is from. */

@@ -48,6 +48,44 @@
 .list > li > svg {
   color: var(--ink-soft);
 }
+/* A table to be read: nothing in a row can be pressed. The long words of a course begin at the top, as in a list. */
+.table-read tbody tr {
+  cursor: auto;
+}
+.table-read tbody :is(th, td) {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.table-read thead th:first-child {
+  width: 50%;
+}
+@media (max-width: 760px) {
+  .table-read,
+  .table-read tbody {
+    display: block;
+  }
+  .table-read thead {
+    position: absolute;
+    width: var(--rule-1);
+    height: var(--rule-1);
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table-read tbody tr {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--cell-pad);
+    border-bottom: var(--rule-1) solid var(--hairline);
+  }
+  .table-read tbody :is(th, td) {
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  .table-read td:empty {
+    display: none;
+  }
+}
 /* A line of a scenario in one language. It is pressed to write in it, and reads like the table around it. */
 .line-cell {
   display: grid;
