@@ -20,6 +20,9 @@ export function known(language: string): Language {
   return found;
 }
 
+const hiddenIn = (neutral: Moment['neutral'], text: string | undefined) =>
+  text === undefined ? undefined : neutral.hide(text, 'centre');
+
 /** What the Listener gets for some words at this moment. Names are hidden in them already. */
 export const listeningAt = (
   { content, before, lines, neutral }: Moment,
@@ -29,14 +32,18 @@ export const listeningAt = (
   text: hidden,
   language: known(language),
   // What the trainee sees at this moment. In English, as everything else that describes the scene to a model.
-  scene: lineIn(content, 'en', (words) => words.stages?.[before.stage]?.cue),
+  // Its author may have written the centre's own name into it.
+  scene: neutral.hide(
+    lineIn(content, 'en', (words) => words.stages?.[before.stage]?.cue),
+    'centre',
+  ),
   before: lines.map(({ by, text }) => ({
     who: by ? 'other' : 'trainee',
     text: neutral.hide(text, by ? 'scene' : 'trainee'),
   })),
   events: content.events.map(({ id, group }) => ({
     ...{ id, harmful: group === 'unsafe' },
-    means: content.text.en?.events?.[id]?.meaning,
+    means: hiddenIn(neutral, content.text.en?.events?.[id]?.meaning),
   })),
 });
 

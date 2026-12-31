@@ -4,6 +4,9 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-396 | 8 | After a visit the author's reasons may be read through the API before the trainee has said how it went. No page shows them | Leaving them out until then | They are about the trainee's own visit and tell no secret. The question is there to make them think, not to guard anything |
+| B-395 | 8 | The Listener reads an event's meaning and the scene without the centre's own name | As the author wrote them | No centre is named to a service (design 18). Our three scenarios read the same as before, so what was measured holds |
+| B-394 | 8 | An author's own event whose meaning tells a secret never told, and a goal whose wording does, are not sent to the AI of the feedback. For an event of the library our own meaning stands in | Only looking at names, and checking the AI's text | It could tell the secret in other words, which no check finds (INV-01) |
 | B-393 | 8 | While an AI is asked for feedback, all six calls count as used. What is left is written down when it fails | Counting afterwards | A server that stops in the middle would get six new ones |
 | B-392 | 8 | Until the page with the feedback is built, the end of a visit says that the answer is saved and that the page is still being built | Showing the raw feedback there, or nothing | It is true, and a trainee is not left with a button that does nothing |
 | B-391 | 8 | The conversation can be read at the end only once they have said how it went | Offering it beside the question | The picture has only the question. What they think comes first, before they look anything up |

@@ -158,12 +158,12 @@ export async function judgeVisit(ai: Ai, visit: Visit, budget: Budget = { left: 
       lines.findIndex((one) => one.turn === turn),
     );
     const moment = { content, before, lines: earlier, neutral };
-    const { events: all, scene, ...rest } = listeningAt(moment, line, attempt.language);
+    const { events: all, ...rest } = listeningAt(moment, line, attempt.language);
     const events = all.flatMap((one) => {
       const means = authorsMeaning(one.id);
       return isTelling(one.id) ? [] : [{ ...one, means: means === undefined ? undefined : hide(means) }];
     });
-    const answer = await listen(ai, { ...rest, scene: hide(scene), events }, options);
+    const answer = await listen(ai, { ...rest, events }, options);
     if (!answer.ok) return false;
     const heard = answer.data.events;
     const isBad = (event: string) =>
