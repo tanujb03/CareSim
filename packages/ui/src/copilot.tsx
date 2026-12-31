@@ -261,8 +261,18 @@ export function Sparrow(props: SparrowProps) {
   const flying = pose === 'fly';
   // The pictures look to the left. It never flies tail first, and never turns its tail to what it points at.
   const toTheRight = flying ? at.x > from.x : turned;
+  const layer = useRef<HTMLDivElement>(null);
+  // CSS alone pauses only with the next picture, and until then it flies on: by up to 27 px on a slow machine. Setting
+  // its time ends that wait, so it stops where it is.
+  useLayoutEffect(() => {
+    if (!held) return;
+    for (const one of layer.current?.getAnimations?.({ subtree: true }) ?? []) {
+      const { currentTime: now } = one;
+      if (one.pending) one.currentTime = now;
+    }
+  }, [held]);
   return (
-    <div className={classes('sparrow-layer', held && 'is-held')} aria-hidden="true">
+    <div ref={layer} className={classes('sparrow-layer', held && 'is-held')} aria-hidden="true">
       {flying && (
         <svg aria-hidden="true">
           <path className="sparrow-trail" pathLength={1} d={path} />
