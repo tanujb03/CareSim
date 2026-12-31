@@ -220,6 +220,10 @@ export function attemptFor(
     turns: turnsFor(viewer, doc, content, turns),
     ...(ended ? { endedAs: ended } : {}),
     ...(ending === '' ? {} : { ending }),
+    // Of any visit that stopped, others get none: the last flower, or its absence, would hint at the reason.
+    ...(isOpen(doc) || (doc.status === 'stopped' && !isOwn) || !maySee(viewer, 'events')
+      ? {}
+      : { garland: doc.garland }),
     ...(trainers && isOwn ? { trainers: [...trainers] } : {}),
   };
 }
@@ -236,10 +240,12 @@ export const startView = (
   ...{ deviceKey, deviceNo: doc.device.no },
 });
 
+const isOpen = ({ status }: Pick<AttemptDoc, 'status'>): boolean => status === 'active' || status === 'paused';
+
 export const summaryOf = (doc: AttemptDoc): AttemptSummary => ({
   ...{ id: doc._id, kind: doc.kind, title: titleIn(doc.title, doc.language), status: doc.status },
   started: doc.startedAt.toISOString(),
   // Not during a visit: it would give hints (SDD 12.7).
-  garland: doc.status === 'active' || doc.status === 'paused' ? [] : doc.garland,
+  garland: isOpen(doc) ? [] : doc.garland,
   ...{ reviewed: doc.status === 'reviewed', shared: doc.shared },
 });

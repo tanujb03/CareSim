@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.22",
+    "version": "1.23",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -18006,6 +18006,18 @@
           "ending": {
             "type": "string"
           },
+          "garland": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "bloom",
+                "half",
+                "droop",
+                "knot"
+              ]
+            }
+          },
           "trainers": {
             "type": "array",
             "items": {
@@ -18288,6 +18300,18 @@
               },
               "ending": {
                 "type": "string"
+              },
+              "garland": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "bloom",
+                    "half",
+                    "droop",
+                    "knot"
+                  ]
+                }
               },
               "trainers": {
                 "type": "array",
@@ -18682,6 +18706,18 @@
           },
           "ending": {
             "type": "string"
+          },
+          "garland": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "bloom",
+                "half",
+                "droop",
+                "knot"
+              ]
+            }
           },
           "trainers": {
             "type": "array",

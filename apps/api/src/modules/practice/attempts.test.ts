@@ -803,14 +803,18 @@ test('somebody else’s attempt does not exist, also for the trainer of the batc
 });
 
 test('the garland is shown only after the visit, because it would give hints (SDD 12.7)', async () => {
-  const { phone, visit, does } = await visiting();
+  const { phone, visit, does, device } = await visiting();
   await change(visit.id, { garland: ['bloom', 'knot'], n: 2 });
   const garland = async () => (await phone.get('/attempts')).answer.items[0].garland;
-  expect(await garland()).toEqual([]);
+  const inVisit = async () => (await get(phone, visit.id, device)).answer.garland;
+  expect([await garland(), await inVisit()]).toEqual([[], undefined]);
   await does('pause');
-  expect(await garland()).toEqual([]);
+  expect([await garland(), await inVisit()]).toEqual([[], undefined]);
   await does('abandon');
-  expect(await garland()).toEqual(['bloom', 'knot']);
+  expect([await garland(), await inVisit()]).toEqual([
+    ['bloom', 'knot'],
+    ['bloom', 'knot'],
+  ]);
 });
 
 test('the list: one’s own, the newest first, by kind, scenario and what each is now', async () => {

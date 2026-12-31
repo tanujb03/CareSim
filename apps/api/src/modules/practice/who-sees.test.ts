@@ -169,6 +169,19 @@ describe.each(VIEWERS)('%s', (viewer) => {
     expect(attemptFor(viewer, one.doc, BATH, one.turns).ending).toBe(during ? undefined : line);
   });
 
+  test('the garland: only once it is over, and of a visit that stopped only for the trainee', async () => {
+    if (viewer === 'supervisor') return;
+    const isOwn = viewer === 'traineeDuring' || viewer === 'traineeAfter';
+    const garlandOf = async (status: AttemptDoc['status']) => {
+      const one = await visit({ status });
+      return attemptFor(viewer, one.doc, BATH, one.turns).garland;
+    };
+    const all = viewer === 'traineeDuring' ? undefined : ['bloom', 'half'];
+    expect(await garlandOf('completed')).toEqual(all);
+    for (const status of ['active', 'paused'] as const) expect(await garlandOf(status)).toBeUndefined();
+    expect(await garlandOf('stopped')).toEqual(isOwn ? all : undefined);
+  });
+
   test('INV-09 who can read it: told to the trainee alone', async () => {
     const { read } = await rawFor(viewer);
     const isOwn = viewer === 'traineeDuring' || viewer === 'traineeAfter';

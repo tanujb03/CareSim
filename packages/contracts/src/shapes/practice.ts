@@ -85,6 +85,8 @@ export const LiveTurn = TurnView.omit({ events: true, moodChange: true, because:
 export const AttemptKind = z.enum(['assigned', 'free', 'branch', 'preview', 'demo']);
 export const AttemptStatus = z.enum(['active', 'paused', 'completed', 'debriefed', 'reviewed', 'abandoned', 'stopped']);
 
+export const Bloom = z.enum(['bloom', 'half', 'droop', 'knot']);
+
 export const FullAttempt = z.strictObject({
   id: Id,
   kind: AttemptKind,
@@ -116,6 +118,8 @@ export const FullAttempt = z.strictObject({
   endedAs: EndingKind.optional(),
   /** How it ended, in the scenario's own words. Only after the visit. */
   ending: line.optional(),
+  /** One flower for each turn. Only after the visit, because it would give hints (SDD 12.7). */
+  garland: z.array(Bloom).optional(),
   /** For the trainee alone, on a visit that was set: who trains the batch. */
   trainers: z.array(line).optional(),
 });
@@ -130,10 +134,15 @@ export const AttemptView = z.union([
   FullAttempt.refine((a) => !isOpen(a.status) || a.turns.every((t) => LiveTurn.safeParse(t).success), {
     error: 'Events and reasons only after the attempt',
     path: ['turns'],
-  }).refine((a) => !isOpen(a.status) || a.ending === undefined, {
-    error: 'How it ended only after the attempt',
-    path: ['ending'],
-  }),
+  })
+    .refine((a) => !isOpen(a.status) || a.ending === undefined, {
+      error: 'How it ended only after the attempt',
+      path: ['ending'],
+    })
+    .refine((a) => !isOpen(a.status) || a.garland === undefined, {
+      error: 'The garland only after the attempt',
+      path: ['garland'],
+    }),
   AttemptElsewhere,
 ]);
 export type AttemptView = z.infer<typeof AttemptView>;
@@ -145,7 +154,6 @@ export const AttemptStart = FullAttempt.extend({
 });
 export type AttemptStart = z.infer<typeof AttemptStart>;
 
-export const Bloom = z.enum(['bloom', 'half', 'droop', 'knot']);
 export const AttemptSummary = z.strictObject({
   id: Id,
   kind: AttemptKind,
