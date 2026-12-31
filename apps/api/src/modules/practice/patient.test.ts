@@ -5,6 +5,7 @@ import { findWords, playEvent, playTurn, type State, startState, wordsOf } from 
 import { LANGUAGES, type Language } from '@caresim/lang';
 import { describe, expect, test } from 'vitest';
 import { speakerOf, whatHeKnows } from './patient.ts';
+import { preparedLine } from './view.ts';
 
 const read = (name: string) => {
   const file = new URL(`../../../../../content/scenarios/${name}.json`, import.meta.url);
@@ -187,4 +188,19 @@ test('a sentence that begins with "In Hindi" reaches only a visit in Hindi, and 
     expect(joshi(language).persona).toMatch(/^A retired schoolteacher[\s\S]*He never uses a word[\s\S]*looks away\.$/);
     expect(joshi(language).self).toBe('man');
   }
+});
+
+test('a secret is told on the turn on which it comes out, once, and by whom it belongs to', () => {
+  const tablet = read('tablet');
+  const before = startState(tablet);
+  const [gave, sleep] = ['gave_one_already', 'no_sleep_for_nights'];
+  const said = (id: string) => tablet.text.en?.facts?.[id]?.said ?? '';
+  const at = (content: ScenarioContent, from: readonly string[], to: readonly string[]) =>
+    preparedLine(content, { ...before, facts: [...from] }, { ...before, facts: [...to] }, { language: 'en', n: 0 });
+  expect(at(tablet, [gave], [gave, sleep])).toEqual({ text: said(sleep), by: 'meera' });
+  expect(at(tablet, [], [gave, sleep]).text).toBe(`${said(gave)} ${said(sleep)}`);
+  // Both were told before, so an ordinary line of the moment answers.
+  expect(tablet.text.en?.stages?.[before.stage]?.fallback).toContain(at(tablet, [gave, sleep], [gave, sleep]).text);
+  const facts = tablet.facts.map((fact) => (fact.id === gave ? { ...fact, character: 'mother' } : fact));
+  expect(at({ ...tablet, facts }, [], [gave])).toEqual({ text: said(gave), by: 'mother' });
 });
