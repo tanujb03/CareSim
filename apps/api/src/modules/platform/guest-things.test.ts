@@ -56,6 +56,21 @@ test('starting the server again leaves the centre as it was', async () => {
   expect(await everything()).toBe(before);
 });
 
+test('INV-04: another scenario in the folder "content" becomes a new version, and the old one stays as it was', async () => {
+  const versions = () => raw('scenarioVersions').find(GUEST_SCENARIO).sort({ n: 1 }).toArray();
+  const [first] = await versions();
+  // As if the file had been another one until now.
+  const old = { fingerprint: 'another', content: { ...(first?.content as object), hints: [] } };
+  await raw('scenarioVersions').updateOne({ _id: first?._id ?? '' }, { $set: old });
+  await addGuestCentre(db);
+  const [one, two, ...more] = await versions();
+  expect([one, two?.n, more]).toEqual([{ ...first, ...old }, 2, []]);
+  expect(two?.content).toEqual(first?.content);
+  await guest('trainer');
+  expect(await raw('assignments').findOne({}, { sort: { _id: -1 } })).toMatchObject({ version: 2 });
+  expect(await raw('attempts').findOne({}, { sort: { _id: -1 } })).toMatchObject({ versionId: two?._id });
+});
+
 test('a trainer finds three visits to review, the unsafe one first, and one that is done', async () => {
   const phone = await guest('trainer');
   const queue = async (show: string) => (await phone.get(`/review/queue?show=${show}`)).answer.items;

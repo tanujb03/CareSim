@@ -56,7 +56,7 @@ export function debriefWork({ db, ai }: { readonly db: Db; readonly ai: Ai }): J
       const { doc } = await debriefs.create(scope, firstVersion(id), {}, { session });
       await debriefs.noteIf(scope, doc._id, { byRules: { $exists: false } }, { byRules: part }, { session });
       // Most guests never look at the feedback, and the free calls of a day are few. Theirs is asked for when they do.
-      if (attempt.kind !== 'demo') await asked.byAi(attempt, { session });
+      if (attempt.guestVisit === undefined) await asked.byAi(attempt, { session });
     };
   };
 

@@ -360,7 +360,7 @@ export function createTurn({ client, db, minds, wake }: PracticeParts & { readon
         const cue = cueOf(version.content, state, doc.language);
         to.cue(cue); // 5
         const isLast =
-          asked.text !== undefined && doc.spokenTurns + 1 >= (doc.kind === 'demo' ? DEMO_TURNS : MOST_TURNS);
+          asked.text !== undefined && doc.spokenTurns + 1 >= (doc.guestVisit === undefined ? MOST_TURNS : DEMO_TURNS);
         const stop = stopOf(played.events, await abusiveBefore(caller, claimed, played));
         const ends = state.ending !== undefined || isLast || stop !== undefined;
         const { text } = asked;

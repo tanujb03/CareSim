@@ -14,7 +14,7 @@ import { missingRoutes } from './http/router.ts';
 import { debriefWork } from './modules/debrief/work.ts';
 import { createIdentity } from './modules/identity/service.ts';
 import { createDemo } from './modules/platform/demo.ts';
-import { guestEndWork } from './modules/platform/guest-end.ts';
+import { endGuestsAgain, guestEndWork } from './modules/platform/guest-end.ts';
 import { createJobs } from './modules/platform/jobs.ts';
 import { aiMinds } from './modules/practice/ai-minds.ts';
 import { readSettings, type Settings, SettingsError } from './settings.ts';
@@ -79,6 +79,7 @@ try {
   const preparing = connectTo(settings.MONGODB_URI, PATIENCE, { socketTimeoutMS: PATIENCE_AT_START });
   await migrate(preparing.db(settings.MONGODB_DB));
   if (demo) await addGuestCentre(preparing.db(settings.MONGODB_DB));
+  await endGuestsAgain(preparing.db(settings.MONGODB_DB));
   await preparing.close();
   await client.connect(); // Now, because the first call would otherwise wait for this too, `/ready` included.
 } catch (error) {

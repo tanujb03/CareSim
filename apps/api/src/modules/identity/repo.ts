@@ -140,6 +140,11 @@ export function identityRepo(db: Db) {
     async become(id: string, role: GuestRole, as: { userId: string; membershipId: string }): Promise<void> {
       await sessions.updateOne({ _id: id }, { $set: { ...as, 'guest.role': role } });
     },
+    /** One more visit, if they may begin another. In one step, so that many at once are not too many. */
+    async takeVisit(id: string, most: number): Promise<boolean> {
+      const mayStill = { _id: id, guest: { $exists: true }, 'guest.visits': { $not: { $gte: most } }, ...running() };
+      return (await sessions.updateOne(mayStill, { $inc: { 'guest.visits': 1 } })).matchedCount === 1;
+    },
     /** Whether there is still something to make for this guest. Of two calls at once, one makes it. */
     async takeOwnThings(id: string, { session }: In): Promise<boolean> {
       const without = { _id: id, 'guest.hasOwnThings': { $ne: true } };

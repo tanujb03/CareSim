@@ -185,11 +185,11 @@ export function createLimiter(short: CountStore, long: CountStore, secret: strin
     new ApiError(group === 'demo' ? 'DEMO_LIMIT' : 'RATE_LIMITED', { retryAfter: secondsUntil(until) });
 
   return {
-    /** Counts this request, and refuses it when it is over the number. */
-    async count(group: LimitGroup, per: readonly Per[], who: Who): Promise<void> {
+    /** Counts this request, and refuses it when it is over the number. `what`: counted by itself, to the same number. */
+    async count(group: LimitGroup, per: readonly Per[], who: Who, what?: string): Promise<void> {
       for (const w of windows(group)) {
         if (w.wrongOnly || !per.includes(w.per)) continue;
-        const { count, until } = await w.store.add(w.name, nameOf(w.per, who), w.seconds);
+        const { count, until } = await w.store.add(what ? `${w.name}/${what}` : w.name, nameOf(w.per, who), w.seconds);
         if (count > w.max) throw refuse(group, until);
       }
     },

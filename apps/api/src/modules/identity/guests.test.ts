@@ -141,6 +141,15 @@ describe('coming in', () => {
     const many: unknown[] = [];
     for (let n = 0; n < 11; n++) many.push(await start(phone));
     expect(many).toEqual([...Array(10).fill(undefined), 'DEMO_LIMIT']);
+    // Not by many at once, not with an ID that is taken, and not as a trainer who tries a scenario out.
+    const { phone: quick } = await enter();
+    const at = await Promise.all(Array.from({ length: 14 }, () => start(quick)));
+    expect(at.filter((code) => code === 'DEMO_LIMIT')).toHaveLength(4);
+    await as(quick, 'trainer');
+    const { id: versionId } = (await quick.get(`/scenarios/${GUEST_SCENARIO.scenarioId}/versions/1`)).answer;
+    const preview = { id: newId(), kind: 'preview', versionId, language: 'en' };
+    expect((await quick.post('/attempts', preview)).answer.code).toBe('DEMO_LIMIT');
+    expect((await system(db, 'limits').findOne({ who: 'visits' }))?.count).toBeLessThanOrEqual(20);
   });
 
   test('30 guests a day from one address, and the address itself is nowhere: not in the database and not in the log', async () => {
@@ -149,10 +158,21 @@ describe('coming in', () => {
     const counts = savedCounts(system(db, 'limits'));
     const limiter = createLimiter(memoryCounts(), counts, 'test');
     const real = await signInServer({ db, client }, { limiter, demo: createDemo(db, 1000) });
-    const from = { 'x-forwarded-for': '203.0.113.77' };
+    const from = { 'x-caresim-visitor': '203.0.113.77' };
     let last: unknown;
     for (let n = 0; n < 31; n++) last = (await newPhone(real.server, from).post('/auth/guest')).answer.code;
     expect(last).toBe('DEMO_LIMIT');
+    // And 30 visits, whoever of them begins them.
+    const elsewhere = { 'x-caresim-visitor': '203.0.113.78' };
+    const codes: unknown[] = [];
+    for (const phone of [1, 2, 3, 4].map(() => newPhone(real.server, elsewhere))) {
+      await phone.post('/auth/guest');
+      for (let n = 0; n < 8; n++) {
+        const visit = { id: newId(), kind: 'demo', scenarioId: GUEST_SCENARIO.scenarioId, language: 'en' };
+        codes.push((await phone.post('/attempts', visit)).answer.code);
+      }
+    }
+    expect(codes.filter((code) => code === undefined)).toHaveLength(30);
     const saved = await Promise.all(COLLECTION_NAMES.map((name) => raw(name).find({}).toArray()));
     expect(JSON.stringify([saved, real.server.lines])).not.toMatch(/203\.0\.113|127\.0\.0\.1/);
     await real.server.close();
@@ -165,15 +185,24 @@ describe('the people of the demo', () => {
     const people = await raw('users').find({ madeUp: true }).toArray();
     expect(people.length).toBeGreaterThan(60);
     expect(people.filter((one) => 'secretHash' in one)).toEqual([]);
-    const { userId, membershipId } = guestPerson('trainer');
-    const login = String((await raw('users').findOne({ _id: userId }))?.login);
-    expect((await newPhone(own.server).signIn(login, PASSWORD)).answer.code).toBe('BAD_CREDENTIALS');
-    // Even with a code, such as one from a real centre that invites this address.
-    const centreId = newId();
-    const invited = { userId, centreId, membershipId: newId(), roles: ['trainer' as const], status: 'invited' };
+    // Of staff, not even the address could be typed, or invited by a real centre.
+    const kavita = String((await raw('users').findOne({ _id: guestPerson('trainer').userId }))?.login);
+    expect((await newPhone(own.server).signIn(kavita, PASSWORD)).answer.code).toBe('VALIDATION_FAILED');
+    const { userId, membershipId } = guestPerson('trainee');
+    const login = 'DEMO-0417';
+    expect((await raw('users').findOne({ _id: userId }))?.login).toBe(login);
+    expect((await newPhone(own.server).signIn(login)).answer.code).toBe('BAD_CREDENTIALS');
+    // Even with a code, however it came about.
+    const invited = {
+      userId,
+      centreId: newId(),
+      membershipId: newId(),
+      roles: ['trainee' as const],
+      status: 'invited',
+    };
     await own.joins(invited);
     await own.giveCode({ ...invited, login }, 'ABC234');
-    expect((await newPhone(own.server).activate(login, 'ABC234', PASSWORD)).answer.code).toBe('CODE_INVALID');
+    expect((await newPhone(own.server).activate(login, 'ABC234')).answer.code).toBe('CODE_INVALID');
     await raw('memberships').deleteOne({ _id: invited.membershipId });
     expect((await raw('memberships').findOne({ _id: membershipId }))?.status).toBe('active');
   });
@@ -198,7 +227,10 @@ describe('INV-22: two guests at the same time', () => {
     const before = plain(await b.get('/me/consents'));
     await a.call('PATCH', '/me', { theme: 'evening', sound: false });
     const [voice] = (await a.get('/me/consents')).answer.items;
-    await a.post('/me/consents', { purpose: voice.purpose, wordingVersion: voice.wordingVersion, language: 'en' });
+    const agrees = { purpose: voice.purpose, wordingVersion: voice.wordingVersion, language: 'en' };
+    expect((await a.confirmed('me.giveConsent', '', agrees)).status).toBe(201);
+    expect((await a.get('/me')).answer.needsConsent).not.toContain(voice.purpose);
+    expect((await b.get('/me')).answer.needsConsent).toContain(voice.purpose);
     expect((await a.get('/me')).answer.settings).toMatchObject({ theme: 'evening', sound: false });
     expect((await b.get('/me')).answer.settings).toMatchObject({ theme: 'auto', sound: true });
     expect(plain(await b.get('/me/consents'))).toBe(before);
@@ -353,7 +385,7 @@ describe('the end of a guest', () => {
     vi.setSystemTime(Date.now() + 2_400_000);
     await jobs.runDue();
     expect(await holds(gone)).toBe(0);
-    expect(await system(db, 'jobs').countDocuments({ 'by.guestVisit': gone })).toBe(0);
+    expect(JSON.stringify(await system(db, 'jobs').find().toArray())).not.toContain(gone);
     expect(await system(db, 'sessions').findOne({ _id: gone })).toBeNull();
     expect(await holds(stays)).toBe(hers);
     expect(await raw('memberships').countDocuments()).toBe(all);

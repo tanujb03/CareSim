@@ -21,14 +21,15 @@ const AT = 9;
 const CODE = 'DEMO';
 const centreId = idOf(AT, 'centre');
 
-const emailHere = (email: string) => email.replace('@', '@demo.');
+/** With an "@", as every login of staff, but no email that anybody could have. So no centre can ever invite it. */
+const loginHere = (email: string) => email.replace(/@.*/, '@demo');
 function guestDemo(): Demo {
   const demo = readDemo('shakti');
   return {
     ...demo,
     centre: { ...demo.centre, code: CODE },
-    staff: demo.staff.map((one) => ({ ...one, email: emailHere(one.email) })),
-    batches: demo.batches.map((one) => ({ ...one, trainers: one.trainers.map(emailHere) })),
+    staff: demo.staff.map((one) => ({ ...one, email: loginHere(one.email) })),
+    batches: demo.batches.map((one) => ({ ...one, trainers: one.trainers.map(loginHere) })),
   };
 }
 
@@ -60,7 +61,7 @@ export function guestScenario(name: string): { content: ScenarioContent; goals: 
 export function scenarioDocs(
   content: ScenarioContent,
   ids: { readonly scenarioId: string; readonly versionId: string },
-  at: Date,
+  { n, at }: { readonly n: number; readonly at: Date },
   more: Pick<VersionDoc, 'status' | 'findings'> & Partial<VersionDoc>,
 ): { scenario: ScenarioDoc; version: VersionDoc } {
   const { userId: authorId } = PEOPLE.trainer;
@@ -72,11 +73,11 @@ export function scenarioDocs(
   return {
     scenario: {
       ...{ _id: ids.scenarioId, ...stamp, title: { ...title, en: title.en ?? '' }, status, safetyCritical },
-      ...{ criterionIds: content.criteria.map(({ id }) => id), versions: [{ n: 1, status, updated: at }] },
-      ...{ wasCritical: safetyCritical, lastNumber: 1 },
+      ...{ criterionIds: content.criteria.map(({ id }) => id), versions: [{ n, status, updated: at }] },
+      ...{ wasCritical: safetyCritical, lastNumber: n },
     },
     version: {
-      ...{ _id: ids.versionId, ...stamp, scenarioId: ids.scenarioId, n: 1, content },
+      ...{ _id: ids.versionId, ...stamp, scenarioId: ids.scenarioId, n, content },
       ...{ languages: words.map(([language]) => ({ language, approved: status === 'published' })) },
       ...{ writerIds: [authorId], decisions: [], findingsAre: 'full', ...more },
     },
@@ -85,12 +86,32 @@ export function scenarioDocs(
 
 const OPEN_HERE = ['bath', 'tablet'];
 const MADE = new Date('2026-12-20T06:00:00.000Z');
-const openIds = (name: string) => {
-  const n = OPEN_HERE.indexOf(name) + 1;
-  return { scenarioId: idOf(AT, 'scenario', n), versionId: idOf(AT, 'version', n) };
-};
+const openId = (name: string) => idOf(AT, 'scenario', OPEN_HERE.indexOf(name) + 1);
 /** Mr. Joshi, whom guests visit. */
-export const GUEST_SCENARIO = openIds('bath');
+export const GUEST_SCENARIO = { scenarioId: openId('bath') };
+/** Its newest version, which is the one of the folder "content". */
+export async function guestVersion(db: Db): Promise<Pick<VersionDoc, '_id' | 'n'>> {
+  const found = await db.collection<VersionDoc>('scenarioVersions').findOne(GUEST_SCENARIO, { sort: { n: -1 } });
+  if (!found) throw new Error('The demo centre is not there');
+  return found;
+}
+
+/** What is published never changes (INV-04). So when a file of "content" is another one, it is a new version. */
+async function openScenario(db: Db, name: string) {
+  const { content, goals } = guestScenario(name);
+  const [versions, scenarioId] = [db.collection<VersionDoc>('scenarioVersions'), openId(name)];
+  const before = await versions.find({ scenarioId }).sort({ n: 1 }).toArray();
+  const last = before.at(-1);
+  const now = fingerprint(content);
+  const n = last?.fingerprint === now ? last.n : (last?.n ?? 0) + 1;
+  const versionId = idOf(AT, 'version', OPEN_HERE.indexOf(name) * 1000 + n);
+  const open = { status: 'published' as const, findings: [], fingerprint: now };
+  const { scenario, version } = scenarioDocs(content, { scenarioId, versionId }, { n, at: MADE }, open);
+  if (last?.n !== n) await versions.updateOne({ _id: versionId }, { $setOnInsert: version }, { upsert: true });
+  const older = before.filter((one) => one.n !== n);
+  const listed = older.map((one) => ({ n: one.n, status: one.status, updated: one.changedAt }));
+  return { goals, scenario: { ...scenario, versions: [...listed, ...scenario.versions] } };
+}
 
 /** Puts the centre in the database as it should be, at each start. Nobody but the server ever writes in it. */
 export async function addGuestCentre(db: Db): Promise<void> {
@@ -100,14 +121,9 @@ export async function addGuestCentre(db: Db): Promise<void> {
   if (!course) throw new Error('The demo data names a course that is not in content/frameworks');
   const { users, ...ofCentre } = docsOf(demo, AT, course._id, undefined);
   const all: Record<string, Doc[]> = { ...ofCentre, users: users.map((user) => ({ ...user, madeUp: true })) };
-  const scenarios = OPEN_HERE.map((name) => {
-    const { content, goals } = guestScenario(name);
-    const open = { status: 'published' as const, findings: [], fingerprint: fingerprint(content) };
-    return { goals, ...scenarioDocs(content, openIds(name), MADE, open) };
-  });
+  const scenarios = await Promise.all(OPEN_HERE.map((name) => openScenario(db, name)));
   const stamp = { centreId, rev: 0, changedBy: PEOPLE.trainer.userId, changedAt: MADE };
   all.scenarios = scenarios.map(({ scenario }) => scenario);
-  all.scenarioVersions = scenarios.map(({ version }) => version);
   all.goals = scenarios.flatMap(({ goals }) =>
     goals.map(({ id, text }) => ({ _id: id, ...stamp, text, criterionIds: [], active: true })),
   );
@@ -139,10 +155,10 @@ export async function saveForGuest(
 }
 
 /** Deletes everything that one guest has made (SDD 16.3), in every collection that can hold any of it. */
-export async function forgetGuest(db: Db, guestVisit: unknown, session: ClientSession): Promise<void> {
+export async function forgetGuest(db: Db, guestVisit: unknown, jobId: string, session: ClientSession): Promise<void> {
   // Without this, a mistake would delete what has no guest: everything.
   if (typeof guestVisit !== 'string' || guestVisit === '') throw new Error('Which guest?');
   for (const name of Object.keys(RULES)) await db.collection(name).deleteMany({ guestVisit }, { session });
-  await system(db, 'jobs').deleteMany({ 'by.guestVisit': guestVisit }, { session });
+  await system(db, 'jobs').deleteMany({ $or: [{ 'by.guestVisit': guestVisit }, { _id: jobId }] }, { session });
   await system(db, 'sessions').deleteOne({ _id: guestVisit }, { session });
 }

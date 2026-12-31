@@ -66,7 +66,10 @@ export function createScopes(db: Db) {
   const attempts = db.collection<AttemptDoc>('attempts');
   const grants = db.collection<GrantDoc>('grants');
 
-  async function wayTo(attempt: AttemptDoc, { userId, centreId, roles }: Session): Promise<Way | undefined> {
+  async function wayTo(
+    attempt: AttemptDoc,
+    { userId, centreId, roles, guestVisit }: Session,
+  ): Promise<Way | undefined> {
     if (attempt.traineeId === userId) return 'own';
     if (centreId === undefined) return undefined;
     // A trainer sees free practice only if the trainee has shared it (API 6). A guest's demo is shared from the start: the
@@ -75,7 +78,7 @@ export function createScopes(db: Db) {
       // What was set belongs to its batch. What was shared belongs to no batch: whoever trains them now sees it.
       const ofBatch = attempt.batchId === undefined ? [] : [{ _id: attempt.batchId }];
       const ofTrainee = attempt.shared ? [{ memberIds: attempt.traineeId, status: 'active' as const }] : [];
-      const theirs = { centreId, trainerIds: userId, $or: [...ofBatch, ...ofTrainee] };
+      const theirs = { centreId, trainerIds: userId, ...visibleTo(guestVisit), $or: [...ofBatch, ...ofTrainee] };
       if (theirs.$or.length > 0 && (await batches.findOne(theirs))) return 'trainer';
     }
     if (!roles.includes('assessor')) return undefined;

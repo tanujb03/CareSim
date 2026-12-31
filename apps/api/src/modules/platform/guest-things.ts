@@ -12,6 +12,7 @@ import {
   guestPerson,
   guestScenario,
   guestTrainee,
+  guestVersion,
   saveForGuest,
   scenarioDocs,
 } from '../../data/guest-centre.ts';
@@ -127,7 +128,8 @@ export function createGuestThings(db: Db) {
     const { batchId, dueInDays, content, played, waiting, undecided } = await ready();
     const time = now().getTime();
     const { userId: trainer } = guestPerson('trainer');
-    const { scenarioId, versionId } = GUEST_SCENARIO;
+    const { scenarioId } = GUEST_SCENARIO;
+    const { _id: versionId, n: version } = await guestVersion(db);
     const title = titlesOf(content);
     const stamp = (at: Date) => ({ rev: 0, changedBy: trainer, changedAt: at });
 
@@ -137,7 +139,7 @@ export function createGuestThings(db: Db) {
         _id: assignmentId,
         batchId,
         scenarioId,
-        version: 1,
+        version,
         title,
         status: 'open' as const,
         mode: 'guided' as const,
@@ -190,21 +192,27 @@ export function createGuestThings(db: Db) {
     });
 
     const sent = new Date(time - waiting.hoursAgo * HOUR);
-    const { scenario, version } = scenarioDocs(undecided, { scenarioId: newId(), versionId: newId() }, sent, {
-      ...{ status: 'in_review', note: waiting.note },
-      // What the whole walk finds in it, and nothing else. A test compares.
-      findings: Object.keys(undecided.text).map((language) => ({
-        ...{ code: 'CHK-15', level: 'warning', place: `text.${language}`, message: 'A language missing approval' },
-      })),
-    });
+    const ids = { scenarioId: newId(), versionId: newId() };
+    const toDecide = scenarioDocs(
+      undecided,
+      ids,
+      { n: 1, at: sent },
+      {
+        ...{ status: 'in_review', note: waiting.note },
+        // What the whole walk finds in it, and nothing else. A test compares.
+        findings: Object.keys(undecided.text).map((language) => ({
+          ...{ code: 'CHK-15', level: 'warning', place: `text.${language}`, message: 'A language missing approval' },
+        })),
+      },
+    );
     const things: GuestThings = {
       assignments: [assignment],
       attempts: visits.map(({ attempt }) => attempt),
       turns: visits.flatMap(({ turns }) => turns),
       debriefs: visits.map(({ debrief }) => debrief),
       reviews: visits.flatMap(({ reviews }) => reviews),
-      scenarios: [scenario],
-      scenarioVersions: [version],
+      scenarios: [toDecide.scenario],
+      scenarioVersions: [toDecide.version],
     };
     return (session) => saveForGuest(db, guest, things, session);
   };

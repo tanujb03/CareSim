@@ -63,6 +63,8 @@ export type Demo = {
   /** Everything of the guest is deleted then, also if the server slept. */
   readonly endAt: (guestVisit: string, until: Date, session: ClientSession) => Promise<void>;
 };
+/** That one guest may begin. Nobody needs more in two hours. */
+const MOST_VISITS = 10;
 const GUEST_ROLES: readonly GuestRole[] = ['trainee', 'trainer', 'reviewer', 'manager'];
 
 export type Identity = ReturnType<typeof createIdentity>;
@@ -244,6 +246,12 @@ export function createIdentity({ client, db, keys, counts, demo }: IdentityParts
     if (count > demo.dailyLimit) throw new ApiError('DEMO_LIMIT', { retryAfter: secondsUntil(until) });
   }
 
+  /** Before a guest begins a visit, of whatever kind. One visitor alone cannot use up the day of the others. */
+  async function countVisit({ guestVisit = '' }: Session): Promise<void> {
+    if (!(await repo.takeVisit(guestVisit, MOST_VISITS))) throw new ApiError('DEMO_LIMIT');
+    await countDemo('visits');
+  }
+
   /** From now on this guest is somebody else of the demo centre (INV-22: all they make stays theirs). */
   async function become(caller: Session, signIn: SignIn, asked: Role): Promise<Me> {
     const role = GUEST_ROLES.find((one) => one === asked);
@@ -262,7 +270,7 @@ export function createIdentity({ client, db, keys, counts, demo }: IdentityParts
 
   return {
     findSession,
-    countDemo,
+    countVisit,
     ownDevice,
     confirmations,
     consents,

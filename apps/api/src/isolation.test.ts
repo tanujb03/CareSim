@@ -9,7 +9,6 @@ import { memoryCounts } from './http/limits.ts';
 import type { Handlers } from './http/router.ts';
 import type { Session } from './http/session.ts';
 import { createIdentity } from './modules/identity/service.ts';
-import { createDemo } from './modules/platform/demo.ts';
 import {
   guestFields,
   type Inside,
@@ -25,10 +24,10 @@ const { db, client, close } = await testDatabase();
 const built = createHandlers({
   client,
   db,
-  identity: createIdentity({
-    ...{ client, db, keys: TEST_KEYS, counts: { short: memoryCounts(), long: memoryCounts() } },
-    demo: createDemo(db, 100_000),
-  }),
+  identity: {
+    ...createIdentity({ client, db, keys: TEST_KEYS, counts: { short: memoryCounts(), long: memoryCounts() } }),
+    countVisit: async () => undefined, // These guests have no sign-in to count on. guests.test.ts has.
+  },
 });
 const ready = ROUTES_WITH_ID.filter((id) => id in built);
 const waiting = ROUTES_WITH_ID.filter((id) => !(id in built));

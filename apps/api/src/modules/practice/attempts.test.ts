@@ -613,7 +613,7 @@ describe('INV-22: guests', () => {
   test('a new demo ends the one before of the same visit, and never that of another guest', async () => {
     const { version, centreId, userId } = await trainee();
     // How many there may be in a day is for the tests of the demo itself.
-    const { start: begin } = createPractice({ ...database, identity: { ...identity, countDemo: async () => {} } });
+    const { start: begin } = createPractice({ ...database, identity: { ...identity, countVisit: async () => {} } });
     const guest = (guestVisit: string) => {
       const session = { userId, centreId, roles: ['trainee' as const], guestVisit };
       const signIn = { id: guestVisit, antiForgery: '', language: 'en' as const };

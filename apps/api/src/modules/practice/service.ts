@@ -11,7 +11,7 @@ import { createTurn } from './turn.ts';
 export type PracticeParts = {
   readonly client: MongoClient;
   readonly db: Db;
-  readonly identity: Pick<Identity, 'attemptKey' | 'consents' | 'countDemo' | 'proveSecret'>;
+  readonly identity: Pick<Identity, 'attemptKey' | 'consents' | 'countVisit' | 'proveSecret'>;
   /** The Listener and the Patient. Missing: the stand-in, until S3-04 builds the real ones. */
   readonly minds?: Minds;
   /** Feedback is asked for with the last turn. This tells the worker, so that it does not have to look. */

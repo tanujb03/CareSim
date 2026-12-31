@@ -201,6 +201,9 @@ export function createRouter(parts: RouterParts): Router {
         address: addressOf(req),
         userId: callerIn(session),
       });
+      // "30 visits a day for each address" (API 8): the guests, and what they begin.
+      if (id === 'attempts.start' && session?.guestVisit !== undefined)
+        await limiter.count('demo', ['address'], { address: addressOf(req) }, 'visits');
       refuseIfNotAllowed(id, session);
       refuseCopilot(req, id);
       if (route.critical && !req.get('x-confirm')) throw new ApiError('CONFIRMATION_REQUIRED');

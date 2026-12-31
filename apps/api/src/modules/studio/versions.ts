@@ -13,6 +13,7 @@ import type { AuditOfCall } from '../../http/router.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { createAuthors, hasWritten } from './authors.ts';
+import type { RunCheck } from './checks.ts';
 import { changesBetween } from './compare.ts';
 import { contentsWithoutHiddenFacts, givesAway } from './hide.ts';
 import { type Act, LIFE, UNFINISHED, whyNot } from './life.ts';
@@ -55,6 +56,10 @@ export function summaryOf(
 }
 
 export function createVersions({ client, db, check, endPreviews }: StudioParts) {
+  const checkFor =
+    ({ guestVisit }: Session): RunCheck =>
+    (content, approved) =>
+      check(content, approved, { byGuest: guestVisit !== undefined });
   const scopes = createScopes(db);
   const [scenarios, versions] = [scoped(db, 'scenarios'), scoped(db, 'scenarioVersions')];
   const centres = scoped(db, 'centres');
@@ -247,7 +252,7 @@ export function createVersions({ client, db, check, endPreviews }: StudioParts) 
     /** The whole walk, in the languages that are switched on. Nothing is saved. */
     async check(caller: Session, id: string, n: number): Promise<CheckReport> {
       const { content, languages } = (await find(caller, id, n)).version;
-      return check(
+      return checkFor(caller)(
         content,
         languages.flatMap(({ language, approved }) => (approved ? [language] : [])),
       );
@@ -261,13 +266,16 @@ export function createVersions({ client, db, check, endPreviews }: StudioParts) 
         'submit',
         async ({ scenario, version: { content } }) => {
           mustBeComplete(content);
-          const report = await check(content, []);
+          const report = await checkFor(caller)(content, []);
           mustBeSound(report);
           const scope = scopes.centre(caller);
           const { trainersPublishDirectly } = await centres.get(scope, scope.centreId ?? '');
           // Taking the mark off must not take the reviewer away from a scenario that was about safety before.
           const isDirect = trainersPublishDirectly && !content.meta.safetyCritical && !scenario.wasCritical;
-          return { findings: report.findings, ready: isDirect ? await readyLanguages(content, check) : undefined };
+          return {
+            findings: report.findings,
+            ready: isDirect ? await readyLanguages(content, checkFor(caller)) : undefined,
+          };
         },
         ({ findings, ready }, stillSo) =>
           step(
@@ -308,7 +316,7 @@ export function createVersions({ client, db, check, endPreviews }: StudioParts) 
           const { content } = found.version;
           if (act === 'return') return;
           if (read.length === 0) throw wrongField('languages', 'needed');
-          const ready = await readyLanguages(content, check);
+          const ready = await readyLanguages(content, checkFor(caller));
           const not = read.findIndex((language) => !ready.includes(language));
           if (not !== -1) throw wrongField(`languages.${not}`, 'not_ready');
         },
@@ -339,7 +347,7 @@ export function createVersions({ client, db, check, endPreviews }: StudioParts) 
         'publish',
         async ({ version: { content, languages } }) => {
           const on = languages.flatMap(({ language, approved }) => (approved ? [language] : []));
-          const report = await check(content, on);
+          const report = await checkFor(caller)(content, on);
           mustBeSound(report);
           return report.findings;
         },

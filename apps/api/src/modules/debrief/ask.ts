@@ -42,7 +42,7 @@ export function createAskAgain(db: Db, wake: () => void) {
     // Nothing is added to a review that is complete, and a visit that stopped or was given up gets none (SDD 5.3).
     if (doc?.byAi || (attempt.status !== 'completed' && attempt.status !== 'debriefed')) return;
     if (!doc?.byRules) await asked.byRules(attempt);
-    else if (attempt.kind === 'demo') await asked.byAi(attempt);
+    else if (attempt.guestVisit !== undefined) await asked.byAi(attempt);
     await asked.anew(doc?.byRules ? BY_AI : BY_RULES, attempt._id);
     wake();
   };

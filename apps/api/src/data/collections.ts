@@ -331,6 +331,8 @@ export type SessionDoc = Doc & {
     settings?: Partial<Settings>;
     /** What there is to look at was made for them. */
     hasOwnThings?: boolean;
+    /** Visits begun so far, also those that somebody tries as a trainer. */
+    visits?: number;
     /** As in a user. */
     consentChange?: string;
   };

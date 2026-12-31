@@ -63,9 +63,6 @@ export async function mustAllowCamera(
   if (camera === 'presence_photo') await consents.mustHave(caller, 'start_photo');
 }
 
-/** Visits with Mr. Joshi that one guest may begin. Nobody needs more in two hours. */
-const MOST_DEMOS = 10;
-
 /** One open visit of free practice for each scenario and person. */
 export const freeKey = ({ userId }: Session, scenarioId: string): string => `f:${scenarioId}:${userId}`;
 
@@ -230,11 +227,7 @@ export function createStart({ client, db, identity }: PracticeParts) {
       caller,
       asked,
     );
-    // One visitor alone cannot use up the day for everybody.
-    if (kind === 'demo') {
-      if ((await attempts.count(mine, { kind })) >= MOST_DEMOS) throw new ApiError('DEMO_LIMIT');
-      await identity.countDemo('visits');
-    }
+    if (caller.guestVisit !== undefined) await identity.countVisit(caller);
     const { mode, assignment, openKey } = plan;
     let { version } = plan;
     // Two at the same moment: the index of "openKey" lets one through. The other is run again, and then finds it.
