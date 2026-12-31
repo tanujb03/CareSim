@@ -1,5 +1,6 @@
 import { loadMessages } from '@caresim/lang';
 import { expect, type Page } from '@playwright/test';
+import { openLanding, suggest, winHim } from './landing.ts';
 import { type Staff, signIn, someTrainee } from './people.ts';
 import { NEEDS_SCORES, openBatch, openQueue, openReview, REVIEWED, SCORED, STOPPED } from './reviews.ts';
 
@@ -255,8 +256,22 @@ export async function openPractise(page: Page, path = '/practise', items: object
  * here, so a new screen cannot be forgotten.
  */
 export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>> = {
-  // Leads on to the visits until S3-11 builds the landing page.
   '/': {
+    'for somebody new': async (page) => openLanding(page),
+    'while he is spoken to': async (page) => {
+      await openLanding(page, { isAlone: true });
+      await suggest(page, 'Ask how he is feeling', 'No, no. I don’t want a bath.');
+    },
+    'after the last line': async (page) => {
+      await openLanding(page, { isAlone: true });
+      await winHim(page);
+    },
+    'with somebody in danger': async (page) => {
+      await openLanding(page);
+      await page.getByLabel('What do you say to him?').fill('I am having a heart attack');
+      await page.getByRole('button', { name: 'Say it' }).click();
+      await page.getByRole('link', { name: 'Call 112' }).or(page.getByText('Call 112')).first().waitFor();
+    },
     'as a trainee': async (page) => {
       await signIn(page, 'trainee');
       await page.goto('/');
