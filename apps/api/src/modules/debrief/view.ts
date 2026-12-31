@@ -79,7 +79,10 @@ export function debriefOf(shown: Shown): Debrief {
       if (changed) {
         const { result, reason, evidence } = changed;
         const other = { result, reason, source: 'trainer' as const, certainty: 'clear' as const };
-        const before = first ? { aiResult: first.result } : {};
+        // The true one names what was never told. Then it is as if there had been none (INV-01).
+        const isHidden =
+          !isForTrainer && byRules?.goals.find((one) => one.criterionId === id)?.result !== first?.result;
+        const before = first && !(first.source === 'rule' && isHidden) ? { aiResult: first.result } : {};
         return [{ criterionId: id, text, ...other, evidence: evidence.map((turn) => ({ turn })), official, ...before }];
       }
       return goals

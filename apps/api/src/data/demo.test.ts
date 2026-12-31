@@ -79,6 +79,19 @@ test('INV-04 the three scenarios can be set and copied at once, and adding them 
   expect(await all(await signedIn('kishor@example.org'), '/scenarios')).toEqual([]);
 });
 
+test('INV-04 what somebody changed in the three scenarios stays as they left it when they are added again', async () => {
+  const [version, goal] = await Promise.all([
+    db.collection('scenarioVersions').findOneAndUpdate({ n: 1 }, { $set: { status: 'suspended' } }),
+    db.collection('goals').findOneAndUpdate({ criterionIds: [] }, { $set: { 'text.en': 'Asks first' } }),
+  ]);
+  const scenario = { versions: { $elemMatch: { n: 1 } } };
+  await db.collection('scenarios').updateOne(scenario, { $set: { status: 'suspended' } });
+  expect([version, goal]).not.toContain(null);
+  const before = await everything();
+  expect(await addDemoScenarios(db)).toBe(0);
+  expect(await everything()).toBe(before);
+});
+
 test('it can still be topped up after someone was removed and came back', async () => {
   const memberships = db.collection<{ _id: string }>('memberships');
   const kavita = await memberships.findOne({ login: 'kavita@example.org' });

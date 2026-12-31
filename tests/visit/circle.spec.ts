@@ -161,7 +161,7 @@ for (const { device, size, trainee: login } of ON)
         await expect(changed).toContainText(GOAL);
         await expect(changed).toContainText('Now: Partly shown.');
         await expect(changed).toContainText(REASON);
-        await expect(changed).toContainText('The AI said: Shown.');
+        await expect(changed).toContainText('The first result: Shown.');
       });
 
       test('INV-01 the manager sees the batch and who changed what, and no word of the visit', async ({ browser }) => {

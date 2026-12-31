@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 05, Screens |
-| Version | **1.17, locked.** Approved by Tanuj. Changes are listed at the end |
+| Version | **1.18, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | Day 0, by Claude |
 | Built from | `../01-product-spec.md`, `../02-system-design.md`, `../03-api-contract.md`, `../04-design-system.md` |
 | Authority | For what is on each screen and its words. For behaviour, `02-system-design.md` wins; for looks, `04-design-system.md` |
@@ -883,7 +883,7 @@
 - The scenario is paused: “This scenario is paused now. Your feedback stays.”
 - Several trainers: “not yet reviewed by Kavita or Meena”. Free practice: “AI feedback. No person has reviewed it”
 - While somebody reads the conversation and the feedback arrives: “Your feedback is ready.” and “Show me”
-- The trainer changed a result: “What your trainer changed”, with the goal’s name, “Now: Shown.”, the trainer’s reason, and the first result: “The AI said: Partly shown.” or “The AI gave no result.”
+- The trainer changed a result: “What your trainer changed”, with the goal’s name, “Now: Shown.”, the trainer’s reason, and “The first result: Partly shown.” Without a first result, or when it would tell of something hidden, that line is missing. It stands below “This was not safe”
 - Saved for reading without internet: with the chapter that installs the app
 
 **Notes**
@@ -2135,3 +2135,4 @@
 | 1.15 | Day 8 | ContentReview: the four boxes before approving, the words for each state, and the list `/reviews` behind “Waiting for you”. CopilotStops: what is said before publishing, and after. StudioCheck: what the reviewer should look at, and why a version came back or is paused. Home, Briefing, Assignments and AssignmentProgress: a paused scenario. A visit that tries a version leads back to the review. The pictures of ContentReview and CopilotStops are older | Building them needed words that were missing. Nobody should approve what they have not read, or press a button that can only refuse | Agreed by the lead |
 | 1.16 | Day 8 | Debrief, DebriefLaptop, Disagree and PathNotTaken: the words for each state. On a laptop too, what went well and what was not safe stand above the point. The page shows no goals. “Saved for reading without internet” comes with installing the app. “Kavita reads this first in the review”. The pictures of DebriefLaptop and Disagree are older | Building them needed words that were missing. Design 11.3 gives the order, and names no goals. The app does not know who is a “she”. Feedback on free practice is reviewed by nobody, and must not promise it | Agreed by the lead |
 | 1.17 | Day 8 | Debrief: a result that the trainer changed, with the reason and the first result beside it. HomeEmpty: “Practise whenever you like”. The picture of HomeEmpty is older | The trainer is told that the trainee reads it, and nothing showed it. A new trainee has no finished visits, and no garlands yet | Agreed by the lead |
+| 1.18 | Day 8 | Debrief: a changed result says “The first result”, or nothing when there is none to tell, and stands below “This was not safe” | The rules judge some goals, not an AI. A result that would tell of something hidden was given as another one, which was not true | Agreed by the lead |

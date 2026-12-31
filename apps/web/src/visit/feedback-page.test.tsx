@@ -188,8 +188,8 @@ test('INV-12 a result that the trainer changed stands there with its reason and 
   });
   const rows = within(screen.getByRole('heading', { name: 'What your trainer changed' }).parentElement as HTMLElement);
   expect(rows.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
-    'Asks before actingNow: Shown.“You asked twice.”The AI said: Partly shown.',
-    'Gives him timeNow: Shown.“You waited.”The AI gave no result.',
+    'Asks before actingNow: Shown.“You asked twice.”The first result: Partly shown.',
+    'Gives him timeNow: Shown.“You waited.”',
   ]);
   expect(screen.queryByText('Uses clear steps')).toBeNull();
   cleanup();

@@ -334,9 +334,9 @@ function Changed({ criteria, language }: { criteria: Debrief['criteria']; langua
                   “{reason}”
                 </span>
               )}
-              <span className="small soft block">
-                {aiResult === undefined ? t('firstNone') : t('first', { result: results(aiResult) })}
-              </span>
+              {aiResult !== undefined && (
+                <span className="small soft block">{t('first', { result: results(aiResult) })}</span>
+              )}
             </span>
           </li>
         ))}

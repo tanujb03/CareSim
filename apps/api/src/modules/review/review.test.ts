@@ -411,9 +411,9 @@ describe('INV-01: what only the trainer gets', () => {
   };
   const GUESS = { text: 'Did you fall, Dadaji?', hears: { said_that_he_fell: 'fall' } };
 
-  test('INV-01 the trainer reads the true results and the hidden facts, and the trainee of the same visit none of it', async () => {
+  test('INV-01 INV-12 the trainer reads the true results and the hidden facts, and the trainee of the same visit none of it', async () => {
     const one = await centre({ content: TELLING });
-    const id = await one.ready([GUESS, PERHAPS_HARM]);
+    const id = await one.ready([GUESS, PERHAPS_HARM], {}, { isAway: true }); // So one goal has no result.
     await one.rate(id);
     const evidence = await one.read(id);
     const goalIn = (criteria: { criterionId: string; result: string }[] | undefined) =>
@@ -436,11 +436,17 @@ describe('INV-01: what only the trainer gets', () => {
     expect(goalIn(before.criteria)).toMatchObject({ result: 'not_observed' });
     expect(JSON.stringify(await own())).not.toMatch(NEVER);
 
-    // After the review the "first result" is the one that they have read, and nothing says that there was another.
+    // After the review a hidden result looks exactly like a goal that had none, and nothing says that there was another.
     expect((await one.override(id, { result: 'partly_shown' })).body.overrides).toMatchObject([{ ai: 'shown' }]);
+    await one.override(id, { criterionId: JUDGED, result: 'partly_shown' });
     await one.complete(id);
     const [, , after] = await own();
-    expect(goalIn(after.criteria)).toMatchObject({ result: 'partly_shown', aiResult: 'not_observed' });
+    const changed = after.criteria.filter(({ source }: { source: string }) => source === 'trainer');
+    const [hidden, without] = [goalIn(changed), changed.find((c: { criterionId: string }) => c.criterionId === JUDGED)];
+    expect(hidden).toMatchObject({ result: 'partly_shown' });
+    expect(hidden).not.toHaveProperty('aiResult');
+    const { criterionId, text } = without;
+    expect({ ...hidden, criterionId, text, official: without.official }).toEqual(without);
     expect(JSON.stringify(await own())).not.toMatch(NEVER);
   });
 

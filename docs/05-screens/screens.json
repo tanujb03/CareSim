@@ -1343,7 +1343,7 @@
    "The scenario is paused: “This scenario is paused now. Your feedback stays.”",
    "Several trainers: “not yet reviewed by Kavita or Meena”. Free practice: “AI feedback. No person has reviewed it”",
    "While somebody reads the conversation and the feedback arrives: “Your feedback is ready.” and “Show me”",
-   "The trainer changed a result: “What your trainer changed”, with the goal’s name, “Now: Shown.”, the trainer’s reason, and the first result: “The AI said: Partly shown.” or “The AI gave no result.”",
+   "The trainer changed a result: “What your trainer changed”, with the goal’s name, “Now: Shown.”, the trainer’s reason, and “The first result: Partly shown.” Without a first result, or when it would tell of something hidden, that line is missing. It stands below “This was not safe”",
    "Saved for reading without internet: with the chapter that installs the app"
   ],
   "notes": [

@@ -1792,8 +1792,7 @@ export const en = {
     // A result that the trainer changed. The first one stays beside it (INV-12).
     changed: 'What your trainer changed',
     now: 'Now: <b>{result}</b>.',
-    first: 'The AI said: {result}.',
-    firstNone: 'The AI gave no result.',
+    first: 'The first result: {result}.',
     path: 'The path not taken',
     compare: 'Compare the two paths',
     disagreed: 'You disagreed. {names} will answer',

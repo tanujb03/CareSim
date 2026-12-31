@@ -1612,7 +1612,6 @@ export const mr: Draft = {
     changed: null,
     now: null,
     first: null,
-    firstNone: null,
     path: null,
     compare: null,
     disagreed: null,
