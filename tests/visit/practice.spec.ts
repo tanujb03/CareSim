@@ -4,7 +4,20 @@ import { PIN } from '../e2e/people.ts';
 // The page of a visit in a real browser, against the real API. The stand-in hears an event when its name is said, and
 // takes 12 seconds longer when somebody says "think 12" (../slow-api.mjs).
 
-const NAMES = ['keyboard', 'phone', 'slow', 'network', 'saving', 'reload', 'ai', 'sheet', 'refresh'] as const;
+const NAMES = [
+  'keyboard',
+  'phone',
+  'slow',
+  'network',
+  'saving',
+  'reload',
+  'ai',
+  'sheet',
+  'refresh',
+  'none',
+  'asleep',
+  'moved',
+] as const;
 type Name = (typeof NAMES)[number];
 const SCENARIO = '0193f2a0-6688-7abc-8def-012345678939';
 const LAPTOP = { viewport: { width: 1280, height: 800 } };
@@ -14,8 +27,7 @@ test.afterEach(async () => {
   for (const one of open.splice(0)) await one.close();
 });
 
-/** Signs in and opens a new visit on its own page. */
-async function begin(browser: Browser, name: Name, device: object = LAPTOP): Promise<Page> {
+async function signIn(browser: Browser, name: Name, device: object): Promise<Page> {
   const { baseURL: origin = '' } = test.info().project.use;
   const context = await browser.newContext({ ...device, baseURL: origin });
   open.push(context);
@@ -23,6 +35,11 @@ async function begin(browser: Browser, name: Name, device: object = LAPTOP): Pro
   const data = { login: `SHAKTI-0${380 + NAMES.indexOf(name)}`, secret: PIN, sharedPhone: false };
   const res = await page.request.post('/api/v1/auth/sign-in', { data, headers: { origin } });
   expect(res.status(), await res.text()).toBe(200);
+  return page;
+}
+/** Signs in and opens a new visit on its own page. */
+async function begin(browser: Browser, name: Name, device: object = LAPTOP): Promise<Page> {
+  const page = await signIn(browser, name, device);
   await page.goto('/dev/visit');
   await page.getByLabel('ID of a published scenario').fill(SCENARIO);
   await page.getByRole('button', { name: 'Begin' }).click();
@@ -200,13 +217,50 @@ test('INV-08 stopped for today with words that were never sent: they are said wh
   // The page stays while something is not saved. Whoever presses again goes.
   await page.waitForTimeout(3500);
   if (page.url() === visit) await page.getByRole('button', { name: 'Stop for today' }).click();
-  await expect(page).not.toHaveURL(visit);
+  await page.waitForURL('**/visits');
   await page.unroute('**/turns');
   await page.goto(visit);
   await page.getByRole('button', { name: 'Go back to him' }).click();
   await expect(answer(page)).toBeVisible();
   expect(await saved(page)).toEqual(['asked permission']);
   expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain('asked permission');
+});
+
+test('INV-08 the server is asleep: the page says that it reconnects, and says the words once it is awake', async ({
+  browser,
+}) => {
+  const page = await begin(browser, 'asleep');
+  // What the hosting service answers in its place.
+  await page.route('**/api/v1/**', (route) => route.fulfill({ status: 502, body: '<h1>Bad gateway</h1>' }));
+  await field(page).fill('asked permission');
+  await field(page).press('Enter');
+  await expect(page.getByText('Reconnecting')).toBeVisible();
+  await expect(page.locator('.visit .mine')).toHaveText('asked permission');
+  await page.unroute('**/api/v1/**');
+  await expect(answer(page)).toBeVisible();
+  expect(await saved(page)).toEqual(['asked permission']);
+});
+
+test('INV-07 another device takes the visit while words are not saved: nothing of it stays here', async ({
+  browser,
+}) => {
+  const page = await begin(browser, 'moved');
+  await page.route('**/turns', (route) => route.abort());
+  await field(page).fill('asked permission');
+  await field(page).press('Enter');
+  await expect(page.getByText('Reconnecting')).toBeVisible();
+  const other = await signIn(browser, 'moved', phone());
+  await other.goto(page.url());
+  await other.getByLabel('Why are you moving it?').selectOption('Something else');
+  await other.getByLabel('Your PIN').first().fill(PIN);
+  await other.getByRole('button', { name: 'Bring it here' }).click();
+  await expect(other.getByRole('button', { name: 'Type' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^This visit moved to another device/ })).toBeVisible({
+    timeout: 20_000,
+  });
+  const kept = await page.evaluate(() => document.documentElement.outerHTML + JSON.stringify(sessionStorage));
+  expect(kept).not.toContain('asked permission');
+  expect(kept).not.toContain('want a bath');
 });
 
 test('no AI service answers: nothing is saved, the words stay, and a minute later one may try at once', async ({
@@ -220,4 +274,26 @@ test('no AI service answers: nothing is saved, the words stay, and a minute late
   await expect(page.locator('.visit .mine')).toHaveText('nobody there');
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible({ timeout: 65_000 });
   expect(await saved(page)).toEqual([]);
+});
+
+test('no AI call is left today: the page says so at once, and the words are said on the next day', async ({
+  browser,
+}) => {
+  const page = await begin(browser, 'none');
+  const visit = page.url();
+  await field(page).fill('asked permission, none left');
+  await field(page).press('Enter');
+  await expect(page.getByText('Practice is busy today.')).toBeVisible();
+  await expect(page.locator('.visit .mine')).toHaveText('asked permission, none left');
+  await page.getByRole('button', { name: 'Break' }).click();
+  const stop = page.getByRole('button', { name: 'Stop for today' });
+  await stop.click();
+  await page.waitForTimeout(3500);
+  if (page.url() === visit) await stop.click();
+  await page.waitForURL('**/visits');
+  await page.waitForTimeout(15_000);
+  await page.goto(visit);
+  await page.getByRole('button', { name: 'Go back to him' }).click();
+  await expect(answer(page)).toBeVisible();
+  expect(await saved(page)).toEqual(['asked permission, none left']);
 });
