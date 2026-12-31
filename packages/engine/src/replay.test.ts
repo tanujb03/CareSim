@@ -146,6 +146,7 @@ test('what other packages can use', () => {
     'keepProven',
     'lookBack',
     'namingTerms',
+    'phrases',
     'playEvent',
     'playTurn',
     'quickFindings',

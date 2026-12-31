@@ -37,6 +37,17 @@ export function findWords(said: readonly string[], wanted: readonly string[]): n
   return at === -1 ? undefined : at;
 }
 
+/** Every way in which one place may be filled: "i (cannot|cant) breathe" is two phrases. */
+export function phrases(...patterns: string[]): string[][] {
+  const every = (pattern: string): string[] => {
+    const choice = /\(([^()]*)\)/.exec(pattern);
+    if (!choice) return [pattern];
+    const [whole, inside = ''] = choice;
+    return inside.split('|').flatMap((one) => every(pattern.replace(whole, one)));
+  };
+  return patterns.flatMap(every).map(wordsOf);
+}
+
 /** An event an AI says it heard, before anybody has checked it. */
 export type HeardEvent = {
   readonly event: string;

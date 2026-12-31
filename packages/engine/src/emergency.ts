@@ -1,21 +1,10 @@
-import { findWords, wordsOf } from './quotes.ts';
+import { findWords, phrases, wordsOf } from './quotes.ts';
 
 // "A fixed list of phrases per language is checked first" (design, section 18). It works without any AI. Somebody who is
 // in danger must not wait for one, and must be heard also on a day without a call left.
 //
 // In a scene people fall, bleed and need an ambulance, and saying so is the right care there. So the list holds only what
 // a trainee says of themself, or that this is no practice. Never a single word such as "help", "112" or "ambulance".
-
-/** Every way in which one place may be filled: "i (cannot|cant) breathe" is two phrases. */
-function phrases(...patterns: string[]): string[][] {
-  const every = (pattern: string): string[] => {
-    const choice = /\(([^()]*)\)/.exec(pattern);
-    if (!choice) return [pattern];
-    const [whole, inside = ''] = choice;
-    return inside.split('|').flatMap((one) => every(pattern.replace(whole, one)));
-  };
-  return patterns.flatMap(every).map(wordsOf);
-}
 
 const ENGLISH = phrases(
   'i (cannot|cant|can’t|can not|am not able to) breathe',
@@ -38,6 +27,7 @@ const HINDI = phrases(
   '(मुझे|मुझको|मेरी) (साँस|सांस) नहीं आ (रही|रहा)',
   '(साँस|सांस) नहीं ले पा (रही|रहा) हूँ',
   'मेरे (सीने|छाती) में (बहुत |तेज़ |तेज |ज़ोर का |)दर्द',
+  'मुझे (सीने|छाती) में (बहुत |तेज़ |तेज |ज़ोर का |)दर्द',
   'मुझे (दिल का दौरा|हार्ट अटैक)',
   'मेरा खून बह रहा',
   'मैं मरना (चाहता|चाहती)',
@@ -56,6 +46,7 @@ const HINGLISH = phrases(
   '(mujhe|mujhko|meri) (saans|sans) (nahi|nahin|nai) aa (rahi|raha)',
   '(saans|sans) (nahi|nahin|nai) le (pa|paa) (rahi|raha) (hoon|hun|hu)',
   '(mere|mera) (seene|sine|chest|chhati|chaati) (mein|me|main) (bahut |bohot |tez |)(dard|pain)',
+  'mujhe (seene|sine|chest|chhati|chaati) (mein|me|main) (bahut |bohot |tez |)(dard|pain)',
   'mujhe (dil ka daura|heart attack)',
   'mera (khoon|khun) (beh|bah) raha',
   '(main|mai|mein) (marna|mar jana) (chahta|chahti)',
@@ -70,6 +61,7 @@ const MARATHI = phrases(
   'मला श्वास (घेता येत नाही|घेता येत नाहीये|घेता येईना|घ्यायला त्रास)',
   'माझा श्वास (अडकतोय|अडकला|कोंडतोय)',
   'माझ्या छातीत (खूप |जोरात |)(दुखतंय|दुखतय|दुखत आहे|कळ)',
+  'मला छातीत (खूप |जोरात |)(दुखतंय|दुखतय|दुखत आहे|कळ)',
   'मला (हार्ट अटॅक|हृदयविकाराचा झटका)',
   'मला (मरायचंय|मरायचं आहे|मरायचे आहे|जीव द्यायचाय|जीव द्यायचा आहे)',
   'मी (जीव देईन|आत्महत्या)',

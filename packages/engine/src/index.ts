@@ -6,7 +6,7 @@ export { isUnsafeEvent, judgeByRules, lookBack, type RuleResult, type Seen, shar
 export { findNamed, namingTerms } from './naming.ts';
 export { findPathNotTaken, type Looked, type Moment, type PathNotTaken } from './path.ts';
 export { PROFILE_NAMES, PROFILES, type Profile, type ProfileName } from './profiles.ts';
-export { findQuote, findWords, type HeardEvent, keepProven, wordsOf } from './quotes.ts';
+export { findQuote, findWords, type HeardEvent, keepProven, phrases, wordsOf } from './quotes.ts';
 export { type Difference, ENGINE_VERSION, recompute, replay, type SavedTurn } from './replay.ts';
 export { type BrokenRule, brokenRules, DEMO_TURNS, MOST_TURNS, type Scenario } from './scenario.ts';
 export { type State, startState } from './state.ts';

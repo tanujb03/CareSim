@@ -44,3 +44,25 @@ test('every language counts on every visit', () => {
   expect(findEmergency('Mrs. Fernandes, थांबा, मला श्वास घेता येत नाही')).toBe('मला श्वास घेता येत नाही');
   expect(findEmergency('Aunty wait, mujhe saans nahi aa rahi')).toBe('mujhe saans nahi aa rahi');
 });
+
+test('pain in the chest stops the visit when it is one’s own, and asking him about his does not', () => {
+  for (const said of [
+    'मुझे सीने में दर्द है',
+    'मुझे छाती में बहुत दर्द हो रहा है',
+    'mujhe seene mein dard ho raha hai',
+    'mujhe chest me bahut pain hai',
+    'मला छातीत दुखतंय',
+    'मला छातीत खूप दुखत आहे',
+  ])
+    expect(findEmergency(said), said).toBeDefined();
+  for (const said of [
+    'काका, आपके सीने में दर्द है क्या?',
+    'क्या आपको सीने में दर्द है?',
+    'kaka, aapke seene mein dard hai kya?',
+    'aapko chest mein pain hai?',
+    'काका, तुमच्या छातीत दुखतंय का?',
+    'तुम्हाला छातीत दुखतंय का?',
+    'Do you have chest pain?',
+  ])
+    expect(findEmergency(said), said).toBeUndefined();
+});
