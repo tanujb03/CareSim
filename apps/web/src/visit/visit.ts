@@ -20,7 +20,7 @@ export type Attempt = Full;
 export type Reason = Sends<'attempts.move'>['body']['reason'];
 export type Said = Omit<Sends<'attempts.turn'>['body'], 'turnId' | 'n'>;
 /** Why his answer does not come yet. In each case the words are kept here and sent again by themselves. */
-export type Trouble = 'noConnection' | 'cannotSave' | 'busy';
+export type Trouble = 'noConnection' | 'cannotSave' | 'aiFails' | 'usedUp';
 /** What was said, for as long as it is not saved. */
 export type Saying = { readonly said: Said; readonly trouble?: Trouble };
 export type Here = {
@@ -74,7 +74,10 @@ function troubleOf(error: unknown, failures: number): { trouble?: Trouble; wait:
   const told = error instanceof CallFailed && error.opensAt ? error.opensAt.getTime() - Date.now() : 0;
   if (code === 'UNREACHABLE') return { trouble: 'noConnection', wait: nth(AGAIN, failures) };
   if (code === 'DB_UNAVAILABLE') return { trouble: 'cannotSave', wait: nth(AGAIN, failures) };
-  if (code === 'AI_BUSY') return { trouble: 'busy', wait: Math.max(told, nth(BUSY_AGAIN, failures)) };
+  if (code === 'AI_BUSY') {
+    const isUsedUp = error instanceof CallFailed && error.details && Reflect.get(error.details, 'usedUp') === true;
+    return { trouble: isUsedUp ? 'usedUp' : 'aiFails', wait: Math.max(told, nth(BUSY_AGAIN, failures)) };
+  }
   // A second movement too soon, or many people behind one address. Nobody is told off: it only takes a moment longer.
   if (code === 'RATE_LIMITED') return { wait: Math.max(told, 1000) };
   // "Retry: once" (API 7.2).
@@ -82,7 +85,7 @@ function troubleOf(error: unknown, failures: number): { trouble?: Trouble; wait:
   return undefined;
 }
 
-const isOver = ({ status }: Attempt) => status !== 'active' && status !== 'paused';
+export const isOver = ({ status }: Attempt): boolean => status !== 'active' && status !== 'paused';
 /** The visit is not this person's: somebody else has signed in meanwhile, in another tab. */
 const isNotTheirs = (error: unknown) => ['NOT_FOUND', 'FORBIDDEN', 'UNAUTHENTICATED'].includes(codeOf(error) ?? '');
 
@@ -111,6 +114,8 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
    */
   let answerUntil = 0;
   let pausing: Promise<void> | undefined;
+  /** Ends the wait before the same words are sent again. */
+  let hurry = new AbortController();
   const nextBeat = () => (Date.now() < answerUntil ? ASK_AGAIN : HEARTBEAT);
 
   function giveUpTab(): void {
@@ -299,7 +304,11 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
         const passes = troubleOf(error, failures);
         if (passes) {
           mark({ saying: { said, ...(passes.trouble ? { trouble: passes.trouble } : {}) } });
-          await waitFor(passes.wait, mine.signal, code === 'UNREACHABLE');
+          await waitFor(passes.wait, {
+            ...{ signal: mine.signal, hurry: hurry.signal },
+            orOnline: code === 'UNREACHABLE',
+          });
+          hurry = new AbortController();
         } else if (code === 'INVALID_STATE' && isPausedIn(error)) {
           // Nobody said anything for 30 minutes. "The page resumes, then sends the same turnId again" (API 5).
           await resumed();
@@ -312,12 +321,12 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
           if (found === 'saved' || has()) return;
           if (found === 'unknown') break;
           mark({ saying: { said } });
-          await waitFor(LOOK_AGAIN, mine.signal);
+          await waitFor(LOOK_AGAIN, { signal: mine.signal });
         }
         if (passes) {
           // During a break nothing is said for them.
           while (standing.at === 'here' && isResting(standing) && !mine.signal.aborted)
-            await waitFor(LOOK_AGAIN, mine.signal);
+            await waitFor(LOOK_AGAIN, { signal: mine.signal });
           continue;
         }
         // Something else was saved meanwhile, or is under way: what a closed tab said. Then this is no answer to it.
@@ -347,7 +356,7 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
           await catchUp().catch(() => undefined);
           return;
         }
-        await waitFor(passes.wait, mine.signal, codeOf(error) === 'UNREACHABLE');
+        await waitFor(passes.wait, { signal: mine.signal, orOnline: codeOf(error) === 'UNREACHABLE' });
       }
     }
   }
@@ -467,6 +476,11 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
         // Somebody may have taken the visit while nobody was listening.
         if (standing.at === 'here' && !isOver(standing.attempt)) beat();
       }
+    },
+
+    /** They do not want to wait for the next try. */
+    tryNow(): void {
+      hurry.abort();
     },
 
     /** A break begins on the page at once, whatever is under way. The server is told as soon as it can be. */

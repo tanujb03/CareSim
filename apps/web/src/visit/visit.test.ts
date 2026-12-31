@@ -318,7 +318,7 @@ describe('an answer that was lost, or came late', () => {
     void visit.say(said, () => seen.push(visit.now()));
     await vi.advanceTimersByTimeAsync(0);
     expect(seen).toMatchObject([{ attempt: { mood: 1, cue: 'turns_away' } }]);
-    expect(visit.now()).toEqual({ at: 'here', attempt: FULL, saying: { said, trouble: 'busy' } });
+    expect(visit.now()).toEqual({ at: 'here', attempt: FULL, saying: { said, trouble: 'aiFails' } });
   });
 
   test('a page that the browser brings back begins again: another tab may have the visit by now', async () => {
@@ -465,7 +465,19 @@ describe('INV-08 what somebody says is never lost, and sent again with the same 
     void visit.say(SAID);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(turnIds).toHaveLength(4);
-    expect(now().saying).toEqual({ said: SAID, trouble: 'busy' });
+    expect(now().saying).toEqual({ said: SAID, trouble: 'aiFails' });
+  });
+
+  test('no call is left today: that is another trouble than a service that fails, and "Try again" does not wait', async () => {
+    const { visit, all, turnIds, now } = await here({ 'attempts.turn': fails('AI_BUSY', { usedUp: true }) });
+    void visit.say(SAID);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(now().saying).toEqual({ said: SAID, trouble: 'usedUp' });
+    all['attempts.turn'] = () => 'saved';
+    visit.tryNow();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(new Set(turnIds).size).toBe(1);
+    expect(now().saying).toBeUndefined();
   });
 
   test('a second movement too soon waits and is sent, and nobody is told off', async () => {

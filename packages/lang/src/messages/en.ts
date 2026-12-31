@@ -235,6 +235,33 @@ export const en = {
     otherTab: 'This visit is open in another tab',
     goOnThere: 'Go on there. If you close that tab, it goes on here.',
   },
+  // A visit while it goes on (the ten screens Practice, and the first part of PracticeBreak). The words for waiting are
+  // those of design 19.
+  practice: {
+    leave: 'Leave the visit',
+    soundOn: 'Sound is on',
+    soundOff: 'Sound is off',
+    comeDown: 'Come down to {who, select, her {her} them {their} other {his}} level',
+    standUp: 'Stand up',
+    hint: 'Hint:',
+    what: 'What do you say?',
+    helpHindi: 'Hindi, English letters, or both',
+    helpMarathi: 'Marathi, English letters, or both',
+    say: 'Say it to {who, select, her {her} them {them} other {him}}',
+    personal:
+      'This looks like a real phone number, ID number or email. Please take it out. If you leave it in, it is hidden before anything is saved.',
+    looksDown: '{name} looks down.',
+    moment: 'Taking a moment. Your message is safe.',
+    usedUp: 'Practice is busy today.',
+    noConnection: 'Reconnecting',
+    cannotSave: 'We can’t save right now.',
+    breakTitle: 'Take your time',
+    breakBody: '{name} will be here. Nothing is lost, and nobody is told that you stopped.',
+    goBack: 'Go back to {who, select, her {her} them {them} other {him}}',
+    stopToday: 'Stop for today',
+    realPerson: 'A real person needs help now',
+    call: 'Call 112',
+  },
   // Under a button that only a person may press, when the answer did not come.
   critical: {
     working: 'This is on its way.',

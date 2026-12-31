@@ -1,4 +1,5 @@
 'use client';
+import { LANGUAGES } from '@caresim/lang';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { useSend } from '../../../api/data.ts';
@@ -25,12 +26,14 @@ export function VisitTrial() {
 function Begin() {
   const send = useSend();
   const router = useRouter();
+  const asked = useSearchParams().get('language');
+  const language = LANGUAGES.find((one) => one === asked) ?? 'en';
   const [scenarioId, setScenario] = useState('');
   const [problem, setProblem] = useState('');
   const begin = async (event: FormEvent) => {
     event.preventDefault();
     try {
-      const started = await send('attempts.start', { body: { id: newId(), kind: 'free', language: 'en', scenarioId } });
+      const started = await send('attempts.start', { body: { id: newId(), kind: 'free', language, scenarioId } });
       deviceKeys.keep(started.id, started);
       router.replace(`/dev/visit?id=${started.id}`);
     } catch (error) {
