@@ -1,16 +1,25 @@
 import type { Ahead } from '@caresim/contracts';
+import { findWords, wordsOf } from '@caresim/engine';
 import type { Db } from 'mongodb';
 import type { BatchDoc, VersionDoc } from './data/collections.ts';
 import { scoped } from './data/repository.ts';
 import { createScopes } from './data/scope.ts';
 import type { Session } from './http/session.ts';
 
+type Fact = VersionDoc['content']['facts'][number];
+/** The words that give a fact away. A goal may be shown in English where it has no other language. */
+const guardsOf = ({ guardTerms }: Fact, language: string) =>
+  [...(guardTerms[language] ?? []), ...(guardTerms.en ?? [])].map(wordsOf);
+
 /**
  * What a trainee knows of a visit before it starts, beside its title: whom they will meet, and what there is to practise,
- * in the words of the centre's own goals as they stood when the version was published. Nothing hidden is in it (INV-01).
+ * in the words of the centre's own goals as they stood when the version was published. Nothing hidden is in it (INV-01):
+ * a goal is written for every scenario, so one that happens to name what this patient hides is left out.
  */
 export function aheadOf({ content, goalWording = {} }: VersionDoc, language: string): Ahead {
-  const { characters, criteria, text } = content;
+  const { characters, criteria, facts, text } = content;
+  const hidden = facts.filter(({ visibility }) => visibility === 'hidden').flatMap((fact) => guardsOf(fact, language));
+  const tells = (line: string) => hidden.some((term) => findWords(wordsOf(line), term) !== undefined);
   return {
     people: characters.flatMap(({ id, age }) => {
       const name = text[language]?.characters?.[id]?.name ?? text.en?.characters?.[id]?.name;
@@ -19,7 +28,7 @@ export function aheadOf({ content, goalWording = {} }: VersionDoc, language: str
     practise: criteria.flatMap(({ id, kind }) => {
       const words = goalWording[id];
       const line = words?.[language as keyof typeof words] ?? words?.en;
-      return kind === 'centre' && line !== undefined ? [line] : [];
+      return kind === 'centre' && line !== undefined && !tells(line) ? [line] : [];
     }),
   };
 }

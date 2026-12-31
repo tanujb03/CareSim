@@ -652,6 +652,21 @@ describe('what a trainee knows before a visit', () => {
       expect(forTrainer).not.toHaveProperty(field);
   });
 
+  test('INV-01 a goal that names what he hides is not shown', async () => {
+    const room = await classroom(1);
+    const { phone = room.trainer.phone } = room.people[0] ?? {};
+    const [first = '', second = ''] = BATH.criteria.filter(({ kind }) => kind === 'centre').map(({ id }) => id);
+    const term = BATH.facts.find(({ visibility }) => visibility === 'hidden')?.guardTerms.en?.[0] ?? '';
+    expect([second, term]).not.toContain('');
+    const goalWording = {
+      [first]: { en: `Finds out about his ${term.toUpperCase()}.` },
+      [second]: { en: 'Greets him' },
+    };
+    await set('scenarioVersions', room.version._id, { goalWording });
+    const { answer } = await phone.get(`/assignments/${await opened(room)}`);
+    expect(answer.practise).toEqual(['Greets him']);
+  });
+
   test('INV-09 who can read it: the trainers of that batch now, by name, and nobody else', async () => {
     const room = await classroom(1);
     const { centreId, trainer, people, batchId } = room;

@@ -174,10 +174,14 @@ export function attemptFor(
 ): z.infer<typeof FullAttempt> {
   if (!maySee(viewer, 'words') || !maySee(viewer, 'mood')) throw new ApiError('FORBIDDEN');
   const { state, language } = doc;
-  const ended = endedAs(content, state);
   const isOwn = viewer === 'traineeDuring' || viewer === 'traineeAfter';
+  // An ending of its own for an emergency would tell others why the visit stopped, which is the trainee's own affair.
+  const isTheirs = !isOwn && turns.some(({ stop }) => stop === 'emergency');
+  const ended = isTheirs ? undefined : endedAs(content, state);
   const ending =
-    viewer === 'traineeDuring' ? '' : lineIn(content, language, (w) => w.endings?.[state.ending ?? '']?.line);
+    viewer === 'traineeDuring' || isTheirs
+      ? ''
+      : lineIn(content, language, (w) => w.endings?.[state.ending ?? '']?.line);
   return {
     ...{ id: doc._id, kind: doc.kind, mode: doc.mode, status: doc.status, language, n: doc.n },
     ...cueOf(content, state, language),
