@@ -255,6 +255,11 @@ export function checkSlowly(content: ScenarioContent, approved: readonly string[
       words.facts?.[id]?.fact,
       visibility === 'known' ? always : inNode((node) => node.state.facts.includes(id)),
     );
+    say(
+      `facts.${id}.said`,
+      words.facts?.[id]?.said,
+      inNode((node) => node.state.facts.includes(id)),
+    );
   }
   for (const { id } of stages) {
     const inStage = inNode((node) => node.state.stage === id);

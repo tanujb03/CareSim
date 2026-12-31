@@ -7,7 +7,7 @@ import type { Message } from './providers.ts';
 // The second job of a turn (SDD 10.1): what the person in the scene says. What stands in `Speaking` is all it ever gets.
 // There is no place in it for a locked fact, a goal, a score or the name of a trainee (INV-01).
 
-export const PATIENT_PROMPT = 'patient/1';
+export const PATIENT_PROMPT = 'patient/2';
 const LINES = 12;
 /** As a model knows them. Hinglish is Hindi as people type it on a phone. */
 export const LANGUAGE: Readonly<Record<Language, string>> = {
@@ -15,6 +15,11 @@ export const LANGUAGE: Readonly<Record<Language, string>> = {
   hi: 'Hindi, in Devanagari',
   'hi-Latn': 'Hindi, in English letters',
   mr: 'Marathi, in Devanagari',
+};
+
+/** What a model got wrong in one language only. */
+const CARE: Readonly<Partial<Record<Language, string>>> = {
+  mr: 'Speak the plain Marathi of a home in Pune, with short sentences in the order in which people say them. No English word where Marathi has an everyday one.',
 };
 
 /** `other`: somebody else in the room, by the name they have in the scene. */
@@ -26,6 +31,8 @@ export type Speaking = {
   readonly language: Language;
   readonly name: string;
   readonly persona: string;
+  /** Verbs about oneself need it in Hindi and Marathi. Left out if nobody has said. */
+  readonly self?: 'man' | 'woman';
   /** Who else is in the room, by name. */
   readonly others: readonly string[];
   /** What this person knows and may say: facts that are no secret, and secrets that are told. */
@@ -62,15 +69,13 @@ const facts = (known: Speaking['knows']) =>
 
 /** What never changes on a visit comes first, because a service need not count again what it has just read. */
 export async function patientMessages(speaking: Speaking): Promise<Message[]> {
-  const { language, name, persona, others, knows, tells, shows, direction, trust, seen, lines, closing } = speaking;
+  const { language, name, persona, self, others, knows, tells, shows, direction, trust, seen, lines, closing } =
+    speaking;
   // Neither the marks nor a line of somebody else can be typed by a trainee: "<", ">" and line ends are taken out.
   const plain = (one: string) => one.replace(/[<>\s\p{Cc}]+/gu, ' ').trim();
   const room = others.length > 0 ? `\nAlso in the room: ${others.join(', ')}. You speak only for yourself.` : '';
   const now = [
     `What you know:\n${facts(knows)}`,
-    ...(tells.length > 0
-      ? [`What you have just decided to tell. Say it now, in your own few words:\n${facts(tells)}`]
-      : []),
     `What can be seen in the room by itself:\n${listed(shows, 'nothing')}`,
     `This moment: ${direction}`,
     `You and the carer: ${trust}`,
@@ -80,10 +85,14 @@ export async function patientMessages(speaking: Speaking): Promise<Message[]> {
       .slice(-LINES)
       .map((line) => `${line.who === 'other' ? plain(line.name) : line.who}: ${plain(line.text)}`)
       .join('\n')}\n</said_in_the_room>`,
-    `Say what you say next, in ${LANGUAGE[language]}.`,
+    ...(tells.length > 0 ? [`You tell this now:\n${facts(tells)}`] : []),
+    [`Say what you say next, in ${LANGUAGE[language]}.`, ...(CARE[language] ? [CARE[language]] : [])].join(' '),
   ];
   return [
-    { role: 'system', content: `${await promptText(PATIENT_PROMPT)}\n\nWho you are: ${name}\n${persona}${room}` },
+    {
+      role: 'system',
+      content: `${await promptText(PATIENT_PROMPT)}\n\nWho you are: ${name}${self ? `, a ${self}` : ``}\n${persona}${room}`,
+    },
     { role: 'user', content: now.join('\n\n') },
   ];
 }

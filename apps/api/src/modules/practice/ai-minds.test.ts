@@ -5,9 +5,11 @@ import type { AttemptDoc, TurnDoc } from '../../data/collections.ts';
 import { migrate } from '../../data/migrations.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
-import { attemptOf, BATH, DEVICE, FLOOR, saveVersion, TABLET } from '../../test/practice.ts';
+import { attemptOf, BATH, DEVICE, FLOOR, saveVersion, TABLET, WAITING, withWaiting } from '../../test/practice.ts';
 import { testDatabase } from '../../test/server.ts';
 import { aiMinds } from './ai-minds.ts';
+import { hintAt } from './hint.ts';
+import { speakerOf } from './patient.ts';
 import type { PracticeParts } from './service.ts';
 import { createTurn, TURN_TIMES, type TurnReply } from './turn.ts';
 
@@ -137,18 +139,27 @@ describe('what leaves for a service', () => {
     expect(first?.events).toContainEqual(expect.objectContaining({ event: 'introduced_self', quote: 'I am Asha' }));
   });
 
-  test('the centre’s name does not reach the Listener from its author either, and our own scenarios stay as they are', async () => {
+  test('the centre’s name reaches neither job from its author either, and our own scenarios stay as they are', async () => {
     const { en = {} } = BATH.text;
     const [stage = ''] = Object.keys(en.stages ?? {});
+    const cue = 'Shakti Care Centre is on the towel.';
+    const direction = 'Shakti Care Centre may wait.';
     const text = {
       ...en,
-      stages: { ...en.stages, [stage]: { ...en.stages?.[stage], cue: 'Shakti Care Centre is on the towel.' } },
+      stages: { ...en.stages, [stage]: { ...en.stages?.[stage], cue, direction } },
       events: { ...en.events, greeted: { meaning: 'Greets as at Shakti Care Centre.' } },
+      characters: { joshi: { name: 'Mr. Joshi', persona: 'He says that Shakti carers hurry.' } },
+      facts: Object.fromEntries(
+        BATH.facts.map(({ id }) => [id, { fact: `Known at Shakti: ${id}`, tell: 'Looks at the Shakti badge.' }]),
+      ),
     };
     const own = await visit({}, { ...BATH, text: { ...BATH.text, en: text } });
     await own.say(0, 'Namaste.');
     expect(JSON.stringify(own.sent[0])).toMatch(/on the towel.*Greets as at|Greets as at.*on the towel/);
-    expect(JSON.stringify(own.sent[0])).not.toContain('Shakti');
+    const [spoken = ''] = own.requests('patient');
+    for (const piece of ['may wait.', 'carers hurry.', 'Known at', 'badge.']) expect(spoken).toContain(piece);
+    expect(JSON.stringify(own.sent)).not.toContain('Shakti');
+
     for (const content of [BATH, TABLET, FLOOR]) {
       const ours = await visit({}, content);
       await ours.say(0, 'Namaste.');
@@ -157,7 +168,27 @@ describe('what leaves for a service', () => {
         const means = content.text.en?.events?.[id]?.meaning;
         if (means !== undefined) expect(heard).toContain(JSON.stringify(means).slice(1, -1));
       }
+      const [asked = ''] = ours.requests('patient');
+      expect(asked).not.toMatch(/Name[A-Z]\b/);
+      const directions = Object.values(content.text.en?.stages ?? {}).map(({ direction }) => direction);
+      expect(directions).toContain(/^This moment: (.*)$/m.exec(asked)?.[1]);
+      expect(asked).toContain(content.text.en?.characters?.[speakerOf(content, [])]?.persona?.split('\n')[0]);
     }
+  });
+
+  test('in a Marathi visit an AI listens and none speaks: a prepared line answers, and tells what comes out', async () => {
+    const { say, requests, faults, history } = await visit({ hears: [[], [['asked_open_question', 'कशामुळे']]] }, BATH, {
+      language: 'mr',
+      state: stateWithTrust(6),
+    });
+    const lines = BATH.text.mr?.stages?.refusing?.fallback ?? [];
+    expect(lines).toContain((await say(0, 'नमस्कार, काका.'))?.text);
+    expect(await say(1, 'आंघोळ कशामुळे नको?')).toEqual({
+      text: BATH.text.mr?.facts?.fear_of_falling?.said,
+      language: 'mr',
+    });
+    expect([requests('listener').length, requests('patient').length, faults]).toEqual([2, 0, []]);
+    expect((await history()).map(({ reply }) => reply?.prepared)).toEqual([true, true]);
   });
 
   test('goes only to a provider that may have a person’s words, in both jobs, even if another stands first', async () => {
@@ -176,6 +207,22 @@ describe('what leaves for a service', () => {
         expect(JSON.stringify(body)).not.toContain(id);
         expect(JSON.stringify(body)).not.toContain(BATH.text.en?.facts?.[id]?.fact);
       }
+  });
+
+  test('INV-01 no request and no hint has the line that waits for a secret, not even when it comes out', async () => {
+    const { say, sent, history } = await visit(
+      { hears: [[], [['asked_open_question', 'What']]], says: ['away', 'away'] },
+      withWaiting(BATH),
+      { state: stateWithTrust(6) },
+    );
+    expect((await say(0, 'Namaste.'))?.text).not.toBe(WAITING);
+    expect((await say(1, 'What makes it hard?'))?.text).toBe(WAITING);
+    expect(sent.length).toBe(4);
+    expect(JSON.stringify(sent)).not.toContain(WAITING);
+    const played = await history();
+    const hint = hintAt(BATH, played) ?? '';
+    expect(BATH.text.en?.hints?.[hint]).toMatch(/\S/);
+    expect(hintAt(withWaiting(BATH), played)).toBe(hint);
   });
 
   test('the Patient reads the visit so far, and what he said himself', async () => {
@@ -205,6 +252,22 @@ describe('a reply', () => {
     expect((await twice.say(0, 'Namaste.'))?.text).toBe(BATH.text.en?.stages?.refusing?.fallback?.[0]);
     expect(twice.faults).toEqual(['gives_away', 'made_up']);
     expect((await twice.history())[0]?.reply).toMatchObject({ prepared: true });
+  });
+
+  test('that should tell a secret and does not is asked for once more, and then the line that waits for it stands in', async () => {
+    const silent = { reply: 'Leave it.', used: ['fear_of_falling'] };
+    const asked: [string, string][] = [['asked_open_question', 'What']];
+    const more = { state: stateWithTrust(6) };
+    const once = await visit({ hears: [asked], says: [silent, { reply: 'I slipped in there.' }] }, BATH, more);
+    expect((await once.say(0, 'What makes it hard?'))?.text).toBe('I slipped in there.');
+    expect(once.faults).toEqual(['not_told']);
+    const twice = await visit({ hears: [asked], says: [silent, silent] }, BATH, more);
+    expect((await twice.say(0, 'What makes it hard?'))?.text).toBe('I fell. Right there.');
+    expect(twice.faults).toEqual(['not_told', 'not_told']);
+    // Her mother cannot answer, so Meera says it. The line is hers.
+    const mother = await visit({ hears: [[['spoke_to_mother', 'how are you']]], says: ['away'] }, TABLET);
+    const line = { text: 'I gave her one. An hour ago.', language: 'en', by: 'meera' };
+    expect(await mother.say(0, 'Maaji, how are you?')).toEqual(line);
   });
 
   test('comes from whoever the scenario lets answer, and the page hears who that is', async () => {

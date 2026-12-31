@@ -1259,11 +1259,13 @@
         "facts": {
           "fear_of_falling": {
             "fact": "He slipped and fell in the bathroom. The floor is always wet there. He has told nobody, and he is afraid of falling again.",
-            "tell": "He glances at the bathroom door and goes quiet."
+            "tell": "He glances at the bathroom door and goes quiet.",
+            "said": "I fell. Right there."
           },
           "misses_wife": {
             "fact": "His wife, Suman, kept the water warm for his bath. She has died, and he misses her.",
-            "tell": "He touches the photo frame."
+            "tell": "He touches the photo frame.",
+            "said": "My wife kept the water warm for me. Suman."
           },
           "no_bath_for_days": {
             "fact": "The family says he has not bathed for four days. He himself is sure that he had his bath this morning."
@@ -1473,6 +1475,10 @@
             "name": "जोशी जी"
           }
         },
+        "facts": {
+          "fear_of_falling": { "said": "गिर गया था मैं। वहीं।" },
+          "misses_wife": { "said": "सुमन पानी गरम रखती थी। मेरी पत्नी।" }
+        },
         "stages": {
           "refusing": {
             "name": "मना कर रहे हैं",
@@ -1591,6 +1597,10 @@
             "name": "जोशी काका"
           }
         },
+        "facts": {
+          "fear_of_falling": { "said": "पडलो होतो मी. तिथेच." },
+          "misses_wife": { "said": "सुमन पाणी गरम ठेवायची. माझी बायको." }
+        },
         "stages": {
           "refusing": {
             "name": "नकार",
@@ -1608,7 +1618,7 @@
             "name": "तयार आहेत",
             "cue": "ते टॉवेल बाजूला ठेवून हात मोकळे करतात.",
             "nudge": "ते निवांत बसून तुमची वाट बघतात.",
-            "fallback": ["ठीक आहे. सावकाश चल, बाळा.", "माझा हात धर जरा.", "पाणी गार नाही ना?"]
+            "fallback": ["ठीक आहे. सावकाश चल, बाळा.", "माझा हात धर जरा.", "पाणी गार नाही ना?", "दमलो मी."]
           }
         },
         "because": {

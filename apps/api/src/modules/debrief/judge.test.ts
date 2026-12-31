@@ -3,7 +3,7 @@ import { findPathNotTaken } from '@caresim/engine';
 import { feedbackWords } from '@caresim/lang';
 import { expect, test } from 'vitest';
 import { type FeedbackAi, feedbackAi, type Says } from '../../test/feedback-ai.ts';
-import { BATH } from '../../test/practice.ts';
+import { BATH, WAITING, withWaiting } from '../../test/practice.ts';
 import { neutralFor } from '../practice/neutral.ts';
 import { judgeVisit } from './judge.ts';
 import { playVisit, type Step } from './made-up-visit.ts';
@@ -276,6 +276,14 @@ test('INV-01: no hidden fact is sent to the AI, unless he told it', async () => 
   const all = sent.map(({ messages }) => JSON.stringify(messages)).join('\n');
   expect(facts).toHaveLength(2);
   for (const fact of facts) expect(all).not.toContain(fact);
+});
+
+test('INV-01: the line that waits for a secret to come out is in no request, and not in what is shown', async () => {
+  const answers = { judges: [missed([POINT])], hears: HEARS };
+  const { sent, debrief } = await feedbackOn([HELLO, SHORT], answers, withWaiting(BATH));
+  // The judge, and the Listener for the better line.
+  expect(sent.length).toBeGreaterThan(1);
+  expect(JSON.stringify([sent, debrief])).not.toContain(WAITING);
 });
 
 test('INV-17: what a trainee says to the AI is a line of the visit and nothing else', async () => {

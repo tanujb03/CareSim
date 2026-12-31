@@ -49,7 +49,8 @@
 | 1.21 | Day 8 | 9.1, 9.3 | A turn under way is still saved if the same browser opens its closed tab again. Only another device clears the claim | Closing the tab could undo a turn that went badly | Agreed by the lead |
 | 1.22 | Day 8 | 5.3 | A visit also stops when the trainee presses “A real person needs help now”, during a break too | The page after that press says that the visit has stopped and uses no try. A pause alone would not make that true | Agreed by the lead |
 | 1.23 | Day 8 | 10.2 | The feedback on a visit takes about 4 calls, at most 6, instead of 1 or 2 | Each better line is heard by the Listener before it is shown (10.3), and a failed one is written once more. All of it is counted | Agreed by the lead, and by Tanuj |
-| 1.25 | Day 8 | 5.1, 19 | Whoever is in a visit when its scenario is paused hears nothing of it until afterwards. The mark is worked out on reading. 1.24 is on another branch | A notice in the middle of a hard talk disturbs, and there is nothing the trainee could do | Agreed by the lead |
+| 1.24 | Day 8 | 6, 10.1, 10.3 | In a Marathi visit no AI speaks for now. A hidden fact may have `said`: what is said when it comes out and no reply of an AI can be used. A reply that should tell a fact and does not, or stands in the letters of another language, is not used | A real model said that it had told a fact when it had not, and no stage may hold a line that tells five of the eight secrets. In Marathi both models that were tried had wrong words and forms, or never stopped | Agreed by the lead |
+| 1.25 | Day 8 | 5.1, 19 | Whoever is in a visit when its scenario is paused hears nothing of it until afterwards. The mark is worked out on reading. | A notice in the middle of a hard talk disturbs, and there is nothing the trainee could do | Agreed by the lead |
 
 ---
 
@@ -359,7 +360,7 @@ A scenario version is one document. Facts and rules contain no language; wording
 | `meta` | Title, setting, care role, topics, safety flag, difficulty, content note | – |
 | `criteria` | Links to course criteria or centre goals, marked `official` or `centre` | 1–8 |
 | `characters` | Persona, age, languages, voice, 3D figure, speech style | 1–2 |
-| `facts` | ID, visibility (`known` or `hidden`), `guardTerms` per language: what nobody in the scene may say before the fact is told. Optional `namedBy` per language: what counts as naming it; without it, `guardTerms` counts for both. Optional `tell` | ≤ 10 hidden |
+| `facts` | ID, visibility (`known` or `hidden`), `guardTerms` per language: what nobody in the scene may say before the fact is told. Optional `namedBy` per language: what counts as naming it; without it, `guardTerms` counts for both. Optional `tell`. Optional `said` per language | ≤ 10 hidden |
 | `vars` | Whole numbers from 0 to 10. `trust` is always present. Two is usually enough | ≤ 4 |
 | `stages` | Named moments: stage direction, body cue, fallback lines, and a nudge: what his body does if nothing is said for a while. A nudge has no words, so nothing unsaved is ever spoken | ≤ 12 |
 | `events` | Those from the shared library it uses, plus its own. | ≤ 30 |
@@ -371,6 +372,8 @@ A scenario version is one document. Facts and rules contain no language; wording
 | `text` | All wording, by language, each with its own approval | – |
 
 **`tell`** is what a character may show about something hidden without giving it away, such as "glances at the bathroom door and goes quiet". The Patient model receives the tell, never the fact.
+
+**`said`** is what is said when the fact comes out and no reply of the Patient model can be used, such as "I fell. Right there." While the fact is locked it is as secret as the fact, and no model ever receives it. Whoever the fact belongs to says it, and otherwise the first person in the list. Without it, a prepared line of the stage is used.
 
 **Shared event library**
 
@@ -611,6 +614,8 @@ Choosing "try again from here" on turn *n* creates a new attempt of kind `branch
 
 The Debrief may see hidden facts, because it runs after the attempt. Any fact the trainee never unlocked is kept out of the text shown to them.
 
+**Marathi, for now.** In a Marathi visit the Patient is not called: a prepared line answers, and `said` tells what comes out. The Listener hears as in any language. This changes when a model speaks Marathi well enough.
+
 ### 10.2 Providers
 
 | Item | Design |
@@ -639,8 +644,10 @@ The Debrief may see hidden facts, because it runs after the attempt. Any fact th
 | Patient | 45 words or fewer | Regenerate |
 | Patient | No guard term of a locked fact, unless the trainee used that term first | Regenerate |
 | Patient | Every fact it says it used is unlocked | Regenerate |
+| Patient | Every fact that comes out on this turn is told: one of its guard terms in the language of the visit is in the reply. What the model says it used is no proof | Regenerate |
+| Patient | Only the letters of the visit's language: no Devanagari in English or Hinglish, no Latin letters in Hindi or Marathi | Regenerate |
 | Patient | No medicine, dose, number or name missing from the case | Regenerate |
-| Patient | Second failure | Use the stage's fallback line |
+| Patient | Second failure | Use the stage's fallback line. If facts come out on this turn, use their `said`, in their order |
 | Debrief | Every judgement has a real quote, or is "not observed" or "not enough evidence" | Replaced by "not enough evidence" |
 | Debrief | Each "better line" is run through the Listener and must produce the intended event | Rewrite once, then leave it out |
 | Debrief | Points do not contradict each other or the engine results | Regenerate once |

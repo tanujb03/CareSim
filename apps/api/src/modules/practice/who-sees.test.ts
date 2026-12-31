@@ -8,7 +8,17 @@ import { createHandlers } from '../../handlers.ts';
 import { memoryCounts } from '../../http/limits.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
-import { attemptOf, BATH, FLOOR, FROM_DEVICE, saveAssignment, saveVersion, turnOf } from '../../test/practice.ts';
+import {
+  attemptOf,
+  BATH,
+  FLOOR,
+  FROM_DEVICE,
+  saveAssignment,
+  saveVersion,
+  turnOf,
+  WAITING,
+  withWaiting,
+} from '../../test/practice.ts';
 import { TEST_KEYS, testDatabase, testServer } from '../../test/server.ts';
 import { createIdentity } from '../identity/service.ts';
 import { attemptFor, turnsFor } from './view.ts';
@@ -139,6 +149,14 @@ describe.each(VIEWERS)('%s', (viewer) => {
     // Even that a guess was right would give it away.
     expect(raw.includes('named_hidden_fact')).toBe(viewer === 'trainer');
     expect(raw).not.toContain(fact);
+  });
+
+  test('INV-01 the line that waits for a secret to come out', async () => {
+    const { doc, turns } = await visit();
+    if (viewer === 'supervisor') return;
+    const content = withWaiting(BATH);
+    const seen = [attemptFor(viewer, doc, content, turns), turnsFor(viewer, doc, content, turns)];
+    expect(JSON.stringify(seen)).not.toContain(WAITING);
   });
 
   test('INV-01 how it ended, only once it is over', async () => {

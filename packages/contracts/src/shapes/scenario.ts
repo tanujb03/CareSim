@@ -72,8 +72,11 @@ export const ScenarioWords = z.strictObject({
   briefing: long,
   contentNote: short,
   characters: keyed(z.strictObject({ name: words(LIMITS.name).optional(), persona: long })),
-  /** "tell" is what he may show without giving the fact away. */
-  facts: keyed(z.strictObject({ fact: short, tell: short })),
+  /**
+   * "tell" is what he may show without giving the fact away. "said" is what is said when the fact comes out and no reply
+   * of an AI can be used. Until then it is as secret as the fact.
+   */
+  facts: keyed(z.strictObject({ fact: short, tell: short, said: short })),
   stages: keyed(
     z.strictObject({
       name: words(LIMITS.name).optional(),

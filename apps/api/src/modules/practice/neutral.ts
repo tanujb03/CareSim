@@ -5,7 +5,7 @@ import { type ScenarioContent, soundsLike } from '@caresim/contracts';
 // back here, so that a quote is still found in the trainee's own words (INV-03).
 
 const WORD = /[\p{L}\p{M}\p{N}]+/gu;
-const LABEL = /\bName([A-Z]+)\b/g;
+export const LABEL = /\bName([A-Z]+)\b/g;
 /** Names that are also ordinary words. Only a capital letter inside a sentence makes them a name, or a word of `BEFORE`. */
 const ORDINARY = new Set([
   'more',

@@ -10,7 +10,16 @@ import { createLog } from '../../http/log.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { type FeedbackAi, feedbackAi } from '../../test/feedback-ai.ts';
-import { attemptOf, BATH, DEVICE, FROM_DEVICE, saveAssignment, saveVersion } from '../../test/practice.ts';
+import {
+  attemptOf,
+  BATH,
+  DEVICE,
+  FROM_DEVICE,
+  saveAssignment,
+  saveVersion,
+  WAITING,
+  withWaiting,
+} from '../../test/practice.ts';
 import { TEST_KEYS, testDatabase, testServer } from '../../test/server.ts';
 import { createIdentity } from '../identity/service.ts';
 import { createJobs } from '../platform/jobs.ts';
@@ -98,6 +107,16 @@ test('the trainee says first how it went, and learns nothing before that', async
   expect(body).toMatchObject({ status: 'ready', selfRating: { answer: 4, note: 'He was calmer at the end.' } });
   expect(body.points).toHaveLength(1);
   expect(await one.read()).toEqual(body);
+});
+
+test('INV-01: nobody who reads the feedback gets the line that waits for a secret to come out', async () => {
+  const one = await visit([HELLO, ORDER], {}, withWaiting(BATH));
+  await one.read();
+  await worker({ judges: [SHOWN] }).jobs.runDue();
+  await one.rate();
+  const [own, trainers] = [await one.get(), await one.get(one.trainer)];
+  expect(own.body.points).toHaveLength(1);
+  expect(JSON.stringify([own, trainers])).not.toContain(WAITING);
 });
 
 test('they may rate while their visit is still being read, and it is not lost', async () => {

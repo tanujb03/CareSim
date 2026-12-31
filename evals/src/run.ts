@@ -16,8 +16,11 @@ if (!Object.hasOwn(JOBS, job)) {
   process.exit(1);
 }
 const folder = process.env.EVAL_ANSWERS ?? fileURLToPath(new URL('../../private/answers', import.meta.url));
-// Groq allows 100 for each model. Gemini does not print its number, so this is only a stop for our own mistakes.
+// Groq allows 100 for each model. It gives them back one by one, about every 14 minutes, so whoever has read in its
+// headers how many are left may set a higher number for one run. Gemini does not print its number. Both are only a stop
+// for our own mistakes.
+const groq = Number(process.env.EVAL_LIMIT_GROQ ?? 100);
 await JOBS[job as keyof typeof JOBS](
-  createAsk({ folder, limits: { groq: 100, gemini: 200 }, pace: { groq: 20_000, gemini: 4500 } }),
+  createAsk({ folder, limits: { groq, gemini: 200 }, pace: { groq: 20_000, gemini: 4500 } }),
   ...process.argv.slice(3),
 );

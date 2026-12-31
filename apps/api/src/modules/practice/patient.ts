@@ -18,6 +18,25 @@ const TRUST = [
 /** Our own code raised these. That a guess was right would give the secret away, and silence says nothing. */
 const UNSAID = ['named_hidden_fact', 'quiet'];
 
+/** By the figure, as the page does it (web, `whoOf`). In Hindi and Marathi a verb about oneself shows it. */
+const FIGURES: Readonly<Record<string, Speaking['self']>> = {
+  joshi: 'man',
+  ...{ meera: 'woman', mother: 'woman', fernandes: 'woman' },
+};
+
+const NAME_OF: Readonly<Record<Language, string>> = { en: 'English', hi: 'Hindi', 'hi-Latn': 'Hindi', mr: 'Marathi' };
+/**
+ * A persona may have sentences that begin with "In Hindi" or "In Marathi": how this person speaks in that language.
+ * Those for another language than the visit's stay out, or their words turn up in the reply.
+ */
+const inThisLanguage = (persona: string, language: Language): string =>
+  persona
+    .replace(
+      /(?<=^|[.!?]\s+|\n)In ((?:English|Hindi|Marathi)(?:(?:,| and|, and) (?:English|Hindi|Marathi))*)\b[^.!?\n]*[.!?]?[ \t]*/g,
+      (sentence, names: string) => (names.includes(NAME_OF[language]) ? sentence : ''),
+    )
+    .trim();
+
 export type Line = Speaking['lines'][number];
 type Moment = {
   readonly language: Language;
@@ -60,8 +79,11 @@ export function whatHeKnows(
       const fact = words.facts?.[id]?.fact;
       return fact === undefined ? [] : [{ id, fact }];
     });
+  const persona = inThisLanguage(words.characters?.[speaker]?.persona ?? '', language);
+  const self = FIGURES[characters.find(({ id }) => id === speaker)?.figure ?? ''];
   return {
-    ...{ language, lines, closing, name: nameOf(speaker), persona: words.characters?.[speaker]?.persona ?? '' },
+    ...{ language, lines, closing, name: nameOf(speaker), persona },
+    ...(self ? { self } : {}),
     others: characters.flatMap(({ id }) => (id === speaker ? [] : [nameOf(id)])),
     knows: worded((one) => isTold(one) && !isNew(one)),
     tells: worded(isNew),

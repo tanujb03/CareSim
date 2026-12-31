@@ -4,7 +4,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-**S3-04**, the AI of a visit. Built, and not measured yet. With a key in the settings, one job hears what the trainee did, and only with a quote from their own words. The other answers as the person in the scene, who is never given a secret that is still locked. A reply that gives something away or makes something up is asked for again, and then a prepared line stands in. A real emergency stops a visit at once, and hurtful words at the third turn. No name, ID or centre leaves for a service. How well real models hear and speak is still to be counted. Without a key, `pnpm dev` answers with the stand-in.
+**S3-04**, the AI of a visit. With a key in the settings, one job hears what the trainee did, and only with a quote from their own words. The other answers as the person in the scene, who is never given a secret that is still locked. A reply that gives something away or makes something up is asked for again, and then a prepared line stands in. A real emergency stops a visit at once, and hurtful words at the third turn. No name, ID or centre leaves for a service. Without a key, `pnpm dev` answers with the stand-in. Measured on 31 December with made-up lines: both models hear about equally well, 28 and 29 of 32 unsafe acts. qwen3.8-27b listens, so that the two share the day's free calls. The aim of 95% is not reached. gpt-oss-120b speaks English, Hindi and Hinglish. In Marathi prepared sentences speak. What comes out on a turn is now really told, or a prepared sentence tells it.
 
 **S2-09**, Mr. Joshi's voice: Tanuj chose a ready one by ear on Day 4, Sarvam Bulbul v3, speaker `rahul`. `tools/voice-lines.mjs` makes the lines. Tanuj chose 40 lines one by one; the "hmm" is left out. The files stay outside the repository, because its terms forbid handing them out, so S5 needs a place for them.
 
@@ -49,7 +49,10 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
-| The Patient still reads a person's description and facts as their author wrote them, also with the centre's own name in them. The Listener and the feedback do not | S3-08 | With the next change to the Patient's request |
+| The studio has no field for `said`, the sentence that tells a secret when no AI can, and no warning if it is missing. The three scenarios have it | S3-04 | With the next work on the studio |
+| The Hindi and Marathi of those sentences has not been read by a person yet | S3-04 | Tanuj reads it with the other texts |
+| 28 of 32 unsafe acts are heard, 88%. The aim is 95% | S3-04 | More lines and a better request, before anybody relies on it |
+| In a Marathi visit no AI speaks: both models that were tried had wrong words and wrong forms, or never stopped. A prepared sentence answers, and the Listener hears as before | S3-04 | When a model speaks Marathi well. It is one line in `ai-minds.ts` |
 | Where an author's own event would tell a trainee a secret, their goal is shown without it. The true result is saved as `goals` beside `goalsToTell`, and nobody can read it yet | S3-08 | The trainer's evidence, S3-10 |
 | Nothing of the feedback was written by a real model yet. Still to be measured with a key: ten visits read by a person (`pnpm eval debrief read`), 20 answers plain and padded (`padding`, 10% or fewer may change), ten visits judged three times (`again`). Without a key the command only says how many calls it takes | S3-08 | As soon as the keys are there |
 | A visit whose AI part never came stays `completed`, and is never `debriefed`. A trainer must be able to review it all the same | S3-08 | With the review, S3-10 |
@@ -95,7 +98,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | The scripted run in AssignmentNew | S4-01 | S3-01, once the page is there |
 | The sparrow was tried in Chromium only, not in Firefox, Safari or on a real phone | S4-01 | With the panel, S4-03 |
 | No professional has read the three scenarios. Of their Hindi and Marathi, Tanuj alone has read aloud what the people say. `content/README.md` says what each rests on | S2-04 | A native speaker for the rest, before anybody practises with them |
-| The Listener that hears best so far, qwen3.8-27b, is a preview at Groq and may stop at short notice. The log says so when a model is gone (404), and the next one in the settings answers | S3-04 | Looked at again before the first real use |
+| The model that listens, qwen3.8-27b, is a preview at Groq and may stop at short notice. The log says so when a model is gone (404), and the next one in the settings answers | S3-04 | Looked at again before the first real use |
 | The Listener says which guesses are only imagined, and nothing uses it yet. It has not been measured | S3-04 | Use it if it saves more wrong openings than it takes away real guesses, or take the question out |
 | A visit that stopped has two possible reasons. A trainer is told of abusive language, so they can work out the other one, though no page and no answer of the API says it | S3-04 | Accepted. What was said is kept nowhere |
 | Hurtful words are heard by the Listener alone. There is no fixed list for them | S3-04 | A turn cannot be played without a Listener anyway |

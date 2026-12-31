@@ -2,7 +2,7 @@ import type { ScenarioContent } from '@caresim/contracts';
 import { findPathNotTaken } from '@caresim/engine';
 import { feedbackWords } from '@caresim/lang';
 import { expect, test } from 'vitest';
-import { BATH, FLOOR, TABLET } from '../../test/practice.ts';
+import { BATH, FLOOR, TABLET, WAITING, withWaiting } from '../../test/practice.ts';
 import { playVisit, type Step } from './made-up-visit.ts';
 import { pickByRules } from './pick.ts';
 import { debriefOf } from './view.ts';
@@ -175,6 +175,20 @@ test('INV-01: a fact that was never told is in no field, only that there is one'
   expect(JSON.stringify(debrief)).not.toMatch(SECRET);
   // The author's reason for it is "That he fell is not something to keep secret". Ours stands there.
   expect(debrief.safety[0]?.text).toBe('If nobody else knows, nobody can help.');
+});
+
+test('INV-01: the line that waits for a secret to come out is in no field, told or untold', () => {
+  const why = { text: 'What makes it hard?', hears: { asked_open_question: 'What makes it hard' } };
+  const kind = {
+    text: 'I see. Take your time.',
+    hears: { acknowledged_feeling: 'I see', gave_time: 'Take your time' },
+  };
+  for (const steps of [
+    [HELLO, why],
+    [HELLO, kind, kind, why],
+  ])
+    for (const language of ['en', 'hi', 'mr'])
+      expect(JSON.stringify(feedbackOn(withWaiting(BATH), steps, language))).not.toContain(WAITING);
 });
 
 /** The bath with an event of its author's own, whose name and ID hold the secret. */

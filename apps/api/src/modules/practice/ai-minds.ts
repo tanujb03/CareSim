@@ -6,13 +6,18 @@ import { type Fault, faultIn } from './reply-check.ts';
 import { lineIn } from './view.ts';
 
 // The two jobs of a turn, done by an AI (SDD 10). Whatever was said on the visit goes through `neutral.hide` before it
-// leaves for a service. The scenario itself goes as its author wrote it. All of it is marked as a person's words, so that
+// leaves for a service, and so does what an author wrote, who may have named their centre. All of it is marked as a person's words, so that
 // it reaches only services that may not train with them (SDD 18).
 
 /** For one call. Two of them fit into the time that the Listener leaves. */
 const FOR_ONE_REPLY = 5500;
 /** "Regenerate", and after a second failure the stage's prepared line (SDD 10.3). */
 const TRIES = 2;
+/**
+ * Here no AI speaks, though one listens: a prepared line answers. Both models that were tried in Marathi had wrong words,
+ * wrong forms, or never stopped (SDD 10.1). To let one speak, take the language out.
+ */
+const NO_AI_SPEAKS: readonly string[] = ['mr'];
 
 export function known(language: string): Language {
   const found = LANGUAGES.find((one) => one === language);
@@ -60,6 +65,7 @@ export function aiMinds(ai: Ai, note: (fault: Fault) => void): Minds {
     },
 
     async reply({ text, language, state, speaker, events, closing, moment }, signal) {
+      if (NO_AI_SPEAKS.includes(language)) throw new Error(`No AI speaks in "${language}"`);
       const { content, before, lines, neutral } = await moment();
       const nameOf = (id: string) => content.text.en?.characters?.[id]?.name ?? id;
       const hidden = [...lines, { text }].map((line) => ({
@@ -78,7 +84,15 @@ export function aiMinds(ai: Ai, note: (fault: Fault) => void): Minds {
         toldBefore: before.facts,
         closing,
       };
-      const speaking = whatHeKnows(content, state, { ...moreOfNow, lines: told });
+      const asWritten = whatHeKnows(content, state, { ...moreOfNow, lines: told });
+      const { persona, knows, tells, shows, direction } = asWritten;
+      const own = (text: string) => neutral.hide(text, 'centre');
+      const facts = (known: typeof knows) => known.map(({ id, fact }) => ({ id, fact: own(fact) }));
+      const speaking = {
+        ...asWritten,
+        ...{ persona: own(persona), knows: facts(knows), tells: facts(tells) },
+        ...{ shows: shows.map(own), direction: own(direction) },
+      };
       const trainee = told.flatMap((line) => (line.who === 'carer' ? [line.text] : []));
 
       for (let tried = 1; tried <= TRIES; tried++) {

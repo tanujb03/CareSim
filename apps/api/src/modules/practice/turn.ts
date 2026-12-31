@@ -31,7 +31,7 @@ import { speakerOf } from './patient.ts';
 import { createNeutral, linesOf } from './said.ts';
 import type { PracticeParts } from './service.ts';
 import { ABUSE, abusiveIn, EMERGENCY, isTrainerTold, stopMessage, stopOf } from './stop.ts';
-import { cueOf, endedAs, fallbackLines, liveTurn } from './view.ts';
+import { cueOf, endedAs, liveTurn, preparedLine } from './view.ts';
 
 // Saving a turn safely: design, section 9.1. The eight steps below are its eight steps, in the same order. An AI call
 // takes seconds, and a database transaction must not stay open that long. So a turn is claimed, worked on, then saved.
@@ -221,7 +221,7 @@ export function createTurn({ client, db, minds, wake }: PracticeParts & { readon
   /** Step 6: "Patient, reply check." If it fails, a prepared line of this moment, another one each turn. */
   async function answer(
     { content }: VersionDoc,
-    { language, n }: Claimed,
+    { language, n, state: before }: Claimed,
     text: string,
     { state, events, ran }: Played,
     closing: boolean,
@@ -233,14 +233,13 @@ export function createTurn({ client, db, minds, wake }: PracticeParts & { readon
       content,
       ran.map(({ rule }) => rule),
     );
-    const by = (id: string) => (content.characters.length > 1 ? { by: id } : {});
+    const by = (id?: string) => (id !== undefined && content.characters.length > 1 ? { by: id } : {});
     try {
       const said = minds.reply({ language, text, state, speaker, events: seen, closing, moment }, signal);
       return { text: await inTime(said, signal), language, prepared: false, ...by(speaker) };
     } catch {
-      const lines = fallbackLines(content, state, language);
-      // The prepared lines are those of the first person in the scene.
-      return { text: lines[n % lines.length] ?? '', language, prepared: true, ...by(speakerOf(content, [])) };
+      const ready = preparedLine(content, before, state, { language, n });
+      return { text: ready.text, language, prepared: true, ...by(ready.by) };
     }
   }
 

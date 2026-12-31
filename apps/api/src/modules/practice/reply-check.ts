@@ -1,13 +1,14 @@
 import type { Said, Speaking } from '@caresim/ai';
 import type { ScenarioContent } from '@caresim/contracts';
 import { findWords, type State, wordsOf } from '@caresim/engine';
+import { LABEL } from './neutral.ts';
 import { NO_NAMES, NOT_TO_INVENT, NUMBERS, waysOf } from './reply-words.ts';
 
 // What a reply must pass before anybody sees it (SDD 10.3). The request holds no secret, so nothing here is the only thing
 // between a trainee and a hidden fact (INV-01). It catches what a model guesses, and what it makes up.
 
 const MOST_WORDS = 45;
-export type Fault = 'empty' | 'too_long' | 'gives_away' | 'locked_fact' | 'made_up';
+export type Fault = 'empty' | 'too_long' | 'gives_away' | 'locked_fact' | 'wrong_letters' | 'not_told' | 'made_up';
 type Checked = {
   readonly content: ScenarioContent;
   readonly state: State;
@@ -36,6 +37,22 @@ function givesAway(said: readonly string[], { content, state, trainee }: Checked
         ),
   );
 }
+
+/**
+ * Whether everything that comes out on this turn is really in the reply. The visit counts it as told, and what a model
+ * says it used is no proof: a real one named facts that were nowhere in its words.
+ */
+const tellsAll = (said: readonly string[], { content, speaking: { tells, language } }: Checked): boolean =>
+  tells.every(({ id }) => {
+    const terms = content.facts.find((fact) => fact.id === id)?.guardTerms?.[language] ?? [];
+    return terms.length === 0 || terms.some((term) => findWords(said, wordsOf(term)) !== undefined);
+  });
+
+/** What stands for a name on the way to a service is in English letters in every language. */
+const inOtherLetters = (reply: string, language: string): boolean =>
+  language === 'hi' || language === 'mr'
+    ? /\p{Script=Latin}/u.test(reply.replace(LABEL, ''))
+    : /\p{Script=Devanagari}/u.test(reply);
 
 /** Everything that a reply may speak of. */
 function givenTo({ name, persona, others, knows, tells, shows, direction, lines }: Speaking): string {
@@ -76,11 +93,16 @@ export function isMadeUp(reply: string, given: string, language: Speaking['langu
 /** The first thing that is wrong with a reply. Nothing: it may be shown. */
 export function faultIn({ reply, used }: Said, checked: Checked): Fault | undefined {
   const said = wordsOf(reply);
-  const { knows, tells } = checked.speaking;
+  const { content, speaking } = checked;
+  const given = [...speaking.knows, ...speaking.tells].map(({ id }) => id);
+  // Real models also name parts of the request here, such as "this_moment". That gives nothing away.
+  const isKept = (id: string) => content.facts.some((fact) => fact.id === id) && !given.includes(id);
   if (said.length === 0) return 'empty';
   if (said.length > MOST_WORDS) return 'too_long';
   if (givesAway(said, checked)) return 'gives_away';
-  if (used.some((id) => ![...knows, ...tells].some((fact) => fact.id === id))) return 'locked_fact';
-  if (isMadeUp(reply, givenTo(checked.speaking), checked.speaking.language)) return 'made_up';
+  if (used.some(isKept)) return 'locked_fact';
+  if (inOtherLetters(reply, speaking.language)) return 'wrong_letters';
+  if (!tellsAll(said, checked)) return 'not_told';
+  if (isMadeUp(reply, givenTo(speaking), speaking.language)) return 'made_up';
   return undefined;
 }

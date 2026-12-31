@@ -17069,6 +17069,11 @@
                         "type": "string",
                         "pattern": "\\S",
                         "description": "At most 500 characters, counted as a person sees them"
+                      },
+                      "said": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "description": "At most 500 characters, counted as a person sees them"
                       }
                     },
                     "additionalProperties": false
