@@ -23,10 +23,10 @@ type Parts = {
   readonly identity: Identity;
   /** The AI jobs of a turn. Missing: the stand-in. */
   readonly minds?: Minds;
-};
-
   /** Tells the worker that there is something to do. Missing: it finds it by itself, a little later. */
   readonly wake?: () => void;
+};
+
 /** Every route that is built. The server and the isolation test both use this list, so neither can miss one. */
 export const createHandlers = (parts: Parts): Handlers => {
   const practice = createPractice(parts);
