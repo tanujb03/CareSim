@@ -46,6 +46,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
+| `turn.attack.test.ts`, "60 visits with everything at once", fails now and then: 2 of 8 runs on `main` at f6d9512 too. A turn sent again after the visit has closed is answered without the hint that it had the first time. Nothing is lost or doubled | S3-02, seen in S3-08 | The hint of a turn sent again, or the test: the lead decides |
 | Where an author's own event would tell a trainee a secret, their goal is shown without it. The true result is saved as `goals` beside `goalsToTell`, and nobody can read it yet | S3-08 | The trainer's evidence, S3-10 |
 | Nothing of the feedback was written by a real model yet. Still to be measured with a key: ten visits read by a person (`pnpm eval debrief read`), 20 answers plain and padded (`padding`, 10% or fewer may change), ten visits judged three times (`again`). Without a key the command only says how many calls it takes | S3-08 | As soon as the keys are there |
 | A visit whose AI part never came stays `completed`, and is never `debriefed`. A trainer must be able to review it all the same | S3-08 | With the review, S3-10 |
