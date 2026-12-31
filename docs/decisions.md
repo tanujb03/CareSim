@@ -4,6 +4,25 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-359 | 8 | A word of an author's own for what a trainee does is kept from the Copilot, on Goals too | Trusting the checker | The checker (CHK-11) finds a secret in such a name only after it is written |
+| B-358 | 8 | New people, facts and ways get a number left to chance, such as `fact_48213` | The next free number | Two trainers who add something at the same moment both got `fact_1`, and two secrets became one |
+| B-357 | 8 | A link out of the studio waits until everything is saved. In a clash the page stays and shows it. If saving fails, a second press goes. The browser's own "Back" cannot wait, so what is unsaved stays in memory until they return | Saving in the background after leaving | The last words could meet somebody else's on a page that nobody sees any more |
+| B-356 | 8 | One function in the API decides who counts as the author of a version, for the list (`mine`) and for the refusal | Comparing with the scenario's author on the page | Whoever made version 2 of a colleague's scenario could neither send it nor throw it away |
+| B-355 | 8 | Coverage stands in a group of pages of its own in the code, and shows the unit's code under each criterion | Inside the manager's part | Trainers and reviewers may read it. The numbers PC1, PC2 begin again in each unit |
+| B-354 | 8 | A fault that stands in several languages is one finding, with the languages named. The link leads to the first | One for each language | A trainer mends one line, not three. Agreed by the lead |
+| B-353 | 8 | A missing language is said in a draft only when a line is missing, otherwise always | Always | In a draft no language is approved yet, so it would stand there from the first minute to the last |
+| B-352 | 8 | The checker runs in the background 0.4 seconds after the last letter | At every letter, or by a button | The page never stops while somebody types, and nobody has to remember it |
+| B-351 | 8 | A finding leads to its field with `?at=` in the address | A memory shared by the pages | The link still works after a refresh, and holds IDs only, never words |
+| B-350 | 8 | "Watch it happen" plays one secret's way. If a way names more than one secret, it is told in steps only | Playing it with a guess | The replay cannot know which secret was named |
+| B-349 | 8 | Goals: a new goal is judged by rules. Which one the AI judges is decided with a reviewer | A choice on the page | The design leaves few to the AI, and an author cannot see what it costs |
+| B-348 | 8 | A scenario listens for 30 events. When it is full, no other is offered, and the page says so | An error when saving | The author would lose the thread. The limit is the contract's |
+| B-347 | 8 | Texts that only the AI or the staff read, such as a persona, are not on the page Words | Showing them with empty columns | They exist in English only |
+| B-346 | 8 | Choosing a figure sets its voice too | Two choices | The contract has both, and every figure has one voice |
+| B-345 | 8 | Controls about a person are named by the person's place, not by an ID | The ID | An ID such as `joshi` is a name, and names of controls reach the Copilot |
+| B-344 | 8 | The studio's controls and their sentences load with the studio | One list for the whole app | Signing in needs none of them, and that page has a size limit |
+| B-343 | 8 | "Undo" and two people in one draft use the same merging: what only one changed is kept, what both changed is asked | The last one wins | Nothing anybody wrote goes silently |
+| B-342 | 8 | The examples for a new scenario are the centre's own live scenarios | A shared collection | There is none yet. A new centre has no examples, and the page says how to begin |
+| B-341 | 8 | In the browser tests each worker signs in as a trainer of its own | One trainer for all | One person may read 300 times a minute, and together they read more |
 | B-340 | 8 | What was said and is not saved stands in session storage beside the device key, with its turn ID, until it is saved, sent anew or deleted by the person. Whatever clears the key clears it too. Movements are not kept | Only in memory; local storage | A refresh or "Stop for today" without a network must lose nothing (INV-08), and nothing may stay after a move or signing out (INV-07). A movement can simply be done again |
 | B-339 | 8 | His own turn is tried again after 2, 4 and then every 8 seconds, and after 5, 10, 20 and 30 seconds if every AI service fails. During a break nothing is sent for anybody | One rhythm for all | Each try at an AI service costs one of the calls of the day. Nobody wants to be answered while they rest |
 | B-338 | 8 | On a wait he looks down after 8 seconds; after 15 the page says that the message is safe; after 60 there is "Try again". If the network, the database or the day's calls are the reason, the page says so at once | One line for every wait | Up to 15 seconds a person may think. After that silence would be a lie |

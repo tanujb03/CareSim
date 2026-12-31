@@ -28,7 +28,7 @@ type Stamped = (typeof STAMPED)[number];
 type Given<D> = Omit<D, Exclude<Stamped, '_id'>>;
 type Changes<D> = Partial<Omit<D, Stamped>>;
 type EditableName = { [N in ScopedName]: ScopedDocs[N] extends { rev: number } ? N : never }[ScopedName];
-type InTransaction = { readonly session?: ClientSession };
+export type InTransaction = { readonly session?: ClientSession };
 type Without<D> = { readonly without?: readonly (keyof Omit<D, Stamped> & string)[] };
 type New<D> = Partial<Given<D>> & { _id: string };
 
@@ -157,6 +157,13 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
     async list(scope: S, ask: Filter<D>, { session }: InTransaction = {}): Promise<D[]> {
       const query = collection.find(within(scope, 'read', ask), session ? { session } : {}).sort({ _id: 1 });
       return ((await query.toArray()) as unknown as D[]).map((d) => asOfNow(name, d));
+    },
+
+    /** Only these fields of all that fit, for a list that would otherwise read whole scenarios. */
+    async some<K extends keyof D & string>(scope: S, ask: Filter<D>, fields: readonly K[]): Promise<Pick<D, K>[]> {
+      const projection = Object.fromEntries(fields.map((field) => [field, 1]));
+      const query = collection.find(within(scope, 'read', ask), { projection }).sort({ _id: 1 });
+      return (await query.toArray()) as unknown as Pick<D, K>[];
     },
 
     /** How many there are. */

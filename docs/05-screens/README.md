@@ -1476,7 +1476,8 @@
 
 **States**
 
-- The menu at the end of a line holds pause, retire and throw away, each asking why
+- The menu at the end of a line holds pause, retire and throw away. Pause and starting again ask why; the other two say what happens
+- No scenarios yet: a trainer reads “Press “New scenario” to write the first one.”, others “Scenarios stand here once a trainer has written one.”
 
 **Notes**
 
@@ -1525,6 +1526,7 @@
 **States**
 
 - At most 10 secrets and 2 people
+- Under “What Mr. Joshi is like”: “What you write here goes to an AI service. Never name a real centre, trainer or patient.”
 
 **Notes**
 
@@ -1589,7 +1591,7 @@
 **Notes**
 
 - Runs in the browser while you type; the server repeats it before review.
-- Sentences come from finding codes CHK-01 to CHK-23.
+- Sentences come from finding codes CHK-01 to CHK-23. The page has a sentence for every code. They stand in the word pack.
 
 ## StudioSwarm
 
@@ -2000,7 +2002,7 @@
 
 **Notes**
 
-- Trainers can review on a phone. The studio is for laptops, and says so on a small screen.
+- Trainers can review on a phone. The studio is for laptops, and says so on a small screen: “The studio is made for a laptop. You can read and write here too, but a wide screen makes it easier.”
 
 ## PauseScenario
 
@@ -2054,4 +2056,5 @@
 | 1.7 | Day 4 | AssignmentNew and CopilotAssign: under “Independent” stands “No hints. You can also set tries, the camera and a class code”. Their pictures are older | On a phone the settings stand below, not on the right | Agreed by the lead |
 | 1.8 | Day 4 | Elsewhere: the words for a second tab, for a tab that was closed, for bringing a visit back, for a password, for a trainer’s try-out, and for the time it started. No reason is chosen at first. The trainer sees a move of any visit they set. Its picture is older | Building it needed words that were missing. A reason that nobody gave would mislead. Design 5.4 records moves in guided visits too | Agreed by the lead |
 | 1.9 | Day 4 | What a trainee reads when abuse stops a visit, after the part Emergency. In a transcript, “These words were not kept” stands in place of the words of a real emergency, for the trainee alone | The sentence for an emergency would be wrong there. A gap without a word looks like a mistake | Agreed by the lead |
+| 1.10 | Day 8 | Scenarios: the menu asks why for pausing and starting again. Retiring and throwing away say what happens. StudioCheck: the page has a sentence for every code. They stand in the word pack. The words for no scenarios yet, for a small screen, and under what a person is like | Their routes take no reason. A new centre has no example to begin with. What an author writes goes to the AI service as it is | Agreed by the lead |
 | 1.11 | Day 8 | Practice: “Sound is off”, and “him”, “her” or “them” by figure. PracticeType: the help for each language, and what stands there when somebody types a real number or email. PracticeThinking: what is said when every AI service fails, and when no call is left today | No document had these words. “Practice is busy today” must be true. “Say it to him” is wrong for Meera | Agreed by the lead |

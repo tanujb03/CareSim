@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { CentreRole, RouteId, ScenarioContent } from '@caresim/contracts';
+import type { CentreRole, RouteId, Scenario, ScenarioContent } from '@caresim/contracts';
 import { ROUTES } from '@caresim/contracts';
 import { afterAll, describe, expect, test } from 'vitest';
 import type { VersionDoc } from '../../data/collections.ts';
@@ -90,6 +90,17 @@ async function call(as: Session, act: Act, { scenarioId, n }: VersionDoc) {
 const nowOf = async ({ _id }: VersionDoc) =>
   (await db.collection<VersionDoc>('scenarioVersions').findOne({ _id }))?.status ?? 'removed';
 
+/** As the page is told, by the list and by the one scenario. */
+async function isMine(as: Session, { scenarioId, n }: VersionDoc): Promise<boolean | undefined> {
+  const all = await server.call(ROUTES['scenarios.list'].path, { as });
+  const one = await server.call(ROUTES['scenarios.get'].path.replace(':id', scenarioId), { as });
+  expect([all.status, one.status]).toEqual(as.roles.includes('trainee') ? [403, 403] : [200, 200]);
+  if (one.status === 403) return false;
+  const of = (scenario: Scenario | undefined) => scenario?.versions.find((version) => version.n === n)?.mine;
+  expect(of(all.json().items.find(({ id }: Scenario) => id === scenarioId))).toBe(of(one.json()));
+  return of(one.json());
+}
+
 const { centreId, ...author } = await person({ roles: ['trainer'] });
 const works = async (...roles: CentreRole[]): Promise<Session> => {
   const { userId } = await person({ roles, centreId });
@@ -111,6 +122,12 @@ const PEOPLE: readonly (readonly [name: string, who: Session, is: readonly strin
 ];
 
 describe.each(PEOPLE)('every act in every state, by %s', (name, who, is) => {
+  test('the page is told "mine" of exactly the versions they count as the author of', async () => {
+    for (const status of STATUSES) {
+      const version = await saveScenario(db, { centreId, authorId: author.userId, status, content: SMALL });
+      expect([status, await isMine(who, version)]).toEqual([status, is.includes('author')]);
+    }
+  });
   test.each(ACTS)('%s', { timeout: 60_000 }, async (act) => {
     for (const status of STATUSES) {
       const content = IS_CHECKED.includes(act) ? BATH : SMALL;
@@ -151,9 +168,13 @@ test.each([
   if (!trainer) throw new Error('Nobody');
   const version = await saveScenario(db, { centreId, authorId: gone.userId, status: 'draft', content: SMALL });
   expect((await call(trainer, 'discard', version)).code).toBe('FORBIDDEN');
+  expect(await isMine(trainer, version)).toBe(false);
   await db.collection<{ _id: string }>('memberships').updateOne({ _id: gone.membershipId }, { $set: to });
   // Working in another centre does not count here.
   await signIn.joins({ userId: gone.userId, centreId: newId(), membershipId: newId(), roles: ['trainer'] });
+  const [, reviewer] = PEOPLE[2] ?? [];
+  expect(await isMine(trainer, version)).toBe(true);
+  expect(reviewer && (await isMine(reviewer, version))).toBe(false);
   expect((await call(trainer, 'discard', version)).status).toBe(204);
 });
 
@@ -162,6 +183,21 @@ test('what somebody who has left had published is still not everybody’s to pau
   if (!trainer) throw new Error('Nobody');
   const version = await saveScenario(db, { centreId, authorId: newId(), status: 'published', content: SMALL });
   for (const act of ['suspend', 'retire'] as const) expect((await call(trainer, act, version)).code).toBe('FORBIDDEN');
+});
+
+test('version 2 of a colleague’s scenario belongs to whoever made it, and not to who made the first', async () => {
+  const [, trainer] = PEOPLE[1] ?? [];
+  if (!trainer) throw new Error('Nobody');
+  const first = await saveScenario(db, { centreId, authorId: author.userId, status: 'published', content: SMALL });
+  const path = ROUTES['versions.create'].path.replace(':id', first.scenarioId);
+  const made = await server.call(path, { method: 'POST', as: trainer, body: JSON.stringify({ from: 1 }) });
+  expect(made.status).toBe(201);
+  const second: VersionDoc = { ...first, n: 2, _id: made.json().id };
+  const colleague: Session = { userId: author.userId, centreId, roles: ['trainer'] };
+  expect([await isMine(trainer, first), await isMine(trainer, second)]).toEqual([false, true]);
+  expect([await isMine(colleague, first), await isMine(colleague, second)]).toEqual([true, false]);
+  expect((await call(colleague, 'discard', second)).code).toBe('FORBIDDEN');
+  expect((await call(trainer, 'discard', second)).status).toBe(204);
 });
 
 const CRITICAL = ['approve', 'return', 'publish', 'suspend', 'restore', 'retire', 'discard'] as const;

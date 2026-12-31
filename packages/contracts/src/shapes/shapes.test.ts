@@ -209,10 +209,10 @@ const EXAMPLES: Record<keyof typeof SHAPES, [good: object, bad: object]> = {
       title: { en: 'Bath' },
       author: kavita,
       safetyCritical: false,
-      versions: [{ n: 1, status: 'published', updated: at }],
+      versions: [{ n: 1, status: 'published', updated: at, mine: true }],
       live: 1,
     },
-    { versions: [{ n: 0, status: 'published', updated: at }] },
+    { versions: [{ n: 0, status: 'published', updated: at, mine: true }] },
   ],
   Version: [
     {

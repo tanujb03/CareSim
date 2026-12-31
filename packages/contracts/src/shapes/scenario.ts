@@ -199,7 +199,13 @@ export const Scenario = z.strictObject({
   title: text(LIMITS.name),
   author: Ref,
   safetyCritical: z.boolean(),
-  versions: z.array(z.strictObject({ n: versionNumber, status: VersionStatus, updated: At })),
+  versions: z.array(
+    z.strictObject({
+      ...{ n: versionNumber, status: VersionStatus, updated: At },
+      /** The caller is a trainer and counts as its author: they made it, or it is a draft and its author has left. */
+      mine: z.boolean(),
+    }),
+  ),
   live: versionNumber.optional(),
 });
 export type Scenario = z.infer<typeof Scenario>;

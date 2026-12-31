@@ -10,6 +10,8 @@ import {
   GraduationCapIcon,
   HistoryIcon,
   HomeIcon,
+  ListChecksIcon,
+  MapIcon,
   type Place,
   SettingsIcon,
   SideNavigation,
@@ -19,7 +21,7 @@ import {
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
-import { isManager, isTrainee, isTrainer } from './roles.ts';
+import { isManager, isReviewer, isTrainee, isTrainer } from './roles.ts';
 import { SignedIn } from './signed-in.tsx';
 
 /** The frame of every page for people who are signed in. */
@@ -40,7 +42,9 @@ function usePlaces(me: Me): Place[] {
     | 'practise'
     | 'people'
     | 'assignments'
+    | 'scenarios'
     | 'batches'
+    | 'coverage'
     | 'activity'
     | 'settings'
     | 'messages'
@@ -56,11 +60,13 @@ function usePlaces(me: Me): Place[] {
   const centre = [
     place('people', UsersIcon, '/centre/people'),
     place('batches', GraduationCapIcon, '/centre/batches', '/batches'),
+    place('coverage', ListChecksIcon, '/centre/coverage'),
     place('activity', HistoryIcon, '/centre/activity'),
     place('settings', SettingsIcon, '/centre/settings'),
   ];
   const visits = isTrainer(me) ? [place('assignments', ClipboardListIcon)] : [];
-  const work = [...visits, ...(isManager(me) ? centre : isTrainer(me) ? [place('batches', UsersIcon)] : [])];
+  const studio = isTrainer(me) || isReviewer(me) || isManager(me) ? [place('scenarios', MapIcon)] : [];
+  const work = [...visits, ...studio, ...(isManager(me) ? centre : isTrainer(me) ? [place('batches', UsersIcon)] : [])];
   return [...work, { ...place('messages', BellIcon), count: me.unread }, own];
 }
 

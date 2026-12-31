@@ -17,6 +17,8 @@ node_modules/
 dist/
 build-output/
 coverage/
+# The page of the centre with that name is no report about tests.
+!apps/web/src/app/**/coverage/
 .turbo/
 .vercel/
 playwright-report/

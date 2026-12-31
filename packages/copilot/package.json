@@ -3,7 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/studio.js"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -12,6 +14,10 @@
     "./describe": {
       "types": "./dist/describe.d.ts",
       "default": "./dist/describe.js"
+    },
+    "./studio": {
+      "types": "./dist/studio.d.ts",
+      "default": "./dist/studio.js"
     },
     "./act": {
       "types": "./dist/act.d.ts",

@@ -2,6 +2,7 @@
 import { Tabs as RadixTabs } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { type Control, useControl } from './controls.tsx';
+import { Link } from './link.tsx';
 
 export interface TabsProps {
   label: string;
@@ -43,5 +44,29 @@ function Tab({ id, control, label }: TabsProps['tabs'][number]) {
     <RadixTabs.Trigger {...useControl(control, { label, kind: 'choice' })} value={id}>
       {label}
     </RadixTabs.Trigger>
+  );
+}
+
+export interface TabLinksProps {
+  label: string;
+  links: { control: Control; label: string; href: string; here: boolean }[];
+}
+
+/** The parts of one thing, each on a page of its own. They look like tabs, and lead like links. */
+export function TabLinks({ label, links }: TabLinksProps) {
+  return (
+    <nav className="tabs" aria-label={label}>
+      {links.map((link) => (
+        <TabLink key={link.href} {...link} />
+      ))}
+    </nav>
+  );
+}
+
+function TabLink({ control, label, href, here }: TabLinksProps['links'][number]) {
+  return (
+    <Link {...useControl(control, { label, kind: 'link' })} href={href} aria-current={here ? 'page' : undefined}>
+      {label}
+    </Link>
   );
 }

@@ -2832,7 +2832,8 @@
    }
   ],
   "states": [
-   "The menu at the end of a line holds pause, retire and throw away, each asking why"
+   "The menu at the end of a line holds pause, retire and throw away. Pause and starting again ask why; the other two say what happens",
+   "No scenarios yet: a trainer reads “Press “New scenario” to write the first one.”, others “Scenarios stand here once a trainer has written one.”"
   ],
   "notes": [
    "“Paused” is the word on screen for suspended."
@@ -2958,7 +2959,8 @@
    }
   ],
   "states": [
-   "At most 10 secrets and 2 people"
+   "At most 10 secrets and 2 people",
+   "Under “What Mr. Joshi is like”: “What you write here goes to an AI service. Never name a real centre, trainer or patient.”"
   ],
   "notes": [
    "This page teaches the central idea: a secret is never sent to the AI, only its “slip”."
@@ -3114,7 +3116,7 @@
   ],
   "notes": [
    "Runs in the browser while you type; the server repeats it before review.",
-   "Sentences come from finding codes CHK-01 to CHK-23."
+   "Sentences come from finding codes CHK-01 to CHK-23. The page has a sentence for every code. They stand in the word pack."
   ],
   "links": [
    "Assignments",
@@ -3940,7 +3942,7 @@
    "Side navigation becomes a row on top; the table scrolls sideways in its own box"
   ],
   "notes": [
-   "Trainers can review on a phone. The studio is for laptops, and says so on a small screen."
+   "Trainers can review on a phone. The studio is for laptops, and says so on a small screen: “The studio is made for a laptop. You can read and write here too, but a wide screen makes it easier.”"
   ],
   "links": [
    "Assignments",

@@ -3,9 +3,10 @@ import { ROUTES } from '@caresim/contracts';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createCover } from './cover.ts';
 import { createHand, type Hand, type Result, type Step } from './hand.ts';
-import { CONTROLS, type ControlName, control, type NamedControl } from './list.ts';
+import { CONTROLS as COMMON, type ControlName, control, type NamedControl } from './list.ts';
 import { createPrivateWords } from './private-words.ts';
 import { createRegistry } from './registry.ts';
+import { STUDIO } from './studio.ts';
 
 // The hand with a page made here. What needs a real layout is tested in a browser: tests/e2e/copilot.spec.ts.
 
@@ -13,12 +14,12 @@ import { createRegistry } from './registry.ts';
 const WITHOUT_PAGE = [
   ...['me.giveConsent', 'me.withdrawConsent', 'me.share', 'me.export', 'me.delete'],
   ...['centres.create', 'centres.managerLink', 'grants.create', 'export.records'],
-  ...['versions.decide', 'versions.publish', 'versions.suspend', 'versions.restore', 'versions.retire'],
-  ...['versions.discard', 'attempts.share', 'attempts.delete'],
+  ...['versions.decide', 'versions.publish', 'attempts.share', 'attempts.delete'],
   ...['review.override', 'review.complete', 'review.completeGroup'],
 ];
 
-const all = Object.entries(CONTROLS) as [ControlName, NamedControl][];
+const CONTROLS = { ...COMMON, ...STUDIO };
+const all = Object.entries(CONTROLS) as [keyof typeof CONTROLS, NamedControl][];
 const critical = all.filter(([, { risk }]) => risk === 'critical').map(([name]) => name);
 
 beforeEach(() => {

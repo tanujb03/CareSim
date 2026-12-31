@@ -5,9 +5,12 @@ import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import { DESCRIBE, shownControls } from './describe.ts';
-import { CONTROLS, control, type NamedControl } from './list.ts';
+import { CONTROLS as COMMON, control, type NamedControl } from './list.ts';
 import { createRegistry } from './registry.ts';
+import { STUDIO } from './studio.ts';
 import { useControl } from './use-control.ts';
+
+const CONTROLS = { ...COMMON, ...STUDIO };
 
 afterEach(cleanup);
 

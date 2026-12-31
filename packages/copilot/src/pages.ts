@@ -19,7 +19,16 @@ export const PAGES = {
   '/centre/people': 'For managers. Everybody in the centre, what they do, and moving a trainee to another batch.',
   '/centre/people/invite': 'For managers. Inviting trainees or staff.',
   '/centre/batches': 'For managers. All batches, making one, its trainers and its course.',
+  '/centre/coverage':
+    'For trainers, reviewers and managers. What the course asks, which visits can show it, and the goals of the centre.',
   '/centre/activity': 'For managers. Who changed what, and when.',
+  '/scenarios':
+    'For trainers, reviewers and managers. All scenarios: drafts, those in review and those published, and making one.',
+  '/scenarios/[id]/versions/[n]/people': 'One version of a scenario: who is in it, and what they know.',
+  '/scenarios/[id]/versions/[n]/words': 'One version of a scenario: its words in each language.',
+  '/scenarios/[id]/versions/[n]/check':
+    'One version of a scenario: what the checker finds in it, what stops it from being published, and how it happens.',
+  '/scenarios/[id]/versions/[n]/goals': 'One version of a scenario: its goals, and what shows each of them.',
   '/centre/settings': 'For managers. The name, the languages and the rules of the centre.',
 } as const satisfies Record<`/${string}`, string>;
 

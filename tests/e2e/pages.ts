@@ -32,6 +32,43 @@ export async function menuOf(page: Page, name: string, what: string) {
   await page.getByRole('menuitem', { name: what }).click();
 }
 
+/** A copy of Mr. Joshi's visit, open as a draft on its first page. The three scenarios themselves stay as they are. */
+export async function copyScenario(
+  page: Page,
+  name: string,
+  who: Staff = 'writer',
+  example = 'Mr. Joshi doesn’t want a bath',
+) {
+  await signIn(page, who);
+  await page.goto('/scenarios');
+  await page.getByRole('button', { name: 'New scenario' }).click();
+  const box = page.getByRole('dialog', { name: 'New scenario' });
+  await box.getByLabel('Start from an example').check();
+  await box.getByLabel('Which one?').selectOption(example);
+  await box.getByLabel('What is it called?').fill(name);
+  await box.getByRole('button', { name: 'Make the draft' }).click();
+  await page.waitForURL(/\/scenarios\/[0-9a-f-]{36}\/versions\/1\/people$/);
+  await page.getByRole('heading', { name, level: 1 }).waitFor();
+}
+
+/** Nothing shows the goal that is open on the page "Goals" any more. */
+export async function untickAll(page: Page) {
+  const ticked = page
+    .getByRole('group', { name: 'A trainee shows this when they…' })
+    .getByRole('checkbox', { checked: true });
+  await ticked.first().waitFor();
+  while ((await ticked.count()) > 0) await ticked.first().uncheck();
+}
+
+/** Opens the box for something in the menu of a scenario. */
+async function askAbout(page: Page, who: Staff, title: string, what: string) {
+  await signIn(page, who);
+  await page.goto('/scenarios');
+  await page.getByRole('button', { name: `More for ${title}` }).click();
+  await page.getByRole('menuitem', { name: what }).click();
+  await page.getByRole('dialog').waitFor();
+}
+
 const VISIT = '0193f2a0-7777-7abc-8def-012345678901';
 const STARTED = '2026-12-24T10:40:00.000Z';
 const ELSEWHERE = { id: VISIT, title: 'The bath', startedAt: STARTED, elsewhere: true };
@@ -49,10 +86,16 @@ const HERE = {
   ],
 };
 /** A visit with an answer of our own. The real ones are in ../visit. */
-async function openVisit(page: Page, answer: object, at = '') {
+async function openVisit(
+  page: Page,
+  answer: Record<string, unknown>,
+  beat: object = { json: { status: answer.status, n: answer.n ?? 1 } },
+) {
   await signIn(page, 'trainee');
   await page.route('**/api/v1/attempts/*', (route) => route.fulfill({ json: answer }));
-  await page.goto(`/visit/${VISIT}${at}`);
+  // The page asks after a few seconds whether the visit is still here. The real API knows nothing of this one.
+  await page.route('**/api/v1/attempts/*/heartbeat', (route) => route.fulfill(beat));
+  await page.goto(`/visit/${VISIT}`);
 }
 /** After it, on the address that it goes to by itself. */
 const ENDING = 'He agrees to a towel bath in his room.';
@@ -286,8 +329,7 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
     },
     'after it moved away': async (page) => {
       const moved = { code: 'DEVICE_MOVED', message: '', retry: 'no', requestId: 'x', details: { at: STARTED } };
-      await page.route('**/api/v1/attempts/*/heartbeat', (route) => route.fulfill({ status: 409, json: moved }));
-      await openVisit(page, HERE);
+      await openVisit(page, HERE, { status: 409, json: moved });
       await page.getByText('Say why you came.').waitFor();
       await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
       await page.getByRole('heading', { name: /^This visit moved to another device at / }).waitFor();
@@ -616,7 +658,7 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
   },
   '/messages': {
     'with nothing in it': async (page) => {
-      await signIn(page, 'trainee');
+      await signIn(page, 'nobodysTrainee');
       await page.goto('/messages');
       await page.getByText('Nothing new').waitFor();
     },
@@ -631,6 +673,122 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.route('**/api/v1/notifications?*', (route) => route.fulfill({ json: { items } }));
       await page.goto('/messages');
       await page.getByText('The extra tablet, 2 hours ago').waitFor();
+    },
+  },
+  '/scenarios': {
+    'as a trainer': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/scenarios');
+      await page.getByRole('row', { name: /Mr. Joshi doesn’t want a bath/ }).waitFor();
+    },
+    'as a trainee, who may not': async (page) => {
+      await signIn(page, 'trainee');
+      await page.goto('/scenarios');
+      await page.getByText('This page belongs to people who write or review scenarios').waitFor();
+    },
+    'with the box for a new one': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/scenarios');
+      await page.getByRole('button', { name: 'New scenario' }).click();
+      await page.getByLabel('Copy a scenario').check();
+      await page.getByLabel('Which one?').waitFor();
+    },
+    'pausing one': async (page) => {
+      await askAbout(page, 'trainer', 'The extra tablet', 'Pause');
+    },
+    'retiring one': async (page) => {
+      await askAbout(page, 'anyManager', 'The extra tablet', 'Retire');
+    },
+    'throwing away a draft': async (page) => {
+      // Several tests open this, and each needs a draft with a name of its own.
+      const name = `A draft to throw away ${Date.now()}`;
+      await copyScenario(page, name);
+      await askAbout(page, 'writer', name, 'Throw away the draft');
+    },
+  },
+  '/scenarios/[id]/versions/[n]/people': {
+    'of a draft': async (page) => {
+      await copyScenario(page, 'A draft with people');
+      await page.getByLabel('What Mr. Joshi lets slip').waitFor();
+    },
+    'of a live version, which nobody can change': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/scenarios');
+      await page.getByRole('link', { name: 'Open Mr. Joshi doesn’t want a bath' }).click();
+      await page.getByText('Version 1 is live and cannot be changed.').waitFor();
+      await page.getByLabel('What Mr. Joshi lets slip').waitFor();
+    },
+    'of an empty scenario': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/scenarios');
+      await page.getByRole('button', { name: 'New scenario' }).click();
+      await page.getByLabel('What is it called?').fill('An empty one');
+      await page.getByRole('button', { name: 'Make the draft' }).click();
+      await page.getByRole('button', { name: 'Add a person' }).click();
+      await page.getByRole('button', { name: 'Add a fact' }).click();
+      await page.getByRole('group', { name: 'Is it a secret?' }).waitFor();
+    },
+  },
+  '/scenarios/[id]/versions/[n]/words': {
+    'of a draft': async (page) => {
+      await copyScenario(page, 'A draft with words');
+      await page.getByRole('link', { name: 'Words', exact: true }).click();
+      await page.getByRole('row', { name: /^Refusing/ }).waitFor();
+    },
+    'of a live version, which nobody can change': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/scenarios');
+      await page.getByRole('link', { name: 'Open Mr. Joshi doesn’t want a bath' }).click();
+      await page.getByRole('link', { name: 'Words', exact: true }).click();
+      await page.getByRole('row', { name: /^Refusing/ }).waitFor();
+    },
+  },
+  '/scenarios/[id]/versions/[n]/goals': {
+    'of a draft': async (page) => {
+      await copyScenario(page, 'A draft with goals');
+      await page.getByRole('link', { name: 'Goals', exact: true }).click();
+      await page.getByText('Judged by: rules, not AI').waitFor();
+    },
+    'adding one': async (page) => {
+      await copyScenario(page, 'A draft with one more goal');
+      await page.getByRole('link', { name: 'Goals', exact: true }).click();
+      await page.getByRole('button', { name: 'Add a goal' }).click();
+      await page.getByRole('dialog', { name: 'Add a goal' }).waitFor();
+    },
+  },
+  '/scenarios/[id]/versions/[n]/check': {
+    'nothing broken': async (page) => {
+      await copyScenario(page, 'A draft to check');
+      await page.getByRole('link', { name: 'Check', exact: true }).click();
+      await page.getByText('Nothing is broken.').waitFor();
+    },
+    'with something to mend': async (page) => {
+      await copyScenario(page, 'A draft with a fault');
+      await page.getByRole('link', { name: 'Goals', exact: true }).click();
+      await untickAll(page);
+      await page.getByRole('link', { name: 'Check', exact: true }).click();
+      await page.getByText('1 thing stops this from being published').waitFor();
+      await page.getByText('Walked all').waitFor();
+    },
+  },
+  '/centre/coverage': {
+    'as a manager': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/coverage');
+      await page.getByText('Asks before acting').waitFor();
+      await page.getByRole('table').waitFor();
+    },
+    'as a reviewer, who only reads': async (page) => {
+      await signIn(page, 'reviewer');
+      await page.goto('/centre/coverage');
+      await page.getByText('Asks before acting').waitFor();
+      await page.getByRole('table').waitFor();
+    },
+    'changing a goal': async (page) => {
+      await signIn(page, 'anyManager');
+      await page.goto('/centre/coverage');
+      await page.getByRole('button', { name: 'Change “Asks before acting”' }).click();
+      await page.getByRole('dialog', { name: 'Change a goal' }).waitFor();
     },
   },
 };

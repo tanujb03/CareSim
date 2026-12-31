@@ -1,15 +1,15 @@
 import type { CopilotScreen } from '@caresim/contracts';
 import { LIMITS, RAW_LENGTH_FACTOR } from '@caresim/contracts';
 import type { ControlEntry } from '@caresim/ui';
-import { type CONTROLS, type ControlName, findControl } from './list.ts';
+import { type CONTROLS, findControl } from './list.ts';
+import type { STUDIO } from './studio.ts';
 
 // What only the Copilot needs. Load it together with the Copilot, by its own address, "@caresim/copilot/describe":
 // a page must stay under the limit of design section 20, and it needs none of this.
 
 /** The controls that the Copilot may see. */
-export type OpenControlName = {
-  [K in ControlName]: (typeof CONTROLS)[K] extends { readonly closed: true } ? never : K;
-}[ControlName];
+type OpenOf<List> = { [K in keyof List]: List[K] extends { readonly closed: true } ? never : K }[keyof List];
+export type OpenControlName = OpenOf<typeof CONTROLS> | OpenOf<typeof STUDIO>;
 
 /** What each control does, in one sentence (SDD 14.2). People see the label instead. One without a sentence does not compile. */
 export const DESCRIBE = {
@@ -144,12 +144,74 @@ export const DESCRIBE = {
   'nav.people': 'Goes to the people of the centre.',
   'nav.assignments': 'Goes to the visits that were set.',
   'nav.batches': 'Goes to the batches.',
+  'nav.coverage': 'Goes to what the course asks, and which visits show it.',
   'nav.activity': 'Goes to what people changed.',
   'nav.settings': 'Goes to the settings of the centre.',
   'nav.me': 'Goes to the settings, PIN and devices of this person.',
 
   'trouble.tryAgain': 'Tries again to load this page.',
   'trouble.home': 'Goes back to the first page.',
+
+  'nav.scenarios': 'Goes to the scenarios.',
+  'scenarios.new': 'Asks how a new scenario should begin.',
+  'scenarios.search': 'Finds scenarios by name or goal.',
+  'scenarios.view': 'Shows all scenarios, drafts, those in review or those published.',
+  'scenarios.row': 'One scenario. Opens what can be done with it.',
+  'scenarios.openOne': 'Opens this scenario to read or change it.',
+  'scenarios.more': 'Opens what can be done with this scenario.',
+  'scenarios.newVersion': 'Makes a new draft with the contents of the newest version.',
+  'scenarios.askPause': 'Asks whether to pause this scenario.',
+  'scenarios.askRestore': 'Asks whether to start this scenario again.',
+  'scenarios.askRetire': 'Asks whether to retire this scenario.',
+  'scenarios.askDiscard': 'Asks whether to throw away the draft.',
+  'scenarios.why': 'The reason. Others read it.',
+  'scenarios.pause': 'Pauses this scenario.',
+  'scenarios.restore': 'Starts this scenario again.',
+  'scenarios.retire': 'Retires this scenario for good.',
+  'scenarios.discard': 'Throws away the draft for good.',
+  'scenarios.keep': 'Closes the question. Nothing is changed.',
+  'scenario.create.how': 'Chooses how the new scenario begins. Nothing is made yet.',
+  'scenario.create.from': 'Chooses the scenario to begin with. Nothing is made yet.',
+  'scenario.create.name': 'The name of the new scenario.',
+  'scenario.create.make': 'Makes the draft and opens it.',
+  'scenario.create.leave': 'Closes the question. Nothing is made.',
+
+  'coverage.course': 'Chooses the version of the course that this page is about.',
+  'coverage.source': 'Opens the official document of the course.',
+  'coverage.add': 'Opens the box for a new goal of the centre.',
+  'coverage.change': 'Opens the box for the words of one goal of the centre.',
+  'coverage.text': 'The words of a goal of the centre. Nothing is saved before the button is pressed.',
+  'coverage.save': 'Saves the new words of this goal.',
+  'coverage.make': 'Adds the goal to the centre.',
+  'coverage.settle': 'Chooses between the words of two people for the same goal. Nothing is saved yet.',
+  'coverage.leave': 'Closes the box. Nothing changes.',
+  'studio.back': 'Goes back to the scenarios.',
+  'studio.part': 'Shows another part of this scenario.',
+  'studio.send': 'Sends this version to a content reviewer. Nobody can change it until it comes back.',
+  'studio.finding': 'Shows the code of this finding.',
+  'studio.finding.fix': 'Goes to the place that mends this finding.',
+  'studio.finding.watch': 'Shows beside it how this finding happens.',
+  'studio.play': 'Plays the steps to the fault, one after the other.',
+  'studio.newVersion': 'Makes a new draft with the contents of this version.',
+  'studio.addPerson': 'Adds a person to this scenario.',
+  'studio.person.name': 'The name of this person. Saves by itself.',
+  'studio.person.age': 'The age of this person. Saves by itself.',
+  'studio.person.speech': 'How this person speaks. Saves by itself.',
+  'studio.person.figure': 'What this person looks like. Saves by itself.',
+  'studio.person.language': 'Ticks one language that this person speaks. Saves by itself.',
+  'studio.words.which': 'Chooses which words of the scenario stand in the table.',
+  'studio.goal.row': 'One goal of this scenario. Shows what a trainee does to reach it.',
+  'studio.goal.add': 'Asks which goal to add.',
+  'studio.goal.from': 'Chooses whether the goal comes from the course or from the centre. Nothing is added yet.',
+  'studio.goal.which': 'Chooses the goal. Nothing is added yet.',
+  'studio.goal.text': 'The words of a new goal of the centre.',
+  'studio.goal.do': 'Adds the goal to this scenario.',
+  'studio.goal.leave': 'Closes the question. Nothing is added.',
+  'studio.goal.shows': 'Something a trainee does. Ticked: it shows this goal. Saves by itself.',
+  'studio.goal.more': 'Adds something else that shows this goal. Saves by itself.',
+  'studio.goal.source': 'Opens the course on the page of those who wrote it.',
+  'studio.goal.drop': 'Removes the goal from this scenario. The goal itself stays.',
+  'studio.goal.undo': 'Brings back the goal that was just removed.',
 } as const satisfies Record<OpenControlName, string>;
 
 /** One control as the Copilot is shown it (API 3). */
