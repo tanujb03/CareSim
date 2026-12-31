@@ -8,7 +8,7 @@ w(f'''# CareSim: Screens
 | | |
 |---|---|
 | Document | 05, Screens |
-| Version | **1.16, locked.** Approved by Tanuj. Changes are listed at the end |
+| Version | **1.17, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | Day 0, by Claude |
 | Built from | `../01-product-spec.md`, `../02-system-design.md`, `../03-api-contract.md`, `../04-design-system.md` |
 | Authority | For what is on each screen and its words. For behaviour, `02-system-design.md` wins; for looks, `04-design-system.md` |
@@ -93,6 +93,7 @@ w('''
 | 1.14 | Day 8 | Emergency: what a trainee reads when abuse stops a visit names the kind of words: “abusive language” | “They would hurt somebody” did not say what was wrong, in none of the three languages. Tanuj chose the words | Agreed by the lead |
 | 1.15 | Day 8 | ContentReview: the four boxes before approving, the words for each state, and the list `/reviews` behind “Waiting for you”. CopilotStops: what is said before publishing, and after. StudioCheck: what the reviewer should look at, and why a version came back or is paused. Home, Briefing, Assignments and AssignmentProgress: a paused scenario. A visit that tries a version leads back to the review. The pictures of ContentReview and CopilotStops are older | Building them needed words that were missing. Nobody should approve what they have not read, or press a button that can only refuse | Agreed by the lead |
 | 1.16 | Day 8 | Debrief, DebriefLaptop, Disagree and PathNotTaken: the words for each state. On a laptop too, what went well and what was not safe stand above the point. The page shows no goals. “Saved for reading without internet” comes with installing the app. “Kavita reads this first in the review”. The pictures of DebriefLaptop and Disagree are older | Building them needed words that were missing. Design 11.3 gives the order, and names no goals. The app does not know who is a “she”. Feedback on free practice is reviewed by nobody, and must not promise it | Agreed by the lead |
+| 1.17 | Day 8 | Debrief: a result that the trainer changed, with the reason and the first result beside it. HomeEmpty: “Practise whenever you like”. The picture of HomeEmpty is older | The trainer is told that the trainee reads it, and nothing showed it. A new trainee has no finished visits, and no garlands yet | Agreed by the lead |
 ''')
 open('../README.md','w').write('\n'.join(o))
 json.dump([dict(name=n,title=S[n]['title'],group=S[n]['page'][2:],width=S[n]['w'],height=S[n]['h'],url=S[n]['spec']['url'],who=S[n]['spec']['who'],data=S[n]['spec']['data'],controls=[dict(label=l,risk=k,route=r or None) for l,k,r in S[n]['spec']['controls']],states=S[n]['spec']['states'],notes=S[n]['spec']['notes'],links=sorted(set(re.findall(r'href="(\w+)\.dc\.html"',S[n]['html'])))) for n in ORDER],open('../screens.json','w'),indent=1,ensure_ascii=False)

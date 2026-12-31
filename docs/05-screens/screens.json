@@ -1343,13 +1343,14 @@
    "The scenario is paused: “This scenario is paused now. Your feedback stays.”",
    "Several trainers: “not yet reviewed by Kavita or Meena”. Free practice: “AI feedback. No person has reviewed it”",
    "While somebody reads the conversation and the feedback arrives: “Your feedback is ready.” and “Show me”",
+   "The trainer changed a result: “What your trainer changed”, with the goal’s name, “Now: Shown.”, the trainer’s reason, and the first result: “The AI said: Partly shown.” or “The AI gave no result.”",
    "Saved for reading without internet: with the chapter that installs the app"
   ],
   "notes": [
    "Order is fixed by design section 11.3.",
    "At most 3 points, one at a time.",
    "The red notice is called “This was not safe”.",
-   "No goals: they are for the trainer’s review."
+   "No goals: they are for the trainer’s review. The one exception is a result that the trainer changed."
   ],
   "links": [
    "Disagree",
