@@ -5,7 +5,7 @@ import { migrate } from '../../data/migrations.ts';
 import { newId } from '../../ids.ts';
 import { centreTools } from '../../test/centre.ts';
 import { type Phone, PIN, signInServer } from '../../test/people.ts';
-import { attemptOf } from '../../test/practice.ts';
+import { attemptOf, saveAssignment, saveVersion } from '../../test/practice.ts';
 import { testDatabase } from '../../test/server.ts';
 import { saveScenario } from '../../test/studio.ts';
 
@@ -134,6 +134,20 @@ test('a paused scenario: nobody starts, whoever is inside may finish, and the vi
   expect((await again()).answer.status).toBe('open');
   expect((await see(farhan.phone)).paused).toBeUndefined();
   expect((await start(farhan.phone)).status).toBe(201);
+});
+
+test('only a visit with the version that is paused says so, beside one with another version of the same scenario', async () => {
+  const { trainer, version, id, batchId } = await open();
+  const { centreId, scenarioId, n } = version;
+  const other = await saveVersion(db, centreId, { scenarioId, n: n + 1, status: 'suspended' });
+  const { _id } = await saveAssignment(db, other, { batchId });
+  const items: { id: string; paused?: true }[] = (await trainer.phone.get('/assignments')).answer.items;
+  expect(new Map(items.map((one) => [one.id, one.paused]))).toEqual(
+    new Map([
+      [id, undefined],
+      [_id, true],
+    ]),
+  );
 });
 
 test('a trainer who is removed: the visit goes with the batch to whoever takes over, and to nobody else', async () => {

@@ -138,6 +138,16 @@ describe('the library', () => {
     expect([await doors(phone), await doors(other.phone)]).toEqual([[true], [false]]);
   });
 
+  test('being inside opens no door that is shut for another reason than a pause', async () => {
+    const { phone, centreId, batchId } = await trainee();
+    const version = await saveVersion(db, centreId);
+    const asked = { id: newId(), kind: 'free', language: 'en', scenarioId: version.scenarioId };
+    expect((await phone.post('/attempts', asked)).status).toBe(201);
+    await saveAssignment(db, version, { batchId, mode: 'independent' });
+    const items: Item[] = (await phone.get('/library')).answer.items;
+    expect(items.map(({ open }) => open)).toEqual([false]);
+  });
+
   test('my best ending, of my own visits only', async () => {
     const { phone, centreId, past } = await trainee();
     const [version, other] = [await saveVersion(db, centreId), await saveVersion(db, centreId)];

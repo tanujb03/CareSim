@@ -144,7 +144,11 @@ describe('only what was read is decided', () => {
     const { scenarioId, _id } = await saveScenario(db, { centreId, authorId: author.userId, status: 'in_review' });
     const path = `/scenarios/${scenarioId}/versions/1`;
     const { rev } = (await one.phone.get(path)).answer;
-    await decided(two.phone, scenarioId, RETURN);
+    // Whoever sends it back approves no language, whatever they ticked before.
+    await decided(two.phone, scenarioId, { ...RETURN, languages: ['en'] });
+    const back = await docOf(_id);
+    expect(back?.decisions.at(-1)?.languages).toEqual([]);
+    expect(back?.languages.filter(({ approved }) => approved)).toEqual([]);
     const draft = (await author.phone.get(path)).answer;
     const text = { ...draft.content.text, en: { ...draft.content.text.en, title: 'Another bath' } };
     const content = { ...draft.content, text, criteria: [], rubric: [] };

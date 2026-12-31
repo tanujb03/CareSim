@@ -163,6 +163,8 @@ test('the second version says what changed since the first', async ({ page }) =>
   await page.goto(address);
   const changed = page.locator('section').filter({ hasText: 'What changed since version 1' });
   await expect(changed.getByRole('listitem')).toHaveCount(1);
+  // INV-01: such a sentence can name a secret, so the Copilot reads none of them.
+  await expect(changed).toHaveAttribute('data-private');
   await expect(changed.getByRole('listitem')).toContainText('91');
   await tickLooks(page);
 });
