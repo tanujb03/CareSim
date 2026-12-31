@@ -123,7 +123,9 @@ export function createDebrief({ client, db, wake = () => undefined }: Parts) {
         );
         // A trainer who completes the review in this moment hears of it first.
         await attempts.note(scope, id, { reviewChange: newId() }, { session });
-        await audit.record({ target: { kind: 'attempt', id }, after: { about: given.about } }, { session });
+        // Somebody may be this visit's trainer and read the log as a manager. Before the scores it does not say what about.
+        const what = attempt.scoresFirst === 'waiting' ? {} : { after: { about: given.about } };
+        await audit.record({ target: { kind: 'attempt', id }, ...what }, { session });
         return { scope, attempt, doc: saved };
       });
       return shown(caller, one);

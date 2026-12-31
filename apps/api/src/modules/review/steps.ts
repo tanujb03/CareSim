@@ -61,14 +61,17 @@ export function revOf(visit: Visit, doc: Feedback | undefined, { scores, overrid
 export type Flag = 'safety' | 'disagreement' | 'uncertain';
 
 /**
- * Why a trainer should look at a visit (SDD 11.4). No later result takes one away (INV-13). Without the AI's part some
- * goals have no result, so the visit is uncertain. Until the scores are in, only what is unsafe is told, because
- * anything else would say what the AI thinks.
+ * Why a trainer should look at a visit (SDD 11.4). No later result takes one away (INV-13). A goal that nobody has judged
+ * makes it uncertain, be it that no AI came or that this goal could not be asked. Until the scores are in, only what is
+ * unsafe is told, because anything else would say what the AI thinks. `goals`: all that should have a result.
  */
-export function flagsOf(visit: Visit, doc: Feedback | undefined): Flag[] {
+export function flagsOf(visit: Visit, doc: Feedback | undefined, goals: readonly string[]): Flag[] {
   const { byRules, byAi, disagreements = [] } = doc ?? {};
   const isUnsafe = (byRules?.safety.length ?? 0) > 0;
-  const mayBeUnsafe = (byRules?.perhapsUnsafe?.length ?? 0) > 0;
+  // Feedback from before this was kept does not say, and that is no all-clear.
+  const mayBeUnsafe = byRules !== undefined && byRules.perhapsUnsafe?.length !== 0;
+  const results = firstResults(doc);
+  const isUnjudged = !byRules || !byAi || goals.some((goal) => !results.has(goal));
   const isUnsure = [...(byRules?.goals ?? []), ...(byAi?.goals ?? [])].some(
     ({ certainty, result }) => certainty === 'uncertain' || result === 'not_enough_evidence',
   );
@@ -76,6 +79,6 @@ export function flagsOf(visit: Visit, doc: Feedback | undefined): Flag[] {
   return [
     ...(isUnsafe ? ['safety' as const] : []),
     ...(isOpen && disagreements.length > 0 ? ['disagreement' as const] : []),
-    ...(mayBeUnsafe || (isOpen && (isUnsure || !byRules || !byAi)) ? ['uncertain' as const] : []),
+    ...(mayBeUnsafe || (isOpen && (isUnsure || isUnjudged)) ? ['uncertain' as const] : []),
   ];
 }

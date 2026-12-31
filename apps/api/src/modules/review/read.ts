@@ -1,4 +1,5 @@
 import type { Db } from 'mongodb';
+import type { AttemptDoc } from '../../data/collections.ts';
 import { type InTransaction, scoped } from '../../data/repository.ts';
 import { createScopes, type Scope } from '../../data/scope.ts';
 import type { Session } from '../../http/session.ts';
@@ -13,6 +14,18 @@ export function createPeople(db: Db) {
     const byUser = new Map(found.map(({ _id, userId, name }) => [userId, { id: _id, name }]));
     /** Somebody this centre has no entry for, such as a guest. `instead`: an ID that says nothing about them. */
     return (userId: string, instead: string) => byUser.get(userId) ?? { id: instead, name: '' };
+  };
+}
+
+/** The goals that somebody should have judged, for each version of a scenario. */
+export function createJudgedGoals(db: Db) {
+  const scopes = createScopes(db);
+  const versions = scoped(db, 'scenarioVersions');
+  return async function judgedGoals(caller: Session, visits: readonly Pick<AttemptDoc, 'versionId'>[]) {
+    const ids = [...new Set(visits.map(({ versionId }) => versionId))];
+    const found = await versions.some(scopes.centre(caller), { _id: { $in: ids } }, ['_id', 'content']);
+    const goals = new Map(found.map(({ _id, content }) => [_id, content.rubric.map(({ criterionId }) => criterionId)]));
+    return ({ versionId }: Pick<AttemptDoc, 'versionId'>): readonly string[] => goals.get(versionId) ?? [];
   };
 }
 

@@ -4,7 +4,7 @@ import type { FeedbackWords } from '@caresim/lang';
 import type { AttemptDoc, DebriefDoc, TurnDoc, VersionDoc } from '../../data/collections.ts';
 import { debriefOf } from '../debrief/view.ts';
 import { createSentences } from '../debrief/words.ts';
-import { lineIn, titleIn, turnsFor } from '../practice/view.ts';
+import { lineIn, stateSeenBy, titleIn, turnsFor } from '../practice/view.ts';
 import { maySee, maySeeLockedFacts, mustScoreFirst, type Viewer } from '../practice/who-sees.ts';
 import { firstResults, type Reviewed, revOf, type Steps } from './steps.ts';
 
@@ -34,7 +34,8 @@ const trustIn = ({ vars }: AttemptDoc['state']): number => vars.trust ?? 0;
 export function evidenceOf(shown: Shown): Evidence {
   const { viewer, attempt, version, doc, steps, review, refOf, goalWords, words } = shown;
   const { content } = version;
-  const { language, state, status } = attempt;
+  const { language, status } = attempt;
+  const state = stateSeenBy(viewer, attempt, content, shown.turns);
   const isTrainer = viewer === 'trainer';
   const hasStopped = status === 'stopped' || status === 'abandoned';
   const scoresNeeded = mustScoreFirst(viewer, attempt);
@@ -64,9 +65,16 @@ export function evidenceOf(shown: Shown): Evidence {
     if (!isTrainer && forTrainee.tells(text)) return [];
     return [{ criterionId: id, text, official: kind === 'official' }];
   });
+  const isSeen = ({ criterionId }: { criterionId: string }) => goals.some((goal) => goal.criterionId === criterionId);
+  // Approved for something that names a secret, it would tell an assessor that there is another result.
+  const isStrength = (id: string) =>
+    isTrainer ||
+    judged.criteria.some(({ criterionId, result }) => criterionId === id && /^(partly_)?shown$/.test(result));
   const { byRules } = doc ?? {};
-  const firstTold = firstResults(
-    doc && byRules ? { ...doc, byRules: { ...byRules, goals: byRules.goalsToTell ?? byRules.goals } } : doc,
+  const firstSeen = firstResults(
+    doc && byRules && !isTrainer
+      ? { ...doc, byRules: { ...byRules, goals: byRules.goalsToTell ?? byRules.goals } }
+      : doc,
   );
   const { scores, overrides, comments, complete } = steps;
   const [prompt, model] = [doc?.byAi?.prompt, doc?.byAi?.model];
@@ -89,7 +97,7 @@ export function evidenceOf(shown: Shown): Evidence {
     ...(scores && isTold
       ? {
           scores: {
-            ...{ results: scores.did.results, by: refOf(scores.by, scores._id) },
+            ...{ results: scores.did.results.filter(isSeen), by: refOf(scores.by, scores._id) },
             at: scores.createdAt.toISOString(),
           },
         }
@@ -120,7 +128,7 @@ export function evidenceOf(shown: Shown): Evidence {
       : {}),
     // The flowers come from the rules, and are there before the scores too (screen ReviewFirst).
     ...(status === 'stopped' ? {} : { garland: attempt.garland }),
-    ...(complete ? { strengths: complete.did.strengths } : {}),
+    ...(complete ? { strengths: complete.did.strengths.filter(isStrength) } : {}),
     turns: turnsFor(viewer, attempt, content, turns),
     overrides: overridesFor(),
     comments: (isTold ? comments : []).map(({ _id, by, createdAt, did: { text, turn } }) => ({
@@ -137,9 +145,10 @@ export function evidenceOf(shown: Shown): Evidence {
 
   function overridesFor(): Evidence['overrides'] {
     return (isTold ? overrides : [])
-      .filter(({ did }) => goals.some(({ criterionId }) => criterionId === did.criterionId))
+      .filter(({ did }) => isSeen(did))
       .map(({ _id, by, createdAt, did }) => {
-        const first = isTrainer ? did.first : firstTold.get(did.criterionId);
+        // The AI may have come after the new result. Then what it said is there too.
+        const first = (isTrainer ? did.first : undefined) ?? firstSeen.get(did.criterionId);
         return {
           ...{ id: _id, criterionId: did.criterionId, trainer: did.result, reason: did.reason, evidence: did.evidence },
           ...(first === undefined ? { notJudged: true as const } : { ai: first }),

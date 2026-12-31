@@ -10,7 +10,7 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 | B-439 | 8 | The turn with which a visit stopped is left out for everybody but the trainee, and the mood is that before it | Hiding only an emergency | What is missing would tell the reason (design 18) |
 | B-438 | 8 | A disagreement after the review puts the visit on top of the reviewed ones, and changes nothing in it | Opening the review again | It must not get lost, and a finished review stays as it is |
 | B-437 | 8 | "Opened" counts for one trainer, and only while nothing was added since | Once opened by anybody | They mark what they have seen |
-| B-436 | 8 | A visit without the AI's part is `uncertain`, so it is never marked with a group | A flag of its own | Nobody has judged some of its goals (INV-13) |
+| B-436 | 8 | A visit is `uncertain` when a goal has no result, be it that the AI's part is missing or that this goal could not be asked. So it is never marked with a group | A flag of its own | Nobody has judged some of its goals (INV-13) |
 | B-435 | 8 | Until the scores are in, a visit has only the flags that come from something unsafe, and its turns come without events, reasons and mood changes, on every route | Hiding only the results | A flag, the order or an event says what the AI thinks. Something unsafe may never wait |
 | B-434 | 8 | One visit in ten is drawn by chance when it starts, for set visits and free practice | Working it out from the ID | Nobody can work it out, and it stays the same each time |
 | B-433 | 8 | The AI's part is saved only while the visit is `completed`. After a review it is thrown away, and the feedback says `ready` | Adding it to a finished review | Nothing changes under a trainer who has decided |

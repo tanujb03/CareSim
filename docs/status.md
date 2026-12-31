@@ -52,10 +52,11 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
-| A set visit that stopped for abuse sends its trainer a message, and one that stopped for an emergency sends none. So a trainer who sees a stopped visit without a message can guess. Design 18 wants the message | S3-10 | Known limit |
+| A set visit that stopped for abuse sends its trainer a message, and one that stopped for an emergency sends none. So a trainer who sees a stopped visit without a message can guess. The two earlier turns with abuse can also be read. Design 18 wants the message | S3-10 | Known limit |
 | The trainee's page says "Kavita reads this first in the review" and that she will answer. After the review that is not true: a disagreement then changes nothing. It should say "Kavita can read this" | S3-10 | The page of the review, S3-10 |
 | No page of the web app says `tells_secret`, `not_a_goal`, `no_such_turn`, `not_shown` or `incomplete` in words yet | S3-10 | The page of the review, S3-10 |
 | The queue is sorted in the server's memory, from all visits a trainer may review. Fine for hundreds, not for many thousands | S3-10 | When a centre is that large |
+| Somebody who trains a batch and is also a manager can read in the activity log that a trainee disagreed with something, before they have scored that visit. Not with what | S3-10 | Known limit |
 | What a guest of the demo may do in a review is not looked at yet | S3-10 | S3-11 |
 | Feedback that was opened cannot be read without internet yet | S3-09 | S6-05 |
 | "Go back to that moment", "See it through his eyes", tips on the voice and "What was noted on this visit" are not on the page yet | S3-09 | S5-06, S6-01, S5-05 |

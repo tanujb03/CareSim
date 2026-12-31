@@ -206,6 +206,19 @@ describe('INV-12: a result is never overwritten', () => {
     }
   });
 
+  test('INV-12 what an AI says after a trainer has already given a result stands beside it', async () => {
+    const one = await centre();
+    const id = await one.played();
+    await one.get(id);
+    await work({ isAway: true });
+    expect((await one.override(id, { criterionId: JUDGED })).body.overrides).toMatchObject([{ notJudged: true }]);
+    await system(db, 'jobs').updateMany({}, { $set: { status: 'waiting', runAt: new Date(0), tries: 0 } });
+    await work();
+    const { criteria, overrides } = await one.read(id);
+    expect(overrides).toMatchObject([{ ai: 'not_observed', trainer: 'shown' }]);
+    expect(criteria?.find(({ criterionId }) => criterionId === JUDGED)).toMatchObject({ aiResult: 'not_observed' });
+  });
+
   test('INV-12 nothing is added to a review that is complete', async () => {
     const one = await centre();
     const id = await one.ready();
@@ -315,6 +328,8 @@ describe('scores first', () => {
         for (const field of ['events', 'because', 'moodChange']) expect(turn).not.toHaveProperty(field);
       expect(JSON.stringify(answer)).not.toMatch(/not_observed|I explained it|"greeted"/);
     }
+    const log = await raw<{ _id: string; action: string }>('audit').find({ 'target.id': id }).toArray();
+    expect(log.find(({ action }) => action === 'debrief.disagree')).not.toHaveProperty('after');
     expect((await one.feedback(id, one.trainer)).body.code).toBe('INVALID_STATE');
     expect((await one.override(id)).body.code).toBe('SCORES_FIRST');
     expect((await one.complete(id)).body.code).toBe('SCORES_FIRST');
@@ -438,6 +453,12 @@ describe('INV-01: what only the trainer gets', () => {
     for (const field of ['factsNeverFound', 'perhapsUnsafe', 'trust', 'missedSomething', 'pathNotTaken'])
       for (const answer of [before, after]) expect(answer).not.toHaveProperty(field);
     expect((await one.override(id, { rev: 1 }, one.assessor)).status).toBe(403);
+
+    // A strength that rests on the secret would say that the true result is another.
+    const other = await one.ready([GUESS]);
+    await raw('grants').insertOne({ ...grant, _id: newId(), attemptIds: [other], until } as { _id: string });
+    expect((await one.complete(other, { strengths: [one.GOAL] })).body.strengths).toEqual([one.GOAL]);
+    expect((await one.read(other, one.assessor)).strengths).toEqual([]);
   });
 
   test('a visit that stopped looks the same whatever the reason was, and cannot be reviewed', async () => {
@@ -449,8 +470,14 @@ describe('INV-01: what only the trainer gets', () => {
       const events = [{ event, from: 'system', applied: true }];
       await raw('turns').updateOne(
         { attemptId: id, n: 2 },
-        { $set: { stop, events, ran: [] }, ...(stop === 'emergency' ? { $unset: { text: '', reply: '' } } : {}) },
+        {
+          $set: { stop, events, ran: [] },
+          ...(stop === 'emergency' ? { $unset: { text: '', reply: '' } } : {}),
+        },
       );
+      // The words that stopped it had also opened something.
+      if (stop === 'abuse')
+        await raw<AttemptDoc>('attempts').updateOne({ _id: id }, { $set: { 'state.facts': ['fear_of_falling'] } });
       return id;
     };
     const ids = [await stopped('emergency'), await stopped('abuse')];
@@ -472,6 +499,20 @@ describe('INV-01: what only the trainer gets', () => {
 });
 
 describe('INV-13: a group', () => {
+  test('INV-13 a goal that could not be judged makes a visit uncertain, also when the AI has answered', async () => {
+    const one = await centre();
+    const id = await one.ready();
+    await raw('debriefs').updateOne({ attemptId: id }, { $set: { 'byAi.goals': [] } });
+    expect(await one.queue()).toMatchObject([{ flags: ['uncertain'] }]);
+    await one.get(id);
+    expect((await one.group([id])).body.skipped).toEqual([{ attemptId: id, why: 'AI was unsure' }]);
+    // Nor is feedback that does not say whether something was perhaps unsafe an all-clear.
+    const older = await one.ready();
+    await raw('debriefs').updateOne({ attemptId: older }, { $unset: { 'byRules.perhapsUnsafe': '' } });
+    await one.get(older);
+    expect((await one.group([older])).body.marked).toEqual([]);
+  });
+
   test('INV-13 nothing unsafe, disputed, unsure, unopened or to be scored first is ever marked with the others', async () => {
     const one = await centre();
     const fine = await one.ready();

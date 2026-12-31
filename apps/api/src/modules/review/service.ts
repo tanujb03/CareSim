@@ -26,7 +26,7 @@ import { isOpen, viewerOf } from '../practice/attempts.ts';
 import { tellsUntold } from '../practice/untold.ts';
 import { evidenceOf } from './evidence.ts';
 import { createReviewQueue } from './queue.ts';
-import { createPeople, createReadReview } from './read.ts';
+import { createJudgedGoals, createPeople, createReadReview } from './read.ts';
 import { firstResults, flagsOf, isWaitingForScores, lastChanges, revOf, type Steps, stepsOf } from './steps.ts';
 
 type Parts = { readonly client: MongoClient; readonly db: Db; readonly wake?: (() => void) | undefined };
@@ -54,6 +54,7 @@ export function createReview({ client, db, wake = () => undefined }: Parts) {
   const askAgain = createAskAgain(db, wake);
   const messages = createMessages(db);
   const people = createPeople(db);
+  const judgedGoals = createJudgedGoals(db);
 
   /** One visit that is over, for somebody who may review or assess it. One's own is not among them. */
   async function read(caller: Session, id: string, options: { readonly session?: ClientSession } = {}) {
@@ -185,9 +186,13 @@ export function createReview({ client, db, wake = () => undefined }: Parts) {
   }
 
   /** Why a visit may not be marked with the others (INV-13). The first reason that fits. */
-  function whyNot(caller: Session, { attempt, doc, steps }: Pick<Open, 'attempt' | 'doc' | 'steps'>): Why | undefined {
+  function whyNot(
+    caller: Session,
+    { attempt, doc, steps }: Pick<Open, 'attempt' | 'doc' | 'steps'>,
+    goals: readonly string[],
+  ): Why | undefined {
     if (attempt.status === 'reviewed') return 'reviewed';
-    const [flag] = flagsOf(attempt, doc);
+    const [flag] = flagsOf(attempt, doc, goals);
     if (flag) return flag;
     if (isWaitingForScores(attempt)) return 'scoresFirst';
     if (scoresDiffer(doc, steps)) return 'scoresDiffer';
@@ -316,6 +321,7 @@ export function createReview({ client, db, wake = () => undefined }: Parts) {
         if (visits.length < ids.length) throw new ApiError('NOT_FOUND');
         const docs = await debriefs.list(scope, about, { session });
         const steps = Map.groupBy(await reviews.list(scope, about, { session }), ({ attemptId }) => attemptId);
+        const judged = await judgedGoals(caller, visits);
         const marked: string[] = [];
         const skipped: { attemptId: string; why: string }[] = [];
         for (const id of ids) {
@@ -323,7 +329,7 @@ export function createReview({ client, db, wake = () => undefined }: Parts) {
           if (!attempt) throw new ApiError('NOT_FOUND');
           const doc = docs.find(({ attemptId }) => attemptId === id);
           const open = { scope, attempt, doc, steps: stepsOf(steps.get(id) ?? []) };
-          const why = whyNot(caller, open);
+          const why = whyNot(caller, open, judged(attempt));
           if (why) {
             skipped.push({ attemptId: id, why: words[why] });
             continue;

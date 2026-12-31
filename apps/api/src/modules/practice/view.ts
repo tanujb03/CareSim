@@ -155,6 +155,21 @@ const isTheirOwn = (viewer: Viewer): boolean => viewer === 'traineeDuring' || vi
 const seenBy = (viewer: Viewer, turns: readonly TurnDoc[]): readonly TurnDoc[] =>
   isTheirOwn(viewer) ? turns : turns.filter(({ stop }) => stop === undefined);
 
+/** How the visit was when it was over, or for others just before it stopped. Nothing in it may tell why it did. */
+export function stateSeenBy(
+  viewer: Viewer,
+  { state, status }: Pick<AttemptDoc, 'state' | 'status'>,
+  content: ScenarioContent,
+  turns: readonly TurnDoc[],
+): State {
+  if (isTheirOwn(viewer) || status !== 'stopped') return state;
+  return (
+    seenBy(viewer, turns)
+      .toSorted((a, b) => a.n - b.n)
+      .at(-1)?.state ?? startState(content)
+  );
+}
+
 /** All turns of a visit, in their order, for one viewer. */
 export function turnsFor(
   viewer: Viewer,
@@ -162,7 +177,8 @@ export function turnsFor(
   content: ScenarioContent,
   turns: readonly TurnDoc[],
 ): TurnView[] {
-  const { state, language } = attempt;
+  const { language } = attempt;
+  const state = stateSeenBy(viewer, attempt, content, turns);
   const isWithheld = mustScoreFirst(viewer, attempt);
   const inOrder = seenBy(viewer, turns).toSorted((a, b) => a.n - b.n);
   return inOrder.map((turn, i) =>
@@ -220,7 +236,7 @@ export function attemptFor(
   // Of a visit that stopped, others see how it was before that, and no ending: it would tell why it stopped.
   const isStopped = !isOwn && doc.status === 'stopped';
   const seen = seenBy(viewer, turns);
-  const state = isStopped ? (seen.toSorted((a, b) => a.n - b.n).at(-1)?.state ?? startState(content)) : doc.state;
+  const state = stateSeenBy(viewer, doc, content, turns);
   const [n, spokenTurns] = isStopped
     ? [seen.length, seen.filter(({ text }) => text !== undefined).length]
     : [doc.n, doc.spokenTurns];

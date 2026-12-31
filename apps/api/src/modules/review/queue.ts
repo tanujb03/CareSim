@@ -7,7 +7,7 @@ import { createScopes } from '../../data/scope.ts';
 import { attemptsThatAre } from '../../data/time.ts';
 import type { Session } from '../../http/session.ts';
 import { titleIn } from '../practice/view.ts';
-import { createPeople } from './read.ts';
+import { createJudgedGoals, createPeople } from './read.ts';
 import { type Flag, flagsOf, revOf, stepsOf } from './steps.ts';
 
 /** "Safety, then disagreements, then uncertainty, then oldest" (SDD 11.4). */
@@ -35,6 +35,7 @@ export function createReviewQueue(db: Db) {
   const [attempts, debriefs, reviews] = [scoped(db, 'attempts'), scoped(db, 'debriefs'), scoped(db, 'reviews')];
   const memberships = scoped(db, 'memberships');
   const people = createPeople(db);
+  const judgedGoals = createJudgedGoals(db);
 
   return async function queue(caller: Session, asked: z.infer<typeof ListQueue>) {
     const { show, batchId, assignmentId, traineeId, only, limit, cursor } = asked;
@@ -56,9 +57,10 @@ export function createReviewQueue(db: Db) {
     const docs = new Map(feedback.map((doc) => [doc.attemptId, doc]));
     const steps = Map.groupBy(await reviews.list(scope, about), ({ attemptId }) => attemptId);
 
+    const goalsOf = await judgedGoals(caller, visits);
     const all = visits.map((visit) => {
       const doc = docs.get(visit._id);
-      const flags = flagsOf(visit, doc);
+      const flags = flagsOf(visit, doc, goalsOf(visit));
       const { complete } = stepsOf(steps.get(visit._id) ?? []);
       const place = { id: visit._id, rank: rankOf(flags), time: visit.lastTurnAt.getTime() };
       if (visit.status !== 'reviewed') return { visit, flags, place };
