@@ -14,8 +14,7 @@ import { STUDIO } from './studio.ts';
 const WITHOUT_PAGE = [
   ...['me.giveConsent', 'me.withdrawConsent', 'me.share', 'me.export', 'me.delete'],
   ...['centres.create', 'centres.managerLink', 'grants.create', 'export.records'],
-  ...['versions.decide', 'versions.publish'],
-  ...['attempts.finish', 'attempts.abandon', 'attempts.share', 'attempts.delete'],
+  ...['versions.decide', 'versions.publish', 'attempts.share', 'attempts.delete'],
   ...['review.override', 'review.complete', 'review.completeGroup'],
 ];
 

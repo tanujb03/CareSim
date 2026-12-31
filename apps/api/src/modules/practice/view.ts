@@ -165,17 +165,27 @@ function doorOf(content: ScenarioContent, language: string) {
   };
 }
 
+/** What only the trainee is told: a hint while the visit goes on, and who can read it. */
+export type ForTrainee = { readonly hint?: string | undefined; readonly trainers?: readonly string[] | undefined };
+
 /** The one function that prepares an attempt for a viewer (API 6). */
 export function attemptFor(
   viewer: Viewer,
   doc: AttemptDoc,
   content: ScenarioContent,
   turns: readonly TurnDoc[],
-  hint?: string,
+  { hint, trainers }: ForTrainee = {},
 ): z.infer<typeof FullAttempt> {
   if (!maySee(viewer, 'words') || !maySee(viewer, 'mood')) throw new ApiError('FORBIDDEN');
   const { state, language } = doc;
-  const ended = endedAs(content, state);
+  const isOwn = viewer === 'traineeDuring' || viewer === 'traineeAfter';
+  // An ending of its own for an emergency would tell others why the visit stopped, which is the trainee's own affair.
+  const isTheirs = !isOwn && turns.some(({ stop }) => stop === 'emergency');
+  const ended = isTheirs ? undefined : endedAs(content, state);
+  const ending =
+    viewer === 'traineeDuring' || isTheirs
+      ? ''
+      : lineIn(content, language, (w) => w.endings?.[state.ending ?? '']?.line);
   return {
     ...{ id: doc._id, kind: doc.kind, mode: doc.mode, status: doc.status, language, n: doc.n },
     ...cueOf(content, state, language),
@@ -184,6 +194,8 @@ export function attemptFor(
     ...{ spokenTurns: doc.spokenTurns, ...doorOf(content, language) },
     turns: turnsFor(viewer, doc, content, turns),
     ...(ended ? { endedAs: ended } : {}),
+    ...(ending === '' ? {} : { ending }),
+    ...(trainers && isOwn ? { trainers: [...trainers] } : {}),
   };
 }
 
@@ -193,9 +205,9 @@ export const startView = (
   content: ScenarioContent,
   deviceKey: string,
   turns: readonly TurnDoc[],
-  hint: string | undefined,
+  more: ForTrainee,
 ): AttemptStart => ({
-  ...attemptFor('traineeDuring', doc, content, turns, hint),
+  ...attemptFor('traineeDuring', doc, content, turns, more),
   ...{ deviceKey, deviceNo: doc.device.no },
 });
 

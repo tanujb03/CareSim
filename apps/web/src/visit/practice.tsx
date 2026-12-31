@@ -1,5 +1,5 @@
 'use client';
-import { control } from '@caresim/copilot';
+import { type ControlName, control } from '@caresim/copilot';
 import { Room, warmthOf } from '@caresim/scene';
 import { BodyCue, Button, DemoLabel, LightbulbIcon, SpokenLine } from '@caresim/ui';
 import { useRouter } from 'next/navigation';
@@ -8,8 +8,8 @@ import { useTranslations } from 'use-intl';
 import { useMe } from '../api/data.ts';
 import { useSettings } from '../api/settings.ts';
 import { Break } from './break.tsx';
+import { Leave } from './leave.tsx';
 import { PATIENCE, useFreeOfKeyboard, usePassed, useTouched, useWide } from './moments.ts';
-import { Ended, Stopped } from './over.tsx';
 import { SayIt, useWordsToSay } from './say-it.tsx';
 import { cameDownAt, lineOf, nameOf, whoOf } from './scene.ts';
 import { TopControls } from './top-controls.tsx';
@@ -18,12 +18,21 @@ import { type Here, isOver, isResting, type Trouble, type Visit } from './visit.
 const WAITS = [PATIENCE.looksDown, PATIENCE.tellsWhy, PATIENCE.tryAgain];
 const HOLDS = [PATIENCE.lightHolds];
 
+type PracticeProps = {
+  now: Here;
+  visit: Visit;
+  /** It is over, and the light has been seen. */
+  onOver: () => void;
+  /** "A real person needs help now". */
+  onHelp: () => void;
+};
+
 /**
  * A visit while it goes on: the screens Practice, PracticeThinking, PracticeTrust, PracticeLevel, PracticeType,
  * PracticeIndependent and PracticeLaptop. All his words and what his body does stand here as plain text, so nothing is
  * lost without the room, the sound or the eyes for it (INV-19).
  */
-export function Practice({ now, visit }: { now: Here; visit: Visit }) {
+export function Practice({ now, visit, onOver, onHelp }: PracticeProps) {
   const { attempt, saying } = now;
   const { language } = attempt;
   const t = useTranslations('practice');
@@ -44,9 +53,17 @@ export function Practice({ now, visit }: { now: Here; visit: Visit }) {
   const isThinking = saying?.said.text !== undefined;
   const waited = usePassed(isThinking ? saying.said : undefined, WAITS);
   const over = isOver(attempt);
-  const [wasOver] = useState(over);
   const held = usePassed(over || undefined, HOLDS);
-  const rests = !over && isResting(now) && !isLeaving;
+  const isEnded = over && held > 0;
+  useEffect(() => {
+    if (isEnded) onOver();
+  }, [isEnded, onOver]);
+  const [asked, setAsked] = useState(false);
+  const stay = useCallback(() => setAsked(false), []);
+  // Leaving begins a break too. Until they are gone, the page they pressed on stays.
+  const asks = asked && !over && (isLeaving || !isResting(now));
+  const rests = !over && !asks && isResting(now);
+  const root = useBackTo(asks ? 'practice.leave' : rests ? 'practice.break' : undefined);
 
   // A line that was there when the page opened does not come in once more.
   const [first] = useState(line.key);
@@ -54,14 +71,11 @@ export function Practice({ now, visit }: { now: Here; visit: Visit }) {
   const [stoodUpAt, setStoodUpAt] = useState(0);
   const beside = cameDownAt(now) > stoodUpAt;
 
-  const nudge = useNudge(now, words.text, rests || over);
+  const nudge = useNudge(now, words.text, rests || asks || over);
   const looksDown = isThinking && waited > 0;
   const description = looksDown ? t('looksDown', { name }) : (nudge?.description ?? attempt.description);
   const cue = looksDown ? 'looks_down' : (nudge?.cue ?? attempt.cue);
   const spokenIn = looksDown ? undefined : language;
-
-  if (attempt.status === 'stopped') return <Stopped attempt={attempt} />;
-  if (over && (wasOver || held > 0)) return <Ended attempt={attempt} />;
 
   const comeDown = (source: 'button' | 'key') => {
     if (!beside && !isThinking && !over && !rests) void words.move({ event: 'came_to_level', source });
@@ -84,12 +98,13 @@ export function Practice({ now, visit }: { now: Here; visit: Visit }) {
   );
   return (
     <div
+      ref={root}
       className="visit wall"
       data-view={wide ? 'wide' : isTyping ? 'typing' : 'talking'}
       data-cramped={isTyping && free ? '' : undefined}
       style={free && { top: free.top, height: free.height, bottom: 'auto' }}
     >
-      <Keys onBreak={rest} onComeDown={() => comeDown('key')} off={rests || over} />
+      <Keys onBreak={rest} onComeDown={() => comeDown('key')} off={rests || asks || over} />
       <h1 className="sr-only" lang={language}>
         {name}
       </h1>
@@ -107,13 +122,26 @@ export function Practice({ now, visit }: { now: Here; visit: Visit }) {
         />
       </div>
       {rests ? (
-        <Break name={name} who={who} told={told} onGoBack={() => void visit.goBack()} onStop={() => void leave()} />
+        <Break
+          attempt={attempt}
+          told={told}
+          isLeaving={isLeaving}
+          onGoBack={() => {
+            if (isLeaving) return;
+            stay();
+            void visit.goBack();
+          }}
+          onStop={() => void (isLeaving || leave())}
+          onHelp={onHelp}
+        />
+      ) : asks ? (
+        <Leave {...{ now, visit, isLeaving }} onKeep={() => void leave()} onGoBack={stay} onFinished={onOver} />
       ) : (
         <>
           {!isTyping && (
             <TopControls
               who={who}
-              onLeave={() => void leave()}
+              onLeave={() => setAsked(true)}
               sound={settings.sound}
               onSound={() => change({ sound: !settings.sound })}
               beside={beside}
@@ -169,7 +197,18 @@ export function Practice({ now, visit }: { now: Here; visit: Visit }) {
   );
 }
 
-/** Leaving stops the time first, so that the visit waits for them (Screens, Leave: "Keep my place"). S3-07 asks before. */
+/** Once a sheet closes, whoever uses a keyboard or a screen reader is back at the button that opened it. */
+function useBackTo(opener: ControlName | undefined) {
+  const root = useRef<HTMLDivElement>(null);
+  const last = useRef(opener);
+  useEffect(() => {
+    if (!opener && last.current) root.current?.querySelector<HTMLElement>(`[data-control="${last.current}"]`)?.focus();
+    last.current = opener;
+  }, [opener]);
+  return root;
+}
+
+/** Leaving stops the time first, so that the visit waits for them (Screens, Leave: "Keep my place"). */
 function useLeave(visit: Visit) {
   const router = useRouter();
   const [isLeaving, setLeaving] = useState(false);

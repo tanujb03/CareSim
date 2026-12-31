@@ -3,15 +3,15 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { CannotLoad } from '../shell/trouble.tsx';
 import { Waking } from '../shell/waking.tsx';
 import { Elsewhere, InOtherTab } from './elsewhere.tsx';
-import { useVisit } from './use-visit.ts';
-import type { Here as Now, Visit } from './visit.ts';
+import type { Here as Now, Standing, Visit } from './visit.ts';
+
+type VisitFrameProps = { standing: Standing; visit: Visit; children: (now: Now) => ReactNode };
 
 /**
  * A visit with everything that can stand in the way of it. The page itself is shown only while the visit is on this
  * device, in this tab. As soon as it is not, that page is gone with all it holds, also what was typed and not yet sent.
  */
-export function VisitFrame({ id, children }: { id: string; children: (now: Now, visit: Visit) => ReactNode }) {
-  const { standing, visit } = useVisit(id);
+export function VisitFrame({ standing, visit, children }: VisitFrameProps) {
   // Whatever comes after the first page has changed by itself, and has to be said to somebody who cannot see it.
   const isLater = useRef(false);
   useEffect(() => {
@@ -28,7 +28,7 @@ export function VisitFrame({ id, children }: { id: string; children: (now: Now, 
       // Each move is a new page: nothing that was asked or typed before it counts any more.
       return <Elsewhere key={standing.movedAt ?? ''} standing={standing} visit={visit} isNews={isLater.current} />;
     case 'here':
-      return <Shown isNews={isLater.current}>{children(standing, visit)}</Shown>;
+      return <Shown isNews={isLater.current}>{children(standing)}</Shown>;
   }
 }
 

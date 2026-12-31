@@ -17,6 +17,8 @@ type Critical = Extract<
   | 'versions.restore'
   | 'versions.retire'
   | 'versions.discard'
+  | 'attempts.finish'
+  | 'attempts.abandon'
 >;
 
 /** Long enough for a call that was still on its way when the connection came back. */
@@ -35,6 +37,8 @@ type Outcome<K extends Critical> = {
   done: (answer: AnswerOf<K> | undefined) => void;
   /** Asks the API whether it was done. Throws when that cannot be known now. */
   look: (sent: Sends<K>) => Promise<boolean>;
+  /** Sends it another way, such as with the key of the device that has the visit. */
+  send?: (sent: Sends<K>, code: string) => Promise<AnswerOf<K> | undefined>;
 };
 
 const wait = (ms: number) => new Promise((later) => setTimeout(later, ms));
@@ -96,7 +100,8 @@ export function useCritical<K extends Critical>(route: K, outcome: Outcome<K>) {
           return mayBeDone(error) ? { at: 'notSent' } : { at: 'refused', error };
         }
         try {
-          latest.current.done(await send(route, sends, { confirm: code }));
+          const { send: own } = latest.current;
+          latest.current.done(own ? await own(sends, code) : await send(route, sends, { confirm: code }));
         } catch (error) {
           if (!mayBeDone(error)) return { at: 'refused', error };
           setStanding({ at: 'looking' });

@@ -107,8 +107,8 @@ test('a whole visit by keyboard only, up to the good ending', async ({ browser }
   await tabTo(page, 'What do you say?');
   await page.keyboard.type('invited participation');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('link', { name: 'Go home' })).toBeVisible();
-  await tabTo(page, 'Go home');
+  await expect(page.getByRole('link', { name: 'Go to my visits' })).toBeVisible();
+  await tabTo(page, 'Go to my visits');
   await page.keyboard.press('Enter');
   await page.waitForURL('**/visits');
 });

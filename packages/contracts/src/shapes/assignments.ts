@@ -24,6 +24,15 @@ export const AssignmentSettings = z.strictObject({
 });
 export type AssignmentSettings = z.infer<typeof AssignmentSettings>;
 
+/** What a trainee knows of a visit before it starts, beside its title. */
+export const Ahead = z.strictObject({
+  /** Whom they will meet, in the order of the scenario. */
+  people: z.array(z.strictObject({ name: line, age: count })).max(LIMITS.characters),
+  /** What there is to practise: the centre's own goals in the scenario. */
+  practise: z.array(line),
+});
+export type Ahead = z.infer<typeof Ahead>;
+
 export const AssignmentStatus = z.enum(['draft', 'open', 'closed']);
 export const TraineeProgress = z.enum(['not_started', 'open', 'done', 'late', 'reviewed']);
 
@@ -42,6 +51,11 @@ export const Assignment = AssignmentSettings.extend({
   myStatus: TraineeProgress.optional(),
   /** What will be recorded, in words. */
   recorded: z.array(line).optional(),
+  ...Ahead.partial().shape,
+  /** Who trains the batch now, and so can read the visit. */
+  trainers: z.array(line).optional(),
+  /** The visit they have begun and not ended. */
+  openAttemptId: Id.optional(),
 });
 export type Assignment = z.infer<typeof Assignment>;
 

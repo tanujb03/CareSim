@@ -43,7 +43,9 @@ export function createPrivateWords(): PrivateWords {
 
   function walk(value: unknown, place: string, inGroup: boolean): void {
     if (place === 'scenarios') return; // Their titles say nothing about anybody.
-    if (Array.isArray(value)) for (const one of value) walk(one, place, inGroup);
+    // Who can read a visit: a list of names, and nothing else.
+    if (place === 'trainers' && typeof value === 'string') add('people', value);
+    else if (Array.isArray(value)) for (const one of value) walk(one, place, inGroup);
     else if (isObject(value)) {
       const group = inGroup || isGroup(value, place);
       // The log says what an entry is about beside the entry itself: { target: { kind: 'batch' }, before, after }.

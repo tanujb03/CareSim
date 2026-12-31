@@ -12,7 +12,7 @@ import type { Session, SignIn } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { newToken } from '../../keyed.ts';
 import { CLOSING, hashOfKey, isOpen } from './attempts.ts';
-import { createHints } from './hint.ts';
+import { createForTrainee } from './for-trainee.ts';
 import type { PracticeParts } from './service.ts';
 import { startView, titlesOf } from './view.ts';
 
@@ -65,7 +65,7 @@ export function createStart({ client, db, identity }: PracticeParts) {
   const attempts = scoped(db, 'attempts');
   const versions = scoped(db, 'scenarioVersions');
   const assignments = scoped(db, 'assignments');
-  const hintFor = createHints(db);
+  const forTrainee = createForTrainee(db);
   const batches = scoped(db, 'batches');
   const centres = scoped(db, 'centres');
 
@@ -170,7 +170,7 @@ export function createStart({ client, db, identity }: PracticeParts) {
       content,
       identity.attemptKey(doc._id, 1, doc.device.chance),
       [],
-      await hintFor(caller, doc, content, []),
+      await forTrainee(caller, doc, content, []),
     );
   }
 
@@ -245,7 +245,7 @@ export function createStart({ client, db, identity }: PracticeParts) {
     if (!isNew) return again(caller, signIn, asked, doc);
     const { content } = version;
     const key = identity.attemptKey(id, 1, doc.device.chance);
-    return startView(doc, content, key, [], await hintFor(caller, doc, content, []));
+    return startView(doc, content, key, [], await forTrainee(caller, doc, content, []));
   }
 
   return { start, offered, liveOf, isClosedFor };

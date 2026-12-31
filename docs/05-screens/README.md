@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 05, Screens |
-| Version | **1.11, locked.** Approved by Tanuj. Changes are listed at the end |
+| Version | **1.12, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | Day 0, by Claude |
 | Built from | `../01-product-spec.md`, `../02-system-design.md`, `../03-api-contract.md`, `../04-design-system.md` |
 | Authority | For what is on each screen and its words. For behaviour, `02-system-design.md` wins; for looks, `04-design-system.md` |
@@ -427,14 +427,21 @@
 
 **States**
 
-- Unfinished visit: “Mr. Joshi is waiting where you left off”, and Continue
+- The heading counts the visits not finished yet: “One person is expecting you”, “Two people are expecting you”, in words up to ten, then “12 people are expecting you”
+- When it is due: “Due today.”, “Due tomorrow.”, “Due Friday.” within 6 days, else “Due 14 January.”
+- Independent: “Independent. 2 tries left. Due Friday.”
+- Unfinished visit: “Mr. Joshi is waiting where you left off”, the visit’s title below it, and Continue
 - Nothing set: HomeEmpty
-- Late: “Was due Friday. You can still go”
+- Late: “Guided. Was due Friday. You can still go.”
+- More than three visits: the others stand below the doors in rows
+- No try left: a shut door, with “You have used all your visits for this. Ask your trainer if you need another.”
+- Finished, and can be done again: below the doors, under “You can visit again”, one row for each
 - Trainer asks for another try: the door returns with their note
 
 **Notes**
 
 - Finished garlands hang above the first door as a toran.
+- Visits have no order yet, so nothing says “Opens after you finish Mr. Joshi’s visit”. No route brings a door back with a trainer’s note yet.
 
 ## HomeEvening
 
@@ -484,7 +491,7 @@
 
 **Before you go in.** `/visits/:id`. Trainee. [Picture](pictures/Briefing.jpg), [page](html/Briefing.html), 390 px wide.
 
-**Data:** `assignments.get`, `attempts.start`
+**Data:** `assignments.get`, `library.list`, `attempts.start`
 
 | Control | Risk | Route |
 |---|---|---|
@@ -493,10 +500,16 @@
 
 **States**
 
-- Independent: “3 tries, 2 left. No hints. What is recorded:” followed by the list, before anything starts
-- Supervised: a box for the class code
+- Independent: “3 tries, 2 left. No hints”
+- Guided: “Hints are on. Try as often as you like”, or “No hints. Try as often as you like”
+- On every visit: “What is recorded:” followed by the list, before anything starts
+- The language: “Mr. Joshi speaks Hindi”, and Change, which asks “Which language will you speak?”
+- Who can read it: “Kavita can read this visit”, with the names of all trainers of the batch
+- Supervised: a box “Class code”, with “Six digits. Your trainer shows them in class.”
+- A visit on one’s own, at `/practise/:scenarioId`: “Only you can read this visit, unless you share it yourself”. Of what is recorded only the first sentence, without the trainer
 - Attempt open elsewhere: leads to Elsewhere
-- Closed or suspended: says which, and what to do
+- Closed: “Your trainer has closed this. Ask them if you need it open again.”
+- Suspended: “This scenario is paused. No new visits for now.”
 
 **Notes**
 
@@ -730,10 +743,13 @@
 **States**
 
 - After 30 quiet minutes the visit pauses by itself and shows this page
+- A visit on one’s own: “Did something here upset you? Your trainer is a good first person to talk to.”
+- “Him”, “her” or “them” by figure
 
 **Notes**
 
 - Never counts down, never asks why.
+- “A real person needs help now” leads to the page Emergency at once.
 
 ## Emergency
 
@@ -749,6 +765,7 @@
 **States**
 
 - Shown when the trainee presses the link, or when their words describe a real emergency
+- “Your visit has stopped. It does not use up a try.” stands there only once the server has stopped it. Everything else is there at once, without a network too
 
 **Notes**
 
@@ -767,12 +784,16 @@
 | Control | Risk | Route |
 |---|---|---|
 | Keep my place | safe | `attempts.pause` |
+| Go back to him | safe | – |
 | Finish now and see how it went | **critical** | `attempts.finish` |
 | Give up this visit | **critical** | `attempts.abandon` |
 
 **States**
 
-- Before the first turn: only “Leave”. Nothing is used up
+- Before the first turn: only “Leave” and “Go back to him”. Nothing is used up
+- “Giving up uses one try, because you have already spoken to him.” only when the server would count one: an independent visit with words that are saved
+- Words that are not saved: “Your last words are not saved yet. If you finish or give up now, they are lost.”
+- “Him”, “her” or “them” by figure
 
 **Notes**
 
@@ -821,6 +842,8 @@
 - Feedback still preparing: the diya, “Reading your visit. About 20 seconds”, and Read the conversation
 - Ended badly: “He has had enough for today”
 - The heading is the ending’s own wording
+- Without an ending of its own: “You ended the visit here.” when the trainee finished it, and “The visit ends here.” when every turn was used
+- The way home: “Go to my visits”
 
 **Notes**
 
@@ -966,8 +989,10 @@
 
 **States**
 
-- Not in your language yet: says which languages it has
-- Practice is busy today (AI limits): what still works, and when to come back
+- The filter is called “Language” and begins with “Every language”
+- Not in your language yet: “Not in Marathi yet. In Hindi and English.”
+- Nothing: “There is nobody to visit yet”
+- Practice is busy today (AI limits): the visit itself says it, because nothing tells this page beforehand
 
 **Notes**
 
@@ -2058,3 +2083,4 @@
 | 1.9 | Day 4 | What a trainee reads when abuse stops a visit, after the part Emergency. In a transcript, “These words were not kept” stands in place of the words of a real emergency, for the trainee alone | The sentence for an emergency would be wrong there. A gap without a word looks like a mistake | Agreed by the lead |
 | 1.10 | Day 8 | Scenarios: the menu asks why for pausing and starting again. Retiring and throwing away say what happens. StudioCheck: the page has a sentence for every code. They stand in the word pack. The words for no scenarios yet, for a small screen, and under what a person is like | Their routes take no reason. A new centre has no example to begin with. What an author writes goes to the AI service as it is | Agreed by the lead |
 | 1.11 | Day 8 | Practice: “Sound is off”, and “him”, “her” or “them” by figure. PracticeType: the help for each language, and what stands there when somebody types a real number or email. PracticeThinking: what is said when every AI service fails, and when no call is left today | No document had these words. “Practice is busy today” must be true. “Say it to him” is wrong for Meera | Agreed by the lead |
+| 1.12 | Day 8 | Home, Briefing, Practise, PracticeBreak, Emergency, Leave and VisitEnd: the words for each state. Briefing also stands before a visit on one’s own. Leave has “Go back to him”. Left out until something gives it: “Opens after …” and the trainer’s note at a door. The pictures of Home and Leave are older | Building them needed words that were missing. What is recorded must always be read before the start. Whoever pressed the cross by mistake could only leave. Nothing may stand there that is not true | Agreed by the lead |

@@ -5,6 +5,9 @@ export const PAGES = {
   '/welcome': 'Choosing the language of the app.',
   '/welcome/privacy': 'What CareSim keeps, and who helps.',
   '/visits': 'For trainees. The visits that wait for them.',
+  '/visits/[id]': 'For trainees. What to know before one visit that was set. Only the person goes in.',
+  '/practise': 'For trainees. Visits to practise on their own.',
+  '/practise/[id]': 'For trainees. What to know before one visit on their own. Only the person goes in.',
   '/messages': 'What happened since this person was last here.',
   '/me': 'Language, day or evening, sound, movement and the centre of this person.',
   '/assignments': 'For trainers. The visits that were set: open, drafts and closed, and how many are done.',
@@ -32,7 +35,7 @@ export const PAGES = {
 /** Pages where it is away. A test fails for a page that is in neither list. */
 export const AWAY = [
   ...['/', '/sign-in', '/activate', '/me/security', '/centre/people/invite/cards'],
-  '/visit/[id]',
+  ...['/visit/[id]', '/visit/[id]/stop', '/visit/[id]/after'],
 ] as const;
 
 const patterns = Object.keys(PAGES).map((page) => new RegExp(`^${page.replaceAll(/\[\w+\]/g, String.raw`[\w-]+`)}$`));

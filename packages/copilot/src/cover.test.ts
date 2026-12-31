@@ -24,6 +24,11 @@ test('a name is kept back word by word, so its parts still belong together, and 
   expect(open('Which [name 1]? [name 9] is not known')).toBe('Which Asha? [name 9] is not known');
 });
 
+test('the trainers who can read a visit are only a list of names, and are kept back too', () => {
+  const { cover } = known({ items: [{ title: 'The bath', trainers: ['Kavita Pawar'] }] });
+  expect(cover('Kavita Pawar can read this visit')).toBe('[name 1] [name 2] can read this visit');
+});
+
 test('IDs, sign-in IDs, emails and long numbers are kept back, also inside the name of a control', () => {
   const { cover, coverId, open } = known({ name: 'Rohit More' });
   expect(coverId(`people.more.${ID}`)).toBe('people.more.id-1');

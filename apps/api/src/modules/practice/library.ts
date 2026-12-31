@@ -2,6 +2,7 @@ import type { LibraryItem, ListLibrary } from '@caresim/contracts';
 import { errorText } from '@caresim/lang';
 import type { Db } from 'mongodb';
 import type { z } from 'zod';
+import { aheadOf } from '../../ahead.ts';
 import type { AttemptDoc, VersionDoc } from '../../data/collections.ts';
 import { scoped } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
@@ -62,6 +63,7 @@ export function createLibrary(
           open: why === undefined,
           ...(why === undefined ? {} : { whyClosed: why }),
           ...(myBest ? { myBest } : {}),
+          ...aheadOf(version, reads),
         };
       }),
     );

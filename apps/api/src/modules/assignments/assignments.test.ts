@@ -629,3 +629,73 @@ test('the list: by state and by batch, and only what is one’s own', async () =
   expect(await ids((await staff(['manager'], { centreId })).phone)).toEqual([draft, one, all]);
   expect(await ids((await staff(['trainer'], { centreId })).phone)).toEqual([]);
 });
+
+describe('what a trainee knows before a visit', () => {
+  const WORDING = { '0193f2a0-0000-7010-8000-000000000001': { en: 'Asks before acting', mr: 'आधी विचारणे' } };
+
+  test('INV-01 whom they will meet and what they practise: names, ages and the centre’s own goals, no more', async () => {
+    const room = await classroom(1);
+    const { phone = room.trainer.phone } = room.people[0] ?? {};
+    const official = BATH.criteria.find(({ kind }) => kind === 'official')?.id ?? '';
+    await set('scenarioVersions', room.version._id, { goalWording: { ...WORDING, [official]: { en: 'Not ours' } } });
+    const id = await opened(room);
+    const { answer: one } = await phone.get(`/assignments/${id}`);
+    const { answer: list, text } = await phone.get('/assignments');
+    const ahead = { people: [{ name: 'Mr. Joshi', age: 78 }], practise: ['Asks before acting'] };
+    expect(one).toMatchObject(ahead);
+    expect(list.items).toEqual([expect.objectContaining(ahead)]);
+    for (const { id: fact, visibility } of BATH.facts) if (visibility === 'hidden') expect(text).not.toContain(fact);
+    expect(text).not.toMatch(/persona|teacher|guardTerms|fear_of|rubric|not to be caught/i);
+    // Whoever sets visits has the scenario itself.
+    const forTrainer = (await room.trainer.phone.get(`/assignments/${id}`)).answer;
+    for (const field of ['people', 'practise', 'trainers', 'openAttemptId'])
+      expect(forTrainer).not.toHaveProperty(field);
+  });
+
+  test('INV-01 a goal that names what he hides is not shown', async () => {
+    const room = await classroom(1);
+    const { phone = room.trainer.phone } = room.people[0] ?? {};
+    const [first = '', second = ''] = BATH.criteria.filter(({ kind }) => kind === 'centre').map(({ id }) => id);
+    const term = BATH.facts.find(({ visibility }) => visibility === 'hidden')?.guardTerms.en?.[0] ?? '';
+    expect([second, term]).not.toContain('');
+    const goalWording = {
+      [first]: { en: `Finds out about his ${term.toUpperCase()}.` },
+      [second]: { en: 'Greets him' },
+    };
+    await set('scenarioVersions', room.version._id, { goalWording });
+    const { answer } = await phone.get(`/assignments/${await opened(room)}`);
+    expect(answer.practise).toEqual(['Greets him']);
+  });
+
+  test('INV-09 who can read it: the trainers of that batch now, by name, and nobody else', async () => {
+    const room = await classroom(1);
+    const { centreId, trainer, people, batchId } = room;
+    const [second, gone, other, elsewhere] = [
+      await staff(['trainer'], { centreId }),
+      await staff(['trainer'], { centreId }),
+      await staff(['trainer'], { centreId }),
+      await staff(['trainer']),
+    ];
+    const name = (userId: string, to: string) => raw('memberships').updateOne({ userId }, { $set: { name: to } });
+    await name(trainer.userId, 'Kavita');
+    await name(second.userId, 'Arun');
+    await name(gone.userId, 'Left');
+    await name(elsewhere.userId, 'Of another centre');
+    await batch(centreId, [other], []);
+    await set('batches', batchId, { trainerIds: [trainer, second, gone, elsewhere].map(({ userId }) => userId) });
+    await raw('memberships').updateOne({ userId: gone.userId }, { $set: { status: 'removed' } });
+    const id = await opened(room);
+    expect((await people[0]?.phone.get(`/assignments/${id}`))?.answer.trainers).toEqual(['Kavita', 'Arun']);
+  });
+
+  test('the visit they have begun, and never somebody else’s', async () => {
+    const room = await classroom();
+    const id = await opened(room);
+    const see = async (who: number) => (await room.people[who]?.phone.get(`/assignments/${id}`))?.answer;
+    await tried(room, id, 0, { status: 'completed' });
+    expect(await see(0)).not.toHaveProperty('openAttemptId');
+    const begun = await tried(room, id, 0, { status: 'paused' });
+    expect((await see(0)).openAttemptId).toBe(begun);
+    expect(await see(1)).not.toHaveProperty('openAttemptId');
+  });
+});

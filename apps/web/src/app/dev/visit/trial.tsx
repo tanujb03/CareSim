@@ -7,6 +7,7 @@ import { newId } from '../../../api/new-id.ts';
 import { SignedIn } from '../../../shell/signed-in.tsx';
 import { deviceKeys } from '../../../visit/device-keys.ts';
 import { Said } from '../../../visit/said.tsx';
+import { useVisit } from '../../../visit/use-visit.ts';
 import type { Here, Visit } from '../../../visit/visit.ts';
 import { VisitFrame } from '../../../visit/visit-frame.tsx';
 
@@ -14,12 +15,17 @@ export function VisitTrial() {
   const id = useSearchParams().get('id');
   return (
     <SignedIn>
-      {() => (
-        <main className="wall flex min-h-dvh flex-col">
-          {id ? <VisitFrame id={id}>{(now, visit) => <Talk now={now} visit={visit} />}</VisitFrame> : <Begin />}
-        </main>
-      )}
+      {() => <main className="wall flex min-h-dvh flex-col">{id ? <Open id={id} /> : <Begin />}</main>}
     </SignedIn>
+  );
+}
+
+function Open({ id }: { id: string }) {
+  const { standing, visit } = useVisit(id);
+  return (
+    <VisitFrame standing={standing} visit={visit}>
+      {(now) => <Talk now={now} visit={visit} />}
+    </VisitFrame>
   );
 }
 

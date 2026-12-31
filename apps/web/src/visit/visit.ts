@@ -128,12 +128,16 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     leaveTab = undefined;
     holdsTab = false;
   }
-  /** Stops everything, and lets another tab act. */
-  function stop(): void {
+  /** Whatever is under way counts for nothing any more. */
+  function drop(): void {
     work.abort();
     work = new AbortController();
     next = undefined;
     clearTimeout(timer);
+  }
+  /** Stops everything, and lets another tab act. */
+  function stop(): void {
+    drop();
     giveUpTab();
   }
 
@@ -271,6 +275,7 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
             const spokenTurns = before.spokenTurns + (turn.body ? 0 : 1);
             showSaying(undefined);
             here({ ...before, ...helps, spokenTurns, turns: all, n: turn.n, ...end });
+            if (closed && ended) void hearEnding();
           }
           hear(heard);
         }),
@@ -387,7 +392,8 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
       if (text !== undefined && !mine.signal.aborted) keys.dropUnsaved(id);
     } catch (error) {
       if (text === undefined) throw error;
-      if (standing.at !== 'here') return;
+      // The visit was left, moved or ended meanwhile, and that has already settled what becomes of the words.
+      if (mine.signal.aborted || standing.at !== 'here') return;
       keys.keepUnsaved(id, { turnId, n, text, isBack: true });
       mark({ back: { text, error } });
     } finally {
@@ -441,11 +447,27 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     });
     return answer && !('elsewhere' in answer) ? answer : undefined;
   };
+  /** The answer to a turn says that the visit has an ending, and not yet the sentence of it. */
+  const hearEnding = () =>
+    untilDone(
+      () => standing.at === 'here' && standing.attempt.ending === undefined,
+      async () => {
+        await catchUp();
+        return undefined;
+      },
+    );
   const resumed = () =>
     untilDone(
       () => standing.at === 'here',
       () => step('attempts.resume'),
     );
+
+  /** It is over, and nothing is under way any more. What was not saved is not wanted any more either. */
+  function close(attempt: Attempt): void {
+    stop();
+    keys.dropUnsaved(id);
+    show({ at: 'here', attempt });
+  }
 
   /** Asks whether the visit is still here: every 15 seconds, and at once when somebody looks at the page again. */
   function beat(): void {
@@ -577,6 +599,63 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
       );
       await pausing;
     },
+    /**
+     * "A real person needs help now". Nothing is waited for, and it is asked again until the server has stopped the visit.
+     * The page with the number to call does not wait for this, and going on to another page does not end it.
+     */
+    async stopForHelp(): Promise<void> {
+      if (standing.at !== 'here' || isOver(standing.attempt)) return;
+      // From here on nothing is said for them, and no pause is asked for.
+      drop();
+      show({ at: 'here', attempt: standing.attempt });
+      const mine = work;
+      const device = keys.of(id);
+      const body = { break: false, emergency: true } as const;
+      const never = new AbortController().signal;
+      for (let failures = 0; ; failures++) {
+        try {
+          const answer = await send('attempts.pause', { params: { id }, body }, { device });
+          if (!mine.signal.aborted && !('elsewhere' in answer)) close(answer);
+          return;
+        } catch (error) {
+          const code = codeOf(error);
+          const passes = troubleOf(error, failures);
+          if (passes) await waitFor(passes.wait, { signal: never, orOnline: code === 'UNREACHABLE' });
+          else if (mine.signal.aborted) return;
+          else if (code === 'DEVICE_MOVED') return lose(error);
+          else if (isNotTheirs(error)) return fail(error);
+          else {
+            await catchUp().catch(() => undefined);
+            if (standing.at === 'here' && isOver(standing.attempt)) close(standing.attempt);
+            return;
+          }
+        }
+      }
+    },
+
+    /** Finishing or giving up, with the code of a person's own press. */
+    async end(route: 'attempts.finish' | 'attempts.abandon', confirm: string): Promise<AttemptView | undefined> {
+      const mine = work;
+      let answer: AttemptView | undefined;
+      await asActive(async (extra) => {
+        answer = await send(route, { params: { id } }, { ...extra, confirm });
+      });
+      if (!mine.signal.aborted && answer && !('elsewhere' in answer)) close(answer);
+      return answer;
+    },
+    /** Asks the server whether the visit is over. Throws when that cannot be known now. */
+    async askIfOver(): Promise<boolean> {
+      await catchUp();
+      if (standing.at !== 'here' || !isOver(standing.attempt)) return false;
+      close(standing.attempt);
+      return true;
+    },
+    /** He is not answering any more, or something is in his way. */
+    async quiet(): Promise<void> {
+      const isBusy = () => standing.at === 'here' && standing.saying !== undefined && !standing.saying.trouble;
+      while (isBusy()) await waitFor(LOOK_AGAIN / 4, { signal: work.signal });
+    },
+
     /** Back to him, at once as well. */
     async goBack(): Promise<void> {
       if (standing.at !== 'here') return;

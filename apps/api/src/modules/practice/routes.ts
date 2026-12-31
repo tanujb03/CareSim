@@ -16,7 +16,8 @@ export const practiceRoutes = ({ start, move, library, attempts, turn, sharing }
         reply: (reply) => stream.send('reply', reply),
       }),
     'attempts.savedTurn': ({ session, params, device }) => turn.saved(session, params.id, params.turnId, device),
-    'attempts.pause': ({ session, params, device }) => attempts.pause(session, params.id, device),
+    'attempts.pause': ({ session, params, body, device }) =>
+      body.emergency ? attempts.stop(session, params.id, device) : attempts.pause(session, params.id, device),
     'attempts.resume': ({ session, params, device }) => attempts.resume(session, params.id, device),
     'attempts.finish': ({ session, params, device }) => attempts.finish(session, params.id, device),
     'attempts.abandon': ({ session, params, device }) => attempts.abandon(session, params.id, device),

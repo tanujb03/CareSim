@@ -141,6 +141,23 @@ describe.each(VIEWERS)('%s', (viewer) => {
     expect(raw).not.toContain(fact);
   });
 
+  test('INV-01 how it ended, only once it is over', async () => {
+    const { state } = attemptOf(await saveVersion(db, newId()), { centreId: newId(), traineeId: newId() });
+    const ended = { state: { ...state, ending: 'refused' } };
+    const during = viewer === 'traineeDuring';
+    const one = await visit(during ? { ...ended, status: 'active' } : ended);
+    const line = BATH.text.en?.endings?.refused?.line;
+    if (viewer === 'supervisor') return;
+    expect(attemptFor(viewer, one.doc, BATH, one.turns).ending).toBe(during ? undefined : line);
+  });
+
+  test('INV-09 who can read it: told to the trainee alone', async () => {
+    const { read } = await rawFor(viewer);
+    const isOwn = viewer === 'traineeDuring' || viewer === 'traineeAfter';
+    if (isOwn) expect(read.json().trainers).toEqual([]);
+    else expect(read.text).not.toContain('"trainers"');
+  });
+
   test('nothing of the rows that later chapters fill, and nothing that is only the server’s', async () =>
     expect((await rawFor(viewer)).raw).not.toMatch(
       /"(feedback|aiResult|signals|photo|strengths|model|prepared|engine|flower|device|claim|openKey|chance|ran|needsPhoto)"/,

@@ -60,7 +60,8 @@ function tab(answers: Answers, takeTab = browser(), keys: Omit<typeof deviceKeys
         throw new CallFailed('AI_BUSY', 'x');
       }
       const saved = { ...turn, turnId: `${ID.slice(0, -1)}2`, n: 2, ...(typeof how === 'object' ? how : {}) };
-      hear({ event: 'reply', data: { turn: saved, ended: null, closed: how === 'closes' } } as never);
+      const ended = how === 'ends' ? 'good' : null;
+      hear({ event: 'reply', data: { turn: saved, ended, closed: how === 'closes' || how === 'ends' } } as never);
     },
   });
   const close = visit.open();
@@ -309,6 +310,32 @@ describe('an answer that was lost, or came late', () => {
     answer({ status: 'active', n: 1 });
     await vi.advanceTimersByTimeAsync(0);
     expect(visit.now()).toMatchObject({ attempt: { status: 'completed', n: 2 } });
+  });
+
+  test('the sentence of the ending is asked for once the last turn is saved, also when the network goes just then', async () => {
+    const [LINE, over] = ['He agreed.', { ...FULL, n: 2, status: 'completed', endedAs: 'good' }];
+    let isOnline = false;
+    let isSaid = false;
+    const get = () => {
+      if (!isSaid) return FULL;
+      if (!isOnline) throw new CallFailed('UNREACHABLE', 'x');
+      return { ...over, ending: LINE };
+    };
+    const turn = () => {
+      isSaid = true;
+      return 'ends';
+    };
+    const { visit, sent } = await begin({ 'attempts.get': get, 'attempts.turn': turn });
+    await visit.say({ text: 'Goodbye', input: 'text' });
+    expect(visit.now()).toMatchObject({ attempt: { status: 'completed', endedAs: 'good' } });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(visit.now()).not.toHaveProperty('attempt.ending');
+    isOnline = true;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(visit.now()).toMatchObject({ attempt: { status: 'completed', ending: LINE } });
+    const count = sent.length;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent).toHaveLength(count);
   });
 
   test('his body goes back to how it was when a turn is not saved', async () => {
@@ -725,6 +752,105 @@ describe('INV-08 what somebody says is never lost, and sent again with the same 
       await visit.goBack();
       await wait(saying, 2000);
       expect([new Set(turnIds).size, now().attempt.n]).toEqual([1, 2]);
+    });
+  });
+
+  describe('the end', () => {
+    const over = (status: string) => () => ({ ...FULL, status });
+
+    test('real help: no turn is waited for, the visit stops, and words that were not saved are gone', async () => {
+      const { visit, all, bodies, now, sent } = await here({ 'attempts.turn': fails('UNREACHABLE') });
+      void visit.say(SAID);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(everything(visit)).toContain(SAID.text);
+      // The server cannot be reached yet: it is asked until it knows, and nothing else is sent meanwhile.
+      all['attempts.pause'] = fails('UNREACHABLE');
+      const stopped = visit.stopForHelp();
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(now().attempt.status).toBe('active');
+      all['attempts.pause'] = over('stopped');
+      await wait(stopped, 10_000);
+      expect(now().attempt.status).toBe('stopped');
+      expect(everything(visit)).not.toContain(SAID.text);
+      expect(bodies).toHaveLength(1);
+      const count = sent.length;
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(sent).toHaveLength(count);
+    });
+
+    test('real help: going to another page before the server knows it does not end the asking', async () => {
+      const { visit, all, sent, close } = await here({});
+      const asked = () => sent.filter(({ id }) => id === 'attempts.pause');
+      // An end, so that asking without a rest fails here and does not go on for ever.
+      all['attempts.pause'] = () => (asked().length > 20 ? over('stopped')() : fails('UNREACHABLE')());
+      const stopped = visit.stopForHelp();
+      await vi.advanceTimersByTimeAsync(100);
+      close();
+      // Again after 2, 4 and 8 seconds, as on the page of the visit, and not without a rest.
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(asked()).toEqual([1, 2, 3, 4].map(() => ({ id: 'attempts.pause', key: KEY })));
+      all['attempts.pause'] = over('stopped');
+      await wait(stopped, 10_000);
+      expect(asked()).toHaveLength(5);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(asked()).toHaveLength(5);
+    });
+
+    test('INV-07 given up while the page still asks what became of the words: they do not come back', async () => {
+      const { visit, all, sent } = await here({ 'attempts.turn': fails('INTERNAL') });
+      // The second time it fails, the words would go back to the person, once this is known.
+      let isKnown = () => {};
+      const asks = () => sent.filter(({ id }) => id === 'attempts.savedTurn').length;
+      const noSuchTurn = () => new CallFailed('NOT_FOUND', 'x');
+      all['attempts.savedTurn'] = () => {
+        if (asks() === 1) throw noSuchTurn();
+        return new Promise((_, no) => {
+          isKnown = () => no(noSuchTurn());
+        });
+      };
+      void visit.say(SAID);
+      await vi.advanceTimersByTimeAsync(2100);
+      expect(asks()).toBe(2);
+      all['attempts.abandon'] = over('abandoned');
+      await visit.end('attempts.abandon', 'code');
+      isKnown();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(everything(visit)).not.toContain(SAID.text);
+    });
+
+    test('real help after the end changes nothing, and another device keeps the visit', async () => {
+      const { visit, all, now } = await here({ 'attempts.pause': fails('INVALID_STATE', { status: 'completed' }) });
+      all['attempts.get'] = over('completed');
+      await wait(visit.stopForHelp(), 100);
+      expect(now().attempt.status).toBe('completed');
+      const other = await here({ 'attempts.pause': () => Promise.reject(moved()) });
+      await wait(other.visit.stopForHelp(), 100);
+      expect(other.visit.now().at).toBe('elsewhere');
+    });
+
+    test('finishing and giving up are sent once, with the key, and take unsaved words along', async () => {
+      for (const [route, status] of [
+        ['attempts.finish', 'completed'],
+        ['attempts.abandon', 'abandoned'],
+      ] as const) {
+        const { visit, all, sent, now } = await here({ 'attempts.turn': fails('UNREACHABLE') });
+        void visit.say(SAID);
+        await vi.advanceTimersByTimeAsync(0);
+        all[route] = over(status);
+        await visit.end(route, 'code');
+        expect(now()).toEqual({ at: 'here', attempt: { ...FULL, status } });
+        expect(everything(visit)).not.toContain(SAID.text);
+        expect(sent.filter(({ id }) => id === route)).toEqual([{ id: route, key: KEY }]);
+        for (const close of closing.splice(0)) close();
+      }
+    });
+
+    test('when the answer to it was lost, the page finds out whether it was done', async () => {
+      const { visit, all, now } = await here({});
+      expect(await visit.askIfOver()).toBe(false);
+      all['attempts.get'] = over('completed');
+      expect(await visit.askIfOver()).toBe(true);
+      expect(now().attempt.status).toBe('completed');
     });
   });
 });

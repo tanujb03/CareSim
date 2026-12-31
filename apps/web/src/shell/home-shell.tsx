@@ -9,6 +9,7 @@ import {
   type FewPlaces,
   GraduationCapIcon,
   HistoryIcon,
+  HomeIcon,
   ListChecksIcon,
   MapIcon,
   type Place,
@@ -38,6 +39,7 @@ function usePlaces(me: Me): Place[] {
   const isAt = (href: string) => path === href || path.startsWith(`${href}/`);
   type Name =
     | 'visits'
+    | 'practise'
     | 'people'
     | 'assignments'
     | 'scenarios'
@@ -54,7 +56,7 @@ function usePlaces(me: Me): Place[] {
   });
   const own = place('me', UserRoundIcon);
   // A trainee's messages hang beside the visits.
-  if (isTrainee(me)) return [place('visits', DoorOpenIcon, '/visits', '/messages'), own];
+  if (isTrainee(me)) return [place('visits', DoorOpenIcon, '/visits', '/messages'), place('practise', HomeIcon), own];
   const centre = [
     place('people', UsersIcon, '/centre/people'),
     place('batches', GraduationCapIcon, '/centre/batches', '/batches'),

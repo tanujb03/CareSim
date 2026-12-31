@@ -12,7 +12,7 @@ import { ApiError } from '../../http/errors.ts';
 import type { Session, SignIn } from '../../http/session.ts';
 import { same } from '../../keyed.ts';
 import { createAskForDebrief } from '../debrief/ask.ts';
-import { createHints } from './hint.ts';
+import { createForTrainee } from './for-trainee.ts';
 import { attemptFor, elsewhere, summaryOf, turnsFor } from './view.ts';
 import type { Viewer } from './who-sees.ts';
 
@@ -45,6 +45,8 @@ const PAUSE: Step = { from: ['active'], to: 'paused', turn: 'waits' };
 const RESUME: Step = { from: ['paused'], to: 'active', turn: 'is dropped' };
 const FINISH: Step = { from: ['active'], to: 'completed', turn: 'waits' };
 const ABANDON: Step = { from: ['active', 'paused'], to: 'abandoned', turn: 'is dropped' };
+/** "A real person needs help now": nothing is waited for, and no reason is kept. */
+const STOP: Step = { from: ['active', 'paused'], to: 'stopped', turn: 'is dropped' };
 /** Each time, somebody else was faster. More than this cannot happen by chance. */
 const MOST_TRIES = 5;
 
@@ -59,8 +61,8 @@ export function createAttempts(db: Db, wake?: () => void) {
   const attempts = scoped(db, 'attempts');
   const versions = scoped(db, 'scenarioVersions');
   const turns = scoped(db, 'turns');
-  const hintFor = createHints(db);
   const asked = createAskForDebrief(db);
+  const forTrainee = createForTrainee(db);
 
   async function read(caller: Session, id: string) {
     const scope = await scopes.attempt(caller, id);
@@ -75,7 +77,7 @@ export function createAttempts(db: Db, wake?: () => void) {
 
   const shown = async (caller: Session, one: Read): Promise<AttemptView> => {
     const [content, saved] = [await contentOf(caller, one.doc), await turnsOf(one)];
-    return attemptFor(one.viewer, one.doc, content, saved, await hintFor(caller, one.doc, content, saved));
+    return attemptFor(one.viewer, one.doc, content, saved, await forTrainee(caller, one.doc, content, saved));
   };
 
   /**
@@ -169,6 +171,12 @@ export function createAttempts(db: Db, wake?: () => void) {
     async pause(caller: Session, id: string, device: Device | undefined): Promise<AttemptView> {
       const isDone = await isAlready(caller, id, device, 'paused');
       return isDone ? shown(caller, await read(caller, id)) : step(caller, id, device, PAUSE);
+    },
+
+    /** Out of a real emergency. A visit that is over already stays as it is, so nobody gets back a try that was used. */
+    async stop(caller: Session, id: string, device: Device | undefined): Promise<AttemptView> {
+      const isDone = await isAlready(caller, id, device, 'stopped');
+      return isDone ? shown(caller, await read(caller, id)) : step(caller, id, device, STOP);
     },
 
     async resume(caller: Session, id: string, device: Device | undefined): Promise<AttemptView> {

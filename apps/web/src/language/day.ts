@@ -39,6 +39,19 @@ export function useDueDay(): (day: string) => { words: string; within: string; h
   };
 }
 
+/** The sentence about the last day of a visit, for the person who goes on it: "Due Friday." */
+export function useDue(): (day: string) => string {
+  const t = useTranslations('visits');
+  const dueDay = useDueDay();
+  return (day) => {
+    const { words, hasPassed } = dueDay(day);
+    if (hasPassed) return t('wasDue', { day: words });
+    const ahead = -daysAgo(day);
+    if (ahead === 0) return t('dueToday');
+    return ahead === 1 ? t('dueTomorrow') : t('due', { day: words });
+  };
+}
+
 /** "3 December", with the year if it was another one. */
 export function useDate(): (at: string) => string {
   const format = useFormatter();

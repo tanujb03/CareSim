@@ -12,7 +12,7 @@ import { createAttempts } from './attempts.ts';
 import type { Minds } from './minds.ts';
 import type { PracticeParts } from './service.ts';
 import { createTurn, type TurnReply } from './turn.ts';
-import { turnsFor } from './view.ts';
+import { attemptFor, turnsFor } from './view.ts';
 
 const database = await testDatabase();
 const { db } = database;
@@ -137,19 +137,30 @@ describe('a real emergency', () => {
       rules: [...BATH.rules, { id: 'stops', on: 'real_emergency', do: [{ add: 'trust', by: 0 }] }],
       text: { ...BATH.text, en: { ...BATH.text.en, because } },
     };
+    // And an ending that goes with it.
+    const [ending] = content.endings;
     const views = async (text: string, minds: Minds) => {
       const { say, now, history } = await visit(content, 'assigned');
       await say(text, minds);
       const [doc, turns] = [await now(), await history()];
       return (['traineeAfter', 'trainer', 'assessor'] as const).map((viewer) =>
-        JSON.stringify(turnsFor(viewer, doc, content, turns)),
+        JSON.stringify([
+          turnsFor(viewer, doc, content, turns),
+          attemptFor(
+            viewer,
+            { ...doc, state: { ...doc.state, ...(ending ? { ending: ending.id } : {}) } },
+            content,
+            turns,
+          ),
+        ]),
       );
     };
     const [own, ...others] = await views('I can’t breathe', NOBODY);
     expect(own).toContain('real_emergency');
     expect(own).toContain('wordsNotKept');
     expect(own).toContain('in danger yourself');
-    for (const seen of others) expect(seen).not.toMatch(/emergency|wordsNotKept|danger/);
+    for (const seen of others) expect(seen).not.toMatch(/emergency|wordsNotKept|danger|"ending"|"endedAs"/);
+    expect(own).toContain('"endedAs"');
     const abuse = await views('You old fool.', hearing(['abusive_language', 'old fool']));
     for (const seen of abuse) expect(seen).toContain('abusive_language');
   });

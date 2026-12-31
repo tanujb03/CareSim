@@ -20,6 +20,16 @@ export const DESCRIBE = {
 
   'visits.practise': 'Opens free practice.',
   'visits.messages': 'Goes to the messages.',
+  'visits.goIn': 'Opens the page to read before this visit.',
+  'visits.continue': 'Goes on with this visit where it was left.',
+  'visits.again': 'Opens the page to read before doing this visit once more.',
+
+  'practise.language': 'Shows only visits in this language.',
+  'practise.goIn': 'Opens the page to read before this visit.',
+
+  'briefing.back': 'Goes back to the list.',
+  'briefing.change': 'Shows the languages of this visit to choose from.',
+  'briefing.language': 'Chooses the language to speak on this visit.',
 
   'messages.back': 'Goes back to the first page.',
   'messages.readAll': 'Marks every message as read.',
@@ -129,6 +139,7 @@ export const DESCRIBE = {
   'activity.showMore': 'Shows earlier changes below.',
 
   'nav.visits': 'Goes to the visits.',
+  'nav.practise': 'Goes to the visits to practise on their own.',
   'nav.messages': 'Goes to the messages.',
   'nav.people': 'Goes to the people of the centre.',
   'nav.assignments': 'Goes to the visits that were set.',

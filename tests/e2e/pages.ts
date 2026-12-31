@@ -1,5 +1,8 @@
+import { loadMessages } from '@caresim/lang';
 import type { Page } from '@playwright/test';
 import { type Staff, signIn, someTrainee } from './people.ts';
+
+const { recorded } = await loadMessages('en');
 
 /** Two sign-in cards, on the page that shows them. Only an invitation leads there. */
 export async function invite(page: Page, names: string[], who: Staff = 'anyManager') {
@@ -74,19 +77,88 @@ const HERE = {
   ...{ description: 'He holds the towel and looks away.', briefing: 'A bath.', hint: 'Say why you came.' },
   opening: { text: 'No, no. No bath.', cue: 'wary' },
   scene: { room: 'joshi_room', figures: ['joshi'], people: [{ id: 'joshi', name: 'Mr. Joshi' }] },
-  ...{ spokenTurns: 1, turns: [{ turnId: VISIT, n: 1, at: STARTED, text: 'May I come in?', cue: 'wary' }] },
+  spokenTurns: 1,
+  turns: [
+    {
+      ...{ turnId: VISIT, n: 1, at: STARTED, text: 'May I come in?', cue: 'wary' },
+      reply: { text: 'You are in already.', language: 'en' },
+    },
+  ],
 };
 /** A visit with an answer of our own. The real ones are in ../visit. */
 async function openVisit(
   page: Page,
   answer: Record<string, unknown>,
-  beat: object = { json: { status: answer.status, n: 1 } },
+  beat: object = { json: { status: answer.status, n: answer.n ?? 1 } },
 ) {
   await signIn(page, 'trainee');
   await page.route('**/api/v1/attempts/*', (route) => route.fulfill({ json: answer }));
   // The page asks after a few seconds whether the visit is still here. The real API knows nothing of this one.
   await page.route('**/api/v1/attempts/*/heartbeat', (route) => route.fulfill(beat));
   await page.goto(`/visit/${VISIT}`);
+}
+/** After it, on the address that it goes to by itself. */
+const ENDING = 'He agrees to a towel bath in his room.';
+async function openAfter(page: Page, more: object = {}) {
+  await openVisit(page, { ...HERE, status: 'completed', ...more });
+  await page.waitForURL('**/after');
+  await page.getByRole('link', { name: 'Go to my visits' }).waitFor();
+}
+
+const day = (from: number) => new Date(Date.now() + from * 86_400_000 + 19_800_000).toISOString().slice(0, 10);
+/** A visit that was set, as a trainee gets it. The titles are those of content/scenarios. */
+export const setFor = (n: number, more: object = {}) => ({
+  ...{ id: `0193f2a0-7777-7abc-8def-0123456790${String(n).padStart(2, '0')}`, rev: 1, status: 'open', version: 1 },
+  ...{ title: 'Mr. Joshi doesn’t want a bath', batchId: VISIT, mode: 'guided', languages: ['en', 'hi', 'mr'] },
+  ...{ inputs: 'both', camera: 'off', supervised: false, hints: true, due: day(3), myStatus: 'not_started' },
+  ...{ people: [{ name: 'Mr. Joshi', age: 78 }], practise: ['Asks before acting', 'Finds out why'] },
+  ...{ trainers: ['Kavita Pawar'], recorded: [recorded.words, recorded.device] },
+  ...more,
+});
+export const INDEPENDENT = {
+  ...{ mode: 'independent', hints: false, limit: 3, attemptsLeft: 2 },
+  recorded: [recorded.words, recorded.device, recorded.typing],
+};
+const TABLET = { title: 'The extra tablet', people: [{ name: 'Meera', age: 48 }] };
+/** The page of one's visits, with these. */
+export async function openVisits(page: Page, visits: object[]) {
+  await signIn(page, 'trainee');
+  await page.route('**/api/v1/assignments?**', (route) => route.fulfill({ json: { items: visits } }));
+  await page.goto('/visits');
+}
+/** Before one of them. */
+export async function openBriefing(page: Page, more: object = {}) {
+  const visit = setFor(1, {
+    briefing: 'He lives with his son’s family in Pune.',
+    contentNote: 'Includes: dementia.',
+    ...more,
+  });
+  await signIn(page, 'trainee');
+  await page.route(`**/api/v1/assignments/${visit.id}`, (route) => route.fulfill({ json: visit }));
+  await page.goto(`/visits/${visit.id}`);
+}
+const SET = setFor(1).id;
+const LIBRARY = [
+  {
+    ...{
+      scenarioId: VISIT,
+      title: 'Found on the floor',
+      briefing: 'She lives alone.',
+      open: true,
+      practise: ['Gets help'],
+    },
+    ...{ languages: ['en', 'hi'], people: [{ name: 'Mrs. Fernandes', age: 81 }], contentNote: 'Includes: a fall.' },
+  },
+  {
+    ...{ scenarioId: SET, title: 'Mr. Joshi doesn’t want a bath', briefing: 'He lives in Pune.', open: false },
+    ...{ languages: ['hi', 'mr'], people: [{ name: 'Mr. Joshi', age: 78 }], practise: [] },
+    whyClosed: 'Free practice is closed until your independent visit is done.',
+  },
+];
+export async function openPractise(page: Page, path = '/practise', items: object[] = LIBRARY) {
+  await signIn(page, 'trainee');
+  await page.route('**/api/v1/library?**', (route) => route.fulfill({ json: { items } }));
+  await page.goto(path);
 }
 
 /**
@@ -105,9 +177,24 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
   },
   '/visits': {
     'as a trainee': async (page) => {
-      await signIn(page, 'trainee');
-      await page.goto('/visits');
+      await openVisits(page, []);
       await page.getByRole('heading', { name: 'Nobody is expecting you today' }).waitFor();
+    },
+    'with one begun, one late, one without a try, and one that is done': async (page) => {
+      await openVisits(page, [
+        setFor(1, { ...TABLET, ...INDEPENDENT, due: day(-2) }),
+        setFor(2, { myStatus: 'open', openAttemptId: VISIT }),
+        setFor(3, { title: 'Found on the floor', ...INDEPENDENT, attemptsLeft: 0 }),
+        setFor(4, { title: 'He asks where his wife is', myStatus: 'done' }),
+      ]);
+      await page.getByRole('heading', { name: 'Two people are expecting you' }).waitFor();
+    },
+    'with twelve': async (page) => {
+      await openVisits(
+        page,
+        Array.from({ length: 12 }, (_, n) => setFor(n, { due: day(n) })),
+      );
+      await page.getByRole('heading', { name: '12 people are expecting you' }).waitFor();
     },
     'as a trainer, who may not': async (page) => {
       await signIn(page, 'trainer');
@@ -118,6 +205,74 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.route('**/api/v1/**', (route) => route.abort());
       await page.goto('/visits');
       await page.getByText('The house has gone quiet').waitFor();
+    },
+  },
+  '/visits/[id]': {
+    guided: async (page) => {
+      await openBriefing(page);
+      await page.getByRole('heading', { name: 'Mr. Joshi, 78' }).waitFor();
+    },
+    'choosing a language': async (page) => {
+      await openBriefing(page);
+      await page.getByRole('button', { name: 'Change' }).click();
+      await page.getByRole('radio', { name: 'Marathi' }).waitFor();
+    },
+    'with the class code': async (page) => {
+      await openBriefing(page, { ...INDEPENDENT, supervised: true });
+      await page.getByLabel('Class code').waitFor();
+    },
+    closed: async (page) => {
+      await openBriefing(page, { status: 'closed' });
+      await page.getByText('Your trainer has closed this. Ask them if you need it open again.').waitFor();
+    },
+    'with no try left': async (page) => {
+      await openBriefing(page, { ...INDEPENDENT, attemptsLeft: 0 });
+      await page.getByRole('button', { name: 'Knock and go in' }).waitFor({ state: 'detached' });
+      await page.getByText('Demonstration content, not clinically reviewed').first().waitFor();
+    },
+  },
+  '/practise': {
+    'with an open and a shut door': async (page) => {
+      await openPractise(page);
+      await page.getByText('Found on the floor').first().waitFor();
+    },
+    'with nothing': async (page) => {
+      await openPractise(page, '/practise', []);
+      await page.getByText('There is nobody to visit yet').waitFor();
+    },
+  },
+  '/practise/[id]': {
+    open: async (page) => {
+      await openPractise(page, `/practise/${VISIT}`);
+      await page.getByRole('heading', { name: 'Mrs. Fernandes, 81' }).waitFor();
+    },
+    shut: async (page) => {
+      await openPractise(page, `/practise/${SET}`);
+      await page.getByRole('heading', { name: 'Mr. Joshi, 78' }).waitFor();
+    },
+  },
+  '/visit/[id]/after': {
+    'with the ending of the scenario': (page) => openAfter(page, { ending: ENDING, mood: 4, cue: 'looks_up' }),
+    'reading what was said': async (page) => {
+      await openAfter(page);
+      await page.getByRole('button', { name: 'Read the conversation' }).click();
+      await page.getByText('May I come in?').waitFor();
+    },
+  },
+  '/visit/[id]/stop': {
+    'after a press on the link': async (page) => {
+      const json = { ...HERE, status: 'stopped' };
+      await page.route('**/api/v1/attempts/*/pause', (route) => route.fulfill({ json }));
+      await openVisit(page, { ...HERE, status: 'paused' });
+      await page.getByRole('button', { name: 'A real person needs help now' }).click();
+      await page.getByText('Your visit has stopped. It does not use up a try.').waitFor();
+      await page.waitForURL('**/stop');
+    },
+    'after words that hurt': async (page) => {
+      const turns = [{ ...HERE.turns[0], reply: undefined }];
+      await openVisit(page, { ...HERE, kind: 'assigned', status: 'stopped', turns });
+      await page.getByText('Your trainer is told that it stopped.').waitFor();
+      await page.waitForURL('**/stop');
     },
   },
   '/visit/[id]': {
@@ -167,19 +322,19 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.getByRole('button', { name: 'Say it to him' }).click();
       await page.getByText('Reconnecting').waitFor();
     },
-    'on a break, with the way to real help': async (page) => {
+    'on a break': async (page) => {
       await openVisit(page, { ...HERE, status: 'paused' });
-      await page.getByRole('button', { name: 'A real person needs help now' }).click();
-      await page.getByRole('link', { name: 'Call 112' }).waitFor();
+      await page.getByRole('button', { name: 'A real person needs help now' }).waitFor();
     },
-    'at its end': async (page) => {
-      await openVisit(page, { ...HERE, status: 'completed' });
-      await page.getByRole('link', { name: 'Go home' }).waitFor();
+    leaving: async (page) => {
+      await openVisit(page, { ...HERE, kind: 'assigned', mode: 'independent', hint: undefined });
+      await page.getByRole('button', { name: 'Leave the visit' }).click();
+      await page.getByText('Giving up uses one try, because you have already spoken to him.').waitFor();
     },
-    'stopped for a real emergency': async (page) => {
-      const stopped = { ...HERE.turns[0], text: undefined, wordsNotKept: true };
-      await openVisit(page, { ...HERE, status: 'stopped', turns: [stopped] });
-      await page.getByRole('link', { name: 'Call 112' }).waitFor();
+    'leaving before the first words': async (page) => {
+      await openVisit(page, { ...HERE, n: 0, spokenTurns: 0, turns: [] });
+      await page.getByRole('button', { name: 'Leave the visit' }).click();
+      await page.getByRole('button', { name: 'Leave', exact: true }).waitFor();
     },
     'after it moved away': async (page) => {
       const moved = { code: 'DEVICE_MOVED', message: '', retry: 'no', requestId: 'x', details: { at: STARTED } };

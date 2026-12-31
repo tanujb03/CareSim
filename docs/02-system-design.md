@@ -47,6 +47,7 @@
 | 1.19 | Day 4 | 18 | Which names an AI provider never receives: the trainee's, and those of trainers and managers | It said "no names". A classmate's name that somebody says can't be told from an ordinary word | Agreed by the lead |
 | 1.20 | Day 4 | 4.1, 18 | Both safety events are listened for on every visit. The third turn with abuse stops it. The words of an emergency are not kept. `evals` may import the practice module | The design said "repeated" and gave no number. An emergency may be about the trainee's own health. What is measured has to be what runs | Agreed by the lead |
 | 1.21 | Day 8 | 9.1, 9.3 | A turn under way is still saved if the same browser opens its closed tab again. Only another device clears the claim | Closing the tab could undo a turn that went badly | Agreed by the lead |
+| 1.22 | Day 8 | 5.3 | A visit also stops when the trainee presses “A real person needs help now”, during a break too | The page after that press says that the visit has stopped and uses no try. A pause alone would not make that true | Agreed by the lead |
 | 1.23 | Day 8 | 10.2 | The feedback on a visit takes about 4 calls, at most 6, instead of 1 or 2 | Each better line is heard by the Listener before it is shown (10.3), and a failed one is written once more. All of it is counted | Agreed by the lead, and by Tanuj |
 
 ---
@@ -322,7 +323,7 @@ It stores the exact scenario version, mode, language choices, camera level, atte
 | paused | active | Trainee resumes |
 | active | completed | An ending is reached, the trainee finishes, or 30 turns pass. At 30 the character closes the conversation naturally |
 | active, paused | abandoned | Trainee quits, or 7 days pass without a turn |
-| active | stopped | Safety stop: real emergency, or repeated abuse |
+| active, paused | stopped | Safety stop: real emergency, by words or by the link, or repeated abuse. From paused only by the link |
 | completed | debriefed | Feedback is ready |
 | debriefed | reviewed | Trainer marks it reviewed |
 

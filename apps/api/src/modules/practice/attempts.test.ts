@@ -71,12 +71,13 @@ const deviceOf = ({ deviceKey, deviceNo }: Started) => ({
   'x-device-key': deviceKey,
   'x-device-no': String(deviceNo),
 });
-const STEPS = ['pause', 'resume', 'finish', 'abandon'] as const;
+const STEPS = ['pause', 'stop', 'resume', 'finish', 'abandon'] as const;
 type StepName = (typeof STEPS)[number];
 /** As the page does it: a critical one is confirmed by a press. */
 async function step(phone: Phone, name: StepName, id: string, headers: Record<string, string> = {}) {
-  const body = name === 'pause' ? { break: true } : undefined;
-  if (name === 'pause' || name === 'resume') return phone.post(`/attempts/${id}/${name}`, body, headers);
+  if (name === 'pause') return phone.post(`/attempts/${id}/pause`, { break: true }, headers);
+  if (name === 'stop') return phone.post(`/attempts/${id}/pause`, { break: false, emergency: true }, headers);
+  if (name === 'resume') return phone.post(`/attempts/${id}/resume`, undefined, headers);
   return phone.confirmed(`attempts.${name}`, id, undefined, headers);
 }
 const get = (phone: Phone, id: string, headers: Record<string, string> = {}) =>
@@ -376,6 +377,25 @@ describe('starting a visit that was set', () => {
     expect((await start(phone, assigned(assignment))).status).toBe(201);
   });
 
+  test('a real emergency uses no try, and one can go in again at once', async () => {
+    const { phone, assignment } = await set({ mode: 'independent', limit: 1 });
+    const asked = assigned(assignment);
+    const { answer } = await start(phone, asked);
+    await change(asked.id, { spokenTurns: 1, n: 1 });
+    const before = await saved(asked.id);
+    await step(phone, 'stop', asked.id, deviceOf(answer));
+    // Nothing says why: no field that was not there before.
+    expect(Object.keys((await saved(asked.id)) ?? {}).filter((field) => !(field in (before ?? {})))).toEqual([]);
+    const again = await start(phone, assigned(assignment));
+    expect(again.status).toBe(201);
+    // A visit that is over stays so, and its try stays used.
+    const second = again.answer as Started;
+    await change(second.id, { spokenTurns: 1, n: 1 });
+    await step(phone, 'finish', second.id, deviceOf(second));
+    expect(result(await step(phone, 'stop', second.id, deviceOf(second)))).toEqual([409, 'INVALID_STATE']);
+    expect(result(await start(phone, assigned(assignment)))).toEqual([409, 'ATTEMPT_LIMIT']);
+  });
+
   test('a guided visit has no limit', async () => {
     const { phone, assignment, version, userId, centreId } = await set({ limit: 1 });
     const own = { centreId, traineeId: userId, kind: 'assigned', assignmentId: assignment._id } as const;
@@ -574,6 +594,7 @@ describe('the table of SDD 5.3', () => {
   /** What each step makes of each status. Missing: INVALID_STATE. */
   const TABLE: Record<StepName, Partial<Record<(typeof ALL)[number], string>>> = {
     pause: { active: 'paused', paused: 'paused' },
+    stop: { active: 'stopped', paused: 'stopped', stopped: 'stopped' },
     resume: { paused: 'active', active: 'active' },
     finish: { active: 'completed' },
     abandon: { active: 'abandoned', paused: 'abandoned' },
@@ -588,6 +609,8 @@ describe('the table of SDD 5.3', () => {
     async ([name, status]) => {
       const openKey = `f:${one.version.scenarioId}:${one.userId}`;
       await change(one.visit.id, { status, openKey, lastTurnAt: now() });
+      // Whatever stopped it has taken the key away as well.
+      if (status === 'stopped') await raw('attempts').updateOne({ _id: one.visit.id }, { $unset: { openKey: '' } });
       const { status: http, answer } = await one.does(name);
       const to = TABLE[name][status];
       if (to === undefined) {
@@ -635,6 +658,23 @@ describe('the table of SDD 5.3', () => {
       expect(result(await does(name))).toEqual([409, 'TURN_IN_PROGRESS']);
     expect((await does('abandon')).answer.status).toBe('abandoned');
     expect(await saved(visit.id)).not.toHaveProperty('claim');
+  });
+
+  test('a real emergency waits for no turn, also during a break, and that turn is not saved any more', async () => {
+    for (const status of ['active', 'paused']) {
+      const { visit, does, phone, device } = await visiting();
+      const claim = { token: 'x', turnId: newId(), until: new Date(Date.now() + MINUTE), device: 1 };
+      await change(visit.id, { claim, status });
+      const { status: http, answer } = await does('stop');
+      expect([http, answer.status]).toEqual([200, 'stopped']);
+      const doc = await saved(visit.id);
+      expect(doc).not.toHaveProperty('claim');
+      expect(doc).not.toHaveProperty('openKey');
+      // Asked again, because the answer got lost: the same answer, and nothing changes.
+      expect(await does('stop')).toMatchObject({ status: 200, answer });
+      expect(await saved(visit.id)).toEqual(doc);
+      expect((await get(phone, visit.id, device)).answer).toMatchObject({ status: 'stopped', turns: [] });
+    }
   });
 
   test('a claim that ran out blocks nothing, and cannot be used after a pause', async () => {
