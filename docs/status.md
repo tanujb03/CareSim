@@ -82,6 +82,8 @@ The targets of the product spec (section 6) and the limits of the design (sectio
 
 | Item | Since | Plan |
 |---|---|---|
+| When a goal was shown by naming a secret that was never told, an assessor reads another first result than the true one, without a word about it. A trainee reads none | S3-12 | With the assessor's own pages |
+| Whoever compares the answers of the API before and after a review could notice that a first result went missing. The page does not show it | S3-12 | Known limit |
 | Without an AI the landing page hears only fixed phrases. Kind words that fit none of them get an answer and have no effect; hurtful ones are not heard at all | S3-11 | Known limit |
 | When centres are created by the platform (`centres.create`), a real one must never get the code DEMO | S3-11 | The chapter that builds it |
 | What was made in the demo by a guest who set work as a trainer cannot be visited by the same guest as a trainee: they go in from Practise | S3-11 | Known limit |
