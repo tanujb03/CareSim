@@ -300,6 +300,28 @@ describe('INV-12: a result is never overwritten', () => {
   });
 });
 
+test('before the rules have looked, nobody can say that a visit is reviewed', async () => {
+  const one = await centre();
+  const id = await one.played();
+  const early = await one.complete(id);
+  expect([early.status, early.body.code]).toEqual([409, 'INVALID_STATE']);
+  await work();
+  expect((await one.complete(id)).body.visit.status).toBe('reviewed');
+});
+
+test('a photo from the start of a visit is kept until its review, and no longer', async () => {
+  const one = await centre();
+  const [id, other] = [await one.ready(), await one.ready()];
+  for (const attemptId of [id, other])
+    await raw('photos').insertOne({ _id: newId(), attemptId, centreId: one.centreId } as { _id: string });
+  await one.complete(id);
+  expect(
+    (await raw<{ _id: string; attemptId: string }>('photos').find({ centreId: one.centreId }).toArray()).map(
+      ({ attemptId }) => attemptId,
+    ),
+  ).toEqual([other]);
+});
+
 describe('scores first', () => {
   const waiting = { scoresFirst: 'waiting' } as const;
 
@@ -547,6 +569,17 @@ describe('INV-13: a group', () => {
     expect((await one.attempt(fine))?.status).toBe('reviewed');
     for (const id of [visits['Safety concern'], visits.Disagrees, unopened])
       expect((await one.attempt(id))?.status).toBe('debriefed');
+  });
+
+  test('INV-13 that a colleague has opened a visit is not enough', async () => {
+    const one = await centre();
+    const id = await one.played();
+    await one.get(id, one.colleague);
+    await work();
+    await work();
+    await one.get(id, one.colleague);
+    expect((await one.group([id])).body.skipped).toEqual([{ attemptId: id, why: 'Not opened yet' }]);
+    expect((await one.group([id], one.colleague)).body.marked).toEqual([id]);
   });
 
   test('INV-13 a changed result does not make something unsafe safe', async () => {
