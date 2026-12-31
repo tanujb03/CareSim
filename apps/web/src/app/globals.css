@@ -265,6 +265,8 @@ html:has(.foot-bar) {
   z-index: 2;
   inset: var(--space-4) var(--space-4) auto;
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   justify-content: space-between;
   pointer-events: none;
 }
@@ -274,6 +276,7 @@ html:has(.foot-bar) {
 }
 .visit-top-right {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 .visit-top .btn {
@@ -283,6 +286,30 @@ html:has(.foot-bar) {
 .visit-words {
   position: absolute;
   inset: auto 0 var(--dado-phone);
+  display: flex;
+  flex-direction: column;
+}
+/* A very long line is read by scrolling in its strip, so that his name, the buttons and the bar stay where they are. */
+.visit-below {
+  flex: none;
+}
+.visit-strip,
+.visit-strip > .line {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.visit-strip .spoken {
+  overflow: auto;
+}
+.visit[data-view="talking"] .visit-words {
+  max-height: calc(100% - var(--dado-phone) - var(--target) - var(--space-12));
+}
+.visit[data-view="typing"] .visit-strip .spoken {
+  max-height: 5lh;
+}
+.visit[data-cramped] .visit-strip .spoken {
+  max-height: 3lh;
 }
 .visit-below {
   display: grid;
@@ -297,9 +324,6 @@ html:has(.foot-bar) {
 }
 .visit-strip:not(:empty) {
   order: -1;
-}
-.visit[data-view="talking"] .visit-words {
-  display: grid;
 }
 .visit-strip > .line {
   z-index: 1;
@@ -363,6 +387,11 @@ html:has(.foot-bar) {
   position: relative;
   inset: auto;
 }
+/* On a small phone the lower end of the sheet has to be scrolled to, and never his name and words. */
+.visit[data-view="typing"] .visit-words {
+  flex: none;
+  padding-top: var(--space-6);
+}
 .visit[data-view="typing"] .visit-below {
   display: contents;
 }
@@ -377,11 +406,6 @@ html:has(.foot-bar) {
 }
 .visit[data-cramped] .visit-sheet {
   padding-block: var(--space-3);
-}
-/* On a small phone the lower end of the sheet has to be scrolled to, and never his name and words. */
-.visit[data-cramped] .visit-words {
-  flex: none;
-  padding-top: var(--space-6);
 }
 .visit[data-cramped] .visit-sheet textarea {
   height: calc(2lh + var(--space-6));
@@ -402,10 +426,15 @@ html:has(.foot-bar) {
   bottom: var(--talk-bar-wide);
 }
 .visit[data-view="wide"] .visit-words {
-  inset: 42% var(--space-4) auto 55%;
-  display: grid;
+  inset: calc(var(--target) + var(--space-8)) var(--space-4) calc(var(--talk-bar-wide) + var(--space-3)) 55%;
   gap: var(--space-3);
-  justify-items: start;
+  align-items: flex-start;
+}
+/* It begins below his face. What is long pushes it up. */
+.visit[data-view="wide"] .visit-words::before {
+  content: "";
+  order: -2;
+  flex: 0 1000 38%;
 }
 .visit[data-view="wide"] .visit-below {
   min-height: 0;
@@ -423,8 +452,9 @@ html:has(.foot-bar) {
 }
 .visit-bar--wide {
   align-items: flex-end;
-  height: var(--talk-bar-wide);
-  padding: 0 var(--space-12) var(--space-3);
+  height: auto;
+  min-height: var(--talk-bar-wide);
+  padding: var(--space-3) var(--space-12);
 }
 .visit-bar--wide .field {
   flex: 1;
@@ -447,5 +477,6 @@ html:has(.foot-bar) {
   .visit[data-view="talking"] :is(.visit-room, .visit-words, .visit-bar) {
     position: relative;
     inset: auto;
+    max-height: none;
   }
 }

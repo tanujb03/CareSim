@@ -110,6 +110,9 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   /** Turns that were sent and have no answer yet. */
   let talking = 0;
+  /** A movement that is on its way, and the words that were said meanwhile. They come after it. */
+  let moving: Promise<unknown> | undefined;
+  let next: Said | undefined;
   /**
    * Until then he may still answer something that this page did not say: it was closed or loaded again in the middle of a
    * turn. So we ask for it more often.
@@ -129,6 +132,7 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
   function stop(): void {
     work.abort();
     work = new AbortController();
+    next = undefined;
     clearTimeout(timer);
     giveUpTab();
   }
@@ -214,7 +218,7 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     if ('elsewhere' in answer) take(answer);
     else if (answer.n >= standing.attempt.n) {
       if (answer.n > standing.attempt.n) answerUntil = 0;
-      hold({ ...standing.attempt, ...answer });
+      hold(answer);
     }
   }
 
@@ -237,6 +241,11 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
   const mark = (to: Pick<Here, 'saying' | 'resting' | 'back'>) => {
     if (standing.at === 'here') show({ ...standing, ...to });
   };
+  /** Words that wait for a movement stand on the page, and not the movement. */
+  const showSaying = (said: Said | undefined, trouble?: Trouble) => {
+    const shown = next ?? said;
+    mark({ saying: shown && { said: shown, ...(trouble ? { trouble } : {}) } });
+  };
   const nIs = () => (standing.at === 'here' ? standing.attempt.n : undefined);
 
   /** Sends one turn once, and shows what comes back. */
@@ -254,12 +263,14 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
             const { turn, closed, ended, safetyStop } = heard.data;
             const over = safetyStop ? ('stopped' as const) : ('completed' as const);
             const end = { status: closed ? over : status, ...(ended ? { endedAs: ended } : {}) };
-            const { nudge: _, ...before } = standing.attempt;
-            const nudge = turn.nudge ? { nudge: turn.nudge } : {};
+            // Without a new one there is none: what helped before the turn says nothing about now.
+            const { nudge: _, hint: __, ...before } = standing.attempt;
+            const { nudge, hint } = turn;
+            const helps = { ...(nudge ? { nudge } : {}), ...(hint === undefined ? {} : { hint }) };
             const all = [...turns.filter(({ turnId }) => turnId !== turn.turnId), turn];
             const spokenTurns = before.spokenTurns + (turn.body ? 0 : 1);
-            show({ ...standing, saying: undefined });
-            here({ ...before, ...nudge, spokenTurns, turns: all, n: turn.n, ...end });
+            showSaying(undefined);
+            here({ ...before, ...helps, spokenTurns, turns: all, n: turn.n, ...end });
           }
           hear(heard);
         }),
@@ -300,7 +311,7 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
       const found = await askFor(turnId);
       if (found === 'saved' || hasTurn(turnId)) return true;
       if (found === 'unknown') return false;
-      mark({ saying: { said } });
+      showSaying(said);
       await waitFor(LOOK_AGAIN, { signal: mine.signal });
     }
     return false;
@@ -332,16 +343,22 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
         const code = codeOf(error);
         const passes = troubleOf(error, failures);
         if (passes) {
-          mark({ saying: { said, ...(passes.trouble ? { trouble: passes.trouble } : {}) } });
+          showSaying(said, passes.trouble);
           await waitFor(passes.wait, {
             ...{ signal: mine.signal, hurry: hurry.signal },
             orOnline: code === 'UNREACHABLE',
           });
           hurry = new AbortController();
         } else if (code === 'INVALID_STATE' && isPausedIn(error)) {
-          // Nobody said anything for 30 minutes. "The page resumes, then sends the same turnId again" (API 5).
-          await resumed();
+          // They have just begun a break, and that was faster than this turn: it waits for them. Otherwise nobody said
+          // anything for 30 minutes. "The page resumes, then sends the same turnId again" (API 5).
+          if (standing.at === 'here' && standing.resting) await afterBreak();
+          else await resumed();
           continue;
+        } else if (code === 'INTERNAL') {
+          // It may be saved all the same. Only what is not saved goes back to the person.
+          if (await isSaved(turnId, said)) return;
+          throw error;
         } else if (code !== 'TURN_IN_PROGRESS' && code !== 'TURN_LOST' && code !== 'TURN_OUT_OF_ORDER') throw error;
         if (await isSaved(turnId, said)) return;
         if (passes) {
@@ -363,7 +380,8 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     const { text } = said;
     talking += 1;
     if (text !== undefined) keys.keepUnsaved(id, { turnId, n, text });
-    mark({ saying: { said }, ...(text === undefined ? {} : { back: undefined }) });
+    showSaying(said);
+    if (text !== undefined) mark({ back: undefined });
     try {
       await sayUntilSaved(turnId, n, said, hear, isAgain);
       if (text !== undefined && !mine.signal.aborted) keys.dropUnsaved(id);
@@ -375,20 +393,20 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     } finally {
       talking -= 1;
       if (!mine.signal.aborted) {
-        mark({ saying: undefined });
+        showSaying(undefined);
         // Somebody may have taken the visit while nobody was listening.
         if (standing.at === 'here' && !isOver(standing.attempt)) beat();
       }
     }
   }
   /** What was said before this page was opened, and is perhaps not saved. */
-  function goOnSaying({ turns, status }: Attempt): void {
+  function goOnSaying({ turns, status, n }: Attempt): void {
     const unsaved = keys.unsavedOf(id);
     if (!unsaved) return;
-    const { turnId, n, text, isBack } = unsaved;
+    const { turnId, text, isBack, isNew } = unsaved;
     if (turns.some((turn) => turn.turnId === turnId) || isOver({ status })) keys.dropUnsaved(id);
     else if (isBack) mark({ back: { text } });
-    else void sayIt(turnId, n, { text, input: 'text' }, () => {}, true);
+    else void sayIt(turnId, isNew ? n : unsaved.n, { text, input: 'text' }, () => {}, true);
   }
   const isPausedIn = (error: unknown) =>
     error instanceof CallFailed && error.details !== undefined && Reflect.get(error.details, 'status') === 'paused';
@@ -518,8 +536,24 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
      * `hear` gets each event as it comes.
      */
     async say(said: Said, hear: Hear = () => {}): Promise<void> {
-      if (standing.at !== 'here' || talking > 0) return;
-      await sayIt(newId(), standing.attempt.n, said, hear);
+      if (standing.at !== 'here') return;
+      const turnId = newId();
+      if (talking === 0) {
+        const saying = sayIt(turnId, standing.attempt.n, said, hear);
+        moving = said.text === undefined ? saying : undefined;
+        return saying;
+      }
+      // Words after a movement that is not saved yet. They are safe at once, and are said after it.
+      if (said.text === undefined || !moving || next) return;
+      const mine = work;
+      next = said;
+      keys.keepUnsaved(id, { turnId, n: standing.attempt.n, text: said.text, isNew: true });
+      showSaying(said);
+      await moving.catch(() => undefined);
+      if (mine.signal.aborted) return;
+      next = undefined;
+      const n = nIs();
+      if (n !== undefined) await sayIt(turnId, n, said, hear);
     },
     /** The person has thrown away the words that came back. */
     dropBack(): void {

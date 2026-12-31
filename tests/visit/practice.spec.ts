@@ -17,6 +17,7 @@ const NAMES = [
   'none',
   'asleep',
   'moved',
+  'long',
 ] as const;
 type Name = (typeof NAMES)[number];
 const SCENARIO = '0193f2a0-6688-7abc-8def-012345678939';
@@ -146,6 +147,32 @@ test('the keyboard of a phone never covers his words, the field or the button', 
           return box && box.y >= 0 && box.y + box.height <= height;
         })
         .toBe(true);
+  }
+});
+
+test('however long he speaks, his name, the buttons and the bar stay where they are', async ({ browser }) => {
+  const page = await begin(browser, 'long');
+  // The longest line that a scenario may hold (500 characters).
+  await page.locator('.line .spoken').evaluate((line) => {
+    line.textContent = 'Every morning it is the same. '.repeat(17).slice(0, 500);
+  });
+  for (const [width, height] of [
+    [1280, 800],
+    [1024, 768],
+    [390, 844],
+    [360, 640],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(page.locator(`.visit[data-view=${width < 760 ? 'talking' : 'wide'}]`)).toBeVisible();
+    const place = async (one: string) => {
+      const box = await page.locator(one).first().boundingBox();
+      return { top: box?.y ?? Number.NaN, bottom: (box?.y ?? Number.NaN) + (box?.height ?? 0) };
+    };
+    const bar = await place('.visit-bar');
+    expect(bar.bottom).toBeCloseTo(height, 0);
+    expect((await place('.line .who')).top).toBeGreaterThan((await place('.visit-top button')).bottom);
+    expect((await place('.visit-below')).bottom).toBeLessThanOrEqual(bar.top);
+    await page.getByRole('button', { name: 'Break' }).click({ trial: true });
   }
 });
 

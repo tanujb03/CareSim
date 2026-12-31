@@ -323,17 +323,6 @@ describe('his level', () => {
     expect(said.at(-1)).toEqual({ body: [{ event: 'came_to_level', source: 'key' }] });
   });
 
-  test('words that follow a movement at once are not lost', async () => {
-    isWide = true;
-    await open();
-    await key('ArrowDown', field());
-    await type('May I?');
-    await act(async () => fireEvent.submit(field()));
-    expect(said).toHaveLength(1);
-    await act(async () => end.saved());
-    expect(said.at(-1)).toEqual({ text: 'May I?', input: 'text' });
-  });
-
   test('keys do nothing to somebody who is typing', async () => {
     isWide = true;
     await open();

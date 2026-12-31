@@ -45,7 +45,8 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
-| Another tab of the same browser keeps the key of a visit, and words that are not saved, until it is closed, if somebody signs out elsewhere. No page shows them to the next person | S3-06 | S6-05 |
+| A device that has just lost a visit can still hear one body cue, if the visit moved while he was listening. His answer never reaches it | S3-06 | One look at the database before each cue would close it. The lead decides |
+| A tab keeps the key of a visit, and words that are not saved, until it is closed, if a sign-in runs out or somebody signs out in another tab. No page shows them to the next person | S3-06 | S6-05 |
 | In the scenario of the bath he begins with trust 4 of 10, so the room starts at the middle of its five steps and not at the wary one of the picture Practice | S3-06 | It stays, or the author begins lower |
 | The keyboard of a phone was tried by making the window lower, not on a real phone | S3-06 | S1-11, part B |
 | The name of another trainee, if somebody says it on a visit, reaches the AI service. The names of the trainee, the trainers and managers don't | S3-04 | More names would also hide more ordinary words. Look again if a class uses it and it happens |

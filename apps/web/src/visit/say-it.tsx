@@ -2,7 +2,7 @@
 import { LIMITS, masked } from '@caresim/contracts';
 import { control } from '@caresim/copilot';
 import { Button, DemoLabel, TextField } from '@caresim/ui';
-import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useProblem } from '../language/problems.ts';
 import type { whoOf } from './scene.ts';
@@ -28,16 +28,6 @@ export function useWordsToSay(visit: Visit, back: Here['back']) {
       setText((since) => [back.text, since].filter(Boolean).join(' '));
     }
   }
-  // One after the other: a movement that is still on its way must not swallow the words that come after it.
-  const line = useRef<Promise<unknown>>(Promise.resolve());
-  const next = useCallback(
-    (said: Said) => {
-      const doing = line.current.then(() => visit.say(said));
-      line.current = doing.catch(() => undefined);
-      return doing;
-    },
-    [visit],
-  );
 
   const words = text.trim();
   /** Gives false if nothing was sent: there is something to look at first. */
@@ -49,7 +39,7 @@ export function useWordsToSay(visit: Visit, back: Here['back']) {
       return false;
     }
     setText('');
-    void next({ text: words, input: 'text' });
+    void visit.say({ text: words, input: 'text' });
     return true;
   };
   const type = (now: string) => {
@@ -58,7 +48,7 @@ export function useWordsToSay(visit: Visit, back: Here['back']) {
     if (!now.trim()) visit.dropBack();
   };
   /** Only a movement. If it cannot be sent, he has not seen it, and it can simply be done again. */
-  const move = (body: Body) => next({ body: [body] }).catch(() => undefined);
+  const move = (body: Body) => visit.say({ body: [body] }).catch(() => undefined);
   return {
     text,
     type,
@@ -118,8 +108,10 @@ export function SayIt(props: SayItProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (wait) return;
-    if (words.say()) onSaid();
-    else field()?.focus();
+    const isSaid = words.say();
+    if (isSaid) onSaid();
+    // The button cannot be pressed while he thinks, and must not take the focus with it.
+    if (!isSaid || wide) field()?.focus();
   };
   const wrong = words.isTooLong
     ? general('PAYLOAD_TOO_LARGE')

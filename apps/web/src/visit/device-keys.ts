@@ -8,6 +8,8 @@ export type Unsaved = {
   readonly turnId: string;
   readonly n: number;
   readonly text: string;
+  /** It was never sent: a movement before it was still on its way. Then only its place in the visit may change. */
+  readonly isNew?: boolean;
   /** It cannot be said any more as this turn: the words belong to the person again. */
   readonly isBack?: boolean;
 };
