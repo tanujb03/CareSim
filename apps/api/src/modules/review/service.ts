@@ -10,7 +10,7 @@ import { feedbackWords, LANGUAGES, type Language, loadMessages, type Messages, R
 import type { ClientSession, Db, MongoClient } from 'mongodb';
 import type { z } from 'zod';
 import { now } from '../../clock.ts';
-import type { AttemptDoc, DebriefDoc, ReviewStep } from '../../data/collections.ts';
+import type { AttemptDoc, ReviewStep } from '../../data/collections.ts';
 import { createGoalWords } from '../../data/goal-words.ts';
 import { createMessages } from '../../data/messages.ts';
 import { scoped, together } from '../../data/repository.ts';
@@ -35,7 +35,6 @@ import {
   openedBy,
   resultsNow,
   revOf,
-  type Steps,
   scoresDiffer,
   stepsOf,
 } from './steps.ts';

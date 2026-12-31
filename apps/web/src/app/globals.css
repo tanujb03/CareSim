@@ -800,4 +800,12 @@ html:has(.foot-bar) {
   .batch-main .on-phone-visit {
     text-align: left;
   }
+  .batch-wide {
+    display: none;
+  }
+}
+@media (min-width: 761px) {
+  .batch-phone {
+    display: none;
+  }
 }

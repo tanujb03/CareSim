@@ -225,8 +225,8 @@ function People({ id, name, numbers, onOpen }: PeopleProps) {
       cell: ({ finished }) =>
         finished !== undefined && (
           <>
-            <span className="max-[760px]:hidden">{finished}</span>
-            <span className="min-[761px]:hidden">{t('finishedShort', { n: finished })}</span>
+            <span className="batch-wide">{finished}</span>
+            <span className="batch-phone">{t('finishedShort', { n: finished })}</span>
           </>
         ),
     },
