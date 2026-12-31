@@ -114,7 +114,8 @@ test('INV-04 what was changed after a reviewer opened it is not approved, and ha
   await sendForReview(page);
 
   await press(reviewer, 'Approve version 1');
-  await expect(reviewer.getByText('Version 1 has changed since you opened it. Read it again.')).toBeVisible();
+  // The button that was pressed has gone. The sentence takes its place, and is on the screen.
+  await expect(reviewer.getByText('Version 1 has changed since you opened it. Read it again.')).toBeFocused();
   await expect(reviewer.getByRole('checkbox', { checked: true })).toHaveCount(0);
   const { status } = await (await page.request.get(`/api/v1${studioOf(address)}`)).json();
   expect(status).toBe('in_review');

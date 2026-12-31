@@ -4,6 +4,10 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-413 | 8 | On a screen narrower than 280 px, a phone at twice its size, every part of a row in a list has a line of its own | Two columns | Each had room for one letter |
+| B-412 | 8 | A visit that only tried a version is no "best ending" in the list for practising | Counting it | It is counted nowhere (design 5.1) |
+| B-411 | 8 | In the list for practising, the door of a paused scenario stays open for whoever is inside a visit with it. It leads back to that visit | A field of its own for the open visit | The contract has none, and without a door nobody could finish what they may finish |
+| B-410 | 8 | Whoever asks to start a paused scenario while inside a visit with it gets `ATTEMPT_OPEN` with that visit, not `SCENARIO_SUSPENDED` | Refusing first | Attempts in progress may finish (design 5.1), and "Knock and go in" must lead there |
 | B-409 | 8 | A visit that tries a version keeps the way back to the review in this tab only, and only for kind `preview` | In the address, or in the database | An address could be made to lead elsewhere. In another tab it leads home |
 | B-408 | 8 | The checker of the review page is the API's own run, asked once for each `rev`. When a reviewer has used up the ten runs of a minute, the page asks again by itself | The walk in the browser | The reviewer reads the same result that the approval will use |
 | B-407 | 8 | The four boxes and the languages a reviewer has read are closed to the Copilot | Letting it prepare them | They say what a person has looked at. Nobody can say that for them (INV-10) |

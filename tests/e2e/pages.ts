@@ -1,5 +1,5 @@
 import { loadMessages } from '@caresim/lang';
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { type Staff, signIn, someTrainee } from './people.ts';
 
 const { recorded } = await loadMessages('en');
@@ -56,7 +56,7 @@ export async function sendForReview(page: Page, note = ''): Promise<string> {
   await page.getByRole('button', { name: 'Send for review' }).click();
   await page.getByLabel('What should the reviewer look at?').fill(note);
   await page.getByRole('button', { name: 'Send it' }).click();
-  await page.getByText('Sent. A content reviewer looks at it now.').waitFor();
+  await expect(page.getByText('Sent. A content reviewer looks at it now.')).toBeFocused();
   const [, id, n] = /scenarios\/([\w-]+)\/versions\/(\d+)/.exec(page.url()) ?? [];
   return `/reviews/${id}/${n}`;
 }

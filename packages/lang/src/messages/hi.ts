@@ -601,6 +601,7 @@ export const hi: Draft = {
     discarding: { title: null, says: null, saysOnly: null, do: null, keep: null, done: null },
     whyNeeded: null,
     version: null,
+    aDraft: null,
     statusOf: { draft: null, in_review: null, approved: null, published: null, suspended: null, retired: null },
     saving: null,
     savedNow: null,

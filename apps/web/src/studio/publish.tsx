@@ -60,7 +60,7 @@ function Open({ me, version: one, scenario: all }: Shown) {
           <ApprovedBy version={one} /> {one.findingsAre === 'full' && t('publishing.fine')}
         </p>
       ) : (
-        <p>{t('publishing.is', { n, status: t(`statusOf.${status}`) })}</p>
+        <p>{t('publishing.is', { n, status: t(status === 'draft' ? 'aDraft' : `statusOf.${status}`) })}</p>
       )}
       <Changes version={one} scenario={all} />
       <p className="flex flex-wrap gap-4">

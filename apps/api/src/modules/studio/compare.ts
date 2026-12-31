@@ -37,7 +37,8 @@ export function changesBetween(
   const quoted = (text: string) => fillIn(words.quoted, { text });
   const found: string[] = [];
   const tell = (sentence: string, values: Record<string, string>) => {
-    const line = fillIn(sentence, values);
+    // A wording that ends with its own full stop needs no second one.
+    const line = fillIn(sentence, values).replaceAll(/([.!?…।]”)\. /g, '$1 ');
     found.push(mark + line.charAt(0).toUpperCase() + line.slice(1));
   };
 

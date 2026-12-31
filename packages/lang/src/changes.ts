@@ -19,9 +19,10 @@ const ENGLISH = {
   yes: 'yes',
   no: 'no',
   and: '{first} and {last}',
+  // They stand inside a sentence too. The first letter of a sentence is made a capital where it is told.
   kinds: {
-    ...{ characters: 'The person', facts: 'The fact', vars: 'The number', stages: 'The moment', rules: 'A rule' },
-    ...{ events: 'What somebody does,', endings: 'The ending', hints: 'The hint', criteria: 'The goal' },
+    ...{ characters: 'the person', facts: 'the fact', vars: 'the number', stages: 'the moment', rules: 'a rule' },
+    ...{ events: 'what somebody does,', endings: 'the ending', hints: 'the hint', criteria: 'the goal' },
   },
   parts: {
     ...{ title: 'The title', briefing: 'The briefing', contentNote: 'The note on the contents', setting: 'The room' },

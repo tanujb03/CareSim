@@ -73,14 +73,14 @@ function apart({ code, place }: Finding): [string, string[]] {
 }
 
 /**
- * What is worth showing. While a draft is written, it is no news that nobody has approved a language yet, so then it
- * is shown only if something in it is missing.
+ * What is worth showing. While a draft is written, it is no news that nobody has approved a language yet, nor
+ * while a reviewer decides on it. Then it is shown only if something in it is missing.
  */
-export function worthShowing(content: ScenarioContent, findings: readonly Finding[], isDraft: boolean): Fault[] {
+export function worthShowing(content: ScenarioContent, findings: readonly Finding[], isUndecided: boolean): Fault[] {
   const faults = new Map<string, Fault>();
   for (const one of findings) {
     const [, of = ''] = one.place.split('.');
-    if (one.code === 'CHK-15' && isDraft && missingIn(content, of).length === 0) continue;
+    if (one.code === 'CHK-15' && isUndecided && missingIn(content, of).length === 0) continue;
     const [key, languages] = apart(one);
     const first = faults.get(key);
     faults.set(key, first ? { ...first, languages: [...first.languages, ...languages] } : { ...one, languages });

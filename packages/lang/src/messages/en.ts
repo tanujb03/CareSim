@@ -660,6 +660,7 @@ export const en = {
       done: 'Draft {n} is gone.',
     },
     whyNeeded: 'Say why in a few words.',
+    aDraft: 'a draft',
     version: 'Version {n}, {status}.',
     statusOf: {
       draft: 'draft',

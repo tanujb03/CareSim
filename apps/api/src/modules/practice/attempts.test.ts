@@ -49,8 +49,8 @@ function justBefore(meanwhile: () => Promise<unknown>): Db {
 }
 
 /** A trainee on a phone, in a batch, and a scenario they may practise. */
-async function trainee(more: Partial<VersionDoc> = {}) {
-  const who = await person();
+async function trainee(more: Partial<VersionDoc> = {}, centreId = newId()) {
+  const who = await person({ centreId });
   const batchId = await batch(who.centreId, [], [who]);
   const phone = newVisitor();
   await phone.signIn(who.login);
@@ -239,6 +239,15 @@ describe('starting', () => {
     const { scenarioId } = who.version;
     await saveVersion(db, who.centreId, { scenarioId, n: 1 });
     expect(result(await start(who.phone, free(who)))).toEqual([409, 'SCENARIO_SUSPENDED']);
+    // Somebody else inside changes nothing for this person.
+    const inside = await trainee({}, who.centreId);
+    const asked = free(inside);
+    expect((await start(inside.phone, asked)).status).toBe(201);
+    await raw('scenarioVersions').updateOne({ _id: inside.version._id }, { $set: { status: 'suspended' } });
+    expect(await start(inside.phone, free(inside))).toMatchObject({
+      ...{ status: 409, answer: { code: 'ATTEMPT_OPEN', details: { attemptId: asked.id } } },
+    });
+    expect(result(await start(who.phone, free(inside)))).toEqual([409, 'SCENARIO_SUSPENDED']);
     for (const status of ['draft', 'in_review', 'approved', 'retired'] as const) {
       const hidden = await saveVersion(db, who.centreId, { status });
       expect(result(await start(who.phone, free({ version: hidden })))).toEqual([404, 'NOT_FOUND']);
@@ -423,6 +432,13 @@ describe('starting a visit that was set', () => {
   test('SCENARIO_SUSPENDED, CLASS_CODE_INVALID, and a language that was not set', async () => {
     const paused = await set({}, { status: 'suspended' });
     expect(result(await start(paused.phone, assigned(paused.assignment)))).toEqual([409, 'SCENARIO_SUSPENDED']);
+    const inside = await set();
+    const begun = assigned(inside.assignment);
+    expect((await start(inside.phone, begun)).status).toBe(201);
+    await raw('scenarioVersions').updateOne({ _id: inside.version._id }, { $set: { status: 'suspended' } });
+    expect(await start(inside.phone, assigned(inside.assignment))).toMatchObject({
+      ...{ status: 409, answer: { code: 'ATTEMPT_OPEN', details: { attemptId: begun.id } } },
+    });
     const watched = await set({ supervised: true });
     const code = { classCode: '123456' };
     expect(result(await start(watched.phone, assigned(watched.assignment)))).toEqual([409, 'CLASS_CODE_INVALID']);

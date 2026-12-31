@@ -60,6 +60,9 @@ export async function mustAllowCamera(
   if (camera === 'presence_photo') await consents.mustHave(caller, 'start_photo');
 }
 
+/** One open visit of free practice for each scenario and person. */
+export const freeKey = ({ userId }: Session, scenarioId: string): string => `f:${scenarioId}:${userId}`;
+
 export function createStart({ client, db, identity }: PracticeParts) {
   const scopes = createScopes(db);
   const attempts = scoped(db, 'attempts');
@@ -90,6 +93,13 @@ export function createStart({ client, db, identity }: PracticeParts) {
     if (!languages.includes(language)) throw wrongField('language', 'not_offered');
   }
 
+  /** Nobody new comes in while a scenario is paused. Whoever is inside already is led back to their visit (SDD 5.1). */
+  async function pausedFor(caller: Session, openKey: string): Promise<ApiError> {
+    const inside = await attempts.find(scopes.self(caller), { openKey });
+    if (!inside || !isOpen(inside)) return new ApiError('SCENARIO_SUSPENDED');
+    return new ApiError('ATTEMPT_OPEN', { details: { attemptId: inside._id } });
+  }
+
   async function planAssigned(caller: Session, asked: Asked): Promise<Plan> {
     const { assignmentId: id = '' } = asked;
     const [assignment] = await setFor(caller, { _id: id });
@@ -98,14 +108,15 @@ export function createStart({ client, db, identity }: PracticeParts) {
     const { scenarioId, version: n, mode, camera } = assignment;
     const version = await versions.find(scopes.centre(caller), { scenarioId, n });
     if (!version) throw new Error('A visit was set with a version that is not there');
-    if (version.status === 'suspended') throw new ApiError('SCENARIO_SUSPENDED');
+    const openKey = `a:${id}:${caller.userId}`;
+    if (version.status === 'suspended') throw await pausedFor(caller, openKey);
     mustOffer(assignment.languages, asked);
     // Nobody can have a code yet: S5-05 makes them.
     if (assignment.supervised) throw new ApiError('CLASS_CODE_INVALID');
     await mustAllowCamera(identity, caller, camera);
     const own = assignment.exceptions?.find(({ traineeId }) => traineeId === caller.userId);
     const limit = mode === 'independent' ? (own?.limit ?? assignment.limit) : undefined; // SDD 5.4
-    return { version, mode, assignment, limit, openKey: `a:${id}:${caller.userId}` };
+    return { version, mode, assignment, limit, openKey };
   }
 
   /** The newest version that was ever open to trainees decides, so pausing it does not open an older one. */
@@ -126,7 +137,7 @@ export function createStart({ client, db, identity }: PracticeParts) {
   async function liveVersion(caller: Session, scenarioId: string): Promise<VersionDoc> {
     const live = liveOf(await versions.list(scopes.centre(caller), { scenarioId, status: { $in: [...WERE_OPEN] } }));
     if (!live || live.status === 'retired') throw new ApiError('NOT_FOUND');
-    if (live.status === 'suspended') throw new ApiError('SCENARIO_SUSPENDED');
+    if (live.status === 'suspended') throw await pausedFor(caller, freeKey(caller, scenarioId));
     return live;
   }
 
@@ -136,7 +147,7 @@ export function createStart({ client, db, identity }: PracticeParts) {
     mustOffer((await offered(caller))(version), asked);
     if (kind === 'demo') return { version, mode: 'free', openKey: `d:${caller.guestVisit}` };
     if (await isClosedFor(caller, scenarioId)) throw new ApiError('PRACTICE_CLOSED');
-    return { version, mode: 'free', openKey: `f:${scenarioId}:${caller.userId}` };
+    return { version, mode: 'free', openKey: freeKey(caller, scenarioId) };
   }
 
   async function planPreview(caller: Session, asked: Asked, session?: ClientSession): Promise<Plan> {

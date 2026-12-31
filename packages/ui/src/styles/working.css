@@ -115,6 +115,17 @@
       display: block;
     }
   }
+  /* A phone at twice its size: two columns would leave room for one letter in each. */
+  @media (max-width: 280px) {
+    .table--lines tbody tr,
+    .table--lines tbody tr:has(.on-phone-act) {
+      grid-template: none;
+    }
+    .table--lines tbody tr > * {
+      grid-area: auto;
+      justify-self: start;
+    }
+  }
 
   .nav {
     position: relative;

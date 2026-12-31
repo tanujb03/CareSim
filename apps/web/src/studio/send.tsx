@@ -4,7 +4,7 @@ import { control } from '@caresim/copilot/studio';
 import { Button, OpenDialog, TextField } from '@caresim/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useAction } from '../api/action.ts';
 import { codeOf, useSend } from '../api/data.ts';
@@ -24,15 +24,16 @@ export function SendForReview({ me, version: { scenarioId: id, n }, mayPress, sa
   const problem = useProblem();
   const [send, data, router] = [useSend(), useQueryClient(), useRouter()];
   const [said, setSaid] = useState<string>();
+  const told = useRef<HTMLParagraphElement>(null);
   const { report } = useStudio().checking;
   const [isAsking, setAsking] = useState(false);
   const [note, setNote] = useState('');
   const { run, busy, error, clear } = useAction(async () => {
     // Without this the reviewer would get what was there before the last words. The page says why it is not saved.
     if (!(await saver.settle())) return setAsking(false);
-    const told = note.trim();
+    const words = note.trim();
     try {
-      const sent = await send('versions.submit', { params: { id, n }, body: told ? { note: told } : {} });
+      const sent = await send('versions.submit', { params: { id, n }, body: words ? { note: words } : {} });
       data.setQueryData(versionKey(me, id, n), sent);
       void data.invalidateQueries({ queryKey: SCENARIOS });
       setSaid(t(sent.status === 'in_review' ? 'sent' : 'published'));
@@ -56,6 +57,7 @@ export function SendForReview({ me, version: { scenarioId: id, n }, mayPress, sa
           label={t('send')}
           onClick={() => {
             clear();
+            setSaid(undefined);
             setAsking(true);
           }}
         />
@@ -63,14 +65,19 @@ export function SendForReview({ me, version: { scenarioId: id, n }, mayPress, sa
       <p role="alert" className="small empty:hidden">
         {!isAsking && wrong}
       </p>
-      <p role="status" className="small empty:hidden">
+      <p ref={told} role="status" tabIndex={-1} className="small empty:hidden">
         {said}
       </p>
       {isAsking && (
         <OpenDialog
           title={t('sendTitle', { n })}
           says={t('sendSays')}
-          returnTo={() => document.querySelector<HTMLElement>('[data-control="studio.send"]')}
+          // Once it is sent, the button is gone. Then what was said takes its place.
+          returnTo={() =>
+            told.current?.textContent
+              ? told.current
+              : document.querySelector<HTMLElement>('[data-control="studio.send"]')
+          }
           onClose={() => setAsking(false)}
           acts={
             <>

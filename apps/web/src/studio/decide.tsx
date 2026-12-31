@@ -1,7 +1,7 @@
 'use client';
 import type { Me, Scenario, Version } from '@caresim/contracts';
 import { control } from '@caresim/copilot/studio';
-import { Button, Checkbox, DemoLabel, PickOne, TextField } from '@caresim/ui';
+import { Button, Checkbox, DemoLabel, PickOne, TextField, TriangleAlertIcon } from '@caresim/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
@@ -38,7 +38,7 @@ export default function Decide({ id, n }: { id: string; n: number }) {
 function Open({ me, version: one, scenario: all }: { me: Me; version: Version; scenario: Scenario }) {
   const t = useTranslations('studio');
   const { n, rev, status, note, wrote, content } = one;
-  const name = one.author?.name ?? t('judging.someone');
+  const name = one.author?.name || t('judging.someone');
   const [did, setDid] = useState<Decision>();
   // It may be sent back, changed and sent again while this page is open. Then what was ticked was about something else.
   const [opened] = useState(rev);
@@ -48,6 +48,11 @@ function Open({ me, version: one, scenario: all }: { me: Me; version: Version; s
   useEffect(() => {
     if (did) said.current?.focus();
   }, [did]);
+  const changed = useRef<HTMLParagraphElement>(null);
+  // The button that was pressed has gone with what was ticked. Whoever is busy elsewhere on the page stays there.
+  useEffect(() => {
+    if (isChanged && document.activeElement === document.body) changed.current?.focus();
+  }, [isChanged]);
   return (
     <>
       <p className="crumb">
@@ -63,7 +68,11 @@ function Open({ me, version: one, scenario: all }: { me: Me; version: Version; s
         {note ? t('judging.byNote', { name, note }) : t('judging.by', { name })}
       </p>
       <div role="alert" className="empty:hidden">
-        {isChanged && <p className="card">{t('judging.isChanged', { n })}</p>}
+        {isChanged && (
+          <p ref={changed} tabIndex={-1} className="card">
+            {t('judging.isChanged', { n })}
+          </p>
+        )}
       </div>
       <div className="cols-side">
         <div className="grid gap-6">
@@ -81,7 +90,7 @@ function Open({ me, version: one, scenario: all }: { me: Me; version: Version; s
               <p ref={said} tabIndex={-1}>
                 {did
                   ? t(did === 'approve' ? 'judging.didApprove' : 'judging.didReturn', { n, name })
-                  : t('judging.over', { n, status: t(`statusOf.${status}`) })}
+                  : t('judging.over', { n, status: t(status === 'draft' ? 'aDraft' : `statusOf.${status}`) })}
               </p>
             )}
           </div>
@@ -90,6 +99,14 @@ function Open({ me, version: one, scenario: all }: { me: Me; version: Version; s
     </>
   );
 }
+
+/** As under every other field. */
+const Wrong = ({ words }: { words: string }) => (
+  <span className="wrong" role="alert">
+    <TriangleAlertIcon />
+    {words}
+  </span>
+);
 
 /** The API walks it once more, so that nobody decides on what a browser found some time ago. */
 function Checker({ version: { scenarioId: id, n, rev, content } }: { version: Version }) {
@@ -278,7 +295,7 @@ function Yours({ me, version: one, name, onDone }: YoursProps) {
                 />
               );
             })}
-            {isAsked && isMissing.languages && <p role="alert">{t('judging.languageNeeded')}</p>}
+            {isAsked && isMissing.languages && <Wrong words={t('judging.languageNeeded')} />}
           </fieldset>
           <fieldset className="field">
             <legend>{t('judging.looks')}</legend>
@@ -292,7 +309,7 @@ function Yours({ me, version: one, name, onDone }: YoursProps) {
                 wrong={isAsked && isMissing.looks && !looked.includes(look)}
               />
             ))}
-            {isAsked && isMissing.looks && <p role="alert">{t('judging.looksNeeded')}</p>}
+            {isAsked && isMissing.looks && <Wrong words={t('judging.looksNeeded')} />}
           </fieldset>
         </>
       )}
