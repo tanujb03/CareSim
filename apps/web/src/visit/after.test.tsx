@@ -138,6 +138,18 @@ test('while the feedback is prepared a lamp says so, and it asks every 2 seconds
   expect(asked()).toBe(ready);
 });
 
+test('with the rules alone it looks for more by itself, but not for ever: on a day without AI calls nothing comes', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  call.mockResolvedValue(READY);
+  await show();
+  await act(() => vi.advanceTimersByTimeAsync(15 * 60_000));
+  const asked = () => call.mock.calls.filter(([route]) => route === 'debrief.get').length;
+  const before = asked();
+  expect(before).toBeGreaterThan(30);
+  await act(() => vi.advanceTimersByTimeAsync(5 * 60_000));
+  expect(asked()).toBe(before);
+});
+
 test('nobody said a word: nothing is asked, and only where tries count does it say that none was used', async () => {
   call.mockResolvedValue({ ...READY, status: 'ready', selfRating: undefined, nothingSaid: true });
   await show({ spokenTurns: 0 });

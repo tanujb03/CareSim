@@ -130,7 +130,7 @@ test('INV-01 a turn with nothing in it says that something was missed, and never
 
 test('one point at a time; a line that is proven stands before what to do', async () => {
   await show();
-  expect(screen.getByText('Shall we go later?')).toBeTruthy();
+  expect(screen.getByText('Shall we go later?').closest('dd')?.className).toBe('quote');
   expect(screen.queryByText('ask before acting')).toBeNull();
   expect(screen.getByText('1 of 2 points')).toBeTruthy();
   press('Next point');
@@ -139,7 +139,8 @@ test('one point at a time; a line that is proven stands before what to do', asyn
   expect(screen.getByRole('heading', { name: 'You gave an order' })).toBeTruthy();
   cleanup();
   await show({ points: [{ ...ORDER, instead: 'ask before acting' }] });
-  expect(screen.getByText('ask before acting')).toBeTruthy();
+  // Letters of something said are only for a line to say.
+  expect(screen.getByText('ask before acting').closest('dd')?.className).toBe('todo');
   expect(screen.queryByRole('button', { name: 'Next point' })).toBeNull();
 });
 
@@ -179,12 +180,24 @@ test('INV-12 disagreeing: one sentence, sent once, and the point stays with a no
   fireEvent.click(sheet.getByRole('button', { name: 'Send to Kavita' }));
   expect(send).not.toHaveBeenCalled();
   const field = sheet.getByRole('textbox');
+  // No AI service reads along. The sheet lies outside the page that says so.
+  expect(field.closest('[data-private]')).not.toBeNull();
   fireEvent.change(field, { target: { value: ' I had asked twice. ' } });
 
   // The answer is lost. The same words again are the same disagreement, and other words are another one.
   send.mockRejectedValue(new CallFailed('UNREACHABLE', 'r'));
   fireEvent.click(sheet.getByRole('button', { name: 'Send to Kavita' }));
   await sheet.findByRole('alert');
+  fireEvent.click(sheet.getByRole('button', { name: 'Send to Kavita' }));
+  await waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+  await sheet.findByRole('alert');
+  fireEvent.change(field, { target: { value: ' I had asked twice! ' } });
+  fireEvent.click(sheet.getByRole('button', { name: 'Send to Kavita' }));
+  await waitFor(() => expect(send).toHaveBeenCalledTimes(3));
+  await sheet.findByRole('alert');
+  const [first, same, other] = send.mock.calls.map(([, { body }]) => body.id);
+  expect([same === first, other === first]).toEqual([true, false]);
+  fireEvent.change(field, { target: { value: ' I had asked twice. ' } });
   fireEvent.click(sheet.getByRole('button', { name: 'Never mind' }));
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'I disagree' })));
   press('I disagree');
