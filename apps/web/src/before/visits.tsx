@@ -57,7 +57,7 @@ export function Visits({ visits }: { visits: readonly Assignment[] }) {
       {waiting.length === 0 && (
         <div className="empty">
           <span className="clay empty-stool" />
-          <h2 className="heading">{t('garlands')}</h2>
+          <h2 className="heading">{t('whenever')}</h2>
           <p className="body">{t('onYourOwn')}</p>
           <Button control={control('visits.practise')} label={t('practise')} href="/practise" />
         </div>

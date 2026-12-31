@@ -174,6 +174,29 @@ test('INV-12 who has reviewed it: nobody yet, one of two, or a trainer with a no
   expect(screen.getByText('Kavita can read this')).toBeTruthy();
 });
 
+test('INV-12 a result that the trainer changed stands there with its reason and the first result, and no other goal does', async () => {
+  type Goal = Debrief['criteria'][number];
+  const goal: Omit<Goal, 'text' | 'source'> = {
+    ...{ criterionId: 'c1', result: 'shown', evidence: [{ turn: 1 }], certainty: 'clear', official: false },
+  };
+  await show({
+    criteria: [
+      { ...goal, text: 'Asks before acting', source: 'trainer', aiResult: 'partly_shown', reason: 'You asked twice.' },
+      { ...goal, criterionId: 'c2', text: 'Gives him time', source: 'trainer', reason: 'You waited.' },
+      { ...goal, criterionId: 'c3', text: 'Uses clear steps', source: 'ai' },
+    ],
+  });
+  const rows = within(screen.getByRole('heading', { name: 'What your trainer changed' }).parentElement as HTMLElement);
+  expect(rows.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+    'Asks before actingNow: Shown.“You asked twice.”The AI said: Partly shown.',
+    'Gives him timeNow: Shown.“You waited.”The AI gave no result.',
+  ]);
+  expect(screen.queryByText('Uses clear steps')).toBeNull();
+  cleanup();
+  await show();
+  expect(screen.queryByText('What your trainer changed')).toBeNull();
+});
+
 test('INV-12 disagreeing: one sentence, sent once, and the point stays with a note', async () => {
   await show();
   press('I disagree');

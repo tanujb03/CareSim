@@ -165,6 +165,7 @@ function Page({ attempt, feedback, turn, pointId, isNew, onTurn, onPoint, onComp
       ))}
       <div className="feedback-cols">
         <div className="feedback-part">
+          <Changed criteria={feedback.criteria} language={language} />
           {wentWell.length > 0 && (
             <section className="feedback-part">
               <h2 className="title">{t('well')}</h2>
@@ -310,6 +311,33 @@ function Page({ attempt, feedback, turn, pointId, isNew, onTurn, onPoint, onComp
         />
       )}
     </div>
+  );
+}
+
+/** What the trainer sees differently, each with the first result beside it and the reason (INV-12). No other goal is here. */
+function Changed({ criteria, language }: { criteria: Debrief['criteria']; language: string }) {
+  const t = useTranslations('feedback');
+  const results = useTranslations('review.whole');
+  const changed = criteria.filter(({ source }) => source === 'trainer');
+  if (changed.length === 0) return null;
+  return (
+    <section className="feedback-part">
+      <h2 className="title">{t('changed')}</h2>
+      <ul className="list">
+        {changed.map(({ criterionId, text, result, aiResult, reason }) => (
+          <li key={criterionId}>
+            <span>
+              <span lang={language}>{text}</span>
+              <span className="block">{t.rich('now', { result: results(result), b: (words) => <b>{words}</b> })}</span>
+              {reason !== undefined && <span className="block">“{reason}”</span>}
+              <span className="small soft block">
+                {aiResult === undefined ? t('firstNone') : t('first', { result: results(aiResult) })}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

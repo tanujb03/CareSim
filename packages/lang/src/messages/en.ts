@@ -299,7 +299,7 @@ export const en = {
   },
   visits: {
     none: 'Nobody is expecting you today',
-    garlands: 'Your finished visits hang in Garlands',
+    whenever: 'Practise whenever you like',
     onYourOwn: 'You can always practise with someone on your own. Only you will see it.',
     expecting:
       '{count, plural, =1 {One person is} =2 {Two people are} =3 {Three people are} =4 {Four people are} =5 {Five people are} =6 {Six people are} =7 {Seven people are} =8 {Eight people are} =9 {Nine people are} =10 {Ten people are} other {# people are}} expecting you',
@@ -1789,6 +1789,11 @@ export const en = {
     next: 'Work on this next',
     count: '{n} of {all} points',
     nextPoint: 'Next point',
+    // A result that the trainer changed. The first one stays beside it (INV-12).
+    changed: 'What your trainer changed',
+    now: 'Now: <b>{result}</b>.',
+    first: 'The AI said: {result}.',
+    firstNone: 'The AI gave no result.',
     path: 'The path not taken',
     compare: 'Compare the two paths',
     disagreed: 'You disagreed. {names} will answer',
