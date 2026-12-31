@@ -782,7 +782,9 @@
    "Mood 1 to 5 changes light, body, colour and sound over 1.5 s",
    "He says it again: press his paper strip",
    "He looks at you when you say nothing for a while (nudge)",
-   "Low level: still pictures, cross-faded"
+   "Low level: still pictures, cross-faded",
+   "Sound off: the button says “Sound is off”, with the crossed-out loudspeaker",
+   "For Mr. Joshi the buttons and lines say “him”, for Meera, her mother and Mrs. Fernandes “her”, for two people in the room “them”. It follows the figure"
   ],
   "notes": [
    "No garland, score or number is shown during a visit.",
@@ -891,7 +893,9 @@
   "states": [
    "Over 8 s: he looks down and stays silent. No sound and no line",
    "Connection lost: asks for the saved turn; if it was never saved, sends it again with the same ID",
-   "AI busy: a prepared line is used and the turn still counts"
+   "AI busy: a prepared line is used and the turn still counts",
+   "Every AI service fails: “Taking a moment. Your message is safe.” stays, and after a minute there is “Try again”",
+   "No AI call is left today: “Practice is busy today.”, at once"
   ],
   "notes": [
    "The cue arrives before any words, so waiting looks like a person thinking."
@@ -1000,7 +1004,9 @@
    }
   ],
   "states": [
-   "Pasted text is recorded in independent visits only, and the trainee was told"
+   "Pasted text is recorded in independent visits only, and the trainee was told",
+   "The help follows the language of the visit. Hindi: “Hindi, English letters, or both”. Marathi: “Marathi, English letters, or both”. English: none",
+   "The words hold what looks like a phone number, an ID number or an email. Nothing is sent, and under the field stands: “This looks like a real phone number, ID number or email. Please take it out. If you leave it in, it is hidden before anything is saved.” The next press sends"
   ],
   "notes": [
    "The picture moves up so that the phone keyboard never covers his words."
