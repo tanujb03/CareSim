@@ -58,7 +58,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | A note at the end of a review is sent before the visit is marked. If the marking is refused because somebody changed something, and the trainer then writes the note anew, the trainee gets both | S3-10 | Known limit. The same words stay one note |
 | Before a trainer has given their own scores, the visit shows them "Perhaps not safe, at turn 3". It comes from what an AI heard, but is never held back, because of INV-13 | S3-10 | The lead decides |
 | The page "You score first" is closed to the Copilot in its scores and in the words of the goals. Comments and going to a turn are open there | S3-10 | S4-03 |
-| On a phone, a goal or a person on the page of a batch opens below the whole list. The focus goes there and back | S3-10 | S6-06, or when somebody trips over it |
+| On a phone, a goal or a person on the page of a batch opens below the whole list. The focus goes there and back | S3-10 | Known limit |
 | `copilot.spec.ts`, "a finding on Check that names a secret": failed once in a whole run, because the emptied words of a fact had not reached Check after 30 seconds, and passed 28 times after it. Perhaps a change is lost when somebody leaves the page at once | S3-10 | Look at how the studio saves |
 | What a guest of the demo may do in a review is not looked at yet | S3-10 | S3-11 |
 | Feedback that was opened cannot be read without internet yet | S3-09 | S6-05 |
