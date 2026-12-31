@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.23",
+    "version": "1.24",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -11665,6 +11665,11 @@
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                   },
+                  "rev": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
                   "criterionId": {
                     "type": "string",
                     "format": "uuid",
@@ -11697,6 +11702,7 @@
                 },
                 "required": [
                   "id",
+                  "rev",
                   "criterionId",
                   "result",
                   "reason",
@@ -11731,7 +11737,7 @@
             "$ref": "#/components/responses/NOT_FOUND"
           },
           "409": {
-            "$ref": "#/components/responses/INVALID_STATE.SCORES_FIRST.ID_IN_USE"
+            "$ref": "#/components/responses/INVALID_STATE.SCORES_FIRST.EDIT_CONFLICT.ID_IN_USE"
           },
           "413": {
             "$ref": "#/components/responses/PAYLOAD_TOO_LARGE"
@@ -11849,7 +11855,7 @@
             "$ref": "#/components/responses/NOT_FOUND"
           },
           "409": {
-            "$ref": "#/components/responses/ID_IN_USE"
+            "$ref": "#/components/responses/INVALID_STATE.ID_IN_USE"
           },
           "413": {
             "$ref": "#/components/responses/PAYLOAD_TOO_LARGE"
@@ -11924,6 +11930,11 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "rev": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
                   "strengths": {
                     "maxItems": 3,
                     "type": "array",
@@ -11935,6 +11946,7 @@
                   }
                 },
                 "required": [
+                  "rev",
                   "strengths"
                 ],
                 "additionalProperties": false
@@ -11966,7 +11978,7 @@
             "$ref": "#/components/responses/NOT_FOUND"
           },
           "409": {
-            "$ref": "#/components/responses/INVALID_STATE.SCORES_FIRST"
+            "$ref": "#/components/responses/INVALID_STATE.SCORES_FIRST.EDIT_CONFLICT"
           },
           "413": {
             "$ref": "#/components/responses/PAYLOAD_TOO_LARGE"
@@ -19055,6 +19067,9 @@
                     "not_enough_evidence",
                     "not_applicable"
                   ]
+                },
+                "reason": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -19559,6 +19574,9 @@
                     "not_enough_evidence",
                     "not_applicable"
                   ]
+                },
+                "reason": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -19783,6 +19801,266 @@
               "additionalProperties": false
             }
           },
+          "rev": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "visit": {
+            "type": "object",
+            "properties": {
+              "trainee": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "title": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "assigned",
+                  "free",
+                  "branch",
+                  "preview",
+                  "demo"
+                ]
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "guided",
+                  "independent",
+                  "free"
+                ]
+              },
+              "language": {
+                "type": "string",
+                "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?$"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "paused",
+                  "completed",
+                  "debriefed",
+                  "reviewed",
+                  "abandoned",
+                  "stopped"
+                ]
+              },
+              "started": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "nth": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "tries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "freeTries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "trainee",
+              "title",
+              "kind",
+              "mode",
+              "language",
+              "status",
+              "started"
+            ],
+            "additionalProperties": false
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "criterionId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "official": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "criterionId",
+                "text",
+                "official"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "scoresNeeded": {
+            "type": "boolean",
+            "const": true
+          },
+          "scores": {
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "criterionId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    },
+                    "result": {
+                      "type": "string",
+                      "enum": [
+                        "shown",
+                        "partly_shown",
+                        "not_shown",
+                        "not_observed",
+                        "not_enough_evidence",
+                        "not_applicable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "criterionId",
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "by": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              }
+            },
+            "required": [
+              "results",
+              "by",
+              "at"
+            ],
+            "additionalProperties": false
+          },
+          "perhapsUnsafe": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "turn": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "text": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "turn",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "trust": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "turn": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "before": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "after": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10
+                }
+              },
+              "required": [
+                "turn",
+                "before",
+                "after"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "garland": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "bloom",
+                "half",
+                "droop",
+                "knot"
+              ]
+            }
+          },
+          "strengths": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
           "turns": {
             "type": "array",
             "items": {
@@ -19820,6 +20098,10 @@
                     "not_enough_evidence",
                     "not_applicable"
                   ]
+                },
+                "notJudged": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "trainer": {
                   "type": "string",
@@ -19870,7 +20152,6 @@
               "required": [
                 "id",
                 "criterionId",
-                "ai",
                 "trainer",
                 "reason",
                 "evidence",
@@ -19974,10 +20255,11 @@
           }
         },
         "required": [
-          "status",
-          "version",
           "disagreements",
           "trainerNotes",
+          "rev",
+          "visit",
+          "goals",
           "turns",
           "overrides",
           "comments",
@@ -20616,8 +20898,8 @@
           }
         }
       },
-      "INVALID_STATE.SCORES_FIRST.ID_IN_USE": {
-        "description": "INVALID_STATE, SCORES_FIRST, ID_IN_USE",
+      "INVALID_STATE.SCORES_FIRST.EDIT_CONFLICT.ID_IN_USE": {
+        "description": "INVALID_STATE, SCORES_FIRST, EDIT_CONFLICT, ID_IN_USE",
         "content": {
           "application/json": {
             "schema": {
@@ -20626,8 +20908,8 @@
           }
         }
       },
-      "INVALID_STATE.SCORES_FIRST": {
-        "description": "INVALID_STATE, SCORES_FIRST",
+      "INVALID_STATE.SCORES_FIRST.EDIT_CONFLICT": {
+        "description": "INVALID_STATE, SCORES_FIRST, EDIT_CONFLICT",
         "content": {
           "application/json": {
             "schema": {

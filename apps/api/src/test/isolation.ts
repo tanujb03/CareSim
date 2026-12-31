@@ -190,6 +190,12 @@ const BODIES: { readonly [K in RouteId]?: unknown } = {
   'attempts.turn': { turnId: newId(), n: 1, text: 'Namaste', input: 'text' },
   'debrief.selfRate': { answer: 3 },
   'debrief.disagree': { id: newId(), about: { pointId: newId() }, note: 'He laughed.' },
+  'review.scores': { results: [{ criterionId: newId(), result: 'shown' }] },
+  'review.override': {
+    ...{ id: newId(), rev: 0, criterionId: newId(), result: 'shown', reason: 'She did ask.', evidence: [1] },
+  },
+  'review.comment': { id: newId(), text: 'Well done.' },
+  'review.complete': { rev: 0, strengths: [] },
 };
 
 /** The same for a question in the address. */
@@ -311,6 +317,18 @@ const INSIDE: Inside = {
     });
     const about = field === 'criterionId' ? { criterionId } : { pointId };
     return { params, body: { id: newId(), about, note: 'He laughed.' }, by: ['trainee'] };
+  },
+  // One visit that waits, of one person, for one assignment of one batch.
+  'review.queue': async (db, centre, field) => {
+    const { params: { id = '' } = {} } = (await ITEMS.attempts?.(db, centre)) ?? {};
+    const assignmentId = newId();
+    await db.collection<Doc>('attempts').updateOne({ _id: id }, { $set: { assignmentId } });
+    const all = { batchId: centre.batchId, traineeId: centre.memberOf.trainee, assignmentId };
+    return { query: Object.fromEntries(Object.entries(all).filter(([name]) => name === field)) };
+  },
+  'review.completeGroup': async (db, centre) => {
+    const { params: { id = '' } = {} } = (await ITEMS.attempts?.(db, centre)) ?? {};
+    return { body: { attemptIds: [id] } };
   },
   // The trainer leaves, and the work goes to a second one.
   'people.remove': async (db, centre) => {

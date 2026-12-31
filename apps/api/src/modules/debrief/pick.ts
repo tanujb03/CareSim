@@ -59,6 +59,10 @@ export function pickByRules({ content, attempt, turns, path }: Visit): RulesPart
     points: mistakes(content, clear, turns).map((one) => withTellingRules(content, withBestFirst(one, path))),
     // Every one, on its own. It is never weighed against anything good (INV-13).
     safety: clear.filter(isUnsafe).map((one) => withTellingRules(content, asHappened(one))),
+    // Not told as something that happened, and not lost either: a person has to look at it.
+    perhapsUnsafe: seen
+      .filter((one) => one.certainty === 'uncertain' && isUnsafe(one))
+      .map((one) => withTellingRules(content, asHappened(one))),
     missedSomething: content.facts.some(({ id, visibility }) => visibility === 'hidden' && !facts.includes(id)),
     ...(path.found === 'moments' ? { path: { moments: path.moments } } : {}),
     // "There was no better path" is only true if we know what they did. Nothing at all may have been recognised.

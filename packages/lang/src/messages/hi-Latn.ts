@@ -1064,6 +1064,14 @@ export const hiLatn: Draft = {
         move: { moved: null, reopened: null },
       },
       debrief: { disagree: null },
+      review: {
+        get: null,
+        scores: null,
+        override: null,
+        comment: null,
+        complete: null,
+        completeGroup: null,
+      },
       batches: {
         create: null,
         update: null,
@@ -1211,6 +1219,15 @@ export const hiLatn: Draft = {
     },
   },
   message: { visit_reviewed: null, visit_ready: null, visit_stopped: null },
+  notMarked: {
+    safety: null,
+    disagreement: null,
+    uncertain: null,
+    scoresFirst: null,
+    scoresDiffer: null,
+    notOpened: null,
+    reviewed: null,
+  },
   stop: {
     emergency: null,
     abuse: null,

@@ -223,7 +223,7 @@ test.for([
     if (!played.ok) throw new Error('The rules do not settle');
     const { state, events, ran } = played;
     expect(state.facts).not.toContain(fact);
-    const doc = { state, language: 'en' };
+    const doc = { state, language: 'en', status: 'completed', spokenTurns: 1 } as const;
     const attempt = attemptOf(await saveVersion(db, newId()), { centreId: newId(), traineeId: newId() });
     const turn = turnOf(attempt, { state, events, ran });
     for (const viewer of ['traineeAfter', 'assessor'] as const) {
@@ -278,7 +278,9 @@ test('INV-01: an author’s own event whose ID or name holds a secret never told
     ],
   });
   const shownTo = (viewer: Viewer, facts: string[] = []) =>
-    turnsFor(viewer, { state: { ...start, facts }, language: 'en' }, content, [turn])[0];
+    turnsFor(viewer, { state: { ...start, facts }, language: 'en', status: 'completed', spokenTurns: 1 }, content, [
+      turn,
+    ])[0];
 
   for (const viewer of ['traineeAfter', 'assessor'] as const)
     expect(shownTo(viewer), viewer).toMatchObject({

@@ -9,9 +9,11 @@ import { createScopes } from '../../data/scope.ts';
 import { ApiError } from '../../http/errors.ts';
 import type { AuditOfCall } from '../../http/router.ts';
 import type { Session } from '../../http/session.ts';
+import { newId } from '../../ids.ts';
 import { viewerOf } from '../practice/attempts.ts';
-import { maySee } from '../practice/who-sees.ts';
-import { BY_AI, BY_RULES, createAskForDebrief, firstVersion } from './ask.ts';
+import { maySee, mustScoreFirst } from '../practice/who-sees.ts';
+import { createReadReview } from '../review/read.ts';
+import { createAskAgain, firstVersion } from './ask.ts';
 import { debriefOf } from './view.ts';
 
 type Parts = { readonly client: MongoClient; readonly db: Db; readonly wake?: (() => void) | undefined };
@@ -27,7 +29,8 @@ export function createDebrief({ client, db, wake = () => undefined }: Parts) {
     scoped(db, 'debriefs'),
   ];
   const goalWords = createGoalWords(db);
-  const asked = createAskForDebrief(db);
+  const askAgain = createAskAgain(db, wake);
+  const reviewOf = createReadReview(db);
 
   async function read(caller: Session, id: string, options: { readonly session?: ClientSession } = {}) {
     const scope = await scopes.attempt(caller, id);
@@ -38,6 +41,8 @@ export function createDebrief({ client, db, wake = () => undefined }: Parts) {
     if (!FINISHED.includes(attempt.status))
       throw new ApiError('INVALID_STATE', { details: { status: attempt.status } });
     if (!maySee(viewer, 'feedback')) throw new ApiError('FORBIDDEN');
+    // The evidence says that the scores come first. This way round it would show what the AI thinks.
+    if (mustScoreFirst(viewer, attempt)) throw new ApiError('INVALID_STATE', { details: { status: attempt.status } });
     const doc = await debriefs.find(scope, { attemptId: id }, options);
     // They say first how it went (SDD 11.3). Not on a visit without a word, and not when an author tries a draft out.
     const mustRate =
@@ -46,7 +51,10 @@ export function createDebrief({ client, db, wake = () => undefined }: Parts) {
   }
   type Read = Awaited<ReturnType<typeof read>>;
 
-  async function shown(caller: Session, { attempt, doc }: Pick<Read, 'attempt' | 'doc'>): Promise<Debrief> {
+  async function shown(
+    caller: Session,
+    { scope, attempt, doc }: Pick<Read, 'scope' | 'attempt' | 'doc'>,
+  ): Promise<Debrief> {
     const version = await versions.get(scopes.centre(caller), attempt.versionId);
     const language = LANGUAGES.find((one) => one === attempt.language) ?? 'en';
     const [words, wording] = await Promise.all([
@@ -54,15 +62,9 @@ export function createDebrief({ client, db, wake = () => undefined }: Parts) {
       goalWords(caller, [version], attempt.language),
     ]);
     const isPaused = version.status === 'suspended';
-    return debriefOf({ attempt, content: version.content, isPaused, doc, words, goalWords: wording });
-  }
-
-  /** What is missing is asked for again: of a visit from before there was feedback, or one that has failed. */
-  async function askAgain({ attempt, doc }: Read): Promise<void> {
-    if (doc?.byAi) return;
-    if (!doc?.byRules) await asked.byRules(attempt);
-    await asked.anew(doc?.byRules ? BY_AI : BY_RULES, attempt._id);
-    wake();
+    // What a trainer has done is there once they are finished with it. Before that they may still think again.
+    const review = attempt.status === 'reviewed' ? (await reviewOf(caller, scope, attempt._id)).shown : undefined;
+    return debriefOf({ attempt, content: version.content, isPaused, doc, words, goalWords: wording, review });
   }
 
   /** One's own visit. Whoever trains somebody neither rates nor disagrees for them. */
@@ -75,7 +77,7 @@ export function createDebrief({ client, db, wake = () => undefined }: Parts) {
   return {
     async get(caller: Session, id: string): Promise<Debrief | { selfRatingNeeded: true }> {
       const one = await read(caller, id);
-      await askAgain(one);
+      await askAgain(one.attempt, one.doc);
       return one.mustRate ? { selfRatingNeeded: true } : shown(caller, one);
     },
 
@@ -90,7 +92,7 @@ export function createDebrief({ client, db, wake = () => undefined }: Parts) {
         // It may come before the feedback itself is there.
         if (!doc) await debriefs.create(scope, firstVersion(id), {}, { session });
         const selfRating = { answer: rating.answer, ...(rating.note === undefined ? {} : { note: rating.note }) };
-        return { attempt, doc: await debriefs.note(scope, firstVersion(id)._id, { selfRating }, { session }) };
+        return { scope, attempt, doc: await debriefs.note(scope, firstVersion(id)._id, { selfRating }, { session }) };
       });
       return shown(caller, one);
     },
@@ -119,8 +121,10 @@ export function createDebrief({ client, db, wake = () => undefined }: Parts) {
           { disagreements: [...doc.disagreements, { id: given.id, about: given.about, note: given.note }] },
           { session },
         );
+        // A trainer who completes the review in this moment hears of it first.
+        await attempts.note(scope, id, { reviewChange: newId() }, { session });
         await audit.record({ target: { kind: 'attempt', id }, after: { about: given.about } }, { session });
-        return { attempt, doc: saved };
+        return { scope, attempt, doc: saved };
       });
       return shown(caller, one);
     },

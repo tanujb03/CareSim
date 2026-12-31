@@ -4,6 +4,8 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
+**S3-10**, the trainer's review. The server side is there, and no page yet. By calling the API, a trainer gets the finished visits of their batches, the unsafe ones first, reads all about one, and changes a result with a reason: the first result and every changed one stay. One visit in ten is scored before anything of the AI is told. Notes and new results reach the trainee when the review is complete. Several visits can be marked together, but never one with something to look at, and the answer says why. The numbers of a batch keep what an AI said and what a trainer confirmed apart. API contract 1.24, system design 1.26. Next: the pages.
+
 **S3-04**, the AI of a visit. With a key in the settings, one job hears what the trainee did, and only with a quote from their own words. The other answers as the person in the scene, who is never given a secret that is still locked. A reply that gives something away or makes something up is asked for again, and then a prepared line stands in. A real emergency stops a visit at once, and hurtful words at the third turn. No name, ID or centre leaves for a service. Without a key, `pnpm dev` answers with the stand-in. Measured on 31 December with made-up lines: both models hear about equally well, 28 and 29 of 32 unsafe acts. qwen3.8-27b listens, so that the two share the day's free calls. The aim of 95% is not reached. gpt-oss-120b speaks English, Hindi and Hinglish. In Marathi prepared sentences speak. What comes out on a turn is now really told, or a prepared sentence tells it.
 
 **S2-09**, Mr. Joshi's voice: Tanuj chose a ready one by ear on Day 4, Sarvam Bulbul v3, speaker `rahul`. `tools/voice-lines.mjs` makes the lines. Tanuj chose 40 lines one by one; the "hmm" is left out. The files stay outside the repository, because its terms forbid handing them out, so S5 needs a place for them.
@@ -50,6 +52,11 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
+| A set visit that stopped for abuse sends its trainer a message, and one that stopped for an emergency sends none. So a trainer who sees a stopped visit without a message can guess. Design 18 wants the message | S3-10 | Known limit |
+| The trainee's page says "Kavita reads this first in the review" and that she will answer. After the review that is not true: a disagreement then changes nothing. It should say "Kavita can read this" | S3-10 | The page of the review, S3-10 |
+| No page of the web app says `tells_secret`, `not_a_goal`, `no_such_turn`, `not_shown` or `incomplete` in words yet | S3-10 | The page of the review, S3-10 |
+| The queue is sorted in the server's memory, from all visits a trainer may review. Fine for hundreds, not for many thousands | S3-10 | When a centre is that large |
+| What a guest of the demo may do in a review is not looked at yet | S3-10 | S3-11 |
 | Feedback that was opened cannot be read without internet yet | S3-09 | S6-05 |
 | "Go back to that moment", "See it through his eyes", tips on the voice and "What was noted on this visit" are not on the page yet | S3-09 | S5-06, S6-01, S5-05 |
 | The pictures of DebriefLaptop and Disagree are older than their words | S3-09 | Made again when the pictures are |
@@ -57,10 +64,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | The Hindi and Marathi of those sentences has not been read by a person yet | S3-04 | Tanuj reads it with the other texts |
 | 28 of 32 unsafe acts are heard, 88%. The aim is 95% | S3-04 | More lines and a better request, before anybody relies on it |
 | In a Marathi visit no AI speaks: both models that were tried had wrong words and wrong forms, or never stopped. A prepared sentence answers, and the Listener hears as before | S3-04 | When a model speaks Marathi well. It is one line in `ai-minds.ts` |
-| Where an author's own event would tell a trainee a secret, their goal is shown without it. The true result is saved as `goals` beside `goalsToTell`, and nobody can read it yet | S3-08 | The trainer's evidence, S3-10 |
 | Nothing of the feedback was written by a real model yet. Still to be measured with a key: ten visits read by a person (`pnpm eval debrief read`), 20 answers plain and padded (`padding`, 10% or fewer may change), ten visits judged three times (`again`). Without a key the command only says how many calls it takes | S3-08 | As soon as the keys are there |
-| A visit whose AI part never came stays `completed`, and is never `debriefed`. A trainer must be able to review it all the same | S3-08 | With the review, S3-10 |
-| Something unsafe that the Listener heard only uncertainly is kept and not told to the trainee. The trainer has to see it | S3-08 | With the review, S3-10 |
 | The feedback's words are in English only. In Hindi, Hinglish and Marathi the trainee reads the author's sentences in their language, and ours in English | S3-08 | When Tanuj has read the English ones |
 | A trainee cannot get the class code from anybody in the app: no page of a trainer shows it. The field for it is there | S3-07 | S5-05 |
 | A door that opens only after another visit, and a door that comes back with a trainer's note, are not there. Visits have no order, and no route gives either | S3-07 | The lead decides after the full demo |
@@ -68,7 +72,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | Visits and Practise have no sparrow that rests above the bar, and no Copilot button | S3-07 | S4-03, with the panel |
 | An empty Home says that finished visits hang in Garlands. The bar has no such tab yet | S3-07 | With the page Garlands |
 | Changes that touch rules, numbers or goals still read stiffly in "what changed", such as "What shows it of the goal …" | S2-08 | When a reviewer has used it, or with S5-03 |
-| The feedback says `contentSuspended` when its scenario is paused, the trainee sees it, no page of the trainer shows it yet | S2-08 | S3-10 |
+| The feedback says `contentSuspended` when its scenario is paused, the trainee sees it, no page of the trainer shows it yet | S2-08 | The page of the review, S3-10 |
 | "This scenario is paused. No new visits for now." does not say what to do next | S3-07 | It stays: there is nothing to do but wait |
 | What was said on a stopped visit can be read on no page, and so "These words were not kept." stands nowhere yet | S3-07 | With the pages that show a past visit |
 | A visit that was given up says "The visit ends here." when it is opened again, because it may also have ended by itself after a week | S3-07 | It stays |

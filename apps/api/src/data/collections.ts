@@ -2,6 +2,7 @@ import type {
   AssignmentSettings,
   AttemptSummary,
   CentreRole,
+  Debrief,
   Framework,
   Goal,
   MoveAttempt,
@@ -178,6 +179,10 @@ export type AttemptDoc = CentreDoc & {
   claim?: ClaimDoc;
   /** Free practice is the trainee's own, until they share it. */
   shared: boolean;
+  /** One in ten, drawn by the server: the trainer scores it before they see what the AI thinks. No trainee is told. */
+  scoresFirst?: 'waiting' | 'given';
+  /** Another value with each step of a review and each disagreement, so that two of them never pass each other. */
+  reviewChange?: string;
   status: 'active' | 'paused' | 'completed' | 'debriefed' | 'reviewed' | 'abandoned' | 'stopped';
   /** The last turn, or the start before the first. Idle time is counted from here (SDD 5.3), in time.ts. */
   lastTurnAt: Date;
@@ -226,6 +231,8 @@ export type RulesPart = {
   wentWell: readonly Happened[];
   points: readonly (Happened & { id: string; quote: string })[];
   safety: readonly Happened[];
+  /** Unsafe, and heard only uncertainly. For the trainer alone, and never lost (INV-13). */
+  perhapsUnsafe?: readonly Happened[];
   missedSomething: boolean;
   /** Missing if nothing true can be said about it. */
   path?: { moments: readonly Moment[] } | { nothingBetter: true };
@@ -383,6 +390,33 @@ export type CentreSettings = {
   independentLimit: number;
 };
 
+type Result = Debrief['criteria'][number]['result'];
+/**
+ * One thing that a trainer did in the review of a visit. It is only ever added, and never changed (INV-12). So the first
+ * result, every changed one and whoever changed it can always be read. After "complete" nothing is added.
+ */
+export type ReviewDoc = OfAttempt & { by: string; createdAt: Date; did: ReviewStep };
+export type ReviewStep =
+  | {
+      kind: 'opened';
+      /** How much of the results was there: `revOf` in modules/review. */
+      read: number;
+    }
+  | { kind: 'scores'; results: { criterionId: string; result: Result }[] }
+  | {
+      kind: 'override';
+      /** Counted from 1 in each visit, so that the last one is known for certain. */
+      no: number;
+      criterionId: string;
+      /** The first result, of the rules or an AI. Missing: nobody had judged this goal. */
+      first?: Result;
+      result: Result;
+      reason: string;
+      evidence: number[];
+    }
+  | { kind: 'comment'; text: string; turn?: number }
+  | { kind: 'complete'; strengths: string[]; read: number };
+
 /** What is reached with a scope. */
 export type ScopedDocs = {
   memberships: MembershipDoc;
@@ -394,7 +428,7 @@ export type ScopedDocs = {
   attempts: AttemptDoc;
   turns: TurnDoc;
   debriefs: DebriefDoc;
-  reviews: OfAttempt & { createdAt: Date };
+  reviews: ReviewDoc;
   signals: SignalDoc;
   photos: OfAttempt & { deleteBy: Date };
   grants: GrantDoc;
@@ -443,7 +477,7 @@ export const RULES = {
   // The whole centre only to ask whether a scenario is still in use.
   assignments: { ofCentre: true, reach: { batch: 'batchId', centre: 'all' } },
   // A whole batch only to see where everybody is with a visit that was set for it. Who reads what was said is decided
-  // by the scope "attempt". S3-10 decides anew before it uses this for the contents of attempts.
+  // by the scope "attempt". The numbers of a batch take only the goals from there.
   attempts: { ofCentre: true, reach: { self: 'traineeId', attempt: '_id', batch: 'batchId' } },
   turns: { ofCentre: true, reach: { attempt: 'attemptId' } },
   debriefs: { ofCentre: true, reach: { attempt: 'attemptId' } },

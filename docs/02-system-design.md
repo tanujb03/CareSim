@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.25, locked** |
+| Version | **1.26, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -51,6 +51,7 @@
 | 1.23 | Day 8 | 10.2 | The feedback on a visit takes about 4 calls, at most 6, instead of 1 or 2 | Each better line is heard by the Listener before it is shown (10.3), and a failed one is written once more. All of it is counted | Agreed by the lead, and by Tanuj |
 | 1.24 | Day 8 | 6, 10.1, 10.3 | In a Marathi visit no AI speaks for now. A hidden fact may have `said`: what is said when it comes out and no reply of an AI can be used. A reply that should tell a fact and does not, or stands in the letters of another language, is not used | A real model said that it had told a fact when it had not, and no stage may hold a line that tells five of the eight secrets. In Marathi both models that were tried had wrong words and forms, or never stopped | Agreed by the lead |
 | 1.25 | Day 8 | 5.1, 19 | Whoever is in a visit when its scenario is paused hears nothing of it until afterwards. The mark is worked out on reading. | A notice in the middle of a hard talk disturbs, and there is nothing the trainee could do | Agreed by the lead |
+| 1.26 | Day 8 | 11.4, 16.2 | How a review is kept: records that are only ever added. What a trainer sees before scoring first. An index of `reviews` by attempt | Nothing said how two trainers at once are kept apart, or how a hidden result goes together with “safety first” | Agreed by the lead |
 
 ---
 
@@ -717,7 +718,8 @@ Until a trainer reviews it, everything carries "AI feedback, not yet reviewed".
 |---|---|
 | Queue order | Safety, then disagreements, then uncertainty, then oldest |
 | Override | A new record: old result, new result, reason, evidence, reviewer, time |
-| Scores-first sample | For 1 in 10 attempts, AI results are hidden until the trainer has scored. These become the agreement measure |
+| How it is kept | Everything a trainer does in a review is a record of its own, and is only ever added: opened, scores, new result, note, complete. After “complete” nothing is added any more. The trainee sees new results and notes only then |
+| Scores-first sample | For 1 in 10 attempts, AI results are hidden until the trainer has scored. These become the agreement measure. Drawn when the visit starts. Until then the queue shows only what is unsafe, never a disagreement or a doubt of the AI |
 | Group review | Attempts with no safety flag, uncertainty or disagreement can be marked reviewed together, after opening each |
 
 ---
@@ -1057,7 +1059,7 @@ Adding a language must not need a code change. English, Hindi, Hinglish and Mara
 | `attempts` | One practice run | trainee, version, kind, mode, status, state, turn number, device key, claim, parent, shared with trainer or not, `openKey` | unique `openKey`, only where it exists; (centre, status, updated) |
 | `turns` | History, add only | attempt, number, turn ID, text, original speech text, events, rules run, state after, reply, cue, AI record | unique (attempt, number); unique (attempt, turn ID) |
 | `debriefs` | Feedback, by version | attempt, version, criteria, points, path not taken, self-rating, disagreements | unique (attempt, version) |
-| `reviews` | Trainer decisions | attempt, reviewer, overrides, comments | (centre, created) |
+| `reviews` | Trainer decisions, add only | attempt, kind, reviewer, time, and what was decided | (centre, created); (attempt) |
 | `signals` | Integrity records | attempt, kind, count, duration, trainee's note | (attempt) |
 | `photos` | Start photos | attempt, image under 60 KB, delete-by date | automatic deletion |
 | `grants` | Access given to an outsider: assessor or care supervisor | person, kind, trainee or batch, chosen attempts, until, ended | (person, until); (centre, kind) |

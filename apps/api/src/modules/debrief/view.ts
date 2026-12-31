@@ -1,11 +1,12 @@
 import type { Debrief, ScenarioContent } from '@caresim/contracts';
 import type { FeedbackWords } from '@caresim/lang';
 import type { AttemptDoc, DebriefDoc, RulesPart } from '../../data/collections.ts';
+import type { Reviewed } from '../review/steps.ts';
 import { MOST_POINTS } from './check-judged.ts';
 import { createSentences } from './words.ts';
 
 type Shown = {
-  readonly attempt: Pick<AttemptDoc, 'language' | 'state' | 'spokenTurns'>;
+  readonly attempt: Pick<AttemptDoc, 'language' | 'state' | 'spokenTurns' | 'status'>;
   readonly content: ScenarioContent;
   /** The scenario is paused now (SDD 5.1). */
   readonly isPaused: boolean;
@@ -14,22 +15,32 @@ type Shown = {
   readonly words: FeedbackWords;
   /** The wording of each goal, by its ID. */
   readonly goalWords: ReadonlyMap<string, string>;
+  /** What a trainer has done about it, as far as this reader may know. For a trainee: nothing before it is complete. */
+  readonly review?: Reviewed | undefined;
+  /** For the trainer's evidence: the true results, and sentences that may name what was never told. Never for a trainee. */
+  readonly isForTrainer?: boolean;
 };
 
 /**
  * The feedback as the trainee and their trainer read it (SDD 11.3), in the language of the visit. Both get the same one,
  * without any fact that was never told: which one it was stands in the evidence, for the trainer alone (API 6).
  */
-export function debriefOf({ attempt, content, isPaused, doc, words, goalWords }: Shown): Debrief {
+export function debriefOf(shown: Shown): Debrief {
+  const { attempt, content, isPaused, doc, words, goalWords, review, isForTrainer = false } = shown;
   const { byRules, byAi } = doc ?? {};
   const nothingSaid = attempt.spokenTurns === 0;
-  const say = createSentences({ content, told: attempt.state.facts, language: attempt.language, words });
+  const told = isForTrainer ? content.facts.map(({ id }) => id) : attempt.state.facts;
+  const say = createSentences({ content, told, language: attempt.language, words });
   const goals = [
-    ...(byRules?.goalsToTell ?? byRules?.goals ?? []).map((one) => ({ ...one, source: 'rule' as const })),
+    ...((isForTrainer ? undefined : byRules?.goalsToTell) ?? byRules?.goals ?? []).map((one) => ({
+      ...one,
+      source: 'rule' as const,
+    })),
     ...(byAi?.goals ?? []).map((one) => ({ ...one, source: 'ai' as const })),
   ];
   return {
-    status: nothingSaid || byAi ? 'ready' : byRules ? 'partial' : 'preparing',
+    // After a review nothing is added, so nothing more is on the way.
+    status: nothingSaid || byAi || attempt.status === 'reviewed' ? 'ready' : byRules ? 'partial' : 'preparing',
     version: doc?.version ?? 1,
     ...(doc?.selfRating ? { selfRating: doc.selfRating } : {}),
     ...(isPaused ? { contentSuspended: true as const } : {}),
@@ -59,22 +70,32 @@ export function debriefOf({ attempt, content, isPaused, doc, words, goalWords }:
     })),
     // In the order of the scenario. One that only an AI can judge is missing until one has, and one whose wording names
     // what was never told is left out, as before the visit (INV-01).
-    criteria: content.criteria.flatMap(({ id, kind }) => {
+    criteria: content.criteria.flatMap(({ id, kind }): Debrief['criteria'] => {
       const text = goalWords.get(id) ?? '';
       if (say.tells(text)) return [];
+      const official = kind === 'official';
+      const first = goals.find(({ criterionId }) => criterionId === id);
+      const changed = review?.changed.get(id);
+      if (changed) {
+        const { result, reason, evidence } = changed;
+        const other = { result, reason, source: 'trainer' as const, certainty: 'clear' as const };
+        const before = first ? { aiResult: first.result } : {};
+        return [{ criterionId: id, text, ...other, evidence: evidence.map((turn) => ({ turn })), official, ...before }];
+      }
       return goals
         .filter(({ criterionId }) => criterionId === id)
         .map(({ criterionId, result, certainty, evidence, source }) => ({
           ...{ criterionId, text, result, source, certainty },
           evidence: evidence.map(({ turn, quote }) => ({ turn, ...(quote === undefined ? {} : { quote }) })),
-          official: kind === 'official',
+          official,
         }));
     }),
     missedSomething: byRules?.missedSomething ?? false,
     ...pathOf(byRules?.path, say.moment),
     tips: [],
     disagreements: [...(doc?.disagreements ?? [])],
-    trainerNotes: [],
+    ...(review?.reviewed ? { reviewed: review.reviewed } : {}),
+    trainerNotes: [...(review?.notes ?? [])],
   };
 }
 

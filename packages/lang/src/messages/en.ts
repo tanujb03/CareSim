@@ -1227,6 +1227,14 @@ export const en = {
         move: { moved: 'Moved their visit to another device', reopened: 'Opened their visit again' },
       },
       debrief: { disagree: 'Disagreed with something in their feedback' },
+      review: {
+        get: 'Opened a visit to review',
+        scores: 'Scored a visit before seeing what the AI thinks',
+        override: 'Changed a result of a visit',
+        comment: 'Wrote a note on a visit',
+        complete: 'Marked a visit as reviewed',
+        completeGroup: 'Marked a visit as reviewed, with others',
+      },
       batches: { create: 'Made {target}', update: 'Changed {target}', archive: 'Archived {target}' },
       goals: { create: 'Added a goal', update: 'Changed a goal' },
       assignments: {
@@ -1359,6 +1367,16 @@ export const en = {
     visit_reviewed: '{trainer} reviewed your visit',
     visit_ready: 'A new visit is ready',
     visit_stopped: '{name}’s visit “{title}” was stopped because of abusive language.',
+  },
+  // Why a visit was not marked with the others (screen GroupReview).
+  notMarked: {
+    safety: 'Safety concern',
+    disagreement: 'Disagrees',
+    uncertain: 'AI was unsure',
+    scoresFirst: 'You score first',
+    scoresDiffer: 'Your scores differ from the AI’s',
+    notOpened: 'Not opened yet',
+    reviewed: 'Already reviewed',
   },
   // Why a visit stopped by itself (design 18). Shown in place of an answer.
   stop: {

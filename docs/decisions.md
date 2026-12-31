@@ -4,6 +4,19 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-442 | 8 | Marking a visit as reviewed deletes its start photo in the same step | A job later | Design 16.3 keeps it until then, and no longer |
+| B-441 | 8 | The numbers of a batch take the last visit of each person that says something about a goal. `share` is of the reviewed ones, for five people or more | Every visit | Whoever has learnt it since has learnt it |
+| B-440 | 8 | An assessor reads the results that the trainee has read | The trainer's | A true result can tell a fact that was never found, which an assessor does not see (API 6) |
+| B-439 | 8 | The turn with which a visit stopped is left out for everybody but the trainee, and the mood is that before it | Hiding only an emergency | What is missing would tell the reason (design 18) |
+| B-438 | 8 | A disagreement after the review puts the visit on top of the reviewed ones, and changes nothing in it | Opening the review again | It must not get lost, and a finished review stays as it is |
+| B-437 | 8 | "Opened" counts for one trainer, and only while nothing was added since | Once opened by anybody | They mark what they have seen |
+| B-436 | 8 | A visit without the AI's part is `uncertain`, so it is never marked with a group | A flag of its own | Nobody has judged some of its goals (INV-13) |
+| B-435 | 8 | Until the scores are in, a visit has only the flags that come from something unsafe, and its turns come without events, reasons and mood changes, on every route | Hiding only the results | A flag, the order or an event says what the AI thinks. Something unsafe may never wait |
+| B-434 | 8 | One visit in ten is drawn by chance when it starts, for set visits and free practice | Working it out from the ID | Nobody can work it out, and it stays the same each time |
+| B-433 | 8 | The AI's part is saved only while the visit is `completed`. After a review it is thrown away, and the feedback says `ready` | Adding it to a finished review | Nothing changes under a trainer who has decided |
+| B-432 | 8 | `rev` is counted from the parts that are there: rules, AI, scores, disagreements, changed results. A note does not count | A number that is saved | Nothing can forget to raise it. A note changes no result |
+| B-431 | 8 | Each step of a review, and each disagreement, also writes on the visit itself | A lock, or looking twice | Of two at once the database lets one through, and the other is run again and sees it |
+| B-430 | 8 | Everything a trainer does in a review is a record of its own: opened, scores, changed result, note, complete. The shared layer refuses to change one | Fields of the feedback that are updated | The first result and every later one can always be read (INV-12) |
 | B-429 | 8 | `garland` is missing for a trainer from every visit that stopped | Leaving it out only after an emergency | The last flower, or its absence, would hint at the reason, and that is the trainee's own affair (design 18) |
 | B-428 | 8 | A visit that only tries a version has no "I disagree" | Sending it to nobody | Whoever tries it is its judge themselves |
 | B-427 | 8 | A flower on the page of a phone is 44 px wide, so eight turns nearly fit. More scroll sideways, to the turn that is meant | 38 px as in the picture | The garland's own rule, and a finger |

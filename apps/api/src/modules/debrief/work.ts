@@ -62,7 +62,8 @@ export function debriefWork({ db, ai }: { readonly db: Db; readonly ai: Ai }): J
   const byAi: JobWork = async (job) => {
     const visit = await visitOf(job);
     const found = visit?.doc?.byRules;
-    if (!visit || !found || visit.doc?.byAi) return nothingToSave;
+    // Nothing is added to a review that is complete.
+    if (!visit || !found || visit.doc?.byAi || visit.attempt.status === 'reviewed') return nothingToSave;
     const { by, id, scope, attempt, version, turns: said } = visit;
     const { content } = version;
     const about = {
@@ -81,10 +82,17 @@ export function debriefWork({ db, ai }: { readonly db: Db; readonly ai: Ai }): J
       throw error;
     });
     return async (session) => {
-      if (!(await attempts.find(scope, { _id: id }, { session }))) return;
+      // "Feedback is ready" (SDD 5.3). Without this part the visit stays "completed". If the visit is gone, or a trainer
+      // was faster and has marked it as reviewed, this part comes too late.
+      const isInTime = await attempts.noteIf(
+        scope,
+        id,
+        attemptsThatAre('completed'),
+        { status: 'debriefed' },
+        { session },
+      );
+      if (!isInTime) return;
       await debriefs.noteIf(scope, firstVersion(id)._id, { byAi: { $exists: false } }, { byAi: part }, { session });
-      // "Feedback is ready" (SDD 5.3). Without this part the visit stays "completed".
-      await attempts.noteIf(scope, id, attemptsThatAre('completed'), { status: 'debriefed' }, { session });
     };
   };
 

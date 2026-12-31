@@ -13,6 +13,7 @@ import { newId } from '../../ids.ts';
 import { newToken } from '../../keyed.ts';
 import { CLOSING, hashOfKey, isOpen } from './attempts.ts';
 import { createForTrainee } from './for-trainee.ts';
+import { isDrawn } from './sample.ts';
 import type { PracticeParts } from './service.ts';
 import { startView, titlesOf } from './view.ts';
 
@@ -30,6 +31,8 @@ const NAMED_BY = {
 export const WERE_OPEN = ['published', 'suspended', 'retired'] as const;
 /** A closed tab never blocks anyone: a new one of these ends the one before (SDD 5.3). */
 const REPLACES: readonly Kind[] = ['preview', 'demo'];
+/** A trainer reviews these, so one in ten of them is scored first (SDD 11.4). */
+const REVIEWED: readonly Kind[] = ['assigned', 'free'];
 /** So long the same request, sent again, gets the same key. Later it takes the PIN, as every other device does. */
 export const SAME_REQUEST = 2 * 60_000;
 
@@ -248,6 +251,7 @@ export function createStart({ client, db, identity }: PracticeParts) {
           ...(assignment ? { batchId: assignment.batchId } : {}),
           ...(assignment?.camera === 'presence_photo' ? { needsPhoto: true } : {}),
           camera: assignment?.camera ?? 'off',
+          ...(REVIEWED.includes(kind) && isDrawn() ? { scoresFirst: 'waiting' as const } : {}),
           device: { no: 1, hash, chance, signInId: signIn.id, since: time, turn: 0 },
         },
         { session },

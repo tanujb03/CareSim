@@ -79,9 +79,13 @@ function reachable(name: ScopedName, scope: Scope, to: 'read' | 'change'): Docum
   };
 }
 
-/** "Turns are only ever added. No turn is edited or removed, except by a privacy deletion" (INV-05). */
+/**
+ * "Turns are only ever added. No turn is edited or removed, except by a privacy deletion" (INV-05). The same holds for
+ * what a trainer did in a review: a changed result stands beside the first one (INV-12).
+ */
 function neverChanged(name: ScopedName): void {
   if (name === 'turns') throw new Error('A saved turn never changes');
+  if (name === 'reviews') throw new Error('A saved step of a review never changes');
 }
 
 export type Page<D> = { items: D[]; next?: string };

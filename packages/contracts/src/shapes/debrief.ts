@@ -24,8 +24,10 @@ export const CriterionResult = z
     official: z.boolean(),
     /** The original AI result, kept beside the trainer's (INV-12). */
     aiResult: Result.optional(),
+    /** Why the trainer gave another one. The trainee reads it too. */
+    reason: line.optional(),
   })
-  .refine((c) => c.aiResult === undefined || c.source === 'trainer', {
+  .refine((c) => (c.aiResult === undefined && c.reason === undefined) || c.source === 'trainer', {
     error: 'Only beside a result from a trainer',
     path: ['aiResult'],
   });
@@ -39,7 +41,7 @@ const Point = z.strictObject({
   better: line.optional(),
 });
 const WentWell = z.strictObject({ turn, text: line, quote: line.optional() });
-const trust = z.int().min(0).max(LIMITS.varMax);
+export const trust = z.int().min(0).max(LIMITS.varMax);
 /** SDD 12.4: "Trust fell from 4 to 2. If you had asked permission, it would have risen to 5." */
 const Moment = z.strictObject({
   turn,

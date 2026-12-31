@@ -1064,6 +1064,14 @@ export const hi: Draft = {
         move: { moved: null, reopened: null },
       },
       debrief: { disagree: null },
+      review: {
+        get: null,
+        scores: null,
+        override: null,
+        comment: null,
+        complete: null,
+        completeGroup: null,
+      },
       batches: {
         create: null,
         update: null,
@@ -1214,6 +1222,15 @@ export const hi: Draft = {
     visit_reviewed: null,
     visit_ready: null,
     visit_stopped: 'अपशब्दों की वजह से {name} की मुलाक़ात “{title}” रोक दी गई।',
+  },
+  notMarked: {
+    safety: null,
+    disagreement: null,
+    uncertain: null,
+    scoresFirst: null,
+    scoresDiffer: null,
+    notOpened: null,
+    reviewed: null,
   },
   // Read by Tanuj on Day 8.
   stop: {

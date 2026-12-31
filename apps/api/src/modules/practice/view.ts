@@ -14,7 +14,7 @@ import type { AttemptDoc, TurnDoc } from '../../data/collections.ts';
 import { ApiError } from '../../http/errors.ts';
 import { EMERGENCY } from './stop.ts';
 import { isTellingEvent } from './untold.ts';
-import { maySee, maySeeLockedFacts, type Viewer } from './who-sees.ts';
+import { maySee, maySeeLockedFacts, mustScoreFirst, type Viewer } from './who-sees.ts';
 
 /** A line in the language of the visit. In a draft it may still be missing there, and then the English one is shown. */
 export function lineIn(
@@ -93,14 +93,15 @@ const replyOf = ({ text, language, by }: NonNullable<TurnDoc['reply']>) => ({ te
 
 /**
  * A saved turn for one viewer (API 6). During a visit that is nothing about events, scores or reasons. `before`: the
- * state the turn began with. `unlocked`: the facts he has told by the end of the visit.
+ * state the turn began with. `unlocked`: the facts he has told by the end of the visit. `isWithheld`: what an AI heard
+ * in it waits until the trainer has scored.
  */
 export function turnFor(
   viewer: Viewer,
   turn: TurnDoc,
   content: ScenarioContent,
   language: string,
-  { before, unlocked }: { before: State; unlocked: readonly string[] },
+  { before, unlocked, isWithheld = false }: { before: State; unlocked: readonly string[]; isWithheld?: boolean },
 ): TurnView {
   if (!maySee(viewer, 'words')) throw new ApiError('FORBIDDEN');
   const { events, ran } = turn;
@@ -127,7 +128,7 @@ export function turnFor(
     ...(turn.body === undefined ? {} : { body: turn.body }),
     ...(turn.reply ? { reply: replyOf(turn.reply) } : {}),
     ...nudgeOf(content, turn.state, language),
-    ...(maySee(viewer, 'events')
+    ...(maySee(viewer, 'events') && !isWithheld
       ? {
           events: shown.map((event) => ({
             event: event.event,
@@ -145,18 +146,30 @@ export function turnFor(
 export const liveTurn = (turn: TurnDoc, content: ScenarioContent, language: string): z.infer<typeof LiveTurn> =>
   turnFor('traineeDuring', turn, content, language, { before: turn.state, unlocked: [] });
 
+const isTheirOwn = (viewer: Viewer): boolean => viewer === 'traineeDuring' || viewer === 'traineeAfter';
+
+/**
+ * The turn with which a visit stopped is the trainee's own affair (SDD 18). Others see the visit without it, whatever the
+ * reason was, so that none of it can be told from what is there or missing.
+ */
+const seenBy = (viewer: Viewer, turns: readonly TurnDoc[]): readonly TurnDoc[] =>
+  isTheirOwn(viewer) ? turns : turns.filter(({ stop }) => stop === undefined);
+
 /** All turns of a visit, in their order, for one viewer. */
 export function turnsFor(
   viewer: Viewer,
-  { state, language }: Pick<AttemptDoc, 'state' | 'language'>,
+  attempt: Pick<AttemptDoc, 'state' | 'language' | 'status' | 'scoresFirst' | 'spokenTurns'>,
   content: ScenarioContent,
   turns: readonly TurnDoc[],
 ): TurnView[] {
-  const inOrder = turns.toSorted((a, b) => a.n - b.n);
+  const { state, language } = attempt;
+  const isWithheld = mustScoreFirst(viewer, attempt);
+  const inOrder = seenBy(viewer, turns).toSorted((a, b) => a.n - b.n);
   return inOrder.map((turn, i) =>
     turnFor(viewer, turn, content, language, {
       before: inOrder[i - 1]?.state ?? startState(content),
       unlocked: state.facts,
+      isWithheld,
     }),
   );
 }
@@ -202,28 +215,31 @@ export function attemptFor(
   { hint, trainers }: ForTrainee = {},
 ): z.infer<typeof FullAttempt> {
   if (!maySee(viewer, 'words') || !maySee(viewer, 'mood')) throw new ApiError('FORBIDDEN');
-  const { state, language } = doc;
-  const isOwn = viewer === 'traineeDuring' || viewer === 'traineeAfter';
-  // An ending of its own for an emergency would tell others why the visit stopped, which is the trainee's own affair.
-  const isTheirs = !isOwn && turns.some(({ stop }) => stop === 'emergency');
-  const ended = isTheirs ? undefined : endedAs(content, state);
+  const { language } = doc;
+  const isOwn = isTheirOwn(viewer);
+  // Of a visit that stopped, others see how it was before that, and no ending: it would tell why it stopped.
+  const isStopped = !isOwn && doc.status === 'stopped';
+  const seen = seenBy(viewer, turns);
+  const state = isStopped ? (seen.toSorted((a, b) => a.n - b.n).at(-1)?.state ?? startState(content)) : doc.state;
+  const [n, spokenTurns] = isStopped
+    ? [seen.length, seen.filter(({ text }) => text !== undefined).length]
+    : [doc.n, doc.spokenTurns];
+  const ended = isStopped ? undefined : endedAs(content, state);
   const ending =
-    viewer === 'traineeDuring' || isTheirs
+    viewer === 'traineeDuring' || isStopped
       ? ''
       : lineIn(content, language, (w) => w.endings?.[state.ending ?? '']?.line);
   return {
-    ...{ id: doc._id, kind: doc.kind, mode: doc.mode, status: doc.status, language, n: doc.n },
+    ...{ id: doc._id, kind: doc.kind, mode: doc.mode, status: doc.status, language, n },
     ...cueOf(content, state, language),
     ...nudgeOf(content, state, language),
     ...(hint !== undefined && viewer === 'traineeDuring' ? { hint } : {}),
-    ...{ spokenTurns: doc.spokenTurns, ...doorOf(content, language) },
+    ...{ spokenTurns, ...doorOf(content, language) },
     turns: turnsFor(viewer, doc, content, turns),
     ...(ended ? { endedAs: ended } : {}),
     ...(ending === '' ? {} : { ending }),
     // Of any visit that stopped, others get none: the last flower, or its absence, would hint at the reason.
-    ...(isOpen(doc) || (doc.status === 'stopped' && !isOwn) || !maySee(viewer, 'events')
-      ? {}
-      : { garland: doc.garland }),
+    ...(isOpen(doc) || isStopped || !maySee(viewer, 'events') ? {} : { garland: doc.garland }),
     ...(trainers && isOwn ? { trainers: [...trainers] } : {}),
   };
 }
