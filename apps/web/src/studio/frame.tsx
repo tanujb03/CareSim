@@ -144,6 +144,7 @@ function Open({ me, version: one, scenario: all, children }: OpenProps) {
       </div>
       {lockedWhy && <Locked why={lockedWhy} me={me} scenario={all} n={n} />}
       {!sees && <p className="small soft">{t('hidden')}</p>}
+      <p className="small soft narrow-only">{t('forLaptops')}</p>
       <Failed saving={saving} />
       {saving.clash && <Clashes saving={saving} onChoose={saver.choose} />}
       <TabLinks

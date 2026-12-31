@@ -200,6 +200,7 @@ export const DESCRIBE = {
   'studio.goal.more': 'Adds something else that shows this goal. Saves by itself.',
   'studio.goal.source': 'Opens the course on the page of those who wrote it.',
   'studio.goal.drop': 'Removes the goal from this scenario. The goal itself stays.',
+  'studio.goal.undo': 'Brings back the goal that was just removed.',
 } as const satisfies Record<OpenControlName, string>;
 
 /** One control as the Copilot is shown it (API 3). */

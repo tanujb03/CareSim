@@ -91,9 +91,12 @@ export const STUDIO = {
   'studio.goal.do': { route: 'versions.save', risk: 'change' },
   'studio.goal.leave': { risk: 'safe' },
   'studio.goal.shows': { route: 'versions.save', risk: 'change' },
+  /** What its author named may say too much (CHK-11), so its words are kept back. */
+  'studio.goal.showsOwn': { route: 'versions.save', risk: 'change', closed: true },
   'studio.goal.more': { route: 'versions.save', risk: 'change' },
   'studio.goal.source': { risk: 'safe' },
   'studio.goal.drop': { route: 'versions.save', risk: 'change' },
+  'studio.goal.undo': { route: 'versions.save', risk: 'change' },
 } as const satisfies Record<string, NamedControl>;
 
 export type StudioControlName = keyof typeof STUDIO;

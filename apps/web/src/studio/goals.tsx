@@ -1,4 +1,5 @@
 'use client';
+import type { ScenarioContent } from '@caresim/contracts';
 import { control } from '@caresim/copilot/studio';
 import {
   Button,
@@ -15,18 +16,20 @@ import { useTranslations } from 'use-intl';
 import { useDate } from '../language/day.ts';
 import { type Aim, useAims } from './aims.ts';
 import { useAt } from './at.ts';
-import { canAddGoal, canUse, dropGoal, setShown, shownBy } from './edits.ts';
-import { OPENING } from './events.ts';
+import { canAddGoal, canUse, dropGoal, setShown, shownBy, undo } from './edits.ts';
+import { EVENT_WORDS, OPENING } from './events.ts';
 import { useStudio } from './frame.tsx';
 import { useEventName } from './names.ts';
 
 const GoalDialog = lazy(() => import('./goal-dialog.tsx'));
 const addButton = () => document.querySelector<HTMLElement>('[data-control="studio.goal.add"]');
 
+const undoButton = () => document.querySelector<HTMLElement>('[data-control="studio.goal.undo"]');
+
 /** The screen StudioGoals: what a trainee should learn here, and what shows it. */
 export default function Goals() {
   const t = useTranslations('studio.aims');
-  const { content, lockedWhy } = useStudio();
+  const { content, change, lockedWhy } = useStudio();
   const { of } = useAims();
   // A finding of the checker leads to one goal, such as "criteria." and its ID.
   const [, wanted] = useAt().split('.');
@@ -36,6 +39,15 @@ export default function Goals() {
   const choose = (id: string) => {
     setChosen(id);
     requestAnimationFrame(() => beside.current?.focus());
+  };
+  const [gone, setGone] = useState<{ before: ScenarioContent; after: ScenarioContent; id: string }>();
+  const drop = (id: string) => {
+    change((before) => {
+      const after = dropGoal(id)(before);
+      setGone({ before, after, id });
+      return after;
+    });
+    requestAnimationFrame(() => undoButton()?.focus());
   };
   useEffect(() => {
     if (wanted) beside.current?.focus();
@@ -95,8 +107,31 @@ export default function Goals() {
             </h2>
             <Shows key={at.id} id={at.id} />
             <Source aim={of(at.id)} isCentre={at.kind === 'centre'} />
-            <Drop id={at.id} />
+            {!lockedWhy && (
+              <p>
+                <Button
+                  control={control('studio.goal.drop', at.id)}
+                  kind="text"
+                  label={t('drop')}
+                  onClick={() => drop(at.id)}
+                />
+              </p>
+            )}
           </>
+        ) : gone ? (
+          <div role="status">
+            <p>{t('gone')}</p>
+            <Button
+              control={control('studio.goal.undo')}
+              kind="paper"
+              label={t('undo')}
+              onClick={() => {
+                change(undo(gone.before, gone.after));
+                choose(gone.id);
+                setGone(undefined);
+              }}
+            />
+          </div>
         ) : (
           content.criteria.length > 0 && <p className="soft">{t('pickOne')}</p>
         )}
@@ -107,6 +142,9 @@ export default function Goals() {
     </div>
   );
 }
+
+/** What an author named may say too much (CHK-11), so the Copilot does not read it (INV-01). */
+const hiddenIf = (event: string) => (EVENT_WORDS.has(event) ? {} : { 'data-private': true });
 
 /** What shows it: whatever good can happen in this scenario, and anything else of the library. */
 function Shows({ id }: { id: string }) {
@@ -125,19 +163,39 @@ function Shows({ id }: { id: string }) {
   const others = left.filter((event) => canUse(content, event));
   return (
     <>
-      <fieldset className="field">
-        <legend className="work-label">{t('aims.shows')}</legend>
-        {listed.map((event) => (
-          <Checkbox
-            key={event}
-            control={control('studio.goal.shows', `${id}.${event}`)}
-            label={nameOf(event)}
-            on={shown.includes(event)}
-            disabledWhy={lockedWhy}
-            onChange={(on) => change(setShown(id, event, on))}
-          />
-        ))}
-      </fieldset>
+      {lockedWhy ? (
+        <div className="field">
+          <p className="work-label">{t('aims.shows')}</p>
+          {shown.length > 0 ? (
+            <ul>
+              {shown.map((event) => (
+                <li key={event} {...hiddenIf(event)}>
+                  {nameOf(event)}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>{t('aims.cannot')}</p>
+          )}
+        </div>
+      ) : (
+        <fieldset className="field">
+          <legend className="work-label">{t('aims.shows')}</legend>
+          {listed.map((event) => (
+            <div key={event} {...hiddenIf(event)}>
+              <Checkbox
+                control={control(
+                  EVENT_WORDS.has(event) ? 'studio.goal.shows' : 'studio.goal.showsOwn',
+                  `${id}.${event}`,
+                )}
+                label={nameOf(event)}
+                on={shown.includes(event)}
+                onChange={(on) => change(setShown(id, event, on))}
+              />
+            </div>
+          ))}
+        </fieldset>
+      )}
       {!lockedWhy && others.length > 0 && (
         <SelectField
           control={control('studio.goal.more', id)}
@@ -168,21 +226,5 @@ function Source({ aim, isCentre }: { aim: Aim | undefined; isCentre: boolean }) 
       <Button control={control('studio.goal.source')} kind="text" label={t('source')} href={sourceUrl} />
       <p className="small soft">{t('checked', { day: date(`${checkedOn}T06:30:00Z`) })}</p>
     </div>
-  );
-}
-
-function Drop({ id }: { id: string }) {
-  const t = useTranslations('studio.aims');
-  const { change, lockedWhy } = useStudio();
-  if (lockedWhy) return null;
-  return (
-    <p>
-      <Button
-        control={control('studio.goal.drop', id)}
-        kind="text"
-        label={t('drop')}
-        onClick={() => change(dropGoal(id))}
-      />
-    </p>
   );
 }

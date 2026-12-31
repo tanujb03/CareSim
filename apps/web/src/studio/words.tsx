@@ -171,23 +171,23 @@ function Approved({ languages }: { languages: string[] }) {
   const t = useTranslations('studio.lines');
   const language = useLanguageName();
   const { version } = useStudio();
+  const isApproved = (code: string) => version.languages.some((one) => one.language === code && one.approved);
   return (
     <section>
       <h2 className="heading">{t('approved')}</h2>
       <ul className="list">
         {languages.map((code) => {
-          const isApproved = version.languages.some((one) => one.language === code && one.approved);
           return (
             <li key={code}>
               <span className="flex-1">{language(code)}</span>
-              <Tag icon={isApproved ? CheckIcon : MinusIcon} tone={isApproved ? 'plain' : 'soft'}>
-                {t(isApproved ? 'yes' : 'notYet')}
+              <Tag icon={isApproved(code) ? CheckIcon : MinusIcon} tone={isApproved(code) ? 'plain' : 'soft'}>
+                {t(isApproved(code) ? 'yes' : 'notYet')}
               </Tag>
             </li>
           );
         })}
       </ul>
-      <p className="small soft">{t('off')}</p>
+      {!languages.every(isApproved) && <p className="small soft">{t('off')}</p>}
     </section>
   );
 }

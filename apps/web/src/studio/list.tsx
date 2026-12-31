@@ -237,7 +237,7 @@ function Rows({ view, typed, onAsk }: { view: View; typed: string; onAsk: (asked
             <p>{t('notFound', { words: shownQ })}</p>
           ) : view === 'all' ? (
             <Empty object="book" title={t('none')}>
-              {t('noneSays')}
+              {t(mayWrite(me) ? 'noneSays' : 'noneForYou')}
             </Empty>
           ) : (
             <p>{t('noneHere')}</p>
