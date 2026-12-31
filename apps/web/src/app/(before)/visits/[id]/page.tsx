@@ -34,7 +34,7 @@ export default function Page() {
                 ? t(hints ? 'hintsOn' : 'hintsOff')
                 : t('tries', { limit, left: attemptsLeft })
             }
-            readers={t('canRead', { names: format.list(trainers) })}
+            readers={trainers.length > 0 ? t('canRead', { names: format.list(trainers) }) : undefined}
             what={{ kind: 'assigned', assignmentId: id }}
             needsCode={supervised}
             closed={status === 'closed' ? errors('ASSIGNMENT_CLOSED') : isUsedUp ? errors('ATTEMPT_LIMIT') : undefined}

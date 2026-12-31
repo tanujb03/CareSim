@@ -12,6 +12,11 @@ import { SmallDoor } from './small-door.tsx';
 const DOORS = 3;
 
 const beforeIt = (id: string) => `/visits/${id}`;
+/** One that is begun goes on where it was left. */
+const wayInto = ({ id, openAttemptId }: Assignment) =>
+  openAttemptId === undefined
+    ? { name: 'visits.goIn' as const, href: beforeIt(id) }
+    : { name: 'visits.continue' as const, href: `/visit/${openAttemptId}` };
 
 function useNote(): (visit: Assignment) => string {
   const t = useTranslations('visits');
@@ -35,7 +40,7 @@ export function Visits({ visits }: { visits: readonly Assignment[] }) {
       {waiting.length > DOORS && (
         <ul className="list">
           {waiting.slice(DOORS).map((visit) => (
-            <SmallDoor key={visit.id} name="visits.goIn" id={visit.id} title={visit.title} href={beforeIt(visit.id)}>
+            <SmallDoor key={visit.id} id={visit.id} title={visit.title} {...wayInto(visit)}>
               {note(visit)}
             </SmallDoor>
           ))}
@@ -70,12 +75,12 @@ function OpenDoor({ visit, note }: { visit: Assignment; note: string }) {
   const t = useTranslations('visits');
   const router = useRouter();
   const { id, title, openAttemptId, people } = visit;
+  const { name: way, href } = wayInto(visit);
   const name = people?.[0]?.name;
   const isBegun = openAttemptId !== undefined;
-  const href = isBegun ? `/visit/${openAttemptId}` : beforeIt(id);
   return (
     <Door
-      control={control(isBegun ? 'visits.continue' : 'visits.goIn', id)}
+      control={control(way, id)}
       title={isBegun && name !== undefined ? t('leftOff', { name }) : title}
       note={isBegun && name !== undefined ? `${title}. ${note}` : note}
       goIn={t(isBegun ? 'continue' : 'goIn')}

@@ -225,6 +225,11 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await openBriefing(page, { status: 'closed' });
       await page.getByText('Your trainer has closed this.').waitFor();
     },
+    'with no try left': async (page) => {
+      await openBriefing(page, { ...INDEPENDENT, attemptsLeft: 0 });
+      await page.getByRole('button', { name: 'Knock and go in' }).waitFor({ state: 'detached' });
+      await page.getByText('Demonstration content, not clinically reviewed').first().waitFor();
+    },
   },
   '/practise': {
     'with an open and a shut door': async (page) => {
@@ -240,6 +245,10 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
     open: async (page) => {
       await openPractise(page, `/practise/${VISIT}`);
       await page.getByRole('heading', { name: 'Mrs. Fernandes, 81' }).waitFor();
+    },
+    shut: async (page) => {
+      await openPractise(page, `/practise/${SET}`);
+      await page.getByRole('heading', { name: 'Mr. Joshi, 78' }).waitFor();
     },
   },
   '/visit/[id]/after': {

@@ -15,7 +15,7 @@ type SmallDoorProps = {
 
 /** One visit in a list (screen "Practise"). The words below its title also say why a door is shut. */
 export function SmallDoor({ name, id, title, href, children }: SmallDoorProps) {
-  const goIn = useTranslations('visits')('goIn');
+  const goIn = useTranslations('visits')(name === 'visits.continue' ? 'continue' : 'goIn');
   return (
     <li>
       <span className={href ? 'clay small-door small-door--open' : 'clay small-door'} />

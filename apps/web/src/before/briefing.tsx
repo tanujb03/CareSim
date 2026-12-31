@@ -38,7 +38,8 @@ type BriefingProps = {
   own: string;
   hints: string;
   /** Who can read it afterwards. */
-  readers: string;
+  /** Nobody may train the class just now. Then there is nobody to name. */
+  readers: string | undefined;
   /** What will be recorded, a sentence each. Always read before the start. */
   recorded: readonly string[];
   /** What is started. */
@@ -118,10 +119,12 @@ export function Briefing(props: BriefingProps) {
             <LightbulbIcon />
             <span className="flex-1">{hints}</span>
           </li>
-          <li>
-            <UserRoundCheckIcon />
-            <span className="flex-1">{readers}</span>
-          </li>
+          {readers !== undefined && (
+            <li>
+              <UserRoundCheckIcon />
+              <span className="flex-1">{readers}</span>
+            </li>
+          )}
         </ul>
         <section className="grid gap-2">
           <h2 className="label">{t('recorded')}</h2>
