@@ -14,12 +14,11 @@ import {
 } from '@caresim/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
 import { useMe } from '../api/data.ts';
 import { Disagree } from './disagree.tsx';
 import { feedbackKey } from './feedback.ts';
-import { useFocus } from './moments.ts';
 import { flowerThen, OtherPath, TrustWent } from './other-path.tsx';
 import { Exchange, Said } from './said.tsx';
 import { nameOf } from './scene.ts';
@@ -81,7 +80,13 @@ function Page({ attempt, feedback, turn, pointId, isNew, onTurn, onPoint, onComp
   const after = useTranslations('after');
   const path = useTranslations('ui.path');
   const format = useFormatter();
-  const heading = useFocus();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const compare = useRef<HTMLButtonElement>(null);
+  // Whoever comes back from the two paths goes on where they were.
+  const start = useRef(isNew ? heading : compare);
+  useEffect(() => start.current.current?.focus(), []);
+  const work = useRef<HTMLElement>(null);
+  const isSent = useRef(false);
   const way = useWayOut(attempt);
   const me = useMe();
   const data = useQueryClient();
@@ -154,7 +159,9 @@ function Page({ attempt, feedback, turn, pointId, isNew, onTurn, onPoint, onComp
       <DemoLabel />
       {feedback.contentSuspended && <p className="body">{t('paused')}</p>}
       {trainerNotes.map(({ id, text }) => (
-        <SpokenLine key={id} who={reviewed?.by.name ?? ''} words={text} lang={language} />
+        <div key={id} className="feedback-note">
+          <SpokenLine who={reviewed?.by.name ?? ''} words={text} lang={language} />
+        </div>
       ))}
       <div className="feedback-cols">
         <div className="feedback-part">
@@ -192,8 +199,10 @@ function Page({ attempt, feedback, turn, pointId, isNew, onTurn, onPoint, onComp
             </Notice>
           )}
           {point && (
-            <section className="feedback-part">
-              <h2 className="title">{t('next')}</h2>
+            <section className="feedback-part" ref={work}>
+              <h2 className="title" tabIndex={-1}>
+                {t('next')}
+              </h2>
               <DebriefPoint
                 title={point.title}
                 lang={language}
@@ -205,7 +214,13 @@ function Page({ attempt, feedback, turn, pointId, isNew, onTurn, onPoint, onComp
                   // Whoever only tried a version is its judge themselves.
                   attempt.kind === 'preview'
                     ? undefined
-                    : { control: control('feedback.disagree'), onPress: () => setAbout(point) }
+                    : {
+                        control: control('feedback.disagree'),
+                        onPress: () => {
+                          isSent.current = false;
+                          setAbout(point);
+                        },
+                      }
                 }
                 disagreed={
                   hasDisagreed(point.id)
@@ -254,7 +269,13 @@ function Page({ attempt, feedback, turn, pointId, isNew, onTurn, onPoint, onComp
               </div>
             ))}
             {moments.length > 0 && (
-              <Button control={control('feedback.compare')} kind="paper" label={t('compare')} onClick={onCompare} />
+              <Button
+                ref={compare}
+                control={control('feedback.compare')}
+                kind="paper"
+                label={t('compare')}
+                onClick={onCompare}
+              />
             )}
           </section>
         )}
@@ -277,9 +298,14 @@ function Page({ attempt, feedback, turn, pointId, isNew, onTurn, onPoint, onComp
           names={names}
           note={drafts[about.id] ?? ''}
           onNote={(note) => setDrafts({ ...drafts, [about.id]: note })}
-          onSent={(saved) => data.setQueryData(feedbackKey(me, attempt.id), saved)}
+          onSent={(saved) => {
+            isSent.current = true;
+            data.setQueryData(feedbackKey(me, attempt.id), saved);
+          }}
           onKnown={() => data.invalidateQueries({ queryKey: feedbackKey(me, attempt.id) })}
           onClose={() => setAbout(undefined)}
+          // The button goes once it is sent.
+          returnTo={() => work.current?.querySelector<HTMLElement>(isSent.current ? 'h2' : '.point-acts button')}
         />
       )}
     </div>

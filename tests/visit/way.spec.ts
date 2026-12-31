@@ -165,6 +165,7 @@ test('a mistake: what to work on, disagreeing with it, and the path not taken', 
   await expect(page).toHaveURL(/\/after$/);
   await press(page, 'Compare the two paths');
   await press(page, 'Back');
+  await expect(page.getByRole('button', { name: 'Compare the two paths' })).toBeFocused();
   await expect(page.getByText('You disagreed. Your words are saved')).toBeVisible();
   // Opened again by its address it is all still there.
   await page.reload();

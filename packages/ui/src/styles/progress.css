@@ -33,7 +33,8 @@
   }
   .garland path.is-drawing {
     stroke-dasharray: 1;
-    animation: draw calc(var(--turns) * var(--flower-time)) linear backwards;
+    /* A long garland is drawn as fast as one of twelve. */
+    animation: draw calc(min(var(--turns), 12) * var(--flower-time)) linear backwards;
   }
   @keyframes draw {
     from {
@@ -112,7 +113,7 @@
   }
   /* The two threads draw together. At the turn that mattered they part. */
   .path-not-taken .garland {
-    --flower-time: calc(var(--part-time) * 0.6 / var(--turns));
+    --flower-time: calc(var(--part-time) * 0.6 / min(var(--turns), 12));
   }
   .path-not-taken .garland--pale {
     animation: part var(--part-time) var(--ease-rest) backwards;

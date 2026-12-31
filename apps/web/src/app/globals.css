@@ -557,6 +557,9 @@ html:has(.foot-bar) {
   gap: var(--space-6);
   max-width: var(--width-text);
 }
+.feedback-note {
+  margin-top: var(--space-4);
+}
 .feedback-moment:empty {
   display: none;
 }

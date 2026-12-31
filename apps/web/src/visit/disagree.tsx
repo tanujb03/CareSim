@@ -24,11 +24,13 @@ type DisagreeProps = {
   /** They disagreed before, perhaps in another tab. */
   onKnown: () => Promise<unknown>;
   onClose: () => void;
+  /** Where the focus goes then. */
+  returnTo: () => HTMLElement | null | undefined;
 };
 
 /** "You see it differently" (screen Disagree). One sentence is enough. It changes no result (INV-12). */
 export function Disagree(props: DisagreeProps) {
-  const { attemptId, point, language, names, note, onNote, onSent, onKnown, onClose } = props;
+  const { attemptId, point, language, names, note, onNote, onSent, onKnown, onClose, returnTo } = props;
   const t = useTranslations('disagree');
   const general = useTranslations('errors');
   const problem = useProblem();
@@ -59,7 +61,7 @@ export function Disagree(props: DisagreeProps) {
     else void run();
   };
   return (
-    <Sheet open onClose={onClose} title={t('title')}>
+    <Sheet open onClose={onClose} returnTo={returnTo} title={t('title')}>
       {/* No AI service may read along. The sheet lies outside the page that says so. */}
       <form ref={form} className="grid gap-4" onSubmit={submit} aria-busy={busy} noValidate data-private="">
         <p className="body">

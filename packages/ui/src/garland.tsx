@@ -15,6 +15,8 @@ export interface GarlandProps {
   open?: number | undefined;
   /** The turn that the page speaks about, while none is open. */
   marked?: number | undefined;
+  /** The turn to scroll to, without a mark. */
+  near?: number | undefined;
   /** For the flowers together: each adds its turn number. Without it they are only looked at. */
   press?: { control: Control; onOpen: (turn: number) => void } | undefined;
   /** The path not taken. */
@@ -45,17 +47,18 @@ function walk(event: KeyboardEvent<HTMLOListElement>) {
   next.focus();
 }
 
-export function Garland({ flowers, label, open, marked, press, pale = false, drawing = false }: GarlandProps) {
+export function Garland({ flowers, label, open, marked, near, press, pale = false, drawing = false }: GarlandProps) {
   const here = open ?? marked;
+  const seen = here ?? near;
   const box = useRef<HTMLDivElement>(null);
   // Only the garland moves, never the page.
   useEffect(() => {
-    const flower = here === undefined ? undefined : box.current?.querySelectorAll('li')[here - 1];
+    const flower = seen === undefined ? undefined : box.current?.querySelectorAll('li')[seen - 1];
     if (!box.current || !flower) return;
     const [outer, inner] = [box.current.getBoundingClientRect(), flower.getBoundingClientRect()];
     if (inner.left < outer.left || inner.right > outer.right)
       box.current.scrollLeft += inner.left + inner.width / 2 - outer.left - outer.width / 2;
-  }, [here]);
+  }, [seen]);
   const width = flowers.length * STEP + 2 * ENDS;
   const points = flowers.map((_, i) => `L${ENDS + STEP * (i + 0.5)} ${hang(i, flowers.length) + MIDDLE}`);
   return (
@@ -159,7 +162,7 @@ export function PathNotTaken({ yours, better, turn }: PathNotTakenProps) {
       <Garland flowers={yours.flowers} label={yours.label} marked={turn} drawing />
       <p className="body">{yours.children}</p>
       <p className="label soft">{better.label}</p>
-      <Garland flowers={better.flowers} label={better.label} drawing pale />
+      <Garland flowers={better.flowers} label={better.label} near={turn} drawing pale />
       <p className="body">{better.children}</p>
     </div>
   );

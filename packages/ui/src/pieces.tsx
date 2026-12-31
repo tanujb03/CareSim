@@ -11,15 +11,25 @@ export interface SheetProps {
   onClose: () => void;
   title: string;
   children: ReactNode;
+  /** Where the focus goes when it closes. */
+  returnTo?: (() => HTMLElement | null | undefined) | undefined;
 }
 
 /** Rises over the lower part of a phone screen. */
-export function Sheet({ open, onClose, title, children }: SheetProps) {
+export function Sheet({ open, onClose, title, children, returnTo }: SheetProps) {
   return (
     <RadixDialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="veil" />
-        <RadixDialog.Content className="sheet" aria-describedby={undefined}>
+        <RadixDialog.Content
+          className="sheet"
+          aria-describedby={undefined}
+          onCloseAutoFocus={(e) => {
+            if (!returnTo) return;
+            e.preventDefault();
+            returnTo()?.focus();
+          }}
+        >
           <RadixDialog.Title className="title">{title}</RadixDialog.Title>
           {children}
         </RadixDialog.Content>

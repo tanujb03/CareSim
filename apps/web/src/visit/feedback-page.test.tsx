@@ -186,6 +186,7 @@ test('INV-12 disagreeing: one sentence, sent once, and the point stays with a no
   fireEvent.click(sheet.getByRole('button', { name: 'Send to Kavita' }));
   await sheet.findByRole('alert');
   fireEvent.click(sheet.getByRole('button', { name: 'Never mind' }));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'I disagree' })));
   press('I disagree');
   expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe(' I had asked twice. ');
 
@@ -199,6 +200,7 @@ test('INV-12 disagreeing: one sentence, sent once, and the point stays with a no
     body: { id: expect.any(String), about: { pointId: 'p1' }, note },
   });
   expect(screen.queryByRole('dialog')).toBeNull();
+  await waitFor(() => expect(document.activeElement?.textContent).toBe('Work on this next'));
   expect(screen.getByRole('heading', { name: 'You gave an order' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'I disagree' })).toBeNull();
   press('Next point');
