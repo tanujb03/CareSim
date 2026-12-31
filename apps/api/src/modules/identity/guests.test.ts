@@ -120,13 +120,11 @@ describe('coming in', () => {
     await closed.server.close();
   });
 
-  test('the day has a total for everybody, for guests and for visits, and one guest cannot use it up', async () => {
+  test('the visits of a day have a total for everybody, and whoever comes after it still gets in and looks around', async () => {
     await system(db, 'limits').deleteMany({});
     const small = await signInServer({ db, client }, { limiter: unlimited, demo: createDemo(db, 2) });
     const phones = [newPhone(small.server), newPhone(small.server), newPhone(small.server)] as const;
-    const codes: unknown[] = [];
-    for (const phone of phones) codes.push((await phone.post('/auth/guest')).answer.code);
-    expect(codes).toEqual([undefined, undefined, 'DEMO_LIMIT']);
+    for (const phone of phones) await phone.post('/auth/guest');
     const start = async (phone: Phone) => {
       const { scenarioId } = GUEST_SCENARIO;
       return (await phone.post('/attempts', { id: newId(), kind: 'demo', scenarioId, language: 'en' })).answer.code;
@@ -135,8 +133,23 @@ describe('coming in', () => {
       ...[undefined, undefined],
       'DEMO_LIMIT',
     ]);
+    // Reviewing needs no AI.
+    await as(phones[2], 'trainer');
+    expect((await phones[2].get('/review/queue')).answer.items).not.toHaveLength(0);
+    // Guests have a number of their own.
+    await system(db, 'limits').updateOne({ who: 'guests' }, { $set: { count: 299 } });
+    const late = [newPhone(small.server), newPhone(small.server)] as const;
+    expect((await late[0].post('/auth/guest')).status).toBe(200);
+    expect((await late[1].post('/auth/guest')).answer.code).toBe('DEMO_LIMIT');
     await small.server.close();
+  });
+
+  test('one guest cannot use up the visits of the day', async () => {
     await system(db, 'limits').deleteMany({});
+    const start = async (phone: Phone) => {
+      const { scenarioId } = GUEST_SCENARIO;
+      return (await phone.post('/attempts', { id: newId(), kind: 'demo', scenarioId, language: 'en' })).answer.code;
+    };
     const { phone } = await enter();
     const many: unknown[] = [];
     for (let n = 0; n < 11; n++) many.push(await start(phone));

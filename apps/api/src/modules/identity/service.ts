@@ -53,7 +53,7 @@ export type IdentityParts = {
 };
 /** The public demo (SDD 17.1). Its people, and what a guest finds there, are for `platform`. */
 export type Demo = {
-  /** Guests in a day, and visits with Mr. Joshi in a day. */
+  /** Visits of guests in a day, for everybody together. Each may use an AI. */
   readonly dailyLimit: number;
   /** Mr. Joshi's scenario in the demo centre. */
   readonly scenarioId: string;
@@ -65,6 +65,8 @@ export type Demo = {
 };
 /** That one guest may begin. Nobody needs more in two hours. */
 const MOST_VISITS = 10;
+/** Guests in a day. Looking around uses no AI, so this has nothing to do with the limit of visits. */
+const MOST_GUESTS = 300;
 const GUEST_ROLES: readonly GuestRole[] = ['trainee', 'trainer', 'reviewer', 'manager'];
 
 export type Identity = ReturnType<typeof createIdentity>;
@@ -240,16 +242,15 @@ export function createIdentity({ client, db, keys, counts, demo }: IdentityParts
   };
 
   /** The daily total of the demo, for everybody together (API 8). Then the page goes on without us. */
-  async function countDemo(what: 'guests' | 'visits'): Promise<void> {
-    if (!demo) throw new ApiError('DEMO_LIMIT');
+  async function countDemo(what: 'guests' | 'visits', most: number): Promise<void> {
     const { count, until } = await counts.long.add('demo/everybody', what, (24 * HOUR) / 1000);
-    if (count > demo.dailyLimit) throw new ApiError('DEMO_LIMIT', { retryAfter: secondsUntil(until) });
+    if (count > most) throw new ApiError('DEMO_LIMIT', { retryAfter: secondsUntil(until) });
   }
 
   /** Before a guest begins a visit, of whatever kind. One visitor alone cannot use up the day of the others. */
   async function countVisit({ guestVisit = '' }: Session): Promise<void> {
-    if (!(await repo.takeVisit(guestVisit, MOST_VISITS))) throw new ApiError('DEMO_LIMIT');
-    await countDemo('visits');
+    if (!demo || !(await repo.takeVisit(guestVisit, MOST_VISITS))) throw new ApiError('DEMO_LIMIT');
+    await countDemo('visits', demo.dailyLimit);
   }
 
   /** From now on this guest is somebody else of the demo centre (INV-22: all they make stays theirs). */
@@ -443,8 +444,8 @@ export function createIdentity({ client, db, keys, counts, demo }: IdentityParts
       if (signedIn && !signedIn.guest) throw new ApiError('FORBIDDEN');
       if (before !== undefined && signedIn)
         return meNow({ userId: signedIn.userId, roles: [] }, { id: signedIn._id, antiForgery: antiForgeryOf(before) });
-      await countDemo('guests');
       if (!demo) throw new ApiError('DEMO_LIMIT');
+      await countDemo('guests', MOST_GUESTS);
       const [token, role, time] = [newToken(), 'trainee' as const, now()];
       const { userId, membershipId } = demo.personOf(role);
       const guest: SessionDoc = {

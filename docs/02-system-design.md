@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.26, locked** |
+| Version | **1.27, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -52,6 +52,7 @@
 | 1.24 | Day 8 | 6, 10.1, 10.3 | In a Marathi visit no AI speaks for now. A hidden fact may have `said`: what is said when it comes out and no reply of an AI can be used. A reply that should tell a fact and does not, or stands in the letters of another language, is not used | A real model said that it had told a fact when it had not, and no stage may hold a line that tells five of the eight secrets. In Marathi both models that were tried had wrong words and forms, or never stopped | Agreed by the lead |
 | 1.25 | Day 8 | 5.1, 19 | Whoever is in a visit when its scenario is paused hears nothing of it until afterwards. The mark is worked out on reading. | A notice in the middle of a hard talk disturbs, and there is nothing the trainee could do | Agreed by the lead |
 | 1.26 | Day 8 | 11.4, 16.2 | How a review is kept: records that are only ever added. What a trainer sees before scoring first. An index of `reviews` by attempt | Nothing said how two trainers at once are kept apart, or how a hidden result goes together with “safety first” | Agreed by the lead |
+| 1.27 | Day 8 | 12.6, 16.2, 17.1, 22 | Each guest gets copies of prepared work with the first change of role. A guest's trial of a version ends after 6 turns and has a key of its own. The demo's daily limit counts visits, not people | The prepared centre is read-only, so a guest who is a trainer had nothing to do. All guests are the same few people, so their trials got in each other's way. A small limit for the AI closed the whole demo | Agreed by the lead |
 
 ---
 
@@ -833,7 +834,7 @@ The landing page is Mr. Joshi's home, seen through a small lit circle that opens
 
 | Situation | What happens |
 |---|---|
-| AI available | A live demo attempt, up to 6 turns |
+| AI available | A live demo attempt, up to 6 turns. A guest who tries out a version as a trainer or reviewer has 6 turns too |
 | AI limit reached, or server asleep | The same scene runs entirely in the browser with the real engine, three suggested replies per turn and prepared lines. Nothing looks broken |
 
 Below it, scrolling follows one day in the house, from morning to evening, and shows each feature in its natural moment. Then: one-click guest entry for each role.
@@ -1079,7 +1080,7 @@ Adding a language must not need a code change. English, Hindi, Hinglish and Mara
 | Assigned | `a:` assignment `:` trainee |
 | Free | `f:` scenario `:` trainee |
 | Branch | `b:` parent attempt `:` trainee |
-| Preview | `p:` version `:` person |
+| Preview | `p:` version `:` person. For a guest also `:` guest visit |
 | Demo | `d:` guest visit |
 
 A plain unique index on assignment and trainee was tried first. It wrongly blocked a trainee's second free attempt, because both had no assignment.
@@ -1112,7 +1113,7 @@ A plain unique index on assignment and trainee was tried first. It wrongly block
 | Assessor, care supervisor | Link sent by the centre, then a password | Access ends on a set date |
 | Guest | One click | Demo centre only, limited per visitor, 2 hours |
 
-**Guests.** All guests see the same prepared demo centre, which is read-only. Anything a guest creates carries that visit's own ID, and only that visit can see it (INV-22). One visit can switch between trainee, trainer, reviewer and manager, so one person can take an attempt and then review it as the trainer. That separation of roles is relaxed only here, and the screen says so.
+**Guests.** All guests see the same prepared demo centre, which is read-only. Anything a guest creates carries that visit's own ID, and only that visit can see it (INV-22). The first change of role gives each guest copies of prepared work, theirs alone, so that there is something to do. One visit can switch between trainee, trainer, reviewer and manager, so one person can take an attempt and then review it as the trainer. That separation of roles is relaxed only here, and the screen says so.
 
 Sessions use a random token in an HTTP-only, secure, same-site cookie. The browser talks only to the website address; Vercel passes `/api` to Render. This keeps the cookie first-party, which matters because the two are on different domains. Changing requests must also carry a matching anti-forgery header.
 
@@ -1282,7 +1283,7 @@ The build fails if page size limits are exceeded. These are targets until measur
 | `AI_FOR_PEOPLE` | Providers that may get a person's words. Default: groq |
 | `AI_KEY_*`, `AI_LIMIT_*` | Keys and daily limits per provider |
 | `STT_CHAIN`, `TTS_CHAIN` | Speech order, per language |
-| `DEMO_ENABLED`, `DEMO_DAILY_LIMIT` | Public demo |
+| `DEMO_ENABLED`, `DEMO_DAILY_LIMIT` | Public demo, and how many visits of guests may use an AI in a day. Coming in to look around is counted apart, and is not closed by it |
 | `LOG_LEVEL` | Logging |
 
 Missing or malformed settings stop the server at start, with the setting's name.
