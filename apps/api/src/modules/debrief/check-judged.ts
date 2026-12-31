@@ -4,10 +4,10 @@ import type { AiPart } from '../../data/collections.ts';
 import { known } from '../practice/ai-minds.ts';
 import { isMadeUp } from '../practice/reply-check.ts';
 import { linesOf } from '../practice/said.ts';
+import { tellsUntold } from '../practice/untold.ts';
 import { lineIn } from '../practice/view.ts';
 import type { Visit } from './judge.ts';
 import { overlap } from './pick.ts';
-import { tellsUntold } from './words.ts';
 
 // What an AI says about a visit is a claim. Here each part of it is held against the words that were really said, and
 // against what the rules have found (SDD 10.3). What does not pass is left out, or becomes "not enough evidence".
