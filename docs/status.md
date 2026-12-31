@@ -49,6 +49,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | "Draft one with the Copilot", "Try it", "Swarm" and "Suggest one" stand in the pictures of the studio and are not there yet | S2-06 | With the chapters that build what they open |
 | Coverage says "HSS/Q6002, version 2.0" and not "Home Health Aide", because the API has no name for a course | S2-06 | With the next change of that part of the contract |
 | A goal of the centre can be changed, not put away. The API can do it, the picture has no button for it | S2-06 | If a centre asks for it |
+| In the studio the Copilot reads "to", "the" and "not" as `[name 1]`, because the names of a scenario's own moments, such as "Spoke to her mother", are taken for names of people, word by word. Nothing leaves that should not, but it understands less | S2-06 | Before the Copilot works in the studio |
 | Fields that cannot be changed look the same as others. A sentence above them says why | S2-06 | With the next look at the forms |
 | A centre without a published scenario is offered no example to begin with: the examples are the centre's own live scenarios, and a new centre has none | S2-06 | To decide with the first real centre |
 | The checker's findings about stages, endings and rules have no "Fix it" yet, because only the map can mend them. They say what to do | S2-06 | With the map |
