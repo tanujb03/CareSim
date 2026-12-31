@@ -49,7 +49,10 @@
   .guest-page > img {
     width: 100%;
   }
+  .guest-who {
+    max-width: calc(var(--width-text) + var(--space-8));
+  }
   .guest-who > .sign {
-    font-size: calc(2 * var(--icon));
+    font-size: calc(var(--space-12) + var(--space-2));
   }
 }

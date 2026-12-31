@@ -102,6 +102,36 @@ test('INV-19 without 3D, on a phone: he is seen, and nothing covers his face or 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
+test('on a very small phone and at 200% nothing covers his face either', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const size of [
+    { width: 360, height: 640 },
+    { width: 640, height: 400 },
+  ]) {
+    await page.setViewportSize(size);
+    await openLanding(page, { isAlone: true });
+    await suggest(page, 'Ask how he is feeling', 'No, no. I don’t want a bath.');
+    const room = await page.locator('.landing-room').boundingBox();
+    const line = await page.getByText('Mr. Joshi', { exact: true }).last().boundingBox();
+    expect(line?.y).toBeGreaterThanOrEqual((room?.y ?? 0) + (room?.height ?? 0) - 1);
+  }
+});
+
+test('the whole scene goes by keyboard: after each press the next words can be typed, and it can start again', async ({
+  page,
+}) => {
+  await openLanding(page, { isAlone: true });
+  await page.getByLabel('What do you say to him?').focus();
+  await page.getByRole('button', { name: 'Ask how he is feeling' }).press('Enter');
+  await expect(page.getByLabel('What do you say to him?')).toBeFocused();
+  await expect(page.getByText('No, no. I don’t want a bath.')).toBeVisible({ timeout: 15_000 });
+  await page.reload();
+  await winHim(page);
+  await expect(page.getByRole('heading', { name: 'He told you why' })).toBeFocused();
+  await page.getByRole('button', { name: 'Start again' }).press('Enter');
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+});
+
 test('INV-01 nothing that the other two people keep to themselves is in what every browser gets', () => {
   const secrets = ['floor', 'tablet'].flatMap((name) => {
     const { content } = JSON.parse(

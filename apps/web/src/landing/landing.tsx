@@ -32,15 +32,24 @@ export function Landing() {
   const [hasBegun, setBegun] = useState(false);
   const { view, begin, say, again } = useTalk();
   const field = useRef<HTMLFormElement>(null);
+  const [isAgain, setAgain] = useState(false);
+  const line = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    // The button "Start again" is gone. Whoever uses the keyboard goes on from the first line.
+    if (isAgain) line.current?.focus();
+    setAgain(false);
+  }, [isAgain]);
 
   const isThinking = view?.saying !== undefined;
   const isBusy = isThinking || view?.isOver === true;
   const tell = (given: Parameters<typeof say>[0]) => {
     if (isBusy) return;
     void say(given);
-    // On a phone the keyboard goes, and he can be seen.
-    if (window.matchMedia('(pointer: coarse)').matches && document.activeElement instanceof HTMLElement)
-      document.activeElement.blur();
+    // On a phone the keyboard goes, and he can be seen. Elsewhere the next words can be typed at once, also after a press
+    // on a suggestion, which is gone by then.
+    const isTouched = window.matchMedia('(pointer: coarse)').matches;
+    if (!isTouched) field.current?.querySelector('input')?.focus();
+    else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -60,6 +69,7 @@ export function Landing() {
             again();
             setBegun(false);
             window.scrollTo(0, 0);
+            setAgain(true);
           }}
         />
       </Suspense>
@@ -119,7 +129,13 @@ export function Landing() {
         )}
       </div>
       <section className="landing-bar dado">
-        {isTalking ? <h1 className="sr-only">{t('him')}</h1> : <h1 className="sign landing-line">{t('line')}</h1>}
+        {isTalking ? (
+          <h1 className="sr-only">{t('him')}</h1>
+        ) : (
+          <h1 ref={line} tabIndex={-1} className="sign landing-line">
+            {t('line')}
+          </h1>
+        )}
         <form
           ref={field}
           className="landing-say"

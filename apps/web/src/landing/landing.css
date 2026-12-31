@@ -157,6 +157,10 @@
 .landing-stopped > * {
   max-width: var(--width-text);
 }
+/* As wide as the page: whoever needs it, needs it now. */
+.landing-stopped .visit-call {
+  width: 100%;
+}
 .landing-stopped h1,
 .landing-stopped p {
   margin: 0;
@@ -219,7 +223,25 @@
   }
 }
 
+/* On a low window, such as a small phone or a laptop at 200%, they stand under the room: his face stays free. */
+@media (max-width: 47.49em) and (max-height: 41em) {
+  .landing[data-at="talking"] .landing-scene {
+    flex-direction: column;
+  }
+  .landing[data-at="talking"] .landing-room {
+    min-height: calc(3 * var(--space-12) + var(--space-8));
+  }
+  .landing-said {
+    position: static;
+    padding: var(--space-6) var(--space-4) var(--space-3);
+  }
+}
+
 @media (min-width: 47.5em) {
+  /* Room for the words also when the window is low. */
+  .landing[data-at="talking"] .landing-scene {
+    min-height: calc(6 * var(--space-12));
+  }
   .landing-top {
     padding: var(--space-6) var(--space-12);
   }
@@ -258,6 +280,6 @@
     padding: var(--space-12);
   }
   .landing-how > .sign {
-    font-size: calc(2 * var(--icon));
+    font-size: calc(var(--space-12) + var(--space-2));
   }
 }
