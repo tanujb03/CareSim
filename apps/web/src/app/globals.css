@@ -378,6 +378,14 @@ html:has(.foot-bar) {
 .visit[data-cramped] .visit-sheet {
   padding-block: var(--space-3);
 }
+/* On a small phone the lower end of the sheet has to be scrolled to, and never his name and words. */
+.visit[data-cramped] .visit-words {
+  flex: none;
+  padding-top: var(--space-6);
+}
+.visit[data-cramped] .visit-sheet textarea {
+  height: calc(2lh + var(--space-6));
+}
 .visit-real {
   color: var(--kumkum);
 }

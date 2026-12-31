@@ -34,17 +34,22 @@ export function Ended({ attempt }: { attempt: Attempt }) {
 /** It stopped by itself: a real emergency, or words that hurt (design 18). */
 export function Stopped({ attempt: { turns, kind } }: { attempt: Attempt }) {
   const t = useTranslations('stop');
+  const practice = useTranslations('practice');
   // The words of a real emergency are not kept, and only the person who said them is told so.
   const isEmergency = turns.at(-1)?.wordsNotKept === true;
   return (
     <Over>
       <div className="grid max-w-[var(--width-text)] gap-4 px-4 pt-8 pb-6">
         {isEmergency ? (
-          <RealEmergency />
+          <>
+            <h1 className="title">{practice('putAway')}</h1>
+            <RealEmergency />
+          </>
         ) : (
-          <p className="body">
-            {t('abuse')} {kind === 'assigned' && t('trainerIsTold')}
-          </p>
+          <>
+            <h1 className="body">{t('abuse')}</h1>
+            {kind === 'assigned' && <p className="body">{t('trainerIsTold')}</p>}
+          </>
         )}
       </div>
     </Over>

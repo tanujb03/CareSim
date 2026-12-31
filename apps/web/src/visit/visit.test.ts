@@ -38,11 +38,7 @@ function browser() {
 type Answers = Partial<Record<string, () => unknown>>;
 const closing: (() => void)[] = [];
 /** One tab with the visit open, and what it sent. */
-function tab(
-  answers: Answers,
-  takeTab = browser(),
-  keys: Pick<typeof deviceKeys, 'of' | 'keep' | 'forget'> = deviceKeys,
-) {
+function tab(answers: Answers, takeTab = browser(), keys: Omit<typeof deviceKeys, 'forgetAll'> = deviceKeys) {
   const sent: { id: string; key: string | undefined }[] = [];
   const answer = async (id: string, extra?: { device?: { key: string } | undefined }) => {
     sent.push({ id, key: extra?.device?.key });
@@ -264,8 +260,9 @@ describe('an answer that was lost, or came late', () => {
     await isAt(visit, 'elsewhere');
     await visit.move({ secret: '123456', reason: 'closed_tab' });
     Object.assign(answers, { 'attempts.get': () => ({ ...before }) });
-    await expect(visit.say({ text: 'Hello?', input: 'text' })).rejects.toMatchObject({ code: 'TURN_IN_PROGRESS' });
-    expect(visit.now()).toMatchObject({ at: 'here', attempt: { turns: [] } });
+    await visit.say({ text: 'Hello?', input: 'text' });
+    const back = { text: 'Hello?', error: { code: 'TURN_IN_PROGRESS' } };
+    expect(visit.now()).toMatchObject({ at: 'here', attempt: { turns: [] }, back });
     Object.assign(answers, {
       'attempts.get': () => FULL,
       'attempts.heartbeat': () => ({ status: 'active', n: 1 }),
@@ -402,6 +399,7 @@ describe('one tab', () => {
     const own = () => {
       const kept = new Map<string, { key: string; no: number }>();
       return {
+        ...deviceKeys,
         of: (id: string) => kept.get(id),
         keep: (id: string, { deviceKey, deviceNo }: { deviceKey: string; deviceNo: number }) =>
           void kept.set(id, { key: deviceKey, no: deviceNo }),
@@ -517,8 +515,94 @@ describe('INV-08 what somebody says is never lost, and sent again with the same 
   test('something else was saved in its place: the words go back to the person', async () => {
     const { visit, all, turnIds, now } = await here({ 'attempts.turn': fails('TURN_OUT_OF_ORDER', { n: 2 }) });
     all['attempts.get'] = () => ({ ...FULL, n: 2 });
-    await expect(visit.say(SAID)).rejects.toMatchObject({ code: 'TURN_OUT_OF_ORDER' });
+    await visit.say(SAID);
     expect([turnIds.length, now().attempt.n, now().saying]).toEqual([1, 2, undefined]);
+    expect(now().back).toMatchObject({ text: SAID.text, error: { code: 'TURN_OUT_OF_ORDER' } });
+  });
+
+  describe('also when the page goes away', () => {
+    const off = fails('UNREACHABLE');
+    /** The page is loaded again in the same tab: only session storage stays. */
+    async function again(before: Awaited<ReturnType<typeof here>>, answers: Answers) {
+      before.close();
+      const all = { ...before.all, ...answers };
+      const next = tab(all);
+      await isAt(next.visit, 'here');
+      await vi.advanceTimersByTimeAsync(0);
+      return { ...next, all, now: () => next.visit.now() as Extract<Standing, { at: 'here' }> };
+    }
+    async function lostNetwork() {
+      const before = await here({ 'attempts.turn': off });
+      void before.visit.say(SAID);
+      await vi.advanceTimersByTimeAsync(0);
+      return before;
+    }
+
+    test('INV-08 a refresh without a network: the words are sent again with the same ID, and then forgotten', async () => {
+      const before = await lostNetwork();
+      const { turnIds, now, visit } = await again(before, { 'attempts.turn': () => 'saved' });
+      expect(new Set([...before.turnIds, ...turnIds]).size).toBe(1);
+      expect([turnIds.length, now().attempt.n, now().saying]).toEqual([1, 2, undefined]);
+      expect(deviceKeys.unsavedOf(ID)).toBeUndefined();
+      await visit.say(SAID);
+      expect(new Set(turnIds).size).toBe(2);
+    });
+
+    test('INV-08 it was saved after all: nothing is sent twice', async () => {
+      const before = await lostNetwork();
+      const saved = { 'attempts.savedTurn': () => turn, 'attempts.get': () => ({ ...FULL, n: 2 }) };
+      const { turnIds, now } = await again(before, saved);
+      expect([turnIds.length, now().attempt.n, now().back]).toEqual([0, 2, undefined]);
+      expect(deviceKeys.unsavedOf(ID)).toBeUndefined();
+    });
+
+    test('INV-08 he was still at it: the page waits for his answer', async () => {
+      const before = await lostNetwork();
+      const { turnIds, all, now } = await again(before, { 'attempts.savedTurn': fails('TURN_IN_PROGRESS') });
+      expect(now().saying).toEqual({ said: SAID });
+      Object.assign(all, { 'attempts.savedTurn': () => turn, 'attempts.get': () => ({ ...FULL, n: 2 }) });
+      await vi.advanceTimersByTimeAsync(2000);
+      expect([turnIds.length, now().attempt.n, now().saying]).toEqual([0, 2, undefined]);
+    });
+
+    test('INV-08 stopped for today with words that are not saved: they are said after the break', async () => {
+      const before = await lostNetwork();
+      const { visit, turnIds, now } = await again(before, {
+        'attempts.turn': () => 'saved',
+        'attempts.get': () => ({ ...FULL, status: 'paused' }),
+        'attempts.heartbeat': () => ({ status: now().attempt.status, n: now().attempt.n }),
+        'attempts.resume': () => FULL,
+      });
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect([turnIds.length, now().saying]).toEqual([0, { said: SAID }]);
+      await visit.goBack();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(turnIds).toEqual([before.turnIds[0]]);
+      expect(now().attempt.n).toBe(2);
+    });
+
+    test('INV-08 they cannot be said any more: they are back for the person, also after another refresh', async () => {
+      const newer = {
+        'attempts.turn': fails('TURN_OUT_OF_ORDER', { n: 2 }),
+        'attempts.get': () => ({ ...FULL, n: 2 }),
+      };
+      const first = await again(await lostNetwork(), newer);
+      expect(first.now().back).toMatchObject({ text: SAID.text, error: { code: 'TURN_OUT_OF_ORDER' } });
+      const second = await again(first, {});
+      expect([second.turnIds.length, second.now().back]).toEqual([0, { text: SAID.text }]);
+      second.visit.dropBack();
+      expect([deviceKeys.unsavedOf(ID), second.now().back]).toEqual([undefined, undefined]);
+    });
+
+    test('INV-07 another device has the visit now: the words are gone from this one', async () => {
+      const before = await lostNetwork();
+      before.all['attempts.heartbeat'] = () => {
+        throw moved();
+      };
+      await vi.advanceTimersByTimeAsync(HEARTBEAT);
+      expect(before.visit.now().at).toBe('elsewhere');
+      expect(sessionStorage).toHaveLength(0);
+    });
   });
 
   describe('a break', () => {

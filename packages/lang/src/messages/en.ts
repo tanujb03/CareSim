@@ -260,6 +260,8 @@ export const en = {
     goBack: 'Go back to {who, select, her {her} them {them} other {him}}',
     stopToday: 'Stop for today',
     realPerson: 'A real person needs help now',
+    // The heading of the page Emergency.
+    putAway: 'Put this away and help',
     call: 'Call 112',
   },
   // Under a button that only a person may press, when the answer did not come.

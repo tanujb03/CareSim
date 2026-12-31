@@ -27,6 +27,8 @@ export type Here = {
   readonly at: 'here';
   readonly attempt: Attempt;
   readonly saying?: Saying | undefined;
+  /** Words that cannot be said any more as they were: they belong to the person again. `error`: why. */
+  readonly back?: { readonly text: string; readonly error?: unknown } | undefined;
   /** They want a break. It begins on the page at once, also while the server cannot be told yet. */
   readonly resting?: boolean | undefined;
 };
@@ -54,7 +56,7 @@ type Parts = {
   readonly id: string;
   readonly send: Send;
   readonly follow: typeof follow;
-  readonly keys: Pick<typeof deviceKeys, 'of' | 'keep' | 'forget'>;
+  readonly keys: Omit<typeof deviceKeys, 'forgetAll'>;
   readonly takeTab: typeof takeTab;
 };
 type Hear = (heard: Heard<'attempts.turn'>) => void;
@@ -85,7 +87,7 @@ function troubleOf(error: unknown, failures: number): { trouble?: Trouble; wait:
   return undefined;
 }
 
-export const isOver = ({ status }: Attempt): boolean => status !== 'active' && status !== 'paused';
+export const isOver = ({ status }: Pick<Attempt, 'status'>): boolean => status !== 'active' && status !== 'paused';
 /** The visit is not this person's: somebody else has signed in meanwhile, in another tab. */
 const isNotTheirs = (error: unknown) => ['NOT_FOUND', 'FORBIDDEN', 'UNAUTHENTICATED'].includes(codeOf(error) ?? '');
 
@@ -198,7 +200,10 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
       stop();
       keys.forget(id);
       show({ at: 'elsewhere', startedAt: answer.startedAt, sameBrowser: answer.sameBrowser === true });
-    } else hold(answer);
+    } else {
+      hold(answer);
+      if (talking === 0) goOnSaying(answer);
+    }
   }
   /** More was saved than this page has heard, because an answer was lost. Without a network the page stays as it is. */
   async function catchUp(): Promise<void> {
@@ -229,7 +234,7 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
   const change = (to: Partial<Attempt>) => {
     if (standing.at === 'here') here({ ...standing.attempt, ...to });
   };
-  const mark = (to: Pick<Here, 'saying' | 'resting'>) => {
+  const mark = (to: Pick<Here, 'saying' | 'resting' | 'back'>) => {
     if (standing.at === 'here') show({ ...standing, ...to });
   };
   const nIs = () => (standing.at === 'here' ? standing.attempt.n : undefined);
@@ -288,13 +293,37 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     }
   }
 
-  /** The same turn with the same ID, until it is saved or until it cannot be said any more. Then it throws why. */
-  async function sayUntilSaved(said: Said, hear: Hear): Promise<void> {
-    if (standing.at !== 'here') return;
+  /** Whatever became of a turn, the server may have it all the same, or still be at it. Gives false if it never got it. */
+  async function isSaved(turnId: string, said: Said): Promise<boolean> {
     const mine = work;
-    const turnId = newId();
-    const { n } = standing.attempt;
-    const has = () => standing.at === 'here' && standing.attempt.turns.some((turn) => turn.turnId === turnId);
+    while (!mine.signal.aborted) {
+      const found = await askFor(turnId);
+      if (found === 'saved' || hasTurn(turnId)) return true;
+      if (found === 'unknown') return false;
+      mark({ saying: { said } });
+      await waitFor(LOOK_AGAIN, { signal: mine.signal });
+    }
+    return false;
+  }
+  const hasTurn = (turnId: string) =>
+    standing.at === 'here' && standing.attempt.turns.some((turn) => turn.turnId === turnId);
+  /** During a break nothing is said for them. */
+  async function afterBreak(): Promise<void> {
+    const mine = work;
+    while (standing.at === 'here' && isResting(standing) && !mine.signal.aborted)
+      await waitFor(LOOK_AGAIN, { signal: mine.signal });
+  }
+
+  /**
+   * The same turn with the same ID, until it is saved or until it cannot be said any more. Then it throws why.
+   * `isAgain`: it was sent before this page was opened.
+   */
+  async function sayUntilSaved(turnId: string, n: number, said: Said, hear: Hear, isAgain: boolean): Promise<void> {
+    const mine = work;
+    if (isAgain) {
+      if (await isSaved(turnId, said)) return;
+      await afterBreak();
+    }
     for (let failures = 0; !mine.signal.aborted; failures++) {
       try {
         return await sendTurn({ turnId, n, ...said }, hear);
@@ -314,28 +343,52 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
           await resumed();
           continue;
         } else if (code !== 'TURN_IN_PROGRESS' && code !== 'TURN_LOST' && code !== 'TURN_OUT_OF_ORDER') throw error;
-        // Whatever it was, the server may have it all the same, or still be at it.
-        for (;;) {
-          if (mine.signal.aborted) return;
-          const found = await askFor(turnId);
-          if (found === 'saved' || has()) return;
-          if (found === 'unknown') break;
-          mark({ saying: { said } });
-          await waitFor(LOOK_AGAIN, { signal: mine.signal });
-        }
+        if (await isSaved(turnId, said)) return;
         if (passes) {
-          // During a break nothing is said for them.
-          while (standing.at === 'here' && isResting(standing) && !mine.signal.aborted)
-            await waitFor(LOOK_AGAIN, { signal: mine.signal });
+          await afterBreak();
           continue;
         }
         // Something else was saved meanwhile, or is under way: what a closed tab said. Then this is no answer to it.
         if (code === 'TURN_IN_PROGRESS') answerUntil = Date.now() + TURN;
         await catchUp().catch(() => undefined);
-        if (mine.signal.aborted || has()) return;
+        if (mine.signal.aborted || hasTurn(turnId)) return;
         if (code !== 'TURN_LOST' || nIs() !== n) throw error;
       }
     }
+  }
+
+  /** One thing at a time. The words are kept beside the key until they are saved, also if this page goes away. */
+  async function sayIt(turnId: string, n: number, said: Said, hear: Hear, isAgain = false): Promise<void> {
+    const mine = work;
+    const { text } = said;
+    talking += 1;
+    if (text !== undefined) keys.keepUnsaved(id, { turnId, n, text });
+    mark({ saying: { said }, ...(text === undefined ? {} : { back: undefined }) });
+    try {
+      await sayUntilSaved(turnId, n, said, hear, isAgain);
+      if (text !== undefined && !mine.signal.aborted) keys.dropUnsaved(id);
+    } catch (error) {
+      if (text === undefined) throw error;
+      if (standing.at !== 'here') return;
+      keys.keepUnsaved(id, { turnId, n, text, isBack: true });
+      mark({ back: { text, error } });
+    } finally {
+      talking -= 1;
+      if (!mine.signal.aborted) {
+        mark({ saying: undefined });
+        // Somebody may have taken the visit while nobody was listening.
+        if (standing.at === 'here' && !isOver(standing.attempt)) beat();
+      }
+    }
+  }
+  /** What was said before this page was opened, and is perhaps not saved. */
+  function goOnSaying({ turns, status }: Attempt): void {
+    const unsaved = keys.unsavedOf(id);
+    if (!unsaved) return;
+    const { turnId, n, text, isBack } = unsaved;
+    if (turns.some((turn) => turn.turnId === turnId) || isOver({ status })) keys.dropUnsaved(id);
+    else if (isBack) mark({ back: { text } });
+    else void sayIt(turnId, n, { text, input: 'text' }, () => {}, true);
   }
   const isPausedIn = (error: unknown) =>
     error instanceof CallFailed && error.details !== undefined && Reflect.get(error.details, 'status') === 'paused';
@@ -461,21 +514,18 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
 
     /**
      * Says or does something in the visit, and comes back when it is saved. What may pass is tried again by itself, and
-     * `saying` says why it takes so long. Throws if it cannot be said any more: then the words belong to the person again.
+     * `saying` says why it takes so long. Words that cannot be said any more stand in `back`. A movement then throws.
      * `hear` gets each event as it comes.
      */
     async say(said: Said, hear: Hear = () => {}): Promise<void> {
       if (standing.at !== 'here' || talking > 0) return;
-      talking += 1;
-      mark({ saying: { said } });
-      try {
-        await sayUntilSaved(said, hear);
-      } finally {
-        talking -= 1;
-        mark({ saying: undefined });
-        // Somebody may have taken the visit while nobody was listening.
-        if (standing.at === 'here' && !isOver(standing.attempt)) beat();
-      }
+      await sayIt(newId(), standing.attempt.n, said, hear);
+    },
+    /** The person has thrown away the words that came back. */
+    dropBack(): void {
+      if (standing.at !== 'here' || !standing.back) return;
+      keys.dropUnsaved(id);
+      mark({ back: undefined });
     },
 
     /** They do not want to wait for the next try. */

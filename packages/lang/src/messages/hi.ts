@@ -252,6 +252,7 @@ export const hi: Draft = {
     goBack: null,
     stopToday: null,
     realPerson: null,
+    putAway: null,
     call: null,
   },
   critical: {

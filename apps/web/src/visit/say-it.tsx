@@ -6,19 +6,28 @@ import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useStat
 import { useTranslations } from 'use-intl';
 import { useProblem } from '../language/problems.ts';
 import type { whoOf } from './scene.ts';
-import type { Said, Visit } from './visit.ts';
+import type { Here, Said, Visit } from './visit.ts';
 
 type Body = NonNullable<Said['body']>[number];
 
 /**
- * What the trainee is about to say. It is kept here until it is saved, and comes back into the field if it cannot be said
- * any more: nobody types a sentence twice (INV-08).
+ * What the trainee is about to say. What was said and cannot be saved comes back into the field (`back`): nobody types a
+ * sentence twice (INV-08).
  */
-export function useWordsToSay(visit: Visit) {
+export function useWordsToSay(visit: Visit, back: Here['back']) {
   const [text, setText] = useState('');
   const [error, setError] = useState<unknown>();
   /** The words that were sent back once, because they seem to hold a real person's number. */
   const [warned, setWarned] = useState<string>();
+  const [seen, setSeen] = useState<Here['back']>();
+  if (back !== seen) {
+    setSeen(back);
+    if (back) {
+      setError(back.error);
+      // What was typed meanwhile stays, after the words that came back.
+      setText((since) => [back.text, since].filter(Boolean).join(' '));
+    }
+  }
   // One after the other: a movement that is still on its way must not swallow the words that come after it.
   const line = useRef<Promise<unknown>>(Promise.resolve());
   const next = useCallback(
@@ -40,16 +49,13 @@ export function useWordsToSay(visit: Visit) {
       return false;
     }
     setText('');
-    next({ text: words, input: 'text' }).catch((problem) => {
-      setError(problem);
-      // What was typed meanwhile stays, after the words that came back.
-      setText((since) => [words, since].filter(Boolean).join(' '));
-    });
+    void next({ text: words, input: 'text' });
     return true;
   };
   const type = (now: string) => {
     setText(now);
     setError(undefined);
+    if (!now.trim()) visit.dropBack();
   };
   /** Only a movement. If it cannot be sent, he has not seen it, and it can simply be done again. */
   const move = (body: Body) => next({ body: [body] }).catch(() => undefined);
@@ -58,6 +64,7 @@ export function useWordsToSay(visit: Visit) {
     type,
     say,
     move,
+    back,
     error,
     isWarned: warned !== undefined && warned === words,
     isTooLong: words.length > LIMITS.turnText,
@@ -103,10 +110,10 @@ export function SayIt(props: SayItProps) {
     else if (wasTyping.current) bar.current?.querySelector('button')?.focus();
     wasTyping.current = typing;
   }, [typing]);
-  const { error } = words;
+  const { back } = words;
   useEffect(() => {
-    if (error !== undefined) onType();
-  }, [error, onType]);
+    if (back) onType();
+  }, [back, onType]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();

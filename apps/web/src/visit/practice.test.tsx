@@ -50,14 +50,15 @@ let show: (now: Partial<Here>) => Promise<void>;
 let now: Here;
 const said: Said[] = [];
 /** What becomes of what is said. */
-let end: { saved: () => void; refused: (why: unknown) => void };
+let end: { saved: () => void };
 const visit = {
   now: () => now,
   say: (one: Said) =>
-    new Promise<void>((saved, refused) => {
+    new Promise<void>((saved) => {
       said.push(one);
-      end = { saved, refused };
+      end = { saved };
     }),
+  dropBack: vi.fn(),
   rest: vi.fn(async () => show({ resting: true, attempt: { ...now.attempt, status: 'paused' } })),
   goBack: vi.fn(async () => show({ resting: undefined, attempt: { ...now.attempt, status: 'active' } })),
   tryNow: vi.fn(),
@@ -217,9 +218,18 @@ describe('saying something', () => {
     await act(async () => fireEvent.submit(field()));
     expect(field().value).toBe('');
     await type('Or');
-    await act(async () => end.refused(new Error('no')));
+    await show({ back: { text: 'May I sit down?', error: new Error('no') } });
     expect(field().value).toBe('May I sit down? Or');
     expect(screen.getByRole('alert')).toBeTruthy();
+    await type('');
+    expect(visit.dropBack).toHaveBeenCalled();
+  });
+
+  test('INV-08 words kept from before the page was loaded again open the field on a phone, without a fault', async () => {
+    await open();
+    await show({ back: { text: 'May I sit down?' } });
+    expect(field().value).toBe('May I sit down?');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   test('INV-08 his answer is shown only with the turn that is saved, and slides in', async () => {

@@ -33,7 +33,7 @@ export function Practice({ now, visit }: { now: Here; visit: Visit }) {
   const touched = useTouched();
   const { settings } = useMe();
   const { change } = useSettings();
-  const words = useWordsToSay(visit);
+  const words = useWordsToSay(visit, now.back);
   const { leave, isLeaving } = useLeave(visit);
   const [typing, setTyping] = useState(false);
   const openField = useCallback(() => setTyping(true), []);

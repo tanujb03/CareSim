@@ -17,7 +17,20 @@ const db = client.db(settings.MONGODB_DB);
 const { SESSION_SECRET: session, CSRF_SECRET: csrf, FINGERPRINT_SECRET: fingerprint } = settings;
 const counts = { short: memoryCounts(), long: savedCounts(system(db, 'limits')) };
 const identity = createIdentity({ client, db, keys: { session, csrf, fingerprint }, counts });
-const minds = standIn({ delay: Number(process.env.STAND_IN_DELAY) });
+const minds = slower(standIn({ delay: Number(process.env.STAND_IN_DELAY) }));
+
+/** "think 12" in what is said: he takes 12 seconds longer to understand it. "nobody there": every service fails. */
+function slower(quick) {
+  return {
+    ...quick,
+    async listen(heard, signal) {
+      const [, seconds] = /think (\d+)/.exec(heard.text) ?? [];
+      if (seconds) await new Promise((later) => setTimeout(later, Number(seconds) * 1000));
+      if (heard.text.includes('nobody there')) throw new Error('Nobody could listen');
+      return quick.listen(heard, signal);
+    },
+  };
+}
 
 createApp({
   handlers: createHandlers({ client, db, identity, minds }),
