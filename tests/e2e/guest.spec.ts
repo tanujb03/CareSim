@@ -30,11 +30,9 @@ for (const [who, [path, role, name]] of Object.entries(LANDS))
     await expect(page).toHaveURL(path);
     await expect(page.getByRole(role, { name }).first()).toBeVisible();
     if (who === 'A trainee') await page.goto('/visits');
-    const places = await page
-      .getByRole('navigation')
-      .first()
-      .getByRole('link')
-      .evaluateAll((all) => all.map((link) => link.getAttribute('href') ?? ''));
+    const links = page.getByRole('navigation').first().getByRole('link');
+    await expect(links.first()).toBeVisible();
+    const places = await links.evaluateAll((all) => all.map((link) => link.getAttribute('href') ?? ''));
     expect(places.length).toBeGreaterThan(2);
     expect(places).not.toContain('/centre/settings');
     for (const place of places) {
