@@ -4,6 +4,19 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-409 | 8 | A visit that tries a version keeps the way back to the review in this tab only, and only for kind `preview` | In the address, or in the database | An address could be made to lead elsewhere. In another tab it leads home |
+| B-408 | 8 | The checker of the review page is the API's own run, asked once for each `rev`. When a reviewer has used up the ten runs of a minute, the page asks again by itself | The walk in the browser | The reviewer reads the same result that the approval will use |
+| B-407 | 8 | The four boxes and the languages a reviewer has read are closed to the Copilot | Letting it prepare them | They say what a person has looked at. Nobody can say that for them (INV-10) |
+| B-406 | 8 | After publishing the page says "You can set it now" | "Trainees can practise it now" | The second is not always true: the languages of the centre and open independent visits decide that |
+| B-405 | 8 | Before publishing the page says "you make a new version", without its number | The next number | A draft that was thrown away has used a number, and the page does not know it |
+| B-404 | 8 | What the checker says about languages nobody has approved yet is not counted on the pages for deciding and publishing | Counting it as something to think about | Approving them is what the reviewer is there for. A missing line still counts |
+| B-403 | 8 | A person who only reviews begins at "Waiting for you". The menu takes its number from the same list | `/me`, and a route of its own for the number | One list cannot disagree with itself |
+| B-402 | 8 | The list of what waits asks for each version to say who made it | The author of the scenario, which the list knows | Somebody else may have made this version |
+| B-401 | 8 | Whoever wrote a part sees no decision at all on that version, also no way to send it back | Only leaving out "Approve" | The screen says that someone else must decide. The API still lets them send it back |
+| B-400 | 8 | A page that is older than the version empties what was ticked and says so, whether it learns it before the press or by it | Only refusing the press | What was ticked was about something else (INV-04) |
+| B-399 | 8 | A decision names the `rev` that was read, and it is required | Trusting the number of the version | A version can be sent back, changed and sent again under the same number, so words nobody read could be approved |
+| B-398 | 8 | The reason for a pause goes to staff who read scenarios. An assignment says only that it is paused | The reason there too | It can name a secret (INV-01) |
+| B-397 | 8 | Feedback says `contentSuspended` for as long as the scenario is paused, not for good | A mark on each visit | Once it is started again there is nothing to warn of |
 | B-396 | 8 | After a visit the author's reasons may be read through the API before the trainee has said how it went. No page shows them | Leaving them out until then | They are about the trainee's own visit and tell no secret. The question is there to make them think, not to guard anything |
 | B-395 | 8 | The Listener reads an event's meaning and the scene without the centre's own name | As the author wrote them | No centre is named to a service (design 18). Our three scenarios read the same as before, so what was measured holds |
 | B-394 | 8 | An author's own event whose meaning tells a secret never told, and a goal whose wording does, are not sent to the AI of the feedback. For an event of the library our own meaning stands in | Only looking at names, and checking the AI's text | It could tell the secret in other words, which no check finds (INV-01) |

@@ -1,7 +1,7 @@
 'use client';
 import type { Assignment } from '@caresim/contracts';
 import { control } from '@caresim/copilot';
-import { Button, type Column, Empty, Table, Tabs } from '@caresim/ui';
+import { Button, type Column, Empty, PauseIcon, Table, Tabs, Tag } from '@caresim/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -36,8 +36,16 @@ export default function List() {
     const { words, hasPassed } = day(one.due);
     return hasPassed ? t('was', { day: words }) : words;
   };
+  const named = ({ title, paused }: Assignment) =>
+    paused ? (
+      <span className="flex flex-wrap items-center gap-2">
+        {title} <Tag icon={PauseIcon}>{t('paused')}</Tag>
+      </span>
+    ) : (
+      title
+    );
   const columns: Column<Assignment>[] = [
-    { id: 'visit', title: t('visit'), phone: 'name', cell: ({ title }) => title },
+    { id: 'visit', title: t('visit'), phone: 'name', cell: named },
     {
       ...{ id: 'batch', title: t('batch'), phone: 'visit' },
       cell: ({ batchId }) => batches.find(({ id }) => id === batchId)?.name,

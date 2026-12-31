@@ -46,8 +46,13 @@ export function Visits({ visits }: { visits: readonly Assignment[] }) {
           ))}
         </ul>
       )}
-      {shut.map(({ id, title }) => (
-        <Door key={id} control={control('visits.goIn', id)} title={title} note={errors('ATTEMPT_LIMIT')} />
+      {shut.map(({ id, title, paused }) => (
+        <Door
+          key={id}
+          control={control('visits.goIn', id)}
+          title={title}
+          note={errors(paused ? 'SCENARIO_SUSPENDED' : 'ATTEMPT_LIMIT')}
+        />
       ))}
       {waiting.length === 0 && (
         <div className="empty">

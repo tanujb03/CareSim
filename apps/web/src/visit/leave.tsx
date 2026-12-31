@@ -10,6 +10,7 @@ import { StandingWords } from '../centre/standing.tsx';
 import { Sheet } from './break.tsx';
 import { nameOf, whoOf } from './scene.ts';
 import { type Here, isOver, type Visit } from './visit.ts';
+import { useWayOut } from './way-out.ts';
 
 type LeaveProps = {
   now: Here;
@@ -28,6 +29,7 @@ export function Leave({ now, visit, isLeaving, onKeep, onGoBack, onFinished }: L
   const t = useTranslations('leave');
   const practice = useTranslations('practice');
   const router = useRouter();
+  const way = useWayOut(attempt);
   const who = whoOf(attempt);
   const isEnded = () => {
     const at = visit.now();
@@ -50,7 +52,7 @@ export function Leave({ now, visit, isLeaving, onKeep, onGoBack, onFinished }: L
   });
   const giveUp = useCritical('attempts.abandon', {
     ...{ look, send: end('attempts.abandon') },
-    done: () => void (isEnded() && router.push('/')),
+    done: () => void (isEnded() && router.push(way.href)),
   });
   const [isWaiting, setWaiting] = useState(false);
   const isBusy = isLeaving || isWaiting || finish.busy || giveUp.busy;

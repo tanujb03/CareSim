@@ -14,6 +14,7 @@ import { SayIt, useWordsToSay } from './say-it.tsx';
 import { cameDownAt, lineOf, nameOf, whoOf } from './scene.ts';
 import { TopControls } from './top-controls.tsx';
 import { type Here, isOver, isResting, type Trouble, type Visit } from './visit.ts';
+import { useWayOut } from './way-out.ts';
 
 const WAITS = [PATIENCE.looksDown, PATIENCE.tellsWhy, PATIENCE.tryAgain];
 const HOLDS = [PATIENCE.lightHolds];
@@ -43,7 +44,7 @@ export function Practice({ now, visit, onOver, onHelp }: PracticeProps) {
   const { settings } = useMe();
   const { change } = useSettings();
   const words = useWordsToSay(visit, now.back);
-  const { leave, isLeaving } = useLeave(visit);
+  const { leave, isLeaving } = useLeave(visit, useWayOut(attempt).href);
   const [typing, setTyping] = useState(false);
   const openField = useCallback(() => setTyping(true), []);
   const closeField = useCallback(() => setTyping(false), []);
@@ -209,12 +210,12 @@ function useBackTo(opener: ControlName | undefined) {
 }
 
 /** Leaving stops the time first, so that the visit waits for them (Screens, Leave: "Keep my place"). */
-function useLeave(visit: Visit) {
+function useLeave(visit: Visit, wayOut: string) {
   const router = useRouter();
   const [isLeaving, setLeaving] = useState(false);
   const hasAsked = useRef(false);
   const leave = async () => {
-    const home = () => router.push('/');
+    const home = () => router.push(wayOut);
     // The second time they mean it, whatever is not saved yet.
     if (hasAsked.current) return home();
     hasAsked.current = true;

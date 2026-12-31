@@ -22,8 +22,13 @@ export const PAGES = {
   '/centre/coverage':
     'For trainers, reviewers and managers. What the course asks, which visits can show it, and the goals of the centre.',
   '/centre/activity': 'For managers. Who changed what, and when.',
+  '/reviews': 'For content reviewers. The versions that wait for their decision.',
+  '/reviews/[id]/[n]':
+    'For content reviewers. One version: what changed, what the checker says, trying it, and the decision. Only a person decides.',
   '/scenarios':
     'For trainers, reviewers and managers. All scenarios: drafts, those in review and those published, and making one.',
+  '/scenarios/[id]/versions/[n]':
+    'One version of a scenario: who approved it, what changed in it, and publishing it. Only a person publishes.',
   '/scenarios/[id]/versions/[n]/people': 'One version of a scenario: who is in it, and what they know.',
   '/scenarios/[id]/versions/[n]/words': 'One version of a scenario: its words in each language.',
   '/scenarios/[id]/versions/[n]/check':

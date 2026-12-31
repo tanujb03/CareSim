@@ -22,6 +22,15 @@ test('a door is shut only when no try is left, and never on somebody who is stil
   expect([ids(waiting), ids(shut)]).toEqual(['in the last one', 'gave up three times']);
 });
 
+test('a paused one is shut or cannot be done again, but whoever is inside goes on', () => {
+  const { waiting, shut, again } = sorted([
+    visit('paused', { myStatus: 'not_started', paused: true, attemptsLeft: 2 }),
+    visit('paused, inside', { myStatus: 'open', openAttemptId: 'x', paused: true }),
+    visit('paused, done', { myStatus: 'done', paused: true }),
+  ]);
+  expect([ids(waiting), ids(shut), ids(again)]).toEqual(['paused, inside', 'paused', '']);
+});
+
 test('what is done waits no more, but can be done again while there is a try. Begun again, it waits', () => {
   const { waiting, again } = sorted([
     visit('guided', { myStatus: 'done' }),

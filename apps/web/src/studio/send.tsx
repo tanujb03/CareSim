@@ -1,7 +1,7 @@
 'use client';
 import type { Me, Version } from '@caresim/contracts';
 import { control } from '@caresim/copilot/studio';
-import { Button } from '@caresim/ui';
+import { Button, OpenDialog, TextField } from '@caresim/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -25,36 +25,82 @@ export function SendForReview({ me, version: { scenarioId: id, n }, mayPress, sa
   const [send, data, router] = [useSend(), useQueryClient(), useRouter()];
   const [said, setSaid] = useState<string>();
   const { report } = useStudio().checking;
-  const { run, busy, error } = useAction(async () => {
+  const [isAsking, setAsking] = useState(false);
+  const [note, setNote] = useState('');
+  const { run, busy, error, clear } = useAction(async () => {
     // Without this the reviewer would get what was there before the last words. The page says why it is not saved.
-    if (!(await saver.settle())) return;
+    if (!(await saver.settle())) return setAsking(false);
+    const told = note.trim();
     try {
-      const sent = await send('versions.submit', { params: { id, n }, body: {} });
+      const sent = await send('versions.submit', { params: { id, n }, body: told ? { note: told } : {} });
       data.setQueryData(versionKey(me, id, n), sent);
       void data.invalidateQueries({ queryKey: SCENARIOS });
       setSaid(t(sent.status === 'in_review' ? 'sent' : 'published'));
+      setAsking(false);
+      setNote('');
     } catch (wrong) {
-      if (['CHECKER_FAILED', 'VALIDATION_FAILED'].includes(codeOf(wrong) ?? ''))
+      if (['CHECKER_FAILED', 'VALIDATION_FAILED'].includes(codeOf(wrong) ?? '')) {
+        setAsking(false);
         router.push(`/scenarios/${id}/versions/${n}/check`);
+      }
       throw wrong;
     }
   });
+  const wrong = error !== undefined && problem(error);
   return (
     <div className="grid justify-items-end gap-2">
       {mayPress && (
         <Button
           control={control('studio.send')}
           kind={report?.ok ? 'clay' : 'paper'}
-          label={t(busy ? 'sending' : 'send')}
-          onClick={() => void run()}
+          label={t('send')}
+          onClick={() => {
+            clear();
+            setAsking(true);
+          }}
         />
       )}
       <p role="alert" className="small empty:hidden">
-        {error !== undefined && problem(error)}
+        {!isAsking && wrong}
       </p>
       <p role="status" className="small empty:hidden">
         {said}
       </p>
+      {isAsking && (
+        <OpenDialog
+          title={t('sendTitle', { n })}
+          says={t('sendSays')}
+          returnTo={() => document.querySelector<HTMLElement>('[data-control="studio.send"]')}
+          onClose={() => setAsking(false)}
+          acts={
+            <>
+              <Button
+                control={control('studio.sendNow')}
+                label={t(busy ? 'sending' : 'sendNow')}
+                onClick={() => void run()}
+              />
+              <Button
+                control={control('studio.sendLeave')}
+                kind="text"
+                label={t('sendLeave')}
+                onClick={() => setAsking(false)}
+              />
+            </>
+          }
+        >
+          <TextField
+            control={control('studio.sendNote')}
+            label={t('sendNote')}
+            help={t('sendNoteHelp')}
+            rows={2}
+            value={note}
+            onChange={setNote}
+          />
+          <p role="alert" className="small empty:hidden">
+            {wrong}
+          </p>
+        </OpenDialog>
+      )}
     </div>
   );
 }

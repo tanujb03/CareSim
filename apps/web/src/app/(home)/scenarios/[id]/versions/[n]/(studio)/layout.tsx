@@ -2,7 +2,7 @@
 import { useParams } from 'next/navigation';
 import { lazy, type ReactNode, Suspense } from 'react';
 
-const Frame = lazy(() => import('../../../../../../studio/frame.tsx'));
+const Frame = lazy(() => import('../../../../../../../studio/frame.tsx'));
 
 /** Stays while somebody goes from one part of the studio to another, so that nothing on its way is lost. */
 export default function Layout({ children }: { children: ReactNode }) {

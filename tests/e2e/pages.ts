@@ -51,6 +51,42 @@ export async function copyScenario(
   await page.getByRole('heading', { name, level: 1 }).waitFor();
 }
 
+/** The draft that is open goes to a reviewer. Gives the address of the page where they decide. */
+export async function sendForReview(page: Page, note = ''): Promise<string> {
+  await page.getByRole('button', { name: 'Send for review' }).click();
+  await page.getByLabel('What should the reviewer look at?').fill(note);
+  await page.getByRole('button', { name: 'Send it' }).click();
+  await page.getByText('Sent. A content reviewer looks at it now.').waitFor();
+  const [, id, n] = /scenarios\/([\w-]+)\/versions\/(\d+)/.exec(page.url()) ?? [];
+  return `/reviews/${id}/${n}`;
+}
+
+/** Everything that a reviewer ticks and writes before approving. */
+export async function readyToApprove(page: Page, address: string) {
+  await page.goto(address);
+  await page.getByText('Nothing is broken.').waitFor();
+  await page.getByLabel('Why', { exact: true }).fill('He is met as a person.');
+  await page.getByRole('checkbox', { name: 'English' }).check();
+  await tickLooks(page);
+}
+export async function tickLooks(page: Page) {
+  const looks = page.getByRole('group', { name: 'Before you approve' }).getByRole('checkbox');
+  await looks.first().waitFor();
+  for (const one of await looks.all()) await one.check();
+}
+/** One that is approved, on the page where its author publishes it. */
+export async function openApproved(page: Page, name: string) {
+  await copyScenario(page, name);
+  const address = await sendForReview(page);
+  await signIn(page, 'anyReviewer');
+  await readyToApprove(page, address);
+  await page.getByRole('button', { name: 'Approve version 1' }).click();
+  await page.getByText('Version 1 is approved.').waitFor();
+  await signIn(page, 'writer');
+  await page.goto(address.replace(/^\/reviews\/(.+)\/(\d+)$/, '/scenarios/$1/versions/$2'));
+  await page.getByRole('button', { name: 'Publish version 1' }).waitFor();
+}
+
 /** Nothing shows the goal that is open on the page "Goals" any more. */
 export async function untickAll(page: Page) {
   const ticked = page
@@ -736,7 +772,61 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await askAbout(page, 'writer', name, 'Throw away the draft');
     },
   },
+  '/reviews': {
+    'with one that waits': async (page) => {
+      const name = `Waits ${Date.now()}`;
+      await copyScenario(page, name);
+      await sendForReview(page);
+      await signIn(page, 'anyReviewer');
+      await page.goto('/reviews');
+      await page.getByRole('link', { name: `Decide on ${name}` }).waitFor();
+      await page
+        .getByRole('gridcell', { name: /^Writer/ })
+        .first()
+        .waitFor();
+    },
+    'with nothing in it': async (page) => {
+      await signIn(page, 'anyReviewer');
+      await page.route('**/api/v1/scenarios?**', (route) => route.fulfill({ json: { items: [] } }));
+      await page.goto('/reviews');
+      await page.getByText('Nothing is waiting for you.').waitFor();
+    },
+    'as a trainer, who may not': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/reviews');
+      await page.getByText('This page belongs to content reviewers').waitFor();
+    },
+  },
+  '/reviews/[id]/[n]': {
+    'ready to approve': async (page) => {
+      await copyScenario(page, 'One to decide on');
+      const address = await sendForReview(page, 'Please check the ending.');
+      await signIn(page, 'anyReviewer');
+      await readyToApprove(page, address);
+    },
+    'with everything still to say': async (page) => {
+      await copyScenario(page, 'One with nothing ticked');
+      const address = await sendForReview(page);
+      await signIn(page, 'anyReviewer');
+      await page.goto(address);
+      await page.getByRole('button', { name: 'Approve version 1' }).click();
+      await page.getByText('Tick all four, or send it back and say why.').waitFor();
+    },
+  },
+  '/scenarios/[id]/versions/[n]': {
+    'ready to publish': (page) => openApproved(page, 'One to publish'),
+    'of a live version': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/scenarios/0193f2a0-6666-7abc-8def-012345678900/versions/1');
+      await page.getByText('Version 1 is published. You can set it now.').waitFor();
+    },
+  },
   '/scenarios/[id]/versions/[n]/people': {
+    'before it is sent': async (page) => {
+      await copyScenario(page, 'A draft to send');
+      await page.getByRole('button', { name: 'Send for review' }).click();
+      await page.getByRole('dialog').waitFor();
+    },
     'of a draft': async (page) => {
       await copyScenario(page, 'A draft with people');
       await page.getByLabel('What Mr. Joshi lets slip').waitFor();

@@ -252,6 +252,7 @@ export const CONTROLS = {
   'trouble.tryAgain': { risk: 'safe' },
   'trouble.home': { risk: 'safe' },
 
+  'nav.reviews': { risk: 'safe' },
   'nav.scenarios': { risk: 'safe' },
 } as const satisfies Record<string, NamedControl>;
 

@@ -15,8 +15,11 @@ const STAFF = {
   onlyManager: 'smita@example.org',
   reviewer: 'neha@example.org',
   both: 'both@example.org',
+  writesAndReviews: 'ravina@example.org',
   // Another one for each worker: one person may sign in ten times and read 300 times a minute.
   anyManager: `manager${Number(process.env.TEST_PARALLEL_INDEX ?? 0) % 15}@example.org`,
+  /** Whoever decides on versions: the checker runs only ten times a minute for one person. */
+  anyReviewer: `reviewer${Number(process.env.TEST_PARALLEL_INDEX ?? 0) % 8}@example.org`,
   writer: `writer${Number(process.env.TEST_PARALLEL_INDEX ?? 0) % 8}@example.org`,
 };
 
@@ -30,6 +33,8 @@ const kept = new Map<string, Cookie[]>();
 export type Staff = keyof typeof STAFF;
 /** Signs in without the page, for tests about something else. */
 export async function signIn(page: Page, who: 'trainee' | Staff, sharedPhone = false): Promise<void> {
+  // Signing in again would end the sign-in of whoever was here before, and other tests use it.
+  await page.context().clearCookies();
   const known = kept.get(who);
   if (known) return page.context().addCookies(known);
   const origin = `http://localhost:${process.env.TEST_PORT ?? 3100}`;

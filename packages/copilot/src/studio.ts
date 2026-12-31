@@ -37,6 +37,25 @@ export const STUDIO = {
   'scenario.create.make': { route: 'scenarios.create', risk: 'change' },
   'scenario.create.leave': { risk: 'safe' },
 
+  'reviews.row': { risk: 'safe' },
+  'reviews.openOne': { risk: 'safe' },
+  'decide.back': { risk: 'safe' },
+  'decide.readAll': { risk: 'safe' },
+  'decide.doubts': { risk: 'safe' },
+  'decide.tryIn': { risk: 'safe' },
+  'decide.tryIt': { route: 'attempts.start', risk: 'safe', closed: true },
+  'decide.decision': { risk: 'safe' },
+  'decide.why': { risk: 'change', holds: 'words' },
+  // Here a person says what they have read and looked at. Nobody can say that for them.
+  'decide.language': { risk: 'change', closed: true },
+  'decide.looked': { risk: 'change', closed: true },
+  'decide.do': { route: 'versions.decide', path: '/api/v1/scenarios/:id/versions/:n/decision', risk: 'critical' },
+  'publish.do': { route: 'versions.publish', path: '/api/v1/scenarios/:id/versions/:n/publish', risk: 'critical' },
+  'publish.later': { risk: 'safe' },
+  'publish.set': { risk: 'safe' },
+  'publish.readAll': { risk: 'safe' },
+  'publish.doubts': { risk: 'safe' },
+
   'coverage.course': { risk: 'safe' },
   'coverage.source': { risk: 'safe' },
   'coverage.add': { risk: 'safe' },
@@ -48,7 +67,13 @@ export const STUDIO = {
 
   'studio.back': { risk: 'safe' },
   'studio.part': { risk: 'safe' },
-  'studio.send': { route: 'versions.submit', risk: 'change' },
+  // Opens the box that asks what to look at. Nothing is sent before "Send it".
+  'studio.send': { risk: 'safe' },
+  'studio.sendNote': { risk: 'change', holds: 'words' },
+  'studio.sendNow': { route: 'versions.submit', risk: 'change' },
+  'studio.sendLeave': { risk: 'safe' },
+  'studio.toDecide': { risk: 'safe' },
+  'studio.toPublish': { risk: 'safe' },
   // What the checker finds can name a secret, so the page shows the Copilot none of it. Its buttons say only where they lead.
   'studio.finding': { risk: 'safe' },
   'studio.finding.fix': { risk: 'safe' },

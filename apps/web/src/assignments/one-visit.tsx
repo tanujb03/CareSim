@@ -36,7 +36,7 @@ function Shown({ one }: { one: Assignment }) {
   const send = useSend();
   const problem = useProblem();
   const day = useDueDay();
-  const { id, status, due, exceptions = [] } = one;
+  const { id, status, due, exceptions = [], paused } = one;
   const query = useQuery(progress(me, id));
   const { data: batches = [] } = useQuery(allBatches(me));
   const batch = batches.find((some) => some.id === one.batchId)?.name ?? '';
@@ -129,6 +129,7 @@ function Shown({ one }: { one: Assignment }) {
         </div>
       </div>
       {status !== 'draft' && <p>{t(lineOf(status, hasPassed), { day: lastDay })}</p>}
+      {paused && <p>{t('pausedSays')}</p>}
       <div role="alert" className="empty:hidden">
         {close.error !== undefined && <p>{problem(close.error)}</p>}
       </div>

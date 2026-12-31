@@ -22,13 +22,14 @@ export const library = (me: Me, language?: string) =>
 /** They have begun it and not ended it, or have not done it yet. */
 const isWaiting = ({ openAttemptId, myStatus }: Assignment) =>
   openAttemptId !== undefined || myStatus === 'not_started' || myStatus === 'open';
-/** There is still a try left, or nobody counts them. One that is begun has used its own already. */
-const canGoIn = ({ openAttemptId, attemptsLeft }: Assignment) => openAttemptId !== undefined || attemptsLeft !== 0;
+/** Nobody has paused it, and there is still a try left, or nobody counts them. One that is begun goes on in any case. */
+const canGoIn = ({ openAttemptId, attemptsLeft, paused }: Assignment) =>
+  openAttemptId !== undefined || (attemptsLeft !== 0 && !paused);
 const byDue = (a: Assignment, b: Assignment) => (a.due < b.due ? -1 : 1);
 
 /**
  * How the visits that were set stand on the page: who waits, first the one they have begun and then by its last day; whose
- * door is shut, because no try is left; and what is done, but can be done once more.
+ * door is shut, because it is paused or no try is left; and what is done, but can be done once more.
  */
 export function sorted(visits: readonly Assignment[]) {
   const open = visits.toSorted(

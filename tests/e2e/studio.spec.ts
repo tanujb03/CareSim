@@ -389,11 +389,14 @@ test('a scenario with a fault is not sent, and one without is', async ({ page })
   const names = await ticked.evaluateAll((all) => all.map((one) => one.closest('label')?.textContent ?? ''));
   await untickAll(page);
   await page.getByRole('button', { name: 'Send for review' }).click();
+  await page.getByRole('button', { name: 'Send it' }).click();
   await expect(page.getByText('The scenario still has problems. Fix the marked ones first.')).toBeVisible();
   await expect(page).toHaveURL(/\/check$/);
   await page.getByRole('link', { name: 'Open goals' }).click();
   for (const name of names) await shows.getByLabel(name).check();
   await page.getByRole('button', { name: 'Send for review' }).click();
+  await page.getByLabel('What should the reviewer look at?').fill('Please check the ending.');
+  await page.getByRole('button', { name: 'Send it' }).click();
   await expect(page.getByText('Sent. A content reviewer looks at it now.')).toBeVisible();
   await expect(page.getByText('Version 1, in review.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send for review' })).toHaveCount(0);

@@ -13,6 +13,8 @@ type Critical = Extract<
   | 'people.setRoles'
   | 'people.remove'
   | 'batches.archive'
+  | 'versions.decide'
+  | 'versions.publish'
   | 'versions.suspend'
   | 'versions.restore'
   | 'versions.retire'

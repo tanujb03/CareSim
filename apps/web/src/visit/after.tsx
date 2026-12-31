@@ -16,6 +16,7 @@ import { useFocus } from './moments.ts';
 import { Said } from './said.tsx';
 import { whoOf } from './scene.ts';
 import type { Attempt } from './visit.ts';
+import { useWayOut } from './way-out.ts';
 
 /**
  * How the visit ended, how the trainee thinks it went, and the way on (screen VisitEnd). Nothing of the feedback is sent
@@ -24,6 +25,7 @@ import type { Attempt } from './visit.ts';
 export function After({ attempt }: { attempt: Attempt }) {
   const t = useTranslations('after');
   const heading = useFocus();
+  const way = useWayOut(attempt);
   const [isReading, setReading] = useState(false);
   const problem = useProblem();
   const me = useMe();
@@ -71,7 +73,7 @@ export function After({ attempt }: { attempt: Attempt }) {
             onKnown={() => data.invalidateQueries({ queryKey: feedbackKey(me, id) })}
           >
             {/* No bar at the foot here: it would lie over the one thing to do. */}
-            <Button control={control('after.home')} kind="text" label={t('home')} href="/" />
+            <Button control={control('after.home')} kind="text" label={way.label ?? t('home')} href={way.href} />
           </HowItWent>
         )}
         <div className="grid max-w-[var(--width-text)] gap-4" role="status">
@@ -97,7 +99,13 @@ export function After({ attempt }: { attempt: Attempt }) {
       </div>
       {!mustRate && (
         <FootBar>
-          <Button control={control('after.home')} kind="chalk" className="w-full" label={t('home')} href="/" />
+          <Button
+            control={control('after.home')}
+            kind="chalk"
+            className="w-full"
+            label={way.label ?? t('home')}
+            href={way.href}
+          />
         </FootBar>
       )}
     </div>

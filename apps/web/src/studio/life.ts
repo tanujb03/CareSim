@@ -18,6 +18,16 @@ export const shownOf = (one: Scenario): number =>
   (nextOf(one) ?? openOf(one))?.n ?? Math.max(...one.versions.map(({ n }) => n));
 export const newestOf = ({ versions }: Scenario): number => Math.max(...versions.map(({ n }) => n));
 
+/** The one before this. Versions that were thrown away leave gaps between the numbers. */
+export const olderThan = ({ versions }: Scenario, n: number): number | undefined =>
+  versions
+    .map((one) => one.n)
+    .filter((one) => one < n)
+    .sort((a, b) => b - a)[0];
+/** Those that wait for a reviewer. */
+export const waitingOf = ({ versions }: Scenario): Entry | undefined =>
+  versions.find(({ status }) => status === 'in_review');
+
 /** Who reads the scenarios of a centre (API 4.4). */
 export const mayRead = (me: Me): boolean => isTrainer(me) || isReviewer(me) || isManager(me);
 export const mayWrite = isTrainer;

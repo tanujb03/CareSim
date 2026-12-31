@@ -39,7 +39,12 @@ const PAUSE = 250;
 /** Each goal is a question of its own. Shorter words are in nearly every goal, and more goals say little. */
 const [SHORTEST, MOST_GOALS] = [3, 8];
 
-export const pageOf = (one: Scenario) => `/scenarios/${one.id}/versions/${shownOf(one)}/people`;
+/** What is approved has nothing left to write, only to publish. */
+export const pageOf = (one: Scenario) => {
+  const n = shownOf(one);
+  const isApproved = one.versions.some((some) => some.n === n && some.status === 'approved');
+  return `/scenarios/${one.id}/versions/${n}${isApproved ? '' : '/people'}`;
+};
 const moreOf = (id: string) => () =>
   document.querySelector<HTMLElement>(`[data-control="scenarios.more.${CSS.escape(id)}"]`);
 const newButton = () => document.querySelector<HTMLElement>('[data-control="scenarios.new"]');

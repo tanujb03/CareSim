@@ -53,7 +53,8 @@ const isKnown = (code: string): code is keyof typeof BY_CODE => Object.hasOwn(BY
 const plain = (id: string) => id.replaceAll('_', ' ');
 /** Every line of the page Words, in the order in which that page has them. */
 const allLines = (content: ScenarioContent): Line[] => GROUPS.flatMap((group) => linesOf(content, group));
-const missingIn = (content: ScenarioContent, language: string) =>
+/** What is not written yet in one language, though a visit needs it. */
+export const missingIn = (content: ScenarioContent, language: string) =>
   allLines(content).filter((line) => isMissing(content, language, line));
 const lineAt = (content: ScenarioContent, path: string) =>
   allLines(content).find((line) => line.path.join('.') === path);

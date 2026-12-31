@@ -389,6 +389,15 @@ const QUESTIONS: Record<string, { button: RegExp; open: (page: Page) => Promise<
       await page.getByLabel('Names, one on each line').fill('Rohit More');
     },
   },
+  'versions.decide': {
+    button: /^Approve version 1$/,
+    open: (page) => state(page, '/reviews/[id]/[n]', 'ready to approve'),
+  },
+  'versions.publish': {
+    button: /^Publish version 1$/,
+    open: (page) => state(page, '/scenarios/[id]/versions/[n]', 'ready to publish'),
+  },
+  'versions.suspend': { button: /^Pause it$/, open: (page) => state(page, '/scenarios', 'pausing one') },
 };
 const state = async (page: Page, path: string, name: string) => PAGES[path]?.[name]?.(page);
 

@@ -22,8 +22,16 @@ export default function Page() {
     <Gate query={query}>
       {(visit) => {
         const { briefing = '', contentNote, people = [], practise = [], recorded = [], trainers = [] } = visit;
-        const { languages, limit, attemptsLeft, hints, supervised, status, openAttemptId } = visit;
-        const isUsedUp = attemptsLeft === 0 && openAttemptId === undefined;
+        const { languages, limit, attemptsLeft, hints, supervised, status, openAttemptId, paused } = visit;
+        const isBegun = openAttemptId !== undefined;
+        const why =
+          status === 'closed'
+            ? t('closed')
+            : paused && !isBegun
+              ? errors('SCENARIO_SUSPENDED')
+              : attemptsLeft === 0 && !isBegun
+                ? errors('ATTEMPT_LIMIT')
+                : undefined;
         return (
           <Briefing
             back="/visits"
@@ -37,7 +45,7 @@ export default function Page() {
             readers={trainers.length > 0 ? t('canRead', { names: format.list(trainers) }) : undefined}
             what={{ kind: 'assigned', assignmentId: id }}
             needsCode={supervised}
-            closed={status === 'closed' ? t('closed') : isUsedUp ? errors('ATTEMPT_LIMIT') : undefined}
+            closed={why}
           />
         );
       }}

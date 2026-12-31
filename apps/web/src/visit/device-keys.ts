@@ -2,6 +2,7 @@ import type { DeviceKey } from '../api/call.ts';
 
 const PLACE = 'caresim.visit.';
 const WORDS = '.words';
+const BACK = '.back';
 
 /** What was said and is not saved yet: with the ID of its turn, so that it is never saved twice. */
 export type Unsaved = {
@@ -39,6 +40,11 @@ export const deviceKeys = {
   dropUnsaved(visit: string): void {
     sessionStorage.removeItem(PLACE + visit + WORDS);
   },
+  /** Where a visit that only tries a version leads back to: the page on which somebody has to decide about it. */
+  keepWayBack(visit: string, page: string): void {
+    sessionStorage.setItem(PLACE + visit + BACK, page);
+  },
+  wayBackOf: (visit: string): string | undefined => sessionStorage.getItem(PLACE + visit + BACK) ?? undefined,
   forget(visit: string): void {
     sessionStorage.removeItem(PLACE + visit);
     deviceKeys.dropUnsaved(visit);

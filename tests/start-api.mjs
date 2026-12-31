@@ -78,6 +78,9 @@ const staff = [
   ...Array.from({ length: 16 }, (_, n) => [`manager${n}@example.org`, `Manager ${n}`, ['manager']]),
   // The same for those who write scenarios: a page of the studio reads a lot at once.
   ...Array.from({ length: 8 }, (_, n) => [`writer${n}@example.org`, `Writer ${n}`, ['trainer']]),
+  ...Array.from({ length: 8 }, (_, n) => [`reviewer${n}@example.org`, `Reviewer ${n}`, ['reviewer']]),
+  // Somebody who writes and judges, but never the same scenario.
+  ['ravina@example.org', 'Ravina Sane', ['trainer', 'reviewer']],
 ];
 /** Two digits at the end of an ID. */
 const nth = (n) => String(40 + n).padStart(2, '0');

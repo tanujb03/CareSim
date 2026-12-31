@@ -8,10 +8,11 @@ export const isManager = ({ active }: Me): boolean => active?.roles.includes('ma
 export const isReviewer = ({ active }: Me): boolean => active?.roles.includes('reviewer') ?? false;
 export const isTrainer = ({ active }: Me): boolean => active?.roles.includes('trainer') ?? false;
 
-/** The first page of each person. Trainers and reviewers get theirs with their own chapters. */
-export const homeOf = (me: Me): '/visits' | '/centre/people' | '/me' => {
+/** The first page of each person. Trainers get theirs with their own chapter. */
+export const homeOf = (me: Me): '/visits' | '/centre/people' | '/reviews' | '/me' => {
   if (isTrainee(me)) return '/visits';
-  return isManager(me) ? '/centre/people' : '/me';
+  if (isManager(me)) return '/centre/people';
+  return me.active?.roles.every((role) => role === 'reviewer') ? '/reviews' : '/me';
 };
 
 /** Where somebody begins who has just activated. Trainees are asked for a language only when there is one to choose. */

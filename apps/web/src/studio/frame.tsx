@@ -10,6 +10,7 @@ import { call } from '../api/call.ts';
 import { useMe, useSend } from '../api/data.ts';
 import { useProblem } from '../language/problems.ts';
 import { Gate } from '../shell/gate.tsx';
+import { isReviewer } from '../shell/roles.ts';
 import { type Checking, useCheck } from './checking.ts';
 import { Clashes } from './clashes.tsx';
 import { scenario, version, versionKey } from './data.ts';
@@ -140,9 +141,11 @@ function Open({ me, version: one, scenario: all, children }: OpenProps) {
           </p>
           <DemoLabel />
         </div>
+        <NextStep me={me} version={one} />
         <SendForReview me={me} version={one} mayPress={!lockedWhy && isMine(all, n)} saver={saver} />
       </div>
       {lockedWhy && <Locked why={lockedWhy} me={me} scenario={all} n={n} />}
+      <Reason version={one} />
       {!sees && <p className="small soft">{t('hidden')}</p>}
       <p className="small soft narrow-only">{t('forLaptops')}</p>
       <Failed saving={saving} />
@@ -156,6 +159,36 @@ function Open({ me, version: one, scenario: all, children }: OpenProps) {
       />
       {children}
     </StudioContext>
+  );
+}
+
+/** What is written here goes on elsewhere: to the page where a reviewer decides, or where a trainer publishes. */
+function NextStep({ me, version: { scenarioId: id, n, status } }: { me: Me; version: Version }) {
+  const t = useTranslations('studio');
+  if (status === 'in_review' && isReviewer(me))
+    return <Button control={control('studio.toDecide')} label={t('toDecide')} href={`/reviews/${id}/${n}`} />;
+  if (status === 'approved' && mayWrite(me))
+    return (
+      <Button control={control('studio.toPublish')} label={t('toPublish')} href={`/scenarios/${id}/versions/${n}`} />
+    );
+  return null;
+}
+
+/** Why a reviewer sent it back, or why it is paused. Such words can name a secret, so the Copilot reads none of them. */
+function Reason({ version: { status, decisions, pausedBecause } }: { version: Version }) {
+  const t = useTranslations('studio');
+  const last = decisions.at(-1);
+  if (status === 'suspended' && pausedBecause)
+    return (
+      <p className="wrap-anywhere" data-private>
+        {t('pausedWhy', { reason: pausedBecause })}
+      </p>
+    );
+  if (status !== 'draft' || last?.decision !== 'return') return null;
+  return (
+    <p className="card wrap-anywhere" data-private>
+      {t('sentBack', { name: last.by.name, reason: last.reason })}
+    </p>
   );
 }
 

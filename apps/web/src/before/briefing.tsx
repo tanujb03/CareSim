@@ -1,5 +1,4 @@
 'use client';
-import type { RequestOf } from '@caresim/contracts';
 import { control } from '@caresim/copilot';
 import {
   ArrowLeftIcon,
@@ -11,19 +10,14 @@ import {
   TextField,
   UserRoundCheckIcon,
 } from '@caresim/ui';
-import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
-import { useAction } from '../api/action.ts';
-import { CallFailed } from '../api/call.ts';
-import { codeOf, useSend } from '../api/data.ts';
-import { newId } from '../api/new-id.ts';
+import { codeOf } from '../api/data.ts';
 import { useLanguageName } from '../centre/languages.ts';
 import { useProblem } from '../language/problems.ts';
 import { FootBar } from '../shell/foot-bar.tsx';
-import { deviceKeys } from '../visit/device-keys.ts';
+import { type Asked, useStart } from '../visit/start.ts';
 
-type Asked = NonNullable<RequestOf<'attempts.start'>['body']>;
 /** As API 4.5 gives it. */
 const CODE_LENGTH = 6;
 type BriefingProps = {
@@ -162,26 +156,4 @@ export function Briefing(props: BriefingProps) {
       </FootBar>
     </>
   );
-}
-
-/** Starts the visit and goes in. If one is open already, it leads there: the page of the visit says where it is. */
-function useStart() {
-  const send = useSend();
-  const router = useRouter();
-  // The same request again gets the same visit (API 1), but only with the same choices.
-  const asked = useRef<{ id: string; same: string }>(undefined);
-  return useAction(async (body: Omit<Asked, 'id'>) => {
-    const same = JSON.stringify(body);
-    if (asked.current?.same !== same) asked.current = { id: newId(), same };
-    const { id } = asked.current;
-    try {
-      const started = await send('attempts.start', { body: { ...body, id } });
-      deviceKeys.keep(started.id, started);
-      router.push(`/visit/${started.id}`);
-    } catch (error) {
-      const open = codeOf(error) === 'ATTEMPT_OPEN' && error instanceof CallFailed && error.details?.attemptId;
-      if (typeof open !== 'string') throw error;
-      router.push(`/visit/${open}`);
-    }
-  });
 }

@@ -56,11 +56,23 @@ export const scenarios = (me: Me, view: View, q: string, criterionIds: readonly 
     placeholderData: keepPreviousData,
   });
 
+/** What waits for a reviewer. The page and the number beside its name in the menu are this one list. */
+export const waiting = (me: Me) => scenarios(me, 'in_review', '', []);
+
 export const versionKey = (me: Me, id: string, n: number) => [...SCENARIOS, ...of(me), id, n];
 export const version = (me: Me, id: string, n: number) =>
   queryOptions({
     queryKey: versionKey(me, id, n),
     queryFn: ({ signal }) => call('versions.get', { params: { id, n } }, { signal }),
+  });
+/** What is different from an older version, a sentence each. "rev": it is asked again once somebody has changed it. */
+export const changes = (me: Me, { scenarioId: id, n, rev }: Version, since: number | undefined) =>
+  queryOptions({
+    queryKey: [...versionKey(me, id, n), 'changes', since, rev],
+    queryFn: async ({ signal }) =>
+      since === undefined
+        ? []
+        : (await call('versions.compare', { params: { id, n }, query: { since } }, { signal })).items,
   });
 export const scenario = (me: Me, id: string) =>
   queryOptions({
