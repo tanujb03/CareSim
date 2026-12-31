@@ -140,7 +140,10 @@ test('what other packages can use', () => {
     'findQuote',
     'findWords',
     'groupOf',
+    'isUnsafeEvent',
+    'judgeByRules',
     'keepProven',
+    'lookBack',
     'namingTerms',
     'playEvent',
     'playTurn',
@@ -148,6 +151,7 @@ test('what other packages can use', () => {
     'recompute',
     'replay',
     'runSwarm',
+    'shareWords',
     'startState',
     'wordsOf',
   ]);

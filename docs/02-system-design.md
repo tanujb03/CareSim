@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.22, locked** |
+| Version | **1.23, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -48,6 +48,7 @@
 | 1.20 | Day 4 | 4.1, 18 | Both safety events are listened for on every visit. The third turn with abuse stops it. The words of an emergency are not kept. `evals` may import the practice module | The design said "repeated" and gave no number. An emergency may be about the trainee's own health. What is measured has to be what runs | Agreed by the lead |
 | 1.21 | Day 8 | 9.1, 9.3 | A turn under way is still saved if the same browser opens its closed tab again. Only another device clears the claim | Closing the tab could undo a turn that went badly | Agreed by the lead |
 | 1.22 | Day 8 | 5.3 | A visit also stops when the trainee presses “A real person needs help now”, during a break too | The page after that press says that the visit has stopped and uses no try. A pause alone would not make that true | Agreed by the lead |
+| 1.23 | Day 8 | 10.2 | The feedback on a visit takes about 4 calls, at most 6, instead of 1 or 2 | Each better line is heard by the Listener before it is shown (10.3), and a failed one is written once more. All of it is counted | Agreed by the lead, and by Tanuj |
 
 ---
 
@@ -623,7 +624,7 @@ The Debrief may see hidden facts, because it runs after the attempt. Any fact th
 | Recorded | Job, provider, model, prompt version, time, tokens, retries. Never the text in ordinary logs |
 | Local model | Any server with the common chat format. Used for bulk tests |
 
-**Budget per attempt.** A 10-turn attempt uses about 20 calls, plus 1 or 2 for the debrief. At 100 free calls a day per model, one model covers about 4 attempts. Several models, prepared lines for when the day's calls are used up, and the no-AI demo (section 12.6) are therefore required, not optional.
+**Budget per attempt.** A 10-turn attempt uses about 20 calls, plus about 4 for the debrief, at most 6. At 100 free calls a day per model, one model covers about 4 attempts. Several models, prepared lines for when the day's calls are used up, and the no-AI demo (section 12.6) are therefore required, not optional.
 
 ### 10.3 Checks on AI output
 

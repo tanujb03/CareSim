@@ -19,7 +19,7 @@ export const willPass = (error: unknown): boolean => ['UNREACHABLE', 'DB_UNAVAIL
 
 type State = { error: Error | null; errorUpdateCount: number };
 /** How long until we ask again by ourselves, if it can pass. For the database: 2, 4, then 8 seconds (API 7.2). */
-function again({ error, errorUpdateCount }: State): number | undefined {
+export function again({ error, errorUpdateCount }: State): number | undefined {
   if (!willPass(error)) return undefined;
   return codeOf(error) === 'DB_UNAVAILABLE' ? Math.min(8000, 1000 * 2 ** errorUpdateCount) : ASK_AGAIN;
 }

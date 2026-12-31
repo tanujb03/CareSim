@@ -214,6 +214,57 @@ test.for([
   },
 );
 
+test('INV-01: an author’s own event whose ID or name holds a secret never told is left out, with its reasons', async () => {
+  const [start, en, hi] = [startState(FLOOR), FLOOR.text.en, FLOOR.text.hi];
+  if (!en || !hi) throw new Error('The scenario has no words');
+  const [byId, byName, harmless] = ['said_the_leg_hurts', 'guessed', 'sang_a_song'] as const;
+  const quotes = { [byId]: 'there it hurts', [byName]: 'I know why', [harmless]: 'la la' };
+  const named = (names: readonly string[]) =>
+    Object.fromEntries([byId, byName, harmless].map((id, i) => [id, { name: names[i] ?? '', meaning: '' }]));
+  const reasons = { r_id: 'You were right there.', r_name: 'You knew it at once.', r_song: 'She likes songs.' };
+  const content = {
+    ...FLOOR,
+    text: {
+      en: {
+        ...en,
+        events: { ...en.events, ...named(['Said it', 'Guessed', 'Sang']) },
+        because: { ...en.because, ...reasons },
+      },
+      // The visit is in English. The name in another language tells it just as well.
+      hi: { ...hi, events: { ...hi.events, ...named(['कहा', 'पैर में दर्द पहचाना', 'गाया']) } },
+    },
+  };
+  const attempt = attemptOf(await saveVersion(db, newId()), { centreId: newId(), traineeId: newId() });
+  const turn = turnOf(attempt, {
+    state: start,
+    events: Object.entries(quotes).map(([event, quote]) => ({
+      ...{ event, from: 'words' as const, quote, at: 0, certainty: 'clear' as const, applied: true },
+    })),
+    ran: [
+      { rule: 'r_id', event: byId },
+      { rule: 'r_name', event: byName },
+      { rule: 'r_song', event: harmless },
+    ],
+  });
+  const shownTo = (viewer: Viewer, facts: string[] = []) =>
+    turnsFor(viewer, { state: { ...start, facts }, language: 'en' }, content, [turn])[0];
+
+  for (const viewer of ['traineeAfter', 'assessor'] as const)
+    expect(shownTo(viewer), viewer).toMatchObject({
+      events: [{ event: harmless, quote: 'la la' }],
+      because: [reasons.r_song],
+    });
+  // The trainer sees all of it, and so does a trainee who was told in the end.
+  const all = { events: [{ event: byId }, { event: byName }, { event: harmless }], because: Object.values(reasons) };
+  expect(shownTo('trainer')).toMatchObject(all);
+  expect(
+    shownTo(
+      'traineeAfter',
+      FLOOR.facts.map(({ id }) => id),
+    ),
+  ).toMatchObject(all);
+});
+
 test('a fact that he has told may be named', async () => {
   const { fact } = await visit();
   const told = await visit({

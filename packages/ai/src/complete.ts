@@ -62,12 +62,18 @@ export type Options = {
   readonly timeout?: number;
   readonly maxTokens?: number;
   readonly temperature?: number;
+  /** For several jobs that belong together: how many calls are left for them, with every second try. */
+  readonly budget?: Budget;
 };
+export type Budget = { left: number };
 
 export type Completed<T> =
   | { readonly ok: true; readonly data: T; readonly by: Link }
-  /** `used_up`: no call is left today. `failing`: they were asked, or rest after failing. `none`: there is nobody to ask. */
-  | { readonly ok: false; readonly why: 'used_up' | 'failing' | 'stopped' | 'none' };
+  /**
+   * `used_up`: no call is left today. `failing`: they were asked, or rest after failing. `none`: there is nobody to ask.
+   * `over_budget`: whoever asked wanted no more calls than this.
+   */
+  | { readonly ok: false; readonly why: 'used_up' | 'failing' | 'stopped' | 'none' | 'over_budget' };
 
 const NO_TOKENS: Tokens = { in: 0, out: 0, cached: 0 };
 const nameOf = ({ provider, model }: Link) => `${provider}:${model}`;
@@ -92,16 +98,21 @@ export function createAi({ settings, count, record, send = fetch, time = Date.no
     failed.delete(provider);
   }
 
-  /** Whoever has nearly used up the day comes last, and whoever has used it up is not asked. */
-  async function inOrder(links: readonly Link[]): Promise<Link[]> {
-    const used = await Promise.all(
+  const allowedFor = (job: Job, words: Options['words']) =>
+    settings.chains[job].filter(({ provider }) => words === 'made up' || settings.forPeople.includes(provider));
+  const usedToday = (links: readonly Link[]) =>
+    Promise.all(
       links.map(async (link) => {
         const limit = settings.limits[link.provider] ?? 0;
         return { link, limit, calls: limit > 0 ? await count.read(nameOf(link)) : 0 };
       }),
     );
-    const left = used.filter(({ calls, limit }) => calls < limit);
-    const isLow = ({ calls, limit }: (typeof used)[number]) => calls >= limit * NEARLY;
+  type Used = Awaited<ReturnType<typeof usedToday>>[number];
+  const isLow = ({ calls, limit }: Used) => calls >= limit * NEARLY;
+
+  /** Whoever has nearly used up the day comes last, and whoever has used it up is not asked. */
+  async function inOrder(links: readonly Link[]): Promise<Link[]> {
+    const left = (await usedToday(links)).filter(({ calls, limit }) => calls < limit);
     return [...left.filter((one) => !isLow(one)), ...left.filter(isLow)].map(({ link }) => link);
   }
 
@@ -111,10 +122,8 @@ export function createAi({ settings, count, record, send = fetch, time = Date.no
     shape: Shape<T>,
     options: Options,
   ): Promise<Completed<T>> {
-    const { words, prompt, signal, timeout = 10 * SECOND, maxTokens = 1024, temperature = 0 } = options;
-    const allowed = settings.chains[job].filter(
-      ({ provider }) => words === 'made up' || settings.forPeople.includes(provider),
-    );
+    const { words, prompt, signal, timeout = 10 * SECOND, maxTokens = 1024, temperature = 0, budget } = options;
+    const allowed = allowedFor(job, words);
     if (allowed.length === 0) return { ok: false, why: 'none' };
     const links = await inOrder(allowed);
     if (links.length === 0) return { ok: false, why: 'used_up' };
@@ -130,8 +139,13 @@ export function createAi({ settings, count, record, send = fetch, time = Date.no
           isUsedUp = false;
           break;
         }
-        // Counted before it is sent, so that of many at once none goes over the limit (INV-18).
-        if ((await count.add(nameOf(link))) > (settings.limits[provider] ?? 0)) break;
+        if (budget && budget.left <= 0) return { ok: false, why: 'over_budget' };
+        // Both are counted before it is sent, so that of many at once none goes over the limit (INV-18).
+        if (budget) budget.left--;
+        if ((await count.add(nameOf(link))) > (settings.limits[provider] ?? 0)) {
+          if (budget) budget.left++;
+          break;
+        }
         isUsedUp = false;
 
         const start = time();
@@ -163,6 +177,9 @@ export function createAi({ settings, count, record, send = fetch, time = Date.no
     }
     return { ok: false, why: isUsedUp ? 'used_up' : 'failing' };
   }
-  return { complete };
+  /** Whether every model of a job has nearly used up its day, so that only what is needed most should be asked. */
+  const isNearlyUsedUp = async (job: Job, words: Options['words']): Promise<boolean> =>
+    (await usedToday(allowedFor(job, words))).every(isLow);
+  return { complete, isNearlyUsedUp };
 }
 export type Ai = ReturnType<typeof createAi>;

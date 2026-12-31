@@ -16,6 +16,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Chapter | What works |
 |---|---|
+| S3-08 | What the visit showed. After a visit the trainee first says how they think it went, and only then is anything of the feedback sent. At most three things to work on, each with the exact line. Rules alone already give what went well, what was unsafe, the goals and the path not taken; an AI may fill what is left, only with a quote, and its better line is shown only if the Listener hears in it what it should. Something unsafe is told on its own and never made up for by good care. A secret that was never told is in no field, only that there was one. The page with the feedback itself comes next. No real model has written any of it yet |
 | S3-07 | From sign-in to the end of a visit without a page for developers. Home shows who is expecting somebody, with a door for each visit; Practise shows what is open on one's own. Before a visit stand whom you meet, what you practise, in which language, and always what is recorded and who can read it. A break offers a way to real help: the number 112 stands there at once, also without a network, and the visit stops and uses up no try. Leaving keeps the place; finishing and giving up need a real press. The end says how it ended, and the conversation can be read. One browser test walks the whole way. API contract 1.19, system design 1.22, screens 1.12 |
 | S2-06 | The studio, as forms. A trainer makes a scenario from an example or from nothing, writes its people, secrets, words and goals, and everything saves by itself. Two trainers can write in one draft, and are asked only when both changed the same thing. The checker walks the scenario while they write, says in plain sentences what stops it from being published, and leads to the field that mends it. They send it for review, and pause, retire or throw away a version. Coverage shows all 130 criteria of the course with the visits that can show them, and the centre's own goals. API contract 1.17, screens 1.10. The map is S2-07 |
 | S3-06 | The page of a visit, on a phone and a laptop, by typing. Mr. Joshi's room, what his body does and his words; a hint; coming down to his level and standing up; a nudge when nobody speaks; a break at any moment, also with help for a real emergency. While he thinks he looks down, and after a while the page tells the truth about the wait. Whatever fails, what somebody typed is said once and never lost, also over a refresh or a day. The page works by keyboard alone and without 3D. A closed tab no longer undoes a turn. API contract 1.16, system design 1.21, screens 1.11. Leaving, the end of a visit and feedback are the next chapters; a voice comes with S5 |
@@ -47,7 +48,12 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
-| The end of a visit asks nothing yet, and has no "Show me" and no diya | S3-07 | S3-08 |
+| The Patient still reads a person's description and facts as their author wrote them, also with the centre's own name in them. The Listener and the feedback do not | S3-08 | With the next change to the Patient's request |
+| Where an author's own event would tell a trainee a secret, their goal is shown without it. The true result is saved as `goals` beside `goalsToTell`, and nobody can read it yet | S3-08 | The trainer's evidence, S3-10 |
+| Nothing of the feedback was written by a real model yet. Still to be measured with a key: ten visits read by a person (`pnpm eval debrief read`), 20 answers plain and padded (`padding`, 10% or fewer may change), ten visits judged three times (`again`). Without a key the command only says how many calls it takes | S3-08 | As soon as the keys are there |
+| A visit whose AI part never came stays `completed`, and is never `debriefed`. A trainer must be able to review it all the same | S3-08 | With the review, S3-10 |
+| Something unsafe that the Listener heard only uncertainly is kept and not told to the trainee. The trainer has to see it | S3-08 | With the review, S3-10 |
+| The feedback's words are in English only. In Hindi, Hinglish and Marathi the trainee reads the author's sentences in their language, and ours in English | S3-08 | When Tanuj has read the English ones |
 | A trainee cannot get the class code from anybody in the app: no page of a trainer shows it. The field for it is there | S3-07 | S5-05 |
 | A door that opens only after another visit, and a door that comes back with a trainer's note, are not there. Visits have no order, and no route gives either | S3-07 | The lead decides after the full demo |
 | "Practice is busy today" is not on Practise. The visit itself says it | S3-07 | It stays, unless a route tells it beforehand |
@@ -100,7 +106,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | No open visit is marked `contentSuspended` when its scenario is paused, so the page of a visit shows no notice (design 19). The visit itself can be finished, and a test says so | S2-05, S3-06 | S2-08, both |
 | The picture of Quality is older than its words | S2-09 | Made again when the pictures are |
 | The picture of PathNotTaken is older than its words | S2-04 | Made again when the pictures are |
-| The debrief has no field for the steps to the main ending, so some moments cannot be explained yet | S2-03 | S3-08, two optional fields |
 | Numbers said in words, such as "nine eight two", are not hidden before a turn is saved. Digits of every script are | S3-02.5 | An accepted limit |
 | If the database falls silent while a turn is saved, MongoDB can hold the attempt for 60 to 90 s, 78 measured twice. The same turn sent again hears "We can't save right now" until then, and is saved once | S3-02.2 | It stays |
 | The checker's sentences are the design's, and name nothing. The screen shows friendlier ones, but only for three codes | S2-02 | S2-06, words from the lead |

@@ -130,8 +130,11 @@ export function neutralFor({ names, whole, centre = '', content, told }: Known) 
   };
 
   return {
-    /** The text as a service may read it. `of`: who said it. */
-    hide(text: string, of: 'trainee' | 'scene' = 'trainee'): string {
+    /**
+     * The text as a service may read it. `of`: who said or wrote it. In what a centre wrote itself, such as a goal, its
+     * own name may well begin a sentence.
+     */
+    hide(text: string, of: 'trainee' | 'scene' | 'centre' = 'trainee'): string {
       const found = [...text.matchAll(WORD)].map((one) => ({
         word: one[0],
         from: one.index,
@@ -142,8 +145,8 @@ export function neutralFor({ names, whole, centre = '', content, told }: Known) 
       for (let i = 0; i < found.length; i++) {
         const { word = '', from = 0 } = found[i] ?? {};
         const phrase = phrases.find((one) => one.every((part, j) => spelled(found[i + j]?.word ?? '') === part));
-        const isFirst = i === 0 || /[.!?।\n]/u.test(text.slice(found[i - 1]?.to, from));
-        const isHers = of === 'scene' && inTold.has(spelled(word));
+        const isFirst = of !== 'centre' && (i === 0 || /[.!?।\n]/u.test(text.slice(found[i - 1]?.to, from)));
+        const isHers = of !== 'trainee' && inTold.has(spelled(word));
         if (!phrase && (isHers || !isOwn(word, isFirst, found[i - 1]?.word ?? ''))) continue;
         i += (phrase?.length ?? 1) - 1;
         const to = found[i]?.to ?? text.length;

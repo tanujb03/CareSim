@@ -13,6 +13,7 @@ import type { z } from 'zod';
 import type { AttemptDoc, TurnDoc } from '../../data/collections.ts';
 import { ApiError } from '../../http/errors.ts';
 import { EMERGENCY } from './stop.ts';
+import { isTellingEvent } from './untold.ts';
 import { maySee, maySeeLockedFacts, type Viewer } from './who-sees.ts';
 
 /** A line in the language of the visit. In a draft it may still be missing there, and then the English one is shown. */
@@ -80,12 +81,15 @@ export function turnFor(
   const { events, ran } = turn;
   // That a guess was right gives away the fact he never told (API 6, "Hidden facts never unlocked"). So does the
   // sentence of every rule that ran for it. Those rules carry only the event, so all of them go if one guess has to.
-  const isGuess = (event: (typeof events)[number]) =>
-    !maySeeLockedFacts(viewer) && event.from === 'system' && event.fact !== undefined && !unlocked.includes(event.fact);
+  // An author's own event can do the same by its name, such as "said_that_he_fell".
+  const isTelling = (event: (typeof events)[number]) =>
+    !maySeeLockedFacts(viewer) &&
+    ((event.from === 'system' && event.fact !== undefined && !unlocked.includes(event.fact)) ||
+      isTellingEvent(content, unlocked, event.event));
   // Why a visit stopped at an emergency is the trainee's own affair, perhaps about their health (SDD 18). Everybody else
   // sees only that it stopped, also if a rule of the scenario ran for it.
   const isOwn = viewer === 'traineeDuring' || viewer === 'traineeAfter';
-  const isHidden = (event: (typeof events)[number]) => isGuess(event) || (!isOwn && event.event === EMERGENCY);
+  const isHidden = (event: (typeof events)[number]) => isTelling(event) || (!isOwn && event.event === EMERGENCY);
   const hidden = new Set(events.filter(isHidden).map(({ event }) => event));
   const shown = events.filter((event) => !isHidden(event));
   const because = [...new Set(ran.flatMap(({ rule, event }) => (hidden.has(event) ? [] : [rule])))]

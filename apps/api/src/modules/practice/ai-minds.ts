@@ -1,6 +1,6 @@
-import { type Ai, listen, speak } from '@caresim/ai';
+import { type Ai, type Listening, listen, speak } from '@caresim/ai';
 import { LANGUAGES, type Language } from '@caresim/lang';
-import { type Minds, NoCallLeft } from './minds.ts';
+import { type Minds, type Moment, NoCallLeft } from './minds.ts';
 import { type Line, whatHeKnows } from './patient.ts';
 import { type Fault, faultIn } from './reply-check.ts';
 import { lineIn } from './view.ts';
@@ -14,35 +14,46 @@ const FOR_ONE_REPLY = 5500;
 /** "Regenerate", and after a second failure the stage's prepared line (SDD 10.3). */
 const TRIES = 2;
 
-function known(language: string): Language {
+export function known(language: string): Language {
   const found = LANGUAGES.find((one) => one === language);
   if (!found) throw new Error(`No AI speaks "${language}" here`);
   return found;
 }
 
+const hiddenIn = (neutral: Moment['neutral'], text: string | undefined) =>
+  text === undefined ? undefined : neutral.hide(text, 'centre');
+
+/** What the Listener gets for some words at this moment. Names are hidden in them already. */
+export const listeningAt = (
+  { content, before, lines, neutral }: Moment,
+  hidden: string,
+  language: string,
+): Listening => ({
+  text: hidden,
+  language: known(language),
+  // What the trainee sees at this moment. In English, as everything else that describes the scene to a model.
+  // Its author may have written the centre's own name into it.
+  scene: neutral.hide(
+    lineIn(content, 'en', (words) => words.stages?.[before.stage]?.cue),
+    'centre',
+  ),
+  before: lines.map(({ by, text }) => ({
+    who: by ? 'other' : 'trainee',
+    text: neutral.hide(text, by ? 'scene' : 'trainee'),
+  })),
+  events: content.events.map(({ id, group }) => ({
+    ...{ id, harmful: group === 'unsafe' },
+    means: hiddenIn(neutral, content.text.en?.events?.[id]?.meaning),
+  })),
+});
+
 /** `note`: hears why a reply was not used. Never the reply itself. */
 export function aiMinds(ai: Ai, note: (fault: Fault) => void): Minds {
   return {
     async listen({ text, language, moment }, signal) {
-      const { content, before, lines, neutral } = await moment();
-      const answer = await listen(
-        ai,
-        {
-          text: neutral.hide(text),
-          language: known(language),
-          // What the trainee sees at this moment. In English, as everything else that describes the scene to a model.
-          scene: lineIn(content, 'en', (words) => words.stages?.[before.stage]?.cue),
-          before: lines.map(({ by, text: said }) => ({
-            who: by ? 'other' : 'trainee',
-            text: neutral.hide(said, by ? 'scene' : 'trainee'),
-          })),
-          events: content.events.map(({ id, group }) => ({
-            ...{ id, harmful: group === 'unsafe' },
-            means: content.text.en?.events?.[id]?.meaning,
-          })),
-        },
-        { words: 'of a person', signal },
-      );
+      const now = await moment();
+      const { neutral } = now;
+      const answer = await listen(ai, listeningAt(now, neutral.hide(text), language), { words: 'of a person', signal });
       if (!answer.ok)
         throw answer.why === 'used_up' ? new NoCallLeft() : new Error(`Nobody could listen: ${answer.why}`);
       return answer.data.events.map((one) => ({ ...one, quote: neutral.show(one.quote) }));

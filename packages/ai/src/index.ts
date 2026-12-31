@@ -1,6 +1,7 @@
 export { listeningWords } from '@caresim/lang';
 export {
   type Ai,
+  type Budget,
   type CallRecord,
   type Completed,
   createAi,
@@ -8,6 +9,16 @@ export {
   type Options,
   type Parts,
 } from './complete.ts';
+export {
+  DEBRIEF_PROMPT,
+  type Judged,
+  type Judging,
+  judge,
+  judgingMessages,
+  judgingShape,
+  type Rewriting,
+  rewrite,
+} from './debrief.ts';
 export {
   checkHeard,
   type Heard,

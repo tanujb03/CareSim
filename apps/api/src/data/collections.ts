@@ -12,7 +12,7 @@ import type {
   TurnInput,
   Version,
 } from '@caresim/contracts';
-import type { PlayedEvent, RuleRun, State } from '@caresim/engine';
+import type { Moment, PlayedEvent, RuleResult, RuleRun, State } from '@caresim/engine';
 import type { MessageKind } from '@caresim/lang';
 import type { LimitDoc } from '../http/limits.ts';
 import type { Session } from '../http/session.ts';
@@ -204,6 +204,57 @@ export type AuditDoc = CentreDoc & {
   before?: Record<string, unknown>;
   after?: Record<string, unknown>;
 };
+/** One thing that happened on a visit. Its sentence is made when it is read, from what the author wrote about its rules. */
+export type Happened = {
+  turn: number;
+  event: string;
+  /** Exact words of the trainee. Missing for what was done without words. */
+  quote?: string;
+  rules: readonly string[];
+  /** For a mistake: what would have been better, the best first. */
+  better?: readonly string[];
+};
+/** What the rules alone say about a visit (SDD 11.1, steps 1 and 3). */
+export type RulesPart = {
+  engine: string;
+  goals: readonly RuleResult[];
+  /**
+   * The same without what would tell a fact that they never heard, such as an event called "said that he fell". Only where
+   * there is such an event. The first is the true one, and for the trainer's evidence.
+   */
+  goalsToTell?: readonly RuleResult[];
+  wentWell: readonly Happened[];
+  points: readonly (Happened & { id: string; quote: string })[];
+  safety: readonly Happened[];
+  missedSomething: boolean;
+  /** Missing if nothing true can be said about it. */
+  path?: { moments: readonly Moment[] } | { nothingBetter: true };
+};
+/**
+ * Feedback on one visit. The two parts are saved one after the other, each of them once: neither the other part, nor the
+ * trainee, nor a trainer ever changes one (INV-12). It holds IDs and quotes, and sentences only where an AI wrote them.
+ */
+export type DebriefDoc = OfAttempt & {
+  version: number;
+  byRules?: RulesPart;
+  byAi?: AiPart;
+  /** How many calls the AI part has taken so far, counted anew when somebody asks for it an hour later. */
+  aiCalls?: number;
+  selfRating?: { answer: number; note?: string };
+  disagreements: readonly { id: string; about: { criterionId: string } | { pointId: string }; note: string }[];
+};
+/** What an AI has added (SDD 11.1, step 2). */
+export type AiPart = {
+  /** Of the prompt, and who answered. Nothing if no AI was needed. */
+  prompt?: string;
+  model?: string;
+  goals: readonly (Omit<RuleResult, 'evidence'> & { evidence: readonly { turn: number; quote: string }[] })[];
+  /** `better`: the event that was missing. Its words are ours, and only `why` is the AI's. */
+  points: readonly { id: string; turn: number; quote: string; why: string; better: string }[];
+  /** Lines that are proven to work, by the ID of the point. */
+  lines: Readonly<Record<string, string>>;
+};
+
 export type JobDoc = Doc & {
   kind: string;
   payload: Record<string, unknown>;
@@ -342,7 +393,7 @@ export type ScopedDocs = {
   assignments: AssignmentDoc;
   attempts: AttemptDoc;
   turns: TurnDoc;
-  debriefs: OfAttempt & { version: number };
+  debriefs: DebriefDoc;
   reviews: OfAttempt & { createdAt: Date };
   signals: SignalDoc;
   photos: OfAttempt & { deleteBy: Date };

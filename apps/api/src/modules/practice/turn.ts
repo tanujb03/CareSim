@@ -23,14 +23,15 @@ import { ApiError, toApiError } from '../../http/errors.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { newToken } from '../../keyed.ts';
+import { createAskForDebrief } from '../debrief/ask.ts';
 import { CLOSING, deviceMoved, isActiveDevice, isClaimed, isOpen, notClaimed } from './attempts.ts';
 import { createHints } from './hint.ts';
 import { type Minds, type Moment, NoCallLeft } from './minds.ts';
-import { neutralFor } from './neutral.ts';
 import { speakerOf } from './patient.ts';
+import { createNeutral, linesOf } from './said.ts';
 import type { PracticeParts } from './service.ts';
 import { ABUSE, abusiveIn, EMERGENCY, isTrainerTold, stopMessage, stopOf } from './stop.ts';
-import { cueOf, endedAs, fallbackLines, liveTurn, openingOf } from './view.ts';
+import { cueOf, endedAs, fallbackLines, liveTurn } from './view.ts';
 
 // Saving a turn safely: design, section 9.1. The eight steps below are its eight steps, in the same order. An AI call
 // takes seconds, and a database transaction must not stay open that long. So a turn is claimed, worked on, then saved.
@@ -69,17 +70,18 @@ export type TurnListener = {
 type Claimed = AttemptDoc & { readonly claim: NonNullable<AttemptDoc['claim']> };
 type Played = Extract<TurnResult, { ok: true }>;
 
-export function createTurn({ client, db, minds }: PracticeParts & { readonly minds: Minds }, times = TURN_TIMES) {
+export function createTurn({ client, db, minds, wake }: PracticeParts & { readonly minds: Minds }, times = TURN_TIMES) {
   const scopes = createScopes(db);
   const attempts = scoped(db, 'attempts');
   const turns = scoped(db, 'turns');
   const versions = scoped(db, 'scenarioVersions');
   const photos = scoped(db, 'photos');
   const memberships = scoped(db, 'memberships');
-  const centres = scoped(db, 'centres');
   const batches = scoped(db, 'batches');
   const messages = createMessages(db);
   const hintFor = createHints(db);
+  const asked = createAskForDebrief(db);
+  const neutralIn = createNeutral(db);
 
   /** The same words and movements. An ID that comes back with others is not the same turn. */
   const isSame = (turn: TurnDoc, asked: TurnInput) =>
@@ -152,27 +154,11 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
 
   /** What an AI needs to know of the visit so far, and which names it may not read (SDD 18). */
   async function momentOf(caller: Session, { content }: VersionDoc, doc: Claimed): Promise<Moment> {
-    const scope = scopes.centre(caller);
-    const [saved, people, centre] = await Promise.all([
+    const [saved, neutral] = await Promise.all([
       turns.list(await scopes.attempt(caller, doc._id), { attemptId: doc._id }),
-      memberships.list(scope, { $or: [{ userId: doc.traineeId }, { roles: { $in: ['trainer', 'manager'] } }] }),
-      centres.find(scope, { _id: doc.centreId }),
+      neutralIn(caller, doc, content),
     ]);
-    const first = speakerOf(content, []);
-    const lines = [
-      { by: first, text: openingOf(content, doc.language) },
-      ...saved
-        .toSorted((a, b) => a.n - b.n)
-        .flatMap(({ text, reply }) => [
-          ...(text === undefined ? [] : [{ text }]),
-          ...(reply ? [{ by: reply.by ?? first, text: reply.text }] : []),
-        ]),
-    ];
-    const neutral = neutralFor({
-      ...{ names: people.map(({ name }) => name), whole: people.map(({ login }) => login), centre: centre?.name },
-      ...{ content, told: doc.state.facts },
-    });
-    return { content, before: doc.state, lines, neutral };
+    return { content, before: doc.state, lines: linesOf(content, doc.language, saved), neutral };
   }
 
   /**
@@ -285,6 +271,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
       const given = { _id: newId(), attemptId: doc._id, turnId: doc.claim.turnId, n };
       const { doc: added } = await turns.create(scope, given, { ...turn, at: time }, { session });
       if (isTrainerTold(doc.kind, turn.stop)) await tellTrainers(caller, doc, session);
+      if (saved.status === 'completed') await asked.byRules(saved, { session });
       return added;
     }).catch((error: { code?: unknown }) => {
       // The same ID was saved meanwhile, sent with another number. The database allows it once (SDD 16.2).
@@ -395,6 +382,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
         if (toApiError(error).code !== 'DB_UNAVAILABLE') await freed;
         throw error;
       }
+      if (turn.closes) wake?.();
       await send(caller, version, doc, turn, to); // 8
     },
 

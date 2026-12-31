@@ -5,7 +5,7 @@ import type { AttemptDoc, TurnDoc } from '../../data/collections.ts';
 import { migrate } from '../../data/migrations.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
-import { attemptOf, BATH, DEVICE, saveVersion, TABLET } from '../../test/practice.ts';
+import { attemptOf, BATH, DEVICE, FLOOR, saveVersion, TABLET } from '../../test/practice.ts';
 import { testDatabase } from '../../test/server.ts';
 import { aiMinds } from './ai-minds.ts';
 import type { PracticeParts } from './service.ts';
@@ -135,6 +135,29 @@ describe('what leaves for a service', () => {
     const [first] = await history();
     expect(first?.text).toContain('I am Asha Pawar');
     expect(first?.events).toContainEqual(expect.objectContaining({ event: 'introduced_self', quote: 'I am Asha' }));
+  });
+
+  test('the centre’s name does not reach the Listener from its author either, and our own scenarios stay as they are', async () => {
+    const { en = {} } = BATH.text;
+    const [stage = ''] = Object.keys(en.stages ?? {});
+    const text = {
+      ...en,
+      stages: { ...en.stages, [stage]: { ...en.stages?.[stage], cue: 'Shakti Care Centre is on the towel.' } },
+      events: { ...en.events, greeted: { meaning: 'Greets as at Shakti Care Centre.' } },
+    };
+    const own = await visit({}, { ...BATH, text: { ...BATH.text, en: text } });
+    await own.say(0, 'Namaste.');
+    expect(JSON.stringify(own.sent[0])).toMatch(/on the towel.*Greets as at|Greets as at.*on the towel/);
+    expect(JSON.stringify(own.sent[0])).not.toContain('Shakti');
+    for (const content of [BATH, TABLET, FLOOR]) {
+      const ours = await visit({}, content);
+      await ours.say(0, 'Namaste.');
+      const heard = JSON.stringify(ours.sent[0]);
+      for (const { id } of content.events) {
+        const means = content.text.en?.events?.[id]?.meaning;
+        if (means !== undefined) expect(heard).toContain(JSON.stringify(means).slice(1, -1));
+      }
+    }
   });
 
   test('goes only to a provider that may have a person’s words, in both jobs, even if another stands first', async () => {
