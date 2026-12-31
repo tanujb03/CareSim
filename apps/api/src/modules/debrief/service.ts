@@ -53,7 +53,8 @@ export function createDebrief({ client, db, wake = () => undefined }: Parts) {
       feedbackWords(language),
       goalWords(caller, [version], attempt.language),
     ]);
-    return debriefOf({ attempt, content: version.content, doc, words, goalWords: wording });
+    const isPaused = version.status === 'suspended';
+    return debriefOf({ attempt, content: version.content, isPaused, doc, words, goalWords: wording });
   }
 
   /** What is missing is asked for again: of a visit from before there was feedback, or one that has failed. */

@@ -34,7 +34,7 @@ async function feedbackOn(
   const { ai, sent, jobs } = feedbackAi(answers);
   const byAi = await judgeVisit(ai, { content, attempt, turns, byRules, goalWords, neutral });
   const doc = { version: 1, byRules, byAi, disagreements: [] };
-  const debrief = debriefOf({ attempt, content, doc, words, goalWords });
+  const debrief = debriefOf({ attempt, content, isPaused: false, doc, words, goalWords });
   const goal = (n: number) => debrief.criteria.find(({ criterionId }) => criterionId === goals[n - 1]);
   return { debrief, goal, sent, calls: jobs() };
 }

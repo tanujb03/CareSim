@@ -6,6 +6,10 @@ import type { Session } from '../../http/session.ts';
 
 export type Written = Pick<VersionDoc, 'authorId' | 'status' | 'guestVisit'>;
 
+/** They wrote any part of it. One guest plays every role in turn, so there it counts for nothing (SDD 17.1). */
+export const hasWritten = ({ userId, guestVisit }: Session, { writerIds }: Pick<VersionDoc, 'writerIds'>): boolean =>
+  guestVisit === undefined && writerIds.includes(userId);
+
 /**
  * Who counts as the author of a version. The list says it and the acts ask it, both here, so that nobody is offered
  * what is then refused.

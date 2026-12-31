@@ -253,12 +253,20 @@ export function createAssignments({ client, db }: Parts) {
     );
     const setWith = forTrainee.map(({ scenarioId, version: n }) => ({ scenarioId, n }));
     const played = setWith.length === 0 ? [] : await versions.list(scopes.centre(caller), { $or: setWith });
+    const about = docs.map(({ scenarioId, version: n }) => ({ scenarioId, n }));
+    const paused =
+      about.length === 0
+        ? []
+        : await versions.some(scopes.centre(caller), { $or: about, status: 'suspended' }, ['scenarioId', 'n']);
+    const isPaused = (doc: AssignmentDoc) =>
+      paused.some(({ scenarioId, n }) => scenarioId === doc.scenarioId && n === doc.version);
     return Promise.all(
       docs.map(async (doc): Promise<Assignment> => {
+        const mark = isPaused(doc) ? { paused: true as const } : {};
         const { _id, due, limit, recipients, exceptions = [] } = doc;
         if (readsAll(doc)) {
           return {
-            ...{ ...plain(doc, language), scenarioId: doc.scenarioId, due },
+            ...{ ...plain(doc, language), ...mark, scenarioId: doc.scenarioId, due },
             ...(limit === undefined ? {} : { limit }),
             ...(recipients ? { recipientIds: recipients.flatMap((userId) => idOf.get(userId) ?? []) } : {}),
             exceptions: exceptions.flatMap(({ traineeId, ...own }) => {
@@ -274,7 +282,7 @@ export function createAssignments({ client, db }: Parts) {
         const version = played.find(({ scenarioId, n }) => scenarioId === doc.scenarioId && n === doc.version);
         const begun = mine.find(({ status }) => status === 'active' || status === 'paused');
         return {
-          ...{ ...plain(doc, reads), ...own, myStatus: progressOf(mine, own.due) },
+          ...{ ...plain(doc, reads), ...mark, ...own, myStatus: progressOf(mine, own.due) },
           ...(version ? aheadOf(version, reads) : {}),
           trainers: trainers.get(doc.batchId) ?? [],
           ...(begun ? { openAttemptId: begun._id } : {}),

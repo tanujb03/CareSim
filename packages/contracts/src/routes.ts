@@ -1220,7 +1220,7 @@ export const ROUTES = {
     body: DecideVersion,
     output: Version,
     status: 200,
-    errors: ['SEPARATION_OF_DUTY', 'INVALID_STATE'],
+    errors: ['EDIT_CONFLICT', 'SEPARATION_OF_DUTY', 'INVALID_STATE'],
     roles: ['reviewer'],
     scope: 'centre',
     critical: true,

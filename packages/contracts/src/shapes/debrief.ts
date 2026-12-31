@@ -65,6 +65,8 @@ export const Debrief = z.strictObject({
   status: z.enum(['preparing', 'ready', 'partial']),
   version: count,
   selfRating: SelfRating.optional(),
+  /** Its scenario is paused now, which says nothing about when the visit was. */
+  contentSuspended: z.literal(true).optional(),
   /** Nobody said a word on the visit, so there is nothing to judge. */
   nothingSaid: z.literal(true).optional(),
   wentWell: z.array(WentWell).max(3),

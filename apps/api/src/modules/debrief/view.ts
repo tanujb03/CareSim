@@ -7,6 +7,8 @@ import { createSentences } from './words.ts';
 type Shown = {
   readonly attempt: Pick<AttemptDoc, 'language' | 'state' | 'spokenTurns'>;
   readonly content: ScenarioContent;
+  /** The scenario is paused now (SDD 5.1). */
+  readonly isPaused: boolean;
   /** Missing while nothing has been saved yet. */
   readonly doc: Pick<DebriefDoc, 'version' | 'byRules' | 'byAi' | 'selfRating' | 'disagreements'> | undefined;
   readonly words: FeedbackWords;
@@ -18,7 +20,7 @@ type Shown = {
  * The feedback as the trainee and their trainer read it (SDD 11.3), in the language of the visit. Both get the same one,
  * without any fact that was never told: which one it was stands in the evidence, for the trainer alone (API 6).
  */
-export function debriefOf({ attempt, content, doc, words, goalWords }: Shown): Debrief {
+export function debriefOf({ attempt, content, isPaused, doc, words, goalWords }: Shown): Debrief {
   const { byRules, byAi } = doc ?? {};
   const nothingSaid = attempt.spokenTurns === 0;
   const say = createSentences({ content, told: attempt.state.facts, language: attempt.language, words });
@@ -30,6 +32,7 @@ export function debriefOf({ attempt, content, doc, words, goalWords }: Shown): D
     status: nothingSaid || byAi ? 'ready' : byRules ? 'partial' : 'preparing',
     version: doc?.version ?? 1,
     ...(doc?.selfRating ? { selfRating: doc.selfRating } : {}),
+    ...(isPaused ? { contentSuspended: true as const } : {}),
     ...(nothingSaid ? { nothingSaid } : {}),
     wentWell: (byRules?.wentWell ?? []).flatMap((one) => {
       const text = say.wentWell(one);

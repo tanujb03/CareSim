@@ -19,8 +19,11 @@ afterAll(async () => {
 });
 
 const TITLE = { en: 'The bath', mr: 'आंघोळ' };
-const confirmed = (phone: Phone, act: string, { id, n }: { id: string; n: number }, body?: unknown) =>
-  phone.confirmed(`versions.${act}` as 'versions.publish', id, body, {}, n);
+const confirmed = async (phone: Phone, act: string, { id, n }: { id: string; n: number }, body?: object) => {
+  // Whoever decides has just read it.
+  const read = act === 'decide' ? { rev: (await phone.get(`/scenarios/${id}/versions/${n}`)).answer.rev } : undefined;
+  return phone.confirmed(`versions.${act}` as 'versions.publish', id, read ? { ...read, ...body } : body, {}, n);
+};
 const auditOf = (id: string) => db.collection<AuditDoc>('audit').find({ 'target.id': id }).sort({ _id: 1 }).toArray();
 const versionsOf = (scenarioId: string) =>
   db.collection<VersionDoc>('scenarioVersions').find({ scenarioId }).sort({ n: 1 }).toArray();

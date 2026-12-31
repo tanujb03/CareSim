@@ -184,7 +184,7 @@ const BODIES: { readonly [K in RouteId]?: unknown } = {
   'versions.create': { from: 1 },
   'versions.save': { rev: 0, content: WITHOUT_GOALS },
   'versions.submit': {},
-  'versions.decide': { decision: 'approve', reason: 'Safe to teach', languages: ['en'] },
+  'versions.decide': { rev: 0, decision: 'approve', reason: 'Safe to teach', languages: ['en'] },
   'versions.suspend': { reason: 'A joke at turn 4' },
   'versions.restore': { reason: 'It is none' },
   'attempts.turn': { turnId: newId(), n: 1, text: 'Namaste', input: 'text' },

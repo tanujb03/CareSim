@@ -168,7 +168,7 @@ test('INV-01: a reason that tells a secret is saved, and the manager’s log onl
   const { scenarioId, _id } = await saveScenario(db, { centreId, authorId: newId(), status: 'in_review' });
   const act = async (name: 'decide' | 'suspend' | 'restore', status: VersionDoc['status'], reason: string) => {
     await db.collection<VersionDoc>('scenarioVersions').updateOne({ _id }, { $set: { status } });
-    const body = name === 'decide' ? { decision: 'return', languages: [], reason } : { reason };
+    const body = name === 'decide' ? { rev: 0, decision: 'return', languages: [], reason } : { reason };
     expect((await reviewer.phone.confirmed(`versions.${name}`, scenarioId, body)).status).toBe(200);
   };
   await act('decide', 'in_review', SECRET);

@@ -234,6 +234,10 @@ export const Version = z.strictObject({
   n: versionNumber,
   rev,
   status: VersionStatus,
+  /** Who made this version. Whoever began the scenario may be somebody else. */
+  author: Ref.optional(),
+  /** The caller wrote a part of it, so they may not approve it. */
+  wrote: z.literal(true).optional(),
   content: ScenarioContent,
   fingerprint: z.string().optional(),
   findings: z.array(Finding),
@@ -267,6 +271,8 @@ export const SaveVersion = z.strictObject({ rev, content: ScenarioContent });
 const note = words(LIMITS.note);
 export const SubmitVersion = z.strictObject({ note: note.optional() });
 export const DecideVersion = z.strictObject({
+  /** What was read. If the version has changed since, nothing is decided. */
+  rev,
   decision: Decision,
   reason: note,
   languages: z.array(Language).max(LIMITS.languages),

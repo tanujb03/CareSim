@@ -4,7 +4,7 @@ import type { ScopedDocs, VersionDoc } from '../../data/collections.ts';
 import { scoped } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
 import type { Session } from '../../http/session.ts';
-import { createAuthors } from './authors.ts';
+import { createAuthors, hasWritten } from './authors.ts';
 import { withoutHiddenFacts } from './hide.ts';
 
 type ScenarioDoc = ScopedDocs['scenarios'];
@@ -63,14 +63,12 @@ export function createViews(db: Db) {
 
     async version(caller: Session, doc: VersionDoc): Promise<Version> {
       const { _id, scenarioId, n, rev, status, content, fingerprint, findings, decisions, languages } = doc;
-      const { findingsAre, note, pausedBecause } = doc;
-      const ref = await refs(
-        caller,
-        decisions.map(({ by }) => by),
-        _id,
-      );
+      const { findingsAre, note, pausedBecause, authorId } = doc;
+      const ref = await refs(caller, [authorId, ...decisions.map(({ by }) => by)], _id);
       const version = {
         ...{ id: _id, scenarioId, n, rev, status, content, findings, languages },
+        author: ref(authorId),
+        ...(hasWritten(caller, doc) ? { wrote: true as const } : {}),
         ...(fingerprint === undefined ? {} : { fingerprint }),
         ...(findingsAre ? { findingsAre } : {}),
         ...(note ? { note } : {}),

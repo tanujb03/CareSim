@@ -124,7 +124,14 @@ function read({ content, steps }: (typeof VISITS)[string]): Debrief {
   const { turns, over } = playVisit(content, steps, { _id: 'visit', centreId: 'centre' });
   const byRules = pickByRules({ content, attempt: over, turns, path: findPathNotTaken(content, turns) });
   const doc = { version: 1, byRules, disagreements: [] };
-  return debriefOf({ attempt: { ...over, language: 'en' }, content, doc, words, goalWords: new Map() });
+  return debriefOf({
+    attempt: { ...over, language: 'en' },
+    content,
+    isPaused: false,
+    doc,
+    words,
+    goalWords: new Map(),
+  });
 }
 
 /** Everything that we say to the trainee. Their own words are not ours. */

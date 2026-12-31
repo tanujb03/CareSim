@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.20",
+    "version": "1.22",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -5968,6 +5968,11 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "rev": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
                   "decision": {
                     "type": "string",
                     "enum": [
@@ -5990,6 +5995,7 @@
                   }
                 },
                 "required": [
+                  "rev",
                   "decision",
                   "reason",
                   "languages"
@@ -6023,7 +6029,7 @@
             "$ref": "#/components/responses/NOT_FOUND"
           },
           "409": {
-            "$ref": "#/components/responses/INVALID_STATE"
+            "$ref": "#/components/responses/EDIT_CONFLICT.INVALID_STATE"
           },
           "413": {
             "$ref": "#/components/responses/PAYLOAD_TOO_LARGE"
@@ -16188,6 +16194,28 @@
               "retired"
             ]
           },
+          "author": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "wrote": {
+            "type": "boolean",
+            "const": true
+          },
           "content": {
             "$ref": "#/components/schemas/ScenarioContent"
           },
@@ -17509,6 +17537,10 @@
             "minimum": 1,
             "maximum": 9007199254740991
           },
+          "paused": {
+            "type": "boolean",
+            "const": true
+          },
           "scenarioId": {
             "type": "string",
             "format": "uuid",
@@ -18811,6 +18843,10 @@
             ],
             "additionalProperties": false
           },
+          "contentSuspended": {
+            "type": "boolean",
+            "const": true
+          },
           "nothingSaid": {
             "type": "boolean",
             "const": true
@@ -19310,6 +19346,10 @@
               "answer"
             ],
             "additionalProperties": false
+          },
+          "contentSuspended": {
+            "type": "boolean",
+            "const": true
           },
           "nothingSaid": {
             "type": "boolean",

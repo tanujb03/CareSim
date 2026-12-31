@@ -16,7 +16,7 @@ function feedbackOn(content: ScenarioContent, steps: readonly Step[], language =
   const path = findPathNotTaken(content, turns);
   const byRules = pickByRules({ content, attempt: over, turns, path });
   const doc = { version: 1, byRules, disagreements: [] };
-  return debriefOf({ attempt: { ...over, language }, content, doc, words, goalWords });
+  return debriefOf({ attempt: { ...over, language }, content, isPaused: false, doc, words, goalWords });
 }
 const resultOf = ({ criteria }: ReturnType<typeof feedbackOn>, shownBy: string, content = BATH) => {
   const id = content.rubric.find((one) => one.judgedBy === 'rule' && one.shownBy.includes(shownBy))?.criterionId;

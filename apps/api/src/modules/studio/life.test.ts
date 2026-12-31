@@ -69,8 +69,8 @@ test('the table is the one of the design, section 5.1, and has nothing else', ()
 const ROUTE_OF: Readonly<Record<Act, readonly [RouteId, unknown?]>> = {
   save: ['versions.save', { rev: 0, content: SMALL }],
   submit: ['versions.submit', {}],
-  return: ['versions.decide', { decision: 'return', reason: 'The ending is too easy', languages: [] }],
-  approve: ['versions.decide', { decision: 'approve', reason: 'Safe to teach', languages: ['en'] }],
+  return: ['versions.decide', { rev: 0, decision: 'return', reason: 'The ending is too easy', languages: [] }],
+  approve: ['versions.decide', { rev: 0, decision: 'approve', reason: 'Safe to teach', languages: ['en'] }],
   publish: ['versions.publish'],
   suspend: ['versions.suspend', { reason: 'The answer can sound like a joke' }],
   restore: ['versions.restore', { reason: 'Mended' }],

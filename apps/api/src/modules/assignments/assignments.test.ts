@@ -315,6 +315,24 @@ describe('tries (SDD 5.4)', () => {
     }
   });
 
+  test('trying the scenario out counts nowhere: no try, no progress, no begun visit', async () => {
+    const room = await classroom(1);
+    const { trainer, centreId } = room;
+    const id = await opened(room, independent(room));
+    const { userId = '', phone = trainer.phone } = room.people[0] ?? {};
+    const set = await docOf(id);
+    const ask = { scenarioId: set?.scenarioId ?? '', n: set?.version ?? 0 };
+    const version = await db.collection<VersionDoc>('scenarioVersions').findOne(ask);
+    if (!version) throw new Error('Nothing is set');
+    const of = { centreId, traineeId: userId, kind: 'preview' as const, spokenTurns: 3 };
+    for (const status of ['active', 'completed'] as const)
+      await db.collection<AttemptDoc>('attempts').insertOne(attemptOf(version, { ...of, status }));
+    const { limit, attemptsLeft, myStatus, openAttemptId } = (await phone.get(`/assignments/${id}`)).answer;
+    expect([attemptsLeft, myStatus, openAttemptId]).toEqual([limit, 'not_started', undefined]);
+    const [where] = (await trainer.phone.get(`/assignments/${id}/progress`)).answer.items;
+    expect([where.status, where.attemptIds]).toEqual(['not_started', []]);
+  });
+
   test('a guided visit has no number, and what it had as an independent one is left behind', async () => {
     const room = await classroom(1);
     const { phone } = room.trainer;

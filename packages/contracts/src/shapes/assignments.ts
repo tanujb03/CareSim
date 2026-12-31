@@ -42,6 +42,8 @@ export const Assignment = AssignmentSettings.extend({
   status: AssignmentStatus,
   title: line,
   version: versionNumber,
+  /** Its scenario is paused now: nobody starts, and whoever is inside may finish. Never why. */
+  paused: z.literal(true).optional(),
   /** For a trainer or manager only: whose versions say which languages are ready. */
   scenarioId: Id.optional(),
   // For a trainee, before they start:

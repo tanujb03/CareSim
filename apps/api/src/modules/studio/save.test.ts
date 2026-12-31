@@ -176,8 +176,8 @@ describe('INV-04: a published version never changes', () => {
       ...{ code: 'INVALID_STATE', details: { status } },
     });
     const all = [
-      ['decide', { decision: 'approve', reason: 'Yes', languages: ['en', 'hi', 'mr'] }],
-      ['decide', { decision: 'return', reason: 'No', languages: [] }],
+      ['decide', { rev: 0, decision: 'approve', reason: 'Yes', languages: ['en', 'hi', 'mr'] }],
+      ['decide', { rev: 0, decision: 'return', reason: 'No', languages: [] }],
       ['publish'],
       ['suspend', { reason: 'A joke' }],
       ['restore', { reason: 'It is none' }],

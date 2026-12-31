@@ -12,7 +12,7 @@ import { ApiError, wrongField } from '../../http/errors.ts';
 import type { AuditOfCall } from '../../http/router.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
-import { createAuthors } from './authors.ts';
+import { createAuthors, hasWritten } from './authors.ts';
 import { changesBetween } from './compare.ts';
 import { contentsWithoutHiddenFacts, givesAway } from './hide.ts';
 import { type Act, LIFE, UNFINISHED, whyNot } from './life.ts';
@@ -74,11 +74,9 @@ export function createVersions({ client, db, check, endPreviews }: StudioParts) 
   async function mustBeAllowed(caller: Session, act: Act, { scenario, version }: Found, session?: ClientSession) {
     // The prepared demo is read-only for a guest (SDD 17.1).
     if (scenario.guestVisit !== caller.guestVisit) throw new ApiError('FORBIDDEN');
-    const { status, writerIds } = version;
+    const { status } = version;
     const isAuthor = (await authorOf(caller, [version], session ? { session } : {}))(version);
-    // One guest plays every role in turn. Only there may they judge their own (SDD 17.1).
-    const hasWritten = caller.guestVisit === undefined && writerIds.includes(caller.userId);
-    const why = whyNot(act, status, { roles: caller.roles, isAuthor, hasWritten });
+    const why = whyNot(act, status, { roles: caller.roles, isAuthor, hasWritten: hasWritten(caller, version) });
     if (why) throw new ApiError(why, why === 'INVALID_STATE' ? { details: { status } } : {});
   }
 
@@ -294,28 +292,34 @@ export function createVersions({ client, db, check, endPreviews }: StudioParts) 
 
     /** Only a language that they have read is switched on, and only if nothing in it is missing. */
     decide: (caller: Session, id: string, n: number, given: z.infer<typeof DecideVersion>, audit: AuditOfCall) => {
-      const { decision, reason } = given;
+      const { decision, reason, rev } = given;
       const act = decision === 'approve' ? 'approve' : 'return';
       const read = act === 'approve' ? [...new Set(given.languages)] : [];
+      // It may have been sent back, changed and sent again while their page was open.
+      const mustBeWhatTheyRead = ({ version }: Found) => {
+        if (version.rev !== rev) throw new ApiError('EDIT_CONFLICT', { details: { rev: version.rev } });
+      };
       return checked(
         caller,
         [id, n],
         act,
-        async ({ version: { content } }) => {
+        async (found) => {
+          mustBeWhatTheyRead(found);
+          const { content } = found.version;
           if (act === 'return') return;
           if (read.length === 0) throw wrongField('languages', 'needed');
           const ready = await readyLanguages(content, check);
           const not = read.findIndex((language) => !ready.includes(language));
           if (not !== -1) throw wrongField(`languages.${not}`, 'not_ready');
         },
-        (_, stillSo) =>
+        () =>
           step(
             caller,
             [id, n],
             act,
             audit,
             (found) => {
-              stillSo(found);
+              mustBeWhatTheyRead(found);
               const { decisions, languages } = found.version;
               return {
                 decisions: [...decisions, { by: caller.userId, at: now(), decision, reason, languages: read }],

@@ -242,6 +242,19 @@ test('an author who tries a draft out reads the feedback without rating', async 
   expect((await one.read()).points).toHaveLength(1);
 });
 
+test('a scenario that is paused now: its feedback says so, to the trainee and the trainer, until it goes on', async () => {
+  const one = await visit();
+  await one.rate();
+  const become = (status: string) =>
+    db.collection('scenarioVersions').updateOne({ centreId: one.centreId }, { $set: { status } });
+  const marks = async () => [(await one.read()).contentSuspended, (await one.read(one.trainer)).contentSuspended];
+  expect(await marks()).toEqual([undefined, undefined]);
+  await become('suspended');
+  expect(await marks()).toEqual([true, true]);
+  await become('published');
+  expect(await marks()).toEqual([undefined, undefined]);
+});
+
 test('finishing a visit asks for the feedback, and one that was deleted meanwhile leaves nothing', async () => {
   const one = await visit([HELLO, ORDER], { kind: 'free', status: 'active', openKey: `f:${newId()}` });
   const wake = vi.fn();
