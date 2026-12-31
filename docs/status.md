@@ -63,7 +63,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | A note at the end of a review is sent before the visit is marked. If the marking is refused because somebody changed something, and the trainer then writes the note anew, the trainee gets both | S3-10 | Known limit. The same words stay one note |
 | The page "You score first" is closed to the Copilot in its scores and in the words of the goals. Comments and going to a turn are open there | S3-10 | S4-03 |
 | On a phone, a goal or a person on the page of a batch opens below the whole list. The focus goes there and back | S3-10 | Known limit |
-| `copilot.spec.ts`, "a finding on Check that names a secret": failed once in a whole run, because the emptied words of a fact had not reached Check after 30 seconds, and passed 28 times after it. Perhaps a change is lost when somebody leaves the page at once | S3-10 | Look at how the studio saves |
 | Feedback that was opened cannot be read without internet yet | S3-09 | S6-05 |
 | "Go back to that moment", "See it through his eyes", tips on the voice and "What was noted on this visit" are not on the page yet | S3-09 | S5-06, S6-01, S5-05 |
 | The pictures of DebriefLaptop and Disagree are older than their words | S3-09 | Made again when the pictures are |
@@ -77,7 +76,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | A door that opens only after another visit, and a door that comes back with a trainer's note, are not there. Visits have no order, and no route gives either | S3-07 | The lead decides after the full demo |
 | "Practice is busy today" is not on Practise. The visit itself says it | S3-07 | It stays, unless a route tells it beforehand |
 | Visits and Practise have no sparrow that rests above the bar, and no Copilot button | S3-07 | S4-03, with the panel |
-| An empty Home says that finished visits hang in Garlands. The bar has no such tab yet | S3-07 | With the page Garlands |
 | Changes that touch rules, numbers or goals still read stiffly in "what changed", such as "What shows it of the goal …" | S2-08 | When a reviewer has used it, or with S5-03 |
 | "This scenario is paused. No new visits for now." does not say what to do next | S3-07 | It stays: there is nothing to do but wait |
 | What was said on a stopped visit can be read on no page, and so "These words were not kept." stands nowhere yet | S3-07 | With the pages that show a past visit |
@@ -96,7 +94,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | In the scenario of the bath he begins with trust 4 of 10, so the room starts at the middle of its five steps and not at the wary one of the picture Practice | S3-06 | It stays, or the author begins lower |
 | The keyboard of a phone was tried by making the window lower, not on a real phone | S3-06 | S1-11, part B |
 | The name of another trainee, if somebody says it on a visit, reaches the AI service. The names of the trainee, the trainers and managers don't | S3-04 | More names would also hide more ordinary words. Look again if a class uses it and it happens |
-| `pause.spec.ts`, "stopped at 20 random moments", fails in about one run of four, alone too: after a stop the sparrow still drifts, by 1 to 27 px. The first time: a quarter of a second after Escape the sparrow stood 3 px further right and 4 px lower, at 1182, 131 in place of 1179, 127 | S3-03 | Builder 4, S4 |
 | A phone without network still shows the conversation after the visit has moved away. It forgets it as soon as it has a network again | S3-03 | It stays: nobody can tell it before |
 | Two devices and the page of a visit were tried in Chromium and Firefox. Safari's engine takes no sign-in from an address without https, and no two real phones were at hand | S3-03, S3-06 | S1-11, part B, on the first real address |
 | A name that is also a word, such as Grace or More, leaves for the AI service at the start of a sentence and in small letters, unless "I am" or the like stands before it. So does a single word of the centre's name | S3-04 | Hiding every "more" would take ordinary words away from the Listener. Accepted |
