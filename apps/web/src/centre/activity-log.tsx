@@ -10,6 +10,7 @@ import { useMe } from '../api/data.ts';
 import { useDate, useWhen } from '../language/day.ts';
 import { Gate } from '../shell/gate.tsx';
 import { type Change, useChanges } from './changes.tsx';
+import { since } from './since.ts';
 
 /** Before there was a CareSim, so every day can be chosen. */
 const EARLIEST = '2026-01-01';
@@ -26,7 +27,7 @@ export default function ActivityLog() {
   const shown = (day: string) => (day === now ? today : date(`${day}T06:30:00Z`));
   const { did, changes, people } = useChanges();
   const [actorId, setActorId] = useState('');
-  const [from, setFrom] = useState(`${now.slice(0, 8)}01`);
+  const [from, setFrom] = useState(() => since(new Date()));
   const [to, setTo] = useState(now);
   const [most, setMost] = useState(1);
   const [open, setOpen] = useState<string>();

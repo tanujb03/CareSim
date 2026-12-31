@@ -97,7 +97,8 @@ for (const { device, size, trainee: login } of ON)
         browser,
       }) => {
         const trainee = await comeIn(browser, size, login, '/visits');
-        await trainee.getByRole('link', { name: 'Go in' }).filter({ hasText: title }).click();
+        // A door, or a row below the doors when more than three are expecting them.
+        await trainee.getByRole('link', { name: new RegExp(title) }).click();
         // The sentence that the trainer changed.
         await expect(trainee.getByText(CHANGED)).toBeVisible();
         await expect(trainee.getByText('What is recorded:')).toBeVisible();
