@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import type { Evidence, QueueItem } from '@caresim/contracts';
+import { type Evidence, LIMITS, type QueueItem } from '@caresim/contracts';
 import { createRegistry } from '@caresim/copilot';
 import { loadMessages } from '@caresim/lang';
 import { ControlListProvider } from '@caresim/ui';
@@ -10,7 +10,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { CallFailed } from '../api/call.ts';
 import { createData, ME } from '../api/data.ts';
 import { Words } from '../language/words.tsx';
-import type { Line } from './data.ts';
+import { type Line, withFrom } from './data.ts';
 import Group, { whyAlone } from './group.tsx';
 import OneReview from './one-review.tsx';
 import { turnsIn } from './override-dialog.tsx';
@@ -194,6 +194,7 @@ test('a change by somebody else comes to the page, and what the trainer has type
   const [first, second] = sentTo('review.override').map(([, { body }]) => body);
   expect(first).toMatchObject({ rev: 1, result: 'shown', reason: 'She asked twice.', evidence: [1] });
   expect(second).toMatchObject({ rev: 2, result: 'shown', reason: 'She asked twice.', evidence: [1] });
+  expect(second.id).not.toBe(first.id);
 });
 
 test('INV-12 a changed result stands beside what the AI said, with the reason', async () => {
@@ -242,6 +243,110 @@ test('J and K move the line, and Enter opens it', async () => {
   await waitFor(() => expect(chosen()).toEqual(['true', 'false']));
   fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Enter' });
   expect(push).toHaveBeenCalledWith('/review/a');
+  // In a field they are letters.
+  push.mockClear();
+  const field = await screen.findByLabelText('Batch');
+  for (const key of ['j', 'Enter']) fireEvent.keyDown(field, { key });
+  expect(chosen()).toEqual(['true', 'false']);
+  expect(push).not.toHaveBeenCalled();
+});
+
+test('INV-13 what was perhaps unsafe is told at once, also before the scores, and so is a paused scenario', async () => {
+  const { criteria: _, ...rest } = EVIDENCE;
+  const perhapsUnsafe = [{ turn: 1, text: 'No advice about medicine.', quote: 'Namaste.' }];
+  now = { ...rest, scoresNeeded: true, contentSuspended: true, perhapsUnsafe } as Evidence;
+  await show(<OneReview id="a" />);
+  expect(await screen.findByText('Perhaps not safe, at turn 1.')).toBeTruthy();
+  expect(screen.getByText('This scenario is paused now. You can still review this visit.')).toBeTruthy();
+});
+
+test('nothing can be changed on a visit that is reviewed, that stopped, or whose feedback is on its way', async () => {
+  const by = { id: 'k', name: 'Kavita Deshmukh' };
+  const visit = (status: string) => ({ visit: { ...EVIDENCE.visit, status } });
+  const acts = async (more: object) => {
+    now = { ...EVIDENCE, ...more } as Evidence;
+    await show(<OneReview id="a" />);
+    await screen.findByRole('heading', { name: 'Goals' });
+    const names = ['Mark as reviewed', 'Add a comment', 'Change the result of “Asks before acting”'];
+    const shown = names.map((name) => screen.queryByRole('button', { name }) !== null);
+    cleanup();
+    return shown;
+  };
+  expect(await acts({})).toEqual([true, true, true]);
+  expect(await acts({ ...visit('reviewed'), reviewed: { by, at: AT } })).toEqual([false, false, false]);
+  expect(await acts(visit('stopped'))).toEqual([false, false, false]);
+  expect(await acts(visit('abandoned'))).toEqual([false, false, false]);
+  expect((await acts({ status: 'preparing' }))[0]).toBe(false);
+});
+
+test('up to three strengths, only of goals that were shown, and none that has changed meanwhile', async () => {
+  const goals = [1, 2, 3, 4, 5].map((n) => ({ criterionId: `g${n}`, text: `Goal ${n}`, official: false }));
+  const results = (first: string) =>
+    goals.map((goal, i) => ({
+      ...{ ...goal, result: i === 4 ? 'not_shown' : i === 0 ? first : 'shown' },
+      ...{ source: 'ai', certainty: 'clear', evidence: [] },
+    }));
+  now = { ...EVIDENCE, goals, criteria: results('shown') } as Evidence;
+  send.mockImplementation(async (route: string) => {
+    if (route === 'me.confirm') return { code: 'c' };
+    now = { ...now, rev: 2, criteria: results('not_shown') } as Evidence;
+    throw new CallFailed('EDIT_CONFLICT', 'r');
+  });
+  await show(<OneReview id="a" />);
+  await press('Mark as reviewed');
+  const box = await screen.findByRole('dialog');
+  const boxes = within(box).getAllByRole('checkbox');
+  expect(boxes).toHaveLength(4);
+  for (const one of boxes) fireEvent.click(one);
+  await pressForReal('Mark as reviewed', box);
+  await waitFor(() => expect(within(box).getAllByRole('checkbox')).toHaveLength(3));
+  await pressForReal('Mark as reviewed', box);
+  await waitFor(() => expect(sentTo('review.complete')).toHaveLength(2));
+  const strengths = sentTo('review.complete').map(([, { body }]) => body.strengths);
+  expect(strengths).toEqual([
+    ['g1', 'g2', 'g3'],
+    ['g2', 'g3'],
+  ]);
+});
+
+test('a comment that somebody began stays when the box is closed, and the same words sent again are one comment', async () => {
+  send.mockRejectedValue(new CallFailed('INTERNAL', 'r'));
+  await show(<OneReview id="a" />);
+  await press('Add a comment');
+  fireEvent.change(await screen.findByLabelText('Your comment'), { target: { value: 'Well asked.' } });
+  await press('Never mind');
+  await press('Add a comment');
+  expect(((await screen.findByLabelText('Your comment')) as HTMLTextAreaElement).value).toBe('Well asked.');
+  for (const times of [1, 2]) {
+    await press('Add it');
+    await waitFor(() => expect(sentTo('review.comment')).toHaveLength(times));
+    await screen.findByRole('alert');
+  }
+  const [first, second] = sentTo('review.comment').map(([, { body }]) => body);
+  expect(second).toEqual(first);
+});
+
+test('the scores that a trainer gave first stand beside what the AI said', async () => {
+  const scores = { results: [{ criterionId: 'g1', result: 'shown' }], by: { id: 'k', name: 'Kavita' }, at: AT };
+  now = { ...EVIDENCE, scores } as unknown as Evidence;
+  await show(<OneReview id="a" />);
+  expect(await screen.findByText('You: Shown. The AI: Partly. You see it differently.')).toBeTruthy();
+});
+
+test('no more visits are marked at once than the API takes, and the page says so', async () => {
+  waiting = Array.from({ length: LIMITS.groupReview + 1 }, (_, i) => item(`v${i}`, `Person ${i}`, { opened: AT }));
+  send.mockImplementation(async (route: string) =>
+    route === 'me.confirm' ? { code: 'c' } : { marked: [], skipped: [] },
+  );
+  await show(<Group />);
+  expect(await screen.findByText(/are marked at once\. The others stay here\.$/)).toBeTruthy();
+  await pressForReal(`Mark ${LIMITS.groupReview} as reviewed`);
+  expect(sentTo('review.completeGroup')[0]?.[1].body.attemptIds).toHaveLength(LIMITS.groupReview);
+});
+
+test('the list that somebody came from stays in the address', () => {
+  expect(withFrom('/review/a', { show: 'all', batchId: 'b' })).toBe('/review/a?show=all&batch=b');
+  expect(withFrom('/review/a', { show: 'waiting', batchId: undefined })).toBe('/review/a');
 });
 
 test('the turns somebody writes: numbers with anything between them, each once, and nothing else', () => {

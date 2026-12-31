@@ -56,7 +56,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | The queue is sorted in the server's memory, from all visits a trainer may review. Fine for hundreds, not for many thousands | S3-10 | When a centre is that large |
 | Somebody who trains a batch and is also a manager can read in the activity log that a trainee disagreed with something, before they have scored that visit. Not with what | S3-10 | Known limit |
 | A note at the end of a review is sent before the visit is marked. If the marking is refused because somebody changed something, and the trainer then writes the note anew, the trainee gets both | S3-10 | Known limit. The same words stay one note |
-| Before a trainer has given their own scores, the visit shows them "Perhaps not safe, at turn 3". It comes from what an AI heard, but is never held back, because of INV-13 | S3-10 | The lead decides |
 | The page "You score first" is closed to the Copilot in its scores and in the words of the goals. Comments and going to a turn are open there | S3-10 | S4-03 |
 | On a phone, a goal or a person on the page of a batch opens below the whole list. The focus goes there and back | S3-10 | Known limit |
 | `copilot.spec.ts`, "a finding on Check that names a secret": failed once in a whole run, because the emptied words of a fact had not reached Check after 30 seconds, and passed 28 times after it. Perhaps a change is lost when somebody leaves the page at once | S3-10 | Look at how the studio saves |

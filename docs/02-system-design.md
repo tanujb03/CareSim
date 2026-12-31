@@ -719,7 +719,7 @@ Until a trainer reviews it, everything carries "AI feedback, not yet reviewed".
 | Queue order | Safety, then disagreements, then uncertainty, then oldest |
 | Override | A new record: old result, new result, reason, evidence, reviewer, time |
 | How it is kept | Everything a trainer does in a review is a record of its own, and is only ever added: opened, scores, new result, note, complete. After “complete” nothing is added any more. The trainee sees new results and notes only then |
-| Scores-first sample | For 1 in 10 attempts, AI results are hidden until the trainer has scored. These become the agreement measure. Drawn when the visit starts. Until then the queue shows only what is unsafe, never a disagreement or a doubt of the AI |
+| Scores-first sample | For 1 in 10 attempts, AI results are hidden until the trainer has scored. These become the agreement measure. Drawn when the visit starts. Until then the queue shows only what is unsafe, never a disagreement or a doubt of the AI. The visit itself says at once what was unsafe or perhaps unsafe, because that is about safety and not about a goal |
 | Group review | Attempts with no safety flag, uncertainty or disagreement can be marked reviewed together, after opening each |
 
 ---

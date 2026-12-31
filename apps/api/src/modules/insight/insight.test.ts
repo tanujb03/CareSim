@@ -129,6 +129,22 @@ test('a visit that stopped or was given up, and one that only tried a version, c
   expect(all.visits).toEqual({ waiting: 0, reviewed: 0 });
 });
 
+test('the last day that somebody finished a visit, whichever came first', async () => {
+  const one = await centre();
+  for (const days of [2, 9, 5]) await one.ready([HELLO], { lastTurnAt: minutesAgo(days * 24 * 60) });
+  const lastFinished = dayInIndia(minutesAgo(2 * 24 * 60));
+  expect((await numbers(one)).trainees).toMatchObject([{ finished: 3, lastFinished }]);
+});
+
+test('INV-09 a manager who trains another batch gets the numbers, and no visit', async () => {
+  const one = await centre();
+  const visit = await one.ready([ORDER]);
+  const both = { ...one.manager, roles: ['manager', 'trainer'] as const };
+  const all = await numbers(one, both);
+  expect(all.missed.map(({ aiOnly }) => aiOnly)).toContain(1);
+  expect(JSON.stringify(all)).not.toContain(visit);
+});
+
 test('INV-09 the trainer of the batch and a manager read them, and no other trainer', async () => {
   const one = await centre();
   const visit = await one.ready([ORDER]);
