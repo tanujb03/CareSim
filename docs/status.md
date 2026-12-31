@@ -54,8 +54,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
-| Without an AI, words of one's own on the landing page get an answer but have no effect on him. Only the suggested replies do | S3-11 | Known limit |
-| "मुझे सीने में दर्द है" ("I have pain in my chest") without "my" is not among the words that stop a visit as an emergency | S3-11 | The words come from Tanuj or the design |
+| Without an AI the landing page hears only fixed phrases. Kind words that fit none of them get an answer and have no effect; hurtful ones are not heard at all | S3-11 | Known limit |
 | When centres are created by the platform (`centres.create`), a real one must never get the code DEMO | S3-11 | The chapter that builds it |
 | What was made in the demo by a guest who set work as a trainer cannot be visited by the same guest as a trainee: they go in from Practise | S3-11 | Known limit |
 | A set visit that stopped for abuse sends its trainer a message, and one that stopped for an emergency sends none. So a trainer who sees a stopped visit without a message can guess. The two earlier turns with abuse can also be read. Design 18 wants the message | S3-10 | Known limit |

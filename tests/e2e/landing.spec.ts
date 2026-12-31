@@ -26,6 +26,23 @@ test('INV-22 with the API off a stranger talks to him, to the end, and nothing s
   expect(broken).toEqual([]);
 });
 
+test('INV-22 with the API off words of one’s own win him too', async ({ page }) => {
+  await openLanding(page, { isAlone: true });
+  for (const said of [
+    'Hello Mr. Joshi, how are you feeling?',
+    'You don’t look happy about the bath',
+    'What are you worried about?',
+    'That must have been scary',
+    'Let’s do it together',
+  ]) {
+    await page.getByLabel('What do you say to him?').fill(said);
+    await page.getByRole('button', { name: 'Say it' }).click();
+    await expect(page.locator('.mine')).toBeHidden({ timeout: 15_000 });
+  }
+  await expect(page.getByRole('heading', { name: 'He told you why' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('You found out because you asked instead of insisting.')).toBeVisible();
+});
+
 test('INV-22 the demo lets a visitor in at the first words, and goes on when there is no AI', async ({ page }) => {
   const asked: string[] = [];
   page.on('request', (request) => {

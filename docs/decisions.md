@@ -4,6 +4,7 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-467 | 8 | Without an AI the landing page hears words of one's own by fixed phrases, 12 events in four ways of writing. Replaces the first half of B-459. With a "not" beside it, in somebody else's mouth, or in doubt, nothing counts | Only the suggested replies; or guessing by single words | Few visits a day get a live AI, and most strangers type. On the 170 English lines for the Listener's test it heard 30 of the 64 events it could know, and one that the label does not have |
 | B-466 | 8 | On a low window, such as a small phone or a laptop at 200%, Mr. Joshi's words stand under the room on the landing page, not over it. After a suggestion is pressed the keyboard stays in the field, except on a phone | The same picture at every size | At 360 by 640 his words covered his face, and at 200% three things lay over each other |
 | B-465 | 8 | A guest who can't change something prepared reads that it belongs to every visitor. Actions that are always closed to guests are not shown to them, and their set visits lead to Practise | Your role does not include this | The role is not the reason, and a button that can never work is a dead one |
 | B-464 | 8 | The band of a guest says who they are and that only here somebody may review their own visit or approve their own scenario. It is on every page but the visit itself | On the visit too | A visit has the whole screen |

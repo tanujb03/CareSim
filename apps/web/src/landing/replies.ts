@@ -5,6 +5,9 @@ export type Moment = { readonly cue: string; readonly mood: number; readonly des
 type Bloom = NonNullable<Extract<AnswerOf<'attempts.get'>, { turns: unknown }>['garland']>[number];
 export type Flower = Bloom;
 
+/** A question that has more than one answer. Only that makes him say why. */
+export const ASKED = 'asked_open_question';
+
 type Ways = 'good' | 'other' | 'poor';
 type Reply = { readonly way: Ways; readonly event: string; readonly isBody?: true };
 

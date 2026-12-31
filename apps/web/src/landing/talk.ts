@@ -6,7 +6,7 @@ import type { Send } from '../api/data.ts';
 import { newId } from '../api/new-id.ts';
 import { createScene, type Given, type Scene } from './in-browser.ts';
 import { spokenIn } from './language.ts';
-import { type Flower, hasTold, type Moment, type ReplyName } from './replies.ts';
+import { ASKED, type Flower, hasTold, type Moment, REPLIES, type ReplyName } from './replies.ts';
 import { START } from './start.ts';
 
 /** So long the server has to let a visitor in, counted from their first words. Then the scene is played here. */
@@ -18,7 +18,7 @@ const BODY_AFTER = 700;
 const WORDS_AFTER = 1600;
 
 type Kind = z.infer<typeof EndingKind>;
-type Turn = Given & { readonly flower: Flower; readonly cue: string };
+type Turn = Given & { readonly flower: Flower; readonly cue: string; readonly asked: boolean };
 /** What the page after the last line says. All of it is from the ending and the turns, and none of it from an AI. */
 export type End = {
   readonly turns: readonly Turn[];
@@ -61,6 +61,7 @@ type Answer = Moment & {
   readonly isOver: boolean;
   readonly stop?: 'emergency' | 'abuse';
   readonly flower?: Flower;
+  readonly asked?: boolean;
   readonly ending?: { readonly kind?: Kind; readonly line?: string };
 };
 type Hear = (now: Moment) => void;
@@ -165,13 +166,13 @@ export function createTalk({ show, ...parts }: Parts) {
 
   async function here(given: Given, hear: Hear): Promise<Answer> {
     scene ??= createScene(view.language, view.now);
-    const { line, flower, ending, ...now } = scene.play(given);
+    const { line, flower, asked, ending, ...now } = scene.play(given);
     await later(BODY_AFTER);
     hear(now);
     if (line !== undefined) await later(WORDS_AFTER);
     const kind = ending?.kind as Kind | undefined;
     return {
-      ...{ ...now, flower, isOver: ending !== undefined },
+      ...{ ...now, flower, asked, isOver: ending !== undefined },
       ...(line === undefined ? {} : { line }),
       ...(ending && kind ? { ending: { kind, line: ending.line } } : {}),
     };
@@ -185,9 +186,7 @@ export function createTalk({ show, ...parts }: Parts) {
     const first = all.findIndex(({ cue }) => hasTold(cue));
     const { endedAs: kind = ending?.kind, ending: line = ending?.line } = saved ?? {};
     const events = saved?.turns[first]?.events;
-    const asked = events
-      ? events.some(({ event }) => event === ASKED)
-      : ['why', 'how'].includes(all[first]?.reply ?? '');
+    const asked = events ? events.some(({ event }) => event === ASKED) : all[first]?.asked === true;
     change({
       at: 'ended',
       end: {
@@ -227,7 +226,8 @@ export function createTalk({ show, ...parts }: Parts) {
         return false;
       }
       const { cue, mood, description, line, flower = grown(mood - (before?.mood ?? START.mood)) } = answer;
-      turns.push({ ...given, cue, flower });
+      const asked = answer.asked ?? (given.reply !== undefined && REPLIES[given.reply].event === ASKED);
+      turns.push({ ...given, cue, flower, asked });
       ending = answer.ending ?? ending;
       const left = view.left - (text === undefined ? 0 : 1);
       const isOver = answer.isOver || left <= 0;
@@ -244,6 +244,5 @@ export function createTalk({ show, ...parts }: Parts) {
     },
   };
 }
-const ASKED = 'asked_open_question';
 const grown = (change: number): Flower => (change > 0 ? 'bloom' : change < 0 ? 'droop' : 'half');
 export type Talk = ReturnType<typeof createTalk>;

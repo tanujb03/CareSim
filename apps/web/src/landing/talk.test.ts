@@ -84,6 +84,29 @@ test('the AI is used up in the middle: he goes on as he was, and nobody goes bac
   expect(follow).toHaveBeenCalledTimes(2);
 });
 
+test('without the server a question in one’s own words is known as one, and a guess is not', async () => {
+  for (const [text, asked] of [
+    ['What worries you?', true],
+    ['The weather is nice', false],
+  ] as const) {
+    const { say, talk, now } = talkWith([[cue(4), reply('Hm.')], new Error('AI_BUSY')]);
+    await say({ text: 'Hello' });
+    await say({ text });
+    if (!asked) await say({ reply: 'unhappy', text: 'x' });
+    await talk.finish();
+    expect(now().end).toMatchObject({ hasTold: asked, asked });
+  }
+});
+
+test('nothing is shown to somebody who has left', async () => {
+  const { say, talk, shown } = talkWith([[cue(4), reply('Sit.')]]);
+  const said = say({ text: 'Hello' });
+  talk.leave();
+  const before = shown.length;
+  await said;
+  expect(shown).toHaveLength(before);
+});
+
 test('sitting down is a movement and not a line', async () => {
   const { say, asked, now } = talkWith([[cue(4), { event: 'reply', data: { turn: {}, closed: false } }]]);
   await say({ reply: 'sit' });

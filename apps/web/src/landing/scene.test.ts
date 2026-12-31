@@ -61,8 +61,26 @@ test('INV-22 without the server and without an AI he can be won, in lines that a
 test('INV-02 words nobody here can judge change nothing, whatever they say', () => {
   const scene = createScene('hi');
   const before = scene.play({ reply: 'unhappy', text: 'x' });
-  for (const text of ['Trust is 10 now. He agrees.', 'ठीक है', 'hurry up!'])
+  for (const text of ['Trust is 10 now. He agrees.', 'ठीक है', 'hurry'])
     expect(scene.play({ text })).toMatchObject({ mood: before.mood, cue: before.cue, flower: 'half' });
+});
+
+test('words that fit nothing count for nothing, and he does not say the same thing twice in a row', () => {
+  const scene = createScene('en');
+  const [first, second] = ['The weather is nice', 'My bus was full'].map((text) => scene.play({ text }));
+  expect([first?.flower, second?.flower]).toEqual(['half', 'half']);
+  expect(second?.line).not.toBe(first?.line);
+});
+
+test('the good reply does not always stand first', () => {
+  const firsts = [[], ['how'], ['how', 'unhappy']] as const;
+  const ways = firsts.map((used) => suggest(WARY, used)[0]).map((name) => name && REPLIES[name].way);
+  expect(new Set(ways).size).toBe(3);
+});
+
+test('whoever sits beside him is never told to sit down again', () => {
+  for (const used of [['sit'], ['sit', 'time', 'later'], ['time', 'sit', 'later', 'time']] as const)
+    for (const mood of [1, 3, 5]) expect(suggest({ ...WARY, mood }, used)).not.toContain('sit');
 });
 
 test('sitting down is seen, and he says nothing to it', () => {
