@@ -180,7 +180,8 @@ export const ListAttempts = z.strictObject({
 });
 export const Heartbeat = z.strictObject({ visible: z.boolean() });
 export const HeartbeatAnswer = z.strictObject({ status: AttemptStatus, n: count });
-export const PauseAttempt = z.strictObject({ break: z.boolean() });
+/** `emergency`: a real person needs help, so the visit stops for good and uses no try (SDD 5.3). */
+export const PauseAttempt = z.strictObject({ break: z.boolean(), emergency: z.literal(true).optional() });
 export const MoveAttempt = z.strictObject({
   secret: Secret,
   reason: z.enum(['closed_tab', 'battery', 'network', 'other']),
