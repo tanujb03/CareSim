@@ -21,6 +21,8 @@ export type Seen = {
   readonly trust: { readonly before: number; readonly after: number };
   /** It led to another scene, or to an ending of this kind. */
   readonly movedOn: boolean;
+  /** Somebody told something that was hidden until then. */
+  readonly opened: boolean;
   readonly endedAs?: Scenario['endings'][number]['kind'];
   /** The rules that ran for it, in their order. */
   readonly rules: readonly string[];
@@ -54,6 +56,7 @@ export function lookBack(
         ...(played.from === 'words' ? { quote: played.quote } : {}),
         trust: { before: numberOf(state, TRUST), after: numberOf(after, TRUST) },
         movedOn: after.stage !== state.stage || after.ending !== state.ending,
+        opened: after.facts.length > state.facts.length,
         ...(endedAs === undefined ? {} : { endedAs }),
         rules: played.applied ? rulesOf(event, result?.ok ? result.ran : ran) : [],
         better: betterIfItEnds(scenario, event, endedAs),
