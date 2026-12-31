@@ -285,7 +285,12 @@ test('INV-07 another device takes the visit while words are not saved: nothing o
   await expect(page.getByRole('heading', { name: /^This visit moved to another device/ })).toBeVisible({
     timeout: 20_000,
   });
-  const kept = await page.evaluate(() => document.documentElement.outerHTML + JSON.stringify(sessionStorage));
+  // Without the words of the app itself, which came with the page: the first page speaks of a bath too.
+  const kept = await page.evaluate(() => {
+    const all = document.documentElement.cloneNode(true) as HTMLElement;
+    for (const one of all.querySelectorAll('script')) one.remove();
+    return all.outerHTML + JSON.stringify(sessionStorage);
+  });
   expect(kept).not.toContain('asked permission');
   expect(kept).not.toContain('want a bath');
 });

@@ -57,7 +57,9 @@ test('five visits are played, reviewed one after the other, and read by the trai
   await expect(trainer.getByText('Nobody is waiting for you')).toBeVisible();
   await setVisit(trainer);
   const set = trainer.url();
-  const trainees = await Promise.all(VISITS.map(([login, says]) => play(browser, login, says)));
+  // One after the other: five moving rooms at once are too much for a computer without a graphics card.
+  const trainees: Page[] = [];
+  for (const [login, says] of VISITS) trainees.push(await play(browser, login, says));
 
   await trainer.goto('/review');
   await expect(trainer.getByRole('heading', { name: '5 visits to review' })).toBeVisible();
