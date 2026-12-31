@@ -18,6 +18,8 @@ type DisagreeProps = {
   language: string;
   /** Who trains them. Nobody on free practice. */
   names: string | undefined;
+  /** The review is over: they can still read it, and nothing waits for it any more. */
+  isReviewed: boolean;
   note: string;
   onNote: (note: string) => void;
   onSent: (feedback: AnswerOf<'debrief.disagree'>) => void;
@@ -30,7 +32,7 @@ type DisagreeProps = {
 
 /** "You see it differently" (screen Disagree). One sentence is enough. It changes no result (INV-12). */
 export function Disagree(props: DisagreeProps) {
-  const { attemptId, point, language, names, note, onNote, onSent, onKnown, onClose, returnTo } = props;
+  const { attemptId, point, language, names, isReviewed, note, onNote, onSent, onKnown, onClose, returnTo } = props;
   const t = useTranslations('disagree');
   const general = useTranslations('errors');
   const problem = useProblem();
@@ -75,7 +77,7 @@ export function Disagree(props: DisagreeProps) {
           control={control('disagree.why')}
           label={t('why')}
           rows={4}
-          help={names === undefined ? t('readsIfShared') : t('reads', { names })}
+          help={names === undefined ? t('readsIfShared') : t(isReviewed ? 'readsLater' : 'reads', { names })}
           value={note}
           wrong={tried && words === '' ? general('VALIDATION_FAILED') : undefined}
           onChange={(typed) => onNote(typed.slice(0, LIMITS.note))}

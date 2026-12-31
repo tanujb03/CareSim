@@ -53,8 +53,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | Item | Since | Plan |
 |---|---|---|
 | A set visit that stopped for abuse sends its trainer a message, and one that stopped for an emergency sends none. So a trainer who sees a stopped visit without a message can guess. The two earlier turns with abuse can also be read. Design 18 wants the message | S3-10 | Known limit |
-| The trainee's page says "Kavita reads this first in the review" and that she will answer. After the review that is not true: a disagreement then changes nothing. It should say "Kavita can read this" | S3-10 | The page of the review, S3-10 |
-| No page of the web app says `tells_secret`, `not_a_goal`, `no_such_turn`, `not_shown` or `incomplete` in words yet | S3-10 | The page of the review, S3-10 |
 | The queue is sorted in the server's memory, from all visits a trainer may review. Fine for hundreds, not for many thousands | S3-10 | When a centre is that large |
 | Somebody who trains a batch and is also a manager can read in the activity log that a trainee disagreed with something, before they have scored that visit. Not with what | S3-10 | Known limit |
 | What a guest of the demo may do in a review is not looked at yet | S3-10 | S3-11 |
@@ -73,7 +71,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | Visits and Practise have no sparrow that rests above the bar, and no Copilot button | S3-07 | S4-03, with the panel |
 | An empty Home says that finished visits hang in Garlands. The bar has no such tab yet | S3-07 | With the page Garlands |
 | Changes that touch rules, numbers or goals still read stiffly in "what changed", such as "What shows it of the goal …" | S2-08 | When a reviewer has used it, or with S5-03 |
-| The feedback says `contentSuspended` when its scenario is paused, the trainee sees it, no page of the trainer shows it yet | S2-08 | The page of the review, S3-10 |
 | "This scenario is paused. No new visits for now." does not say what to do next | S3-07 | It stays: there is nothing to do but wait |
 | What was said on a stopped visit can be read on no page, and so "These words were not kept." stands nowhere yet | S3-07 | With the pages that show a past visit |
 | A visit that was given up says "The visit ends here." when it is opened again, because it may also have ended by itself after a week | S3-07 | It stays |

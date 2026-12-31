@@ -21,7 +21,7 @@ const FinishDialog = lazy(() => import('./finish-dialog.tsx'));
 
 /** The screen Review. */
 export default function OneReview({ id }: { id: string }) {
-  return <Gate query={useQuery(evidence(useMe(), id))}>{(one) => <Shown id={id} one={one} />}</Gate>;
+  return <Gate query={useQuery(evidence(useMe(), id))}>{(one) => <Shown key={id} id={id} one={one} />}</Gate>;
 }
 
 /** The visits before and after this one, in the list it was opened from. */

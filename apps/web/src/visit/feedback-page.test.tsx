@@ -169,6 +169,9 @@ test('INV-12 who has reviewed it: nobody yet, one of two, or a trainer with a no
   });
   expect(screen.getAllByText('Reviewed by Kavita')).toHaveLength(2);
   expect(screen.getByText('You waited well.')).toBeTruthy();
+  // Whoever disagrees now does not wait for an answer any more.
+  press('I disagree');
+  expect(screen.getByText('Kavita can read this')).toBeTruthy();
 });
 
 test('INV-12 disagreeing: one sentence, sent once, and the point stays with a note', async () => {

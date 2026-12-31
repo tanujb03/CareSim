@@ -78,7 +78,7 @@ export default function OverrideDialog({ id, evidence, goal, onDone, onBehind, o
       acts={
         <>
           <Button
-            control={control('override.save')}
+            control={control('override.save', id)}
             label={result ? t('changeTo', { result: t(`whole.${result}`) }) : t('changeIt')}
             disabledWhy={result ? undefined : t('chooseResult')}
             onClick={(event) => void send(event.nativeEvent)}

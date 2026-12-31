@@ -60,7 +60,7 @@ export default function FinishDialog(props: FinishDialogProps) {
       acts={
         <>
           <Button
-            control={control('finish.mark')}
+            control={control('finish.mark', id)}
             label={t('mark')}
             onClick={(event) => void (busy || finish(event.nativeEvent))}
           />

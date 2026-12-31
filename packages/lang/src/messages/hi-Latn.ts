@@ -1475,6 +1475,7 @@ export const hiLatn: Draft = {
     path: null,
     compare: null,
     disagreed: null,
+    disagreedLater: null,
     disagreedAlone: null,
   },
   disagree: {
@@ -1482,6 +1483,7 @@ export const hiLatn: Draft = {
     about: null,
     why: null,
     reads: null,
+    readsLater: null,
     readsIfShared: null,
     send: null,
     sendAlone: null,

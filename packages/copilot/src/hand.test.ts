@@ -16,7 +16,6 @@ const WITHOUT_PAGE = [
   ...['me.giveConsent', 'me.withdrawConsent', 'me.share', 'me.export', 'me.delete'],
   ...['centres.create', 'centres.managerLink', 'grants.create', 'export.records'],
   ...['attempts.share', 'attempts.delete'],
-  ...['review.override', 'review.complete', 'review.completeGroup'],
 ];
 
 const CONTROLS = { ...COMMON, ...STUDIO, ...REVIEW };

@@ -1652,6 +1652,7 @@ export const en = {
     path: 'The path not taken',
     compare: 'Compare the two paths',
     disagreed: 'You disagreed. {names} will answer',
+    disagreedLater: 'You disagreed. {names} can read this',
     disagreedAlone: 'You disagreed. Your words are saved',
   },
   disagree: {
@@ -1659,6 +1660,7 @@ export const en = {
     about: 'About: <b>{title}</b>, turn {turn}',
     why: 'What did the feedback miss?',
     reads: '{names} reads this first in the review',
+    readsLater: '{names} can read this',
     readsIfShared: 'A trainer reads this only if you share the visit',
     send: 'Send to {names}',
     sendAlone: 'Send',

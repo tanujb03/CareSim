@@ -226,7 +226,7 @@ function Page({ attempt, feedback, turn, pointId, isNew, onTurn, onPoint, onComp
                   hasDisagreed(point.id)
                     ? names === undefined
                       ? t('disagreedAlone')
-                      : t('disagreed', { names })
+                      : t(reviewed ? 'disagreedLater' : 'disagreed', { names })
                     : undefined
                 }
               />
@@ -296,6 +296,7 @@ function Page({ attempt, feedback, turn, pointId, isNew, onTurn, onPoint, onComp
           point={about}
           language={language}
           names={names}
+          isReviewed={reviewed !== undefined}
           note={drafts[about.id] ?? ''}
           onNote={(note) => setDrafts({ ...drafts, [about.id]: note })}
           onSent={(saved) => {
