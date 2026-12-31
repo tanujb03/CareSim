@@ -1043,6 +1043,7 @@
   ],
   "scope": "centre",
   "errors": [
+   "EDIT_CONFLICT",
    "SEPARATION_OF_DUTY",
    "INVALID_STATE"
   ],
