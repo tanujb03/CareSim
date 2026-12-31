@@ -100,6 +100,22 @@ test('a link out of the studio waits for the last words, and does not leave a cl
   expect(await ageNow()).toBe(82);
 });
 
+test('words written just before another part is opened stay, also when that part has to load the whole page', async ({
+  page,
+}) => {
+  await copyScenario(page, 'Opened anew');
+  // Next.js then opens the address as a new page: when a server is restarted, or a connection breaks.
+  await page.route('**/check?_rsc=*', (route) => route.abort());
+  await page.route('**/api/v1/scenarios/*/versions/1', async (route) => {
+    // A slow save, which a new page would cut off.
+    if (route.request().method() === 'PUT') await new Promise((done) => setTimeout(done, 400));
+    await route.continue().catch(() => {});
+  });
+  await page.getByLabel('Words that give it away, English').fill('');
+  await page.getByRole('link', { name: 'Check', exact: true }).click();
+  await expect(page.getByText('A secret has no words that give it away').first()).toBeVisible();
+});
+
 test('the browser’s "Back" leaves at once, and unsaved words stand there again on return', async ({ page }) => {
   await copyScenario(page, 'Gone back');
   const draft = page.url();
