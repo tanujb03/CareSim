@@ -45,6 +45,10 @@
   padding: var(--space-3) 0;
   border-bottom: var(--rule-1) solid var(--hairline);
 }
+.visit-siren svg {
+  width: var(--space-12);
+  height: var(--space-12);
+}
 .list > li > svg {
   color: var(--ink-soft);
 }
@@ -481,10 +485,6 @@ html:has(.foot-bar) {
   border-top: var(--rule-1) solid var(--hairline);
 }
 /* A laptop may not be able to call: there the number is large words, and no button. */
-.visit-siren svg {
-  width: var(--space-12);
-  height: var(--space-12);
-}
 .visit-call .btn {
   min-height: calc(1.5 * var(--target));
   font-size: 1.5rem;
