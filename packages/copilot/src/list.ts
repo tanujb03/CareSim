@@ -44,6 +44,9 @@ export const CONTROLS = {
 
   'landing.words': { risk: 'safe', closed: true, holds: 'words' },
   'landing.say': { route: 'attempts.turn', risk: 'safe', closed: true },
+  'landing.reply': { route: 'attempts.turn', risk: 'safe', closed: true },
+  'landing.again': { route: 'attempts.start', risk: 'safe', closed: true },
+  'landing.call': { risk: 'safe', closed: true },
   'landing.signIn': { risk: 'safe', closed: true },
   'landing.around': { risk: 'safe', closed: true },
 

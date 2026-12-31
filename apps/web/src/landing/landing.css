@@ -33,10 +33,15 @@
 .landing-ways .btn--paper {
   background-color: var(--wall-soft);
 }
+.landing-scene {
+  position: relative;
+  display: flex;
+  flex: 1 0 45dvh;
+}
 /* The edge of the lit circle. Behind it the room is still dark. */
 .landing-room {
   position: relative;
-  flex: 1 0 45dvh;
+  flex: 1;
   overflow: hidden;
   background: var(--dado-deep);
 }
@@ -107,6 +112,83 @@
 .landing-bar .demo-label {
   color: var(--on-dado-soft);
 }
+/* What he said, beside him, and under it what his body does. */
+.landing-said {
+  position: absolute;
+  z-index: 1;
+  /* Under his face, which says more than the words. */
+  bottom: var(--space-4);
+  right: var(--space-4);
+  left: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+}
+.landing-said .cue,
+.landing-said .mine {
+  justify-self: start;
+  width: fit-content;
+  padding: var(--space-2) var(--space-3);
+  background: var(--wall-soft);
+  border-radius: var(--radius-paper);
+}
+.landing-said .cue:empty {
+  display: none;
+}
+.landing-try {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.landing-try > .small,
+.landing-say > .small {
+  color: var(--on-dado-soft);
+}
+.landing-stopped {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  justify-items: start;
+  min-height: 100dvh;
+  padding: var(--space-8) var(--space-4);
+}
+.landing-stopped > * {
+  max-width: var(--width-text);
+}
+.landing-stopped h1,
+.landing-stopped p {
+  margin: 0;
+}
+.landing-over {
+  display: grid;
+  grid-template-rows: 38dvh auto;
+  min-height: 100dvh;
+}
+.landing-close {
+  position: relative;
+  overflow: hidden;
+}
+.landing-how {
+  display: grid;
+  gap: var(--space-4);
+  align-content: center;
+  min-width: 0;
+  padding: var(--space-6) var(--space-4);
+}
+.landing-how > .sign {
+  margin: 0;
+  font-size: var(--space-8);
+}
+.landing-how p {
+  max-width: var(--width-text);
+  margin: 0;
+}
+.landing-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+}
 
 /* A small lit circle widens, he looks up, and then the line. None of it needs a script. */
 @media (prefers-reduced-motion: no-preference) {
@@ -152,6 +234,27 @@
     padding: var(--space-6) var(--space-12);
   }
   .landing-line {
+    font-size: calc(2 * var(--icon));
+  }
+  .landing[data-at="talking"] .landing-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landing-left {
+    margin-left: 15%;
+  }
+  .landing-said {
+    top: calc(2 * var(--space-12));
+    bottom: auto;
+    right: var(--space-6);
+    left: 56%;
+  }
+  .landing-over {
+    grid-template: 100% / 43% minmax(0, 1fr);
+  }
+  .landing-how {
+    padding: var(--space-12);
+  }
+  .landing-how > .sign {
     font-size: calc(2 * var(--icon));
   }
 }

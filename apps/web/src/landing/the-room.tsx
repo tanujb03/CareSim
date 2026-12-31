@@ -1,12 +1,12 @@
 'use client';
-import downPhone from '@caresim/scene/stills/3-looks_up--looks_down-phone.webp';
+import downPhone from '@caresim/scene/stills/3-looks_up--looks_down-whole-phone.webp';
 import downWide from '@caresim/scene/stills/3-looks_up--looks_down-wide.webp';
-import upPhone from '@caresim/scene/stills/3-looks_up-phone.webp';
+import upPhone from '@caresim/scene/stills/3-looks_up-whole-phone.webp';
 import upWide from '@caresim/scene/stills/3-looks_up-wide.webp';
 import { useReducedMotion } from '@caresim/ui';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
-import { START } from './start.ts';
+import type { Moment } from './replies.ts';
 
 const Room = lazy(() => import('@caresim/scene').then(({ Room }) => ({ default: Room })));
 
@@ -23,14 +23,22 @@ function Still({ phone, wide, className, alt, first = false }: StillProps) {
   );
 }
 
+type TheRoomProps = {
+  now: Moment;
+  turn: number;
+  isBeside: boolean;
+  /** Somebody has spoken to him, and stands as near as on a visit. Before that an upright screen shows the whole room. */
+  isNear: boolean;
+};
+
 /**
  * First two finished pictures, sent with the page: he looks down, and then up. They need no script. The moving room comes
  * when everything else is there, and is shown once it looks the same.
  */
-export function TheRoom() {
+export function TheRoom({ now, turn, isBeside, isNear }: TheRoomProps) {
   const t = useTranslations('landing');
   const quiet = useReducedMotion();
-  const mayLoad = useQuietMoment();
+  const mayLoad = useQuietMoment() || isNear;
   const [covered, setCovered] = useState(false);
   return (
     <div className="landing-room">
@@ -43,12 +51,13 @@ export function TheRoom() {
           <Suspense fallback={null}>
             <div className="landing-moving" data-covered={covered || undefined}>
               <Room
-                warmth={START.warmth}
-                cue={START.cue}
-                turn="opening"
-                describe={t('room')}
+                warmth={warmthOf(now.mood)}
+                cue={now.cue}
+                turn={turn}
+                describe={now.description}
                 level={quiet ? 'low' : 'auto'}
-                beside={false}
+                beside={isBeside}
+                whole={!isNear}
                 onCovered={() => setCovered(true)}
               />
             </div>
@@ -58,6 +67,9 @@ export function TheRoom() {
     </div>
   );
 }
+
+/** As packages/scene counts it. It is not taken from there, because the room comes later than this page. */
+export const warmthOf = (mood: number): number => (mood - 1) / 4;
 
 /** The page has everything it asked for, and the browser has nothing to do. */
 function useQuietMoment(): boolean {
