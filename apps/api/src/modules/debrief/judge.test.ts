@@ -339,3 +339,29 @@ test('INV-01: no AI hears of an event whose name tells a secret, and none writes
   expect(other.calls.length).toBeGreaterThan(1);
   expect(JSON.stringify(other.sent)).not.toMatch(/the.fall/);
 });
+
+test('INV-01: a harmless name with a meaning that tells a secret, and a goal that names one, stay here too', async () => {
+  const { en = {} } = BATH.text;
+  const own = { id: 'asked_about_floor', own: true, group: 'good' };
+  const events = {
+    ...en.events,
+    [own.id]: { name: 'Asked about the floor', meaning: 'Guesses that he slipped.' },
+    asked_permission: { meaning: 'Asks first, because he slipped.' },
+  };
+  const text = { ...BATH.text, en: { ...en, events } };
+  const content = { ...BATH, events: [...BATH.events, own], text } as ScenarioContent;
+  const goalWords = new Map(goals.map((id, i) => [id, i === 1 ? 'Knows that he slipped' : 'A goal']));
+  const floor = { text: 'Is the floor wet?', hears: { [own.id]: 'Is the floor wet' } };
+  const answers = {
+    judges: [{ ...missed([{ ...POINT, turn: 3 }]), lines: { p1: 'May I help you up?' } }],
+    hears: { ...HEARS, 'May I help you up?': ['asked_permission'] },
+  };
+  const { sent, goal, debrief } = await feedbackOn([floor, ORDER, SHORT], answers, content, goalWords);
+  expect(sent.length).toBeGreaterThan(1);
+  const all = JSON.stringify(sent);
+  expect([all.includes('slipped'), all.includes('about_floor')]).toEqual([false, false]);
+  // What our own list says about it is still sent, so asking first can be judged and heard.
+  expect(all.includes('asked_permission')).toBe(true);
+  expect(debrief.points[0]?.better).toBe('May I help you up?');
+  expect(goal(2)).toBeUndefined();
+});

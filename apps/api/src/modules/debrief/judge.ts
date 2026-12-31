@@ -17,7 +17,7 @@ import { newId } from '../../ids.ts';
 import { known, listeningAt } from '../practice/ai-minds.ts';
 import type { Neutral } from '../practice/neutral.ts';
 import { linesOf } from '../practice/said.ts';
-import { isTellingEvent } from '../practice/untold.ts';
+import { isOfLibrary, isTellingEvent, tellsUntold } from '../practice/untold.ts';
 import { lineIn } from '../practice/view.ts';
 import { checkJudged, isGoodLine, MOST_POINTS } from './check-judged.ts';
 
@@ -46,10 +46,22 @@ type Wanted = { readonly id: string; readonly turn: number; readonly quote: stri
 export async function judgeVisit(ai: Ai, visit: Visit, budget: Budget = { left: MOST_CALLS }): Promise<AiPart> {
   const { content, attempt, turns, byRules, goalWords, neutral } = visit;
   const language = known(attempt.language);
-  const goals = content.rubric.filter(({ judgedBy }) => judgedBy === 'judgement');
+  const { facts } = attempt.state;
+  // A goal whose wording tells a fact is not shown either.
+  const goals = content.rubric.filter(
+    ({ judgedBy, criterionId }) =>
+      judgedBy === 'judgement' && !tellsUntold(content, facts, goalWords.get(criterionId) ?? ''),
+  );
   // Without words there is no line that would have been better: nobody is told what to say while holding somebody.
-  // No AI hears of an event whose name tells a fact that the trainee never heard, nor writes a line for it (INV-01).
-  const isTelling = (event: string) => isTellingEvent(content, attempt.state.facts, event);
+  // No AI hears of an author's own event whose name or meaning tells a fact that the trainee never heard, nor writes a line
+  // for it (INV-01): what it writes about it, in other words, no check would find.
+  const authorsMeaning = (id: string) => {
+    const text = content.text.en?.events?.[id]?.meaning;
+    return text !== undefined && tellsUntold(content, facts, text) ? undefined : text;
+  };
+  const isTelling = (event: string) =>
+    isTellingEvent(content, facts, event) ||
+    (!isOfLibrary(event) && content.text.en?.events?.[event]?.meaning !== authorsMeaning(event));
   const wanted: Wanted[] = byRules.points.flatMap(({ id, turn, quote, better: [better] = [] }) =>
     better === undefined || NOT_HEARD.includes(better) || isTelling(better) ? [] : [{ id, turn, quote, better }],
   );
@@ -66,7 +78,7 @@ export async function judgeVisit(ai: Ai, visit: Visit, budget: Budget = { left: 
   const hide = (text: string) => neutral.hide(text, 'centre');
   const meaning = (id: string) => ({
     id,
-    means: hide(content.text.en?.events?.[id]?.meaning ?? usual[id]?.means ?? id.replaceAll('_', ' ')),
+    means: hide(authorsMeaning(id) ?? usual[id]?.means ?? id.replaceAll('_', ' ')),
   });
   const inGroups = (...groups: readonly string[]) =>
     content.events.flatMap(({ id }) =>
@@ -147,9 +159,10 @@ export async function judgeVisit(ai: Ai, visit: Visit, budget: Budget = { left: 
     );
     const moment = { content, before, lines: earlier, neutral };
     const { events: all, scene, ...rest } = listeningAt(moment, line, attempt.language);
-    const events = all.flatMap(({ means, ...one }) =>
-      isTelling(one.id) ? [] : [{ ...one, means: means === undefined ? undefined : hide(means) }],
-    );
+    const events = all.flatMap((one) => {
+      const means = authorsMeaning(one.id);
+      return isTelling(one.id) ? [] : [{ ...one, means: means === undefined ? undefined : hide(means) }];
+    });
     const answer = await listen(ai, { ...rest, scene: hide(scene), events }, options);
     if (!answer.ok) return false;
     const heard = answer.data.events;
