@@ -69,7 +69,8 @@ export function createScopes(db: Db) {
   async function wayTo(attempt: AttemptDoc, { userId, centreId, roles }: Session): Promise<Way | undefined> {
     if (attempt.traineeId === userId) return 'own';
     if (centreId === undefined) return undefined;
-    // A trainer sees free practice only if the trainee has shared it (API 6).
+    // A trainer sees free practice only if the trainee has shared it (API 6). A guest's demo is shared from the start: the
+    // only trainer who can reach it is the same guest (SDD 17.1).
     if (roles.includes('trainer') && (attempt.kind === 'assigned' || attempt.shared)) {
       // What was set belongs to its batch. What was shared belongs to no batch: whoever trains them now sees it.
       const ofBatch = attempt.batchId === undefined ? [] : [{ _id: attempt.batchId }];
@@ -147,7 +148,7 @@ export function createScopes(db: Db) {
         $or: [
           { kind: 'assigned' as const, batchId: { $in: trained.map(({ _id }) => _id) } },
           {
-            ...{ kind: 'free' as const, shared: true },
+            ...{ kind: { $in: ['free', 'demo'] satisfies AttemptDoc['kind'][] }, shared: true },
             traineeId: { $in: active.flatMap(({ memberIds }) => memberIds) },
           },
         ],

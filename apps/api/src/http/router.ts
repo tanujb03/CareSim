@@ -127,6 +127,9 @@ export function mayCall({ roles, guestVisit }: Session, id: RouteId): boolean {
   return route.roles.includes('signed in') || roles.some((role) => allowed(role, id));
 }
 
+/** All guests are the same few people, so each visit is counted by itself. */
+const callerIn = (session: Session | undefined) => session?.guestVisit ?? session?.userId;
+
 /** What is marked as coming from the Copilot stops here, whatever else it brings (INV-10). */
 function refuseCopilot(req: Request, id: RouteId): void {
   if (ROUTES[id].copilot !== 'allowed' && req.get('x-acting') !== undefined) throw new ApiError('COPILOT_FORBIDDEN');
@@ -196,7 +199,7 @@ export function createRouter(parts: RouterParts): Router {
       isFromOurPages(req, id, webOrigin, signIn);
       await limiter.count(route.limit, ['caller', 'address'], {
         address: addressOf(req),
-        userId: session?.userId,
+        userId: callerIn(session),
       });
       refuseIfNotAllowed(id, session);
       refuseCopilot(req, id);
@@ -227,7 +230,7 @@ export function createRouter(parts: RouterParts): Router {
       const own = async () => (login === undefined ? signIn?.id : ownDevice(req, login));
       const who = {
         address,
-        userId: session?.userId,
+        userId: callerIn(session),
         login: login?.toLowerCase(),
         ownDevice: await own(),
       };

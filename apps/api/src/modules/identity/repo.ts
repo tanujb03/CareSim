@@ -1,7 +1,8 @@
 import type { ClientSession, Db } from 'mongodb';
 import { now } from '../../clock.ts';
-import type { SessionDoc, UserDoc } from '../../data/collections.ts';
+import type { GuestRole, SessionDoc, UserDoc } from '../../data/collections.ts';
 import { system } from '../../data/repository.ts';
+import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 
 /** How many of a person's browsers are remembered. */
@@ -56,7 +57,7 @@ export function identityRepo(db: Db) {
           ? { secretHash: { $exists: false }, 'recovery.until': { $not: { $gt: now() } } }
           : { secretEndedAt: { $exists: true }, secretEndedBy: after.endedBy };
       return users.findOneAndUpdate(
-        { _id: id, operator: { $ne: true }, ...ready },
+        { _id: id, operator: { $ne: true }, madeUp: { $ne: true }, ...ready },
         {
           $set: { secretHash, trainerMayKnowSecret, adultConfirmedAt: now(), devices: [device] },
           $unset: { secretEndedAt: 1, secretEndedBy: 1, recovery: 1 },
@@ -68,7 +69,7 @@ export function identityRepo(db: Db) {
     /** Uses that code up, for the operator too. Of two calls at once, one gets nothing. */
     recover(id: string, recoveryHash: string, secretHash: string, device: string, { session }: In) {
       return users.findOneAndUpdate(
-        { _id: id, 'recovery.hash': recoveryHash, 'recovery.until': { $gt: now() } },
+        { _id: id, 'recovery.hash': recoveryHash, 'recovery.until': { $gt: now() }, madeUp: { $ne: true } },
         {
           $set: { secretHash, trainerMayKnowSecret: false, adultConfirmedAt: now(), devices: [device] },
           $unset: { secretEndedAt: 1, secretEndedBy: 1, recovery: 1 },
@@ -84,8 +85,12 @@ export function identityRepo(db: Db) {
     },
 
     /** Changes of what one person agrees to happen one after another. Call it first in the transaction. */
-    async consentTurn(id: string, { session }: In): Promise<void> {
-      await users.updateOne({ _id: id }, { $set: { consentChange: newId() } }, { session });
+    async consentTurn({ userId, guestVisit }: Session, { session }: In): Promise<void> {
+      const consentChange = newId();
+      // The person whom a guest is for now belongs to all guests, so the guest's own sign-in is written on instead.
+      if (guestVisit === undefined) await users.updateOne({ _id: userId }, { $set: { consentChange } }, { session });
+      else
+        await sessions.updateOne({ _id: guestVisit }, { $set: { 'guest.consentChange': consentChange } }, { session });
     },
 
     async mayTrainerKnowSecret(id: string, { session }: In): Promise<boolean> {
@@ -111,11 +116,14 @@ export function identityRepo(db: Db) {
       return (await users.updateOne({ _id: id, secretHash: from }, change, { session })).matchedCount === 1;
     },
 
-    async saveSettings(id: string, changes: Readonly<Record<string, unknown>>): Promise<void> {
+    async saveSettings({ userId, guestVisit }: Session, changes: Readonly<Record<string, unknown>>): Promise<void> {
+      const at = guestVisit === undefined ? 'settings' : 'guest.settings';
       const set = Object.fromEntries(
-        Object.entries(changes).flatMap(([name, value]) => (value === undefined ? [] : [[`settings.${name}`, value]])),
+        Object.entries(changes).flatMap(([name, value]) => (value === undefined ? [] : [[`${at}.${name}`, value]])),
       );
-      if (Object.keys(set).length > 0) await users.updateOne({ _id: id }, { $set: set });
+      if (Object.keys(set).length === 0) return;
+      if (guestVisit === undefined) await users.updateOne({ _id: userId }, { $set: set });
+      else await sessions.updateOne({ _id: guestVisit }, { $set: set });
     },
 
     async addSession(doc: SessionDoc, { session }: In): Promise<void> {
@@ -126,6 +134,17 @@ export function identityRepo(db: Db) {
     },
     async activate(id: string, membershipId: string): Promise<void> {
       await sessions.updateOne({ _id: id }, { $set: { membershipId } });
+    },
+    guest: async (guestVisit: string) => (await sessions.findOne({ _id: guestVisit, ...running() }))?.guest,
+    /** From now on this guest is somebody else. */
+    async become(id: string, role: GuestRole, as: { userId: string; membershipId: string }): Promise<void> {
+      await sessions.updateOne({ _id: id }, { $set: { ...as, 'guest.role': role } });
+    },
+    /** Whether there is still something to make for this guest. Of two calls at once, one makes it. */
+    async takeOwnThings(id: string, { session }: In): Promise<boolean> {
+      const without = { _id: id, 'guest.hasOwnThings': { $ne: true } };
+      const change = { $set: { 'guest.hasOwnThings': true } } as const;
+      return (await sessions.updateOne(without, change, { session })).matchedCount === 1;
     },
     /** Whoever was signed in in this browser. */
     async endIn(deviceHash: string, { session }: In): Promise<void> {

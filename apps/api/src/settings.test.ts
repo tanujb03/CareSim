@@ -11,10 +11,13 @@ const good = {
   WEB_ORIGIN: 'http://localhost:3000',
   EDGE_SECRET: 'e'.repeat(32),
   FINGERPRINT_SECRET: 'f'.repeat(32),
+  DEMO_ENABLED: 'true',
+  DEMO_DAILY_LIMIT: '200',
 };
 
 test('good settings are read, and an unnamed environment counts as live', () => {
-  expect(readSettings(good)).toEqual({ ...good, NODE_ENV: 'production', PORT: 4000, LOG_LEVEL: 'info' });
+  const demo = { DEMO_ENABLED: true, DEMO_DAILY_LIMIT: 200 };
+  expect(readSettings(good)).toEqual({ ...good, ...demo, NODE_ENV: 'production', PORT: 4000, LOG_LEVEL: 'info' });
 });
 
 test.each(Object.keys(good))('a missing %s stops the start with its name', (name) => {

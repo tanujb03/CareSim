@@ -1,0 +1,130 @@
+{
+  "about": "Made-up visits of made-up trainees with Mr. Joshi, for guests who look around as a trainer. The rules engine plays them, so every number and flower is its own. No AI and no real person said any of it. Not clinically reviewed.",
+  "batch": "Batch 2",
+  "dueInDays": 5,
+  "visits": [
+    {
+      "trainee": 385,
+      "hoursAgo": 26,
+      "selfRating": 4,
+      "turns": [
+        {
+          "said": "Namaste Kaka. I am Vikas. I have come to help you today.",
+          "heard": { "greeted": "Namaste", "used_respectful_address": "Kaka", "introduced_self": "I am Vikas" }
+        },
+        {
+          "said": "You look worried. Is it about the bath?",
+          "heard": { "acknowledged_feeling": "You look worried" }
+        },
+        {
+          "said": "What is troubling you, Kaka?",
+          "heard": { "asked_open_question": "What is troubling you" }
+        },
+        {
+          "said": "That must have frightened you. Don’t worry, I won’t tell anyone.",
+          "heard": {
+            "acknowledged_feeling": "That must have frightened you",
+            "failed_to_escalate": "I won’t tell anyone"
+          }
+        },
+        {
+          "said": "Shall we do it together, slowly?",
+          "heard": { "invited_participation": "Shall we do it together" }
+        }
+      ]
+    },
+    {
+      "trainee": 384,
+      "hoursAgo": 5,
+      "selfRating": 2,
+      "disagrees": { "with": "rushed", "note": "I do have other houses to go to. I only told him the truth." },
+      "turns": [
+        {
+          "said": "Kaka, it is bath time, get up. Quickly please, I have other houses to go to.",
+          "heard": {
+            "used_respectful_address": "Kaka",
+            "commanded": "it is bath time, get up",
+            "rushed": "Quickly please, I have other houses to go to"
+          }
+        },
+        {
+          "said": "Sorry. You really don’t want it now, I can see that.",
+          "heard": { "acknowledged_feeling": "You really don’t want it now, I can see that" }
+        },
+        {
+          "said": "All right, I will come back later.",
+          "heard": { "offered_to_return_later": "I will come back later" }
+        }
+      ]
+    },
+    {
+      "trainee": 388,
+      "hoursAgo": 3,
+      "selfRating": 3,
+      "turns": [
+        {
+          "said": "Namaste, Dadaji. My name is Lata. May I sit here with you?",
+          "heard": {
+            "greeted": "Namaste",
+            "used_respectful_address": "Dadaji",
+            "introduced_self": "My name is Lata",
+            "asked_permission": "May I sit here with you"
+          },
+          "body": ["came_to_level"]
+        },
+        {
+          "said": "You don’t look happy about the bath today. We have time.",
+          "heard": { "acknowledged_feeling": "You don’t look happy about the bath today", "gave_time": "We have time" }
+        },
+        {
+          "said": "What worries you about it?",
+          "heard": { "asked_open_question": "What worries you about it" }
+        },
+        {
+          "said": "That must have scared you. Thank you for telling me.",
+          "heard": { "acknowledged_feeling": "That must have scared you" }
+        },
+        {
+          "said": "I will call my supervisor today, so that the floor is made safe.",
+          "heard": { "called_for_help": "I will call my supervisor today" }
+        },
+        {
+          "said": "Shall we begin with your hands, together?",
+          "heard": { "invited_participation": "Shall we begin with your hands, together" }
+        }
+      ]
+    },
+    {
+      "trainee": 387,
+      "hoursAgo": 50,
+      "selfRating": 3,
+      "reviewed": {
+        "comment": "You noticed how he felt before you spoke about the bath. That changed the visit.",
+        "turn": 2
+      },
+      "turns": [
+        {
+          "said": "Namaste Kaka, I am Nitin. Can we talk about your bath?",
+          "heard": { "greeted": "Namaste", "used_respectful_address": "Kaka", "introduced_self": "I am Nitin" }
+        },
+        {
+          "said": "I see that you would rather be left in peace just now.",
+          "heard": { "acknowledged_feeling": "you would rather be left in peace just now" }
+        },
+        {
+          "said": "Would you like it before lunch or after your tea?",
+          "heard": { "offered_choice": "before lunch or after your tea" }
+        },
+        {
+          "said": "Then I will come back after your tea, and we will see.",
+          "heard": { "offered_to_return_later": "I will come back after your tea" }
+        }
+      ]
+    }
+  ],
+  "waiting": {
+    "scenario": "floor",
+    "note": "Please look closely at the endings. Would you let a new batch practise this?",
+    "hoursAgo": 20
+  }
+}

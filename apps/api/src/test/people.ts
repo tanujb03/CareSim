@@ -11,7 +11,7 @@ import { newId } from '../ids.ts';
 import { nameKey } from '../modules/centres/names.ts';
 import { signInCodeHash } from '../modules/identity/codes.ts';
 import { hashSecret } from '../modules/identity/secrets.ts';
-import { createIdentity } from '../modules/identity/service.ts';
+import { createIdentity, type Demo } from '../modules/identity/service.ts';
 import { TEST_KEYS, type TestServer, testServer } from './server.ts';
 
 export const PIN = '482915';
@@ -38,9 +38,12 @@ type Given = {
 type At = { userId: string; centreId: string; membershipId: string; roles: CentreRole[]; status?: string };
 
 /** A real server with real signing in. */
-export async function signInServer({ db, client }: { db: Db; client: MongoClient }, more: Partial<RouterParts> = {}) {
+export async function signInServer(
+  { db, client }: { db: Db; client: MongoClient },
+  { demo, ...more }: Partial<RouterParts> & { demo?: Demo } = {},
+) {
   const counts = { short: memoryCounts(), long: savedCounts(system(db, 'limits')) };
-  const identity = createIdentity({ client, db, keys: TEST_KEYS, counts });
+  const identity = createIdentity({ client, db, keys: TEST_KEYS, counts, demo });
   const { findSession, ownDevice, confirmations, consents } = identity;
   const mustConsent = consents.mustHave;
   const parts = { findSession, ownDevice, confirmations, mustConsent, audit: createAudit(db) };

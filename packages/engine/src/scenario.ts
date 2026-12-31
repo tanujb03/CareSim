@@ -32,6 +32,8 @@ export const AUTO = 'auto';
 
 /** A visit closes by itself after this many turns (design, section 5.3). */
 export const MOST_TURNS = 30;
+/** "A live demo attempt, up to 6 turns" (SDD 12.6). */
+export const DEMO_TURNS = 6;
 
 /** The facts a trainee has to find out, each once. */
 export function hiddenFacts({ facts }: Pick<Scenario, 'facts'>): string[] {

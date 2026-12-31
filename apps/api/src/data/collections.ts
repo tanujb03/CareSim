@@ -301,12 +301,16 @@ export type UserDoc = Doc & {
   consentChange?: string;
   /** Belongs to the platform, not to a centre. */
   operator?: boolean;
+  /** One of the made-up people whom guests look around as. Nobody can ever sign in as them (SDD 17.1). */
+  madeUp?: true;
   /**
    * A one-time code from "pnpm operator", for people whom no centre can help. Only its Argon2id hash, because the script
    * does not know the keys of the server. While it waits, nothing else sets a secret.
    */
   recovery?: { hash: string; until: Date };
 };
+/** Whom a guest can be (SDD 17.1). */
+export type GuestRole = Extract<CentreRole, 'trainee' | 'trainer' | 'reviewer' | 'manager'>;
 export type SessionDoc = Doc & {
   tokenHash: string;
   userId: string;
@@ -320,6 +324,16 @@ export type SessionDoc = Doc & {
   createdAt: Date;
   lastSeenAt: Date;
   expiresAt: Date;
+  /** Somebody who only looks around. The ID of this sign-in is their visit's ID (INV-22). `userId`: whom they are now. */
+  guest?: {
+    role: GuestRole;
+    /** Theirs alone. The person whom they are for now keeps their own. */
+    settings?: Partial<Settings>;
+    /** What there is to look at was made for them. */
+    hasOwnThings?: boolean;
+    /** As in a user. */
+    consentChange?: string;
+  };
 };
 /** One click of one person, for one exact action (API 2.4). `_id` is the keyed hash of the code. */
 export type ConfirmationDoc = Doc & {

@@ -5,7 +5,7 @@ const secret = z.string().min(32);
 const origin = z.url({ protocol: /^https?$/ }).refine((url) => URL.canParse(url) && new URL(url).origin === url);
 
 /**
- * The settings this server needs now (SDD 22). The names for AI, speech and the demo are in .env.example,
+ * The settings this server needs now (SDD 22). The names for AI and speech are in .env.example,
  * and join this list with the chapters that use them.
  */
 const Settings = z.object({
@@ -19,6 +19,10 @@ const Settings = z.object({
   WEB_ORIGIN: origin,
   EDGE_SECRET: secret,
   FINGERPRINT_SECRET: secret,
+  // Neither has a value of its own, so that nobody opens the demo without knowing it.
+  DEMO_ENABLED: z.enum(['true', 'false']).transform((value) => value === 'true'),
+  /** Guests in a day, and visits with Mr. Joshi in a day, for everybody together (API 8). */
+  DEMO_DAILY_LIMIT: z.coerce.number().int().min(1).max(100_000),
   LOG_LEVEL: z.enum(['error', 'warn', 'info', 'debug', 'silent']).default('info'),
 });
 export type Settings = z.infer<typeof Settings>;

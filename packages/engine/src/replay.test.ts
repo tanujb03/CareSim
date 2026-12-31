@@ -124,6 +124,7 @@ test('what other packages can use', () => {
   expect(Object.keys(engine).sort()).toEqual([
     'CHECKS',
     'COUNTERPARTS',
+    'DEMO_TURNS',
     'ENGINE_VERSION',
     'LIBRARY',
     'MOST_TURNS',

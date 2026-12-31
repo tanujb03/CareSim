@@ -6,6 +6,9 @@
 !tsconfig.base.json
 !apps/api
 !packages
+!content/demo
+!content/frameworks
+!content/scenarios
 **/node_modules
 **/dist
 **/.turbo

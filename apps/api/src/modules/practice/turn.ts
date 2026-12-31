@@ -1,5 +1,6 @@
 import { masked, type TurnInput } from '@caresim/contracts';
 import {
+  DEMO_TURNS,
   ENGINE_VERSION,
   findEmergency,
   findNamed,
@@ -358,7 +359,8 @@ export function createTurn({ client, db, minds, wake }: PracticeParts & { readon
         const { state } = played;
         const cue = cueOf(version.content, state, doc.language);
         to.cue(cue); // 5
-        const isLast = asked.text !== undefined && doc.spokenTurns + 1 >= MOST_TURNS;
+        const isLast =
+          asked.text !== undefined && doc.spokenTurns + 1 >= (doc.kind === 'demo' ? DEMO_TURNS : MOST_TURNS);
         const stop = stopOf(played.events, await abusiveBefore(caller, claimed, played));
         const ends = state.ending !== undefined || isLast || stop !== undefined;
         const { text } = asked;
@@ -436,7 +438,11 @@ function inTime<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
 }
 
 /** One marigold for each saved turn (SDD 12.7). From the engine, never from an AI. */
-function flowerOf({ content }: VersionDoc, before: State, { state, events }: Played): TurnDoc['flower'] {
+export function flowerOf(
+  { content }: Pick<VersionDoc, 'content'>,
+  before: State,
+  { state, events }: Played,
+): TurnDoc['flower'] {
   if (events.some(({ event, applied }) => applied && groupOf(content, event) === 'unsafe')) return 'knot';
   const change = (state.vars.trust ?? 0) - (before.vars.trust ?? 0);
   return change > 0 ? 'bloom' : change < 0 ? 'droop' : 'half';

@@ -46,6 +46,8 @@ export function deviceName(userAgent = ''): string {
 /** The browser a call came from, for signing in and out. */
 export type Browser = {
   readonly name: string;
+  /** What it was given when somebody signed in here. */
+  readonly token: string | undefined;
   /** Its own random value, in the cookie cs_device. A new browser gets one now (API 2.1). */
   recognise(): string;
   keepSession(token: string, until: Date): void;
@@ -56,6 +58,7 @@ export function browserOf(req: Request, res: Response): Browser {
   let device = deviceOf(req);
   return {
     name: deviceName(req.get('user-agent')),
+    token: sessionTokenOf(req),
     recognise() {
       device ??= newToken();
       res.cookie(DEVICE, device, { ...OPTIONS, maxAge: DEVICE_DAYS * 86_400_000 });

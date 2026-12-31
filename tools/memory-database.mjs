@@ -44,9 +44,13 @@ export function startBrowserDatabase() {
 }
 
 /** Not secret: only for a server on this computer. The live ones are typed into Render by hand. */
-export const localSettings = Object.fromEntries(
-  ['SESSION_SECRET', 'CSRF_SECRET', 'EDGE_SECRET', 'FINGERPRINT_SECRET'].map((name) => [
-    name,
-    `only-for-this-computer-${name.toLowerCase()}`,
-  ]),
-);
+export const localSettings = {
+  ...Object.fromEntries(
+    ['SESSION_SECRET', 'CSRF_SECRET', 'EDGE_SECRET', 'FINGERPRINT_SECRET'].map((name) => [
+      name,
+      `only-for-this-computer-${name.toLowerCase()}`,
+    ]),
+  ),
+  DEMO_ENABLED: 'true',
+  DEMO_DAILY_LIMIT: '1000',
+};
