@@ -1,5 +1,6 @@
 // Takes the still pictures of the Low level from the moving room itself, so that they always match it.
-// Start the page first (pnpm --filter @caresim/web exec next dev --port 3310), then: node apps/web/stills.mjs [address]
+// Start the page first (pnpm --filter @caresim/web exec next dev --port 3310), then: node apps/web/stills.mjs [address] [part of
+// a name, to take only those anew]
 // Writes packages/scene/assets/stills/ and the list packages/scene/src/stills.gen.ts.
 import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -7,6 +8,7 @@ import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 
 const page_ = `${process.argv[2] ?? 'http://localhost:3310'}/dev/room`;
+const [, , , PART = ''] = process.argv;
 const SCENE = join(import.meta.dirname, '../../packages/scene');
 const OUT = join(SCENE, 'assets/stills');
 // For each step of trust: how he can sit in scenario 1, and where he looks meanwhile. "from" comes before "cue", because
@@ -26,6 +28,11 @@ const ONLY = {
   2: { glances_at_you: 'from=glances_at_you&cue=glances_at_you' },
   4: { settled_folded: 'from=settled&cue=settled' },
 };
+// The landing page on a phone (screen LandingPhone): the whole room. He looks down, and then up, as the visit begins.
+const WHOLE = [
+  ['looks_up', WAYS.looks_up],
+  ['looks_up--looks_down', WAYS['looks_up--looks_down']],
+];
 const SHAPES = { phone: { width: 390, height: 520, sharp: 1.6 }, wide: { width: 1280, height: 696, sharp: 1 } };
 const LIMIT = { phone: 28_000, wide: 45_000 };
 
@@ -37,6 +44,8 @@ for (let step = 1; step <= 5; step++)
       // At his level he turns to you, wherever he looked before.
       if (!name.includes('--')) wanted.push({ step, name: `${name}-beside`, way: `${way}&beside`, shape });
     }
+
+for (const [name, way] of WHOLE) wanted.push({ step: 3, name: `${name}-whole`, way: `${way}&whole`, shape: 'phone' });
 
 /** Writes the list that the room reads, and builds the room with it. */
 function list(names) {
@@ -52,10 +61,10 @@ function list(names) {
 
 mkdirSync(OUT, { recursive: true });
 // The moving room needs none of them. An old list could name pictures that are gone, and then the page would not start.
-list([]);
+if (!PART) list([]);
 const browser = await chromium.launch({ args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const sizes = [];
-const queue = [...wanted];
+const queue = wanted.filter(({ name }) => name.includes(PART));
 await Promise.all(
   [0, 1, 2, 3].map(async () => {
     const page = await browser.newPage();

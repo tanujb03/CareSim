@@ -8,14 +8,20 @@ import { type Sits, STEPS, stepOf, takeUp } from './poses.ts';
 import { STILLS } from './stills.gen.ts';
 
 /** The first of these pictures that there is. Fewer details first give up his glance, then his pose, never his trust. */
-export function stillFor(sits: Sits, warmth: number, wide: boolean, beside = false): string | undefined {
+export function stillFor(sits: Sits, warmth: number, wide: boolean, beside = false, whole = false): string | undefined {
   const step = stepOf(warmth);
   const shape = wide ? 'wide' : 'phone';
   const body = ({ body, towel }: Pick<Sits, 'body' | 'towel'>) =>
     body === 'settled' && towel === 'folded' ? 'settled_folded' : body;
   const own = takeUp(STEPS[step] ?? 'wary', undefined, warmth);
   const near = beside ? '-beside' : '';
+  const all = [
+    ...(sits.head ? [`${body(sits)}--${sits.head}-whole`] : []),
+    `${body(sits)}-whole`,
+    `${body(own)}-whole`,
+  ];
   const names = [
+    ...(whole && !wide ? all : []),
     ...(sits.head && !beside ? [`${body(sits)}--${sits.head}`] : []),
     `${body(sits)}${near}`,
     `${body(own)}${near}`,
@@ -35,6 +41,8 @@ export interface StillRoomProps {
   cue?: string | undefined;
   /** You have come down to his level. */
   beside?: boolean | undefined;
+  /** The whole room, also on an upright screen. */
+  whole?: boolean | undefined;
   /** What to write on the wall while there is no picture at all. */
   words: string;
   lang?: string | undefined;
@@ -47,7 +55,7 @@ export interface StillRoomProps {
  * from the moving room, with a cross-fade. Only the one that is needed is loaded, and the one before stays until it is
  * there. He remembers where the towel is, as the moving one does.
  */
-export function StillRoom({ warmth, cue, beside = false, words, lang, onShown }: StillRoomProps) {
+export function StillRoom({ warmth, cue, beside = false, whole = false, words, lang, onShown }: StillRoomProps) {
   const quick = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const [wide, setWide] = useState<boolean>();
@@ -69,7 +77,7 @@ export function StillRoom({ warmth, cue, beside = false, words, lang, onShown }:
     const stays = cue !== undefined && !isPose(cue);
     setSits({ cue, step, now: stays ? sits.now : takeUp(poseOf(cue, step), sits.now, warmth) });
   }
-  const wanted = wide === undefined ? undefined : stillFor(sits.now, warmth, wide, beside);
+  const wanted = wide === undefined ? undefined : stillFor(sits.now, warmth, wide, beside, whole);
 
   /** The picture that is seen, and how often the wanted one has failed to come. */
   const [shown, setShown] = useState<string>();

@@ -98,7 +98,7 @@ function JoshisRoom({
   sound = false,
   ...rest
 }: Omit<RoomProps, 'home'>) {
-  const { warmth, cue, beside, speaking = false } = rest;
+  const { warmth, cue, beside, whole, speaking = false } = rest;
   useSound(sound, warmth, speaking);
   const [level, setLevel] = useState<Level>('low');
   const [judge, setJudge] = useState<Judge>();
@@ -148,7 +148,7 @@ function JoshisRoom({
       data-level={level}
       style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}
     >
-      <StillRoom warmth={warmth} cue={cue} beside={beside} words={describe} lang={lang} onShown={shown} />
+      <StillRoom warmth={warmth} cue={cue} beside={beside} whole={whole} words={describe} lang={lang} onShown={shown} />
       {live && (
         <OrStill onFail={giveUp}>
           <Suspense fallback={null}>
