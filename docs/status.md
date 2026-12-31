@@ -69,7 +69,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | Visits and Practise have no sparrow that rests above the bar, and no Copilot button | S3-07 | S4-03, with the panel |
 | An empty Home says that finished visits hang in Garlands. The bar has no such tab yet | S3-07 | With the page Garlands |
 | Changes that touch rules, numbers or goals still read stiffly in "what changed", such as "What shows it of the goal …" | S2-08 | When a reviewer has used it, or with S5-03 |
-| The feedback says `contentSuspended` when its scenario is paused, and no page shows it yet | S2-08 | S3-09 for the trainee, S3-10 for the trainer |
+| The feedback says `contentSuspended` when its scenario is paused, the trainee sees it, no page of the trainer shows it yet | S2-08 | S3-10 |
 | "This scenario is paused. No new visits for now." does not say what to do next | S3-07 | It stays: there is nothing to do but wait |
 | What was said on a stopped visit can be read on no page, and so "These words were not kept." stands nowhere yet | S3-07 | With the pages that show a past visit |
 | A visit that was given up says "The visit ends here." when it is opened again, because it may also have ended by itself after a week | S3-07 | It stays |
