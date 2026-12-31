@@ -23,7 +23,7 @@ export function debriefOf({ attempt, content, doc, words, goalWords }: Shown): D
   const nothingSaid = attempt.spokenTurns === 0;
   const say = createSentences({ content, told: attempt.state.facts, language: attempt.language, words });
   const goals = [
-    ...(byRules?.goals ?? []).map((one) => ({ ...one, source: 'rule' as const })),
+    ...(byRules?.goalsToTell ?? byRules?.goals ?? []).map((one) => ({ ...one, source: 'rule' as const })),
     ...(byAi?.goals ?? []).map((one) => ({ ...one, source: 'ai' as const })),
   ];
   return {

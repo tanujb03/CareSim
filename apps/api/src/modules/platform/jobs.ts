@@ -23,7 +23,9 @@ const ANEW = 3600 * SECOND;
  * effect happens once, even if the work itself ran more often. A job runs for the person who caused it:
  * `by` is their session, and the only way to a scope.
  */
-export type JobWork = (job: Pick<JobDoc, 'payload' | 'by'>) => Promise<(session: ClientSession) => Promise<void>>;
+export type JobWork = (
+  job: Pick<JobDoc, 'payload' | 'by' | 'tries'>,
+) => Promise<(session: ClientSession) => Promise<void>>;
 export type JobKinds = Readonly<Record<string, JobWork>>;
 
 type Parts = {

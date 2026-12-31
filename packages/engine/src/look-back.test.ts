@@ -65,3 +65,8 @@ test('nobody is told "not shown" because nothing was heard, or not clearly', () 
 test('a goal that needs a judgement is left to others', () => {
   expect(judgeByRules({ ...asking, rubric: [{ ...goal('greeted'), judgedBy: 'judgement' }] }, [])).toEqual([]);
 });
+
+test('INV-01: that a hidden fact was named shows no goal, because it would say that the guess was right', () => {
+  const named = { event: 'named_hidden_fact', from: 'system', at: 0, fact: 'a_fact' } as const;
+  expect(judged({ ...asking, rubric: [goal('named_hidden_fact')] }, [named])).toEqual(['not_observed', 'clear', []]);
+});

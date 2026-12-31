@@ -72,7 +72,7 @@ export type Judged = {
 /** Neither the marks nor a line of somebody else can be typed by a trainee: "<", ">" and line ends are taken out. */
 const plain = (one: string) => one.replace(/[<>\s\p{Cc}]+/gu, ' ').trim();
 const listed = (all: readonly string[]) => (all.length > 0 ? all.map((one) => `- ${one}`).join('\n') : '- nothing');
-const meant = (all: readonly Event[]) => listed(all.map(({ id, means }) => `${id}: ${means}`));
+const meant = (all: readonly Event[]) => listed(all.map(({ id, means }) => `${id}: ${plain(means)}`));
 
 export async function judgingMessages(judging: Judging): Promise<Message[]> {
   const { language, scene, lines, goals, found, points, good, avoid, room } = judging;
@@ -146,7 +146,7 @@ export async function rewrite(
       `other: ${plain(before)}`,
       `trainee: ${plain(said)}`,
       `line that failed: ${plain(failed)}`,
-      `it must do this, ${instead.id}: ${instead.means}`,
+      `it must do this, ${instead.id}: ${plain(instead.means)}`,
       '</moment>',
     ].join('\n'),
   );

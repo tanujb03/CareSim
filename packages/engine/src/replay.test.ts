@@ -151,6 +151,7 @@ test('what other packages can use', () => {
     'recompute',
     'replay',
     'runSwarm',
+    'shareWords',
     'startState',
     'wordsOf',
   ]);

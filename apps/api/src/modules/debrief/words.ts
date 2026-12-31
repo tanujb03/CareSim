@@ -2,7 +2,7 @@ import type { ScenarioContent } from '@caresim/contracts';
 import { isUnsafeEvent, type Moment } from '@caresim/engine';
 import type { FeedbackWords } from '@caresim/lang';
 import type { Happened } from '../../data/collections.ts';
-import { isOfLibrary, tellsUntold } from '../practice/untold.ts';
+import { isOfLibrary, isTellingEvent, tellsUntold } from '../practice/untold.ts';
 import { lineIn } from '../practice/view.ts';
 
 // The sentences of the feedback that no AI writes. The author's own come first, then ours. None may tell a fact that the
@@ -30,9 +30,11 @@ export function createSentences({ content, told, language, words }: About) {
   };
   const of = <T>(all: Readonly<Record<string, T>>, event: string): T | undefined =>
     Object.hasOwn(all, event) ? all[event] : undefined;
-  /** What the author says about the first rule that ran for it. */
-  const because = ({ rules }: Pick<Happened, 'rules'>) =>
-    first(...rules.map((rule) => lineIn(content, language, (all) => all.because?.[rule])));
+  /** What the author says about the first rule that ran for it. "You were right there" tells as much as the event's name. */
+  const because = ({ event, rules }: Pick<Happened, 'event' | 'rules'>) =>
+    isTellingEvent(content, told, event)
+      ? undefined
+      : first(...rules.map((rule) => lineIn(content, language, (all) => all.because?.[rule])));
 
   const title = (event: string): string =>
     (isOfLibrary(event) ? of(words.mistakes, event)?.title : named(event, words.own.title)) ?? words.nameless.title;

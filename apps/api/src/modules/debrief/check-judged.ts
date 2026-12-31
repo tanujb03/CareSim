@@ -1,5 +1,5 @@
 import type { Judged } from '@caresim/ai';
-import { findQuote, groupOf, isUnsafeEvent, type Seen, wordsOf } from '@caresim/engine';
+import { findQuote, groupOf, isUnsafeEvent, type Seen, shareWords, wordsOf } from '@caresim/engine';
 import type { AiPart } from '../../data/collections.ts';
 import { known } from '../practice/ai-minds.ts';
 import { isMadeUp } from '../practice/reply-check.ts';
@@ -28,6 +28,14 @@ const BAD_TONE = [
   /प्रतिशत|टक्के|मनाना चाहिए|मनवा|पटवून द्यायला|पटवायला/u,
 ];
 
+/** Every place where a quote stands in what was said, in words. */
+function placesOf(text: string, quote: string): { from: number; to: number }[] {
+  const [said, wanted] = [wordsOf(text), wordsOf(quote)];
+  return said.flatMap((_, from) =>
+    wanted.every((word, i) => said[from + i] === word) ? [{ from, to: from + wanted.length }] : [],
+  );
+}
+
 type About = Visit & {
   /** What was found clearly, without what our own code has raised. */
   readonly seen: readonly Seen[];
@@ -50,8 +58,13 @@ export function checkJudged({ goals, points, lines }: Judged, about: About): Che
   };
   const saidIn = (turn: number, quote: string) =>
     findQuote(turns.find(({ n }) => n === turn)?.text ?? '', quote) !== undefined;
-  const isUnsafe = (turn: number, quote: string) =>
-    seen.some((one) => one.turn === turn && isUnsafeEvent(content, one.event) && overlap(one.quote ?? '', quote));
+  /** Also if it shares a word with something harmful: a quote may be cut out anywhere. */
+  const isUnsafe = (turn: number, quote: string) => {
+    const places = placesOf(turns.find(({ n }) => n === turn)?.text ?? '', quote);
+    return seen.some(
+      (one) => isUnsafeEvent(content, one.event) && places.some((place) => shareWords(one, { turn, place })),
+    );
+  };
 
   const judged = content.rubric
     .filter(({ judgedBy }) => judgedBy === 'judgement')

@@ -17,6 +17,7 @@ import { newId } from '../../ids.ts';
 import { known, listeningAt } from '../practice/ai-minds.ts';
 import type { Neutral } from '../practice/neutral.ts';
 import { linesOf } from '../practice/said.ts';
+import { isTellingEvent } from '../practice/untold.ts';
 import { lineIn } from '../practice/view.ts';
 import { checkJudged, isGoodLine, MOST_POINTS } from './check-judged.ts';
 
@@ -25,7 +26,7 @@ import { checkJudged, isGoodLine, MOST_POINTS } from './check-judged.ts';
 // check-judged.ts, and below for the lines. It changes nothing that the rules have found (INV-02, INV-12).
 
 /** "About 4 calls for the debrief, at most 6", with every second try. */
-const MOST_CALLS = 6;
+export const MOST_CALLS = 6;
 
 export type Visit = {
   readonly content: ScenarioContent;
@@ -38,18 +39,22 @@ export type Visit = {
 };
 type Wanted = { readonly id: string; readonly turn: number; readonly quote: string; readonly better: string };
 
-/** Throws if no AI has judged. Then it is tried again later, and the part of the rules stands. */
-export async function judgeVisit(ai: Ai, visit: Visit): Promise<AiPart> {
+/**
+ * Throws if no AI has judged. Then it is tried again later, and the part of the rules stands. `budget`: what earlier tries
+ * have left of the calls. It is counted down here.
+ */
+export async function judgeVisit(ai: Ai, visit: Visit, budget: Budget = { left: MOST_CALLS }): Promise<AiPart> {
   const { content, attempt, turns, byRules, goalWords, neutral } = visit;
   const language = known(attempt.language);
   const goals = content.rubric.filter(({ judgedBy }) => judgedBy === 'judgement');
   // Without words there is no line that would have been better: nobody is told what to say while holding somebody.
+  // No AI hears of an event whose name tells a fact that the trainee never heard, nor writes a line for it (INV-01).
+  const isTelling = (event: string) => isTellingEvent(content, attempt.state.facts, event);
   const wanted: Wanted[] = byRules.points.flatMap(({ id, turn, quote, better: [better] = [] }) =>
-    better === undefined || NOT_HEARD.includes(better) ? [] : [{ id, turn, quote, better }],
+    better === undefined || NOT_HEARD.includes(better) || isTelling(better) ? [] : [{ id, turn, quote, better }],
   );
   if (goals.length === 0 && wanted.length === 0) return { goals: [], points: [], lines: {} };
 
-  const budget: Budget = { left: MOST_CALLS };
   const options = { words: 'of a person', budget } as const;
   const lines = linesOf(content, attempt.language, turns);
   const hidden = lines.map(({ by, turn, text }) => ({
@@ -57,25 +62,29 @@ export async function judgeVisit(ai: Ai, visit: Visit): Promise<AiPart> {
     text: neutral.hide(text, by ? 'scene' : 'trainee'),
   }));
   const usual = await listeningWords(language);
+  /** Written by the centre, so its own name may stand in it. */
+  const hide = (text: string) => neutral.hide(text, 'scene');
   const meaning = (id: string) => ({
     id,
-    means: content.text.en?.events?.[id]?.meaning ?? usual[id]?.means ?? id.replaceAll('_', ' '),
+    means: hide(content.text.en?.events?.[id]?.meaning ?? usual[id]?.means ?? id.replaceAll('_', ' ')),
   });
   const inGroups = (...groups: readonly string[]) =>
     content.events.flatMap(({ id }) =>
-      groups.includes(groupOf(content, id) ?? '') && !NOT_HEARD.includes(id) ? [meaning(id)] : [],
+      groups.includes(groupOf(content, id) ?? '') && !NOT_HEARD.includes(id) && !isTelling(id) ? [meaning(id)] : [],
     );
   const avoid = inGroups('poor', 'unsafe');
   const seen = lookBack(content, turns).filter(({ certainty, from }) => certainty === 'clear' && from !== 'system');
 
   const asked: Judging = {
     ...{ language, lines: hidden, good: inGroups('good'), avoid },
-    scene: lineIn(content, 'en', (words) => words.briefing),
+    scene: hide(lineIn(content, 'en', (words) => words.briefing)),
     goals: goals.map(({ criterionId, shownBy }) => ({
-      ...{ id: criterionId, text: goalWords.get(criterionId) ?? '' },
-      shownBy: shownBy.filter((event) => !NOT_HEARD.includes(event)),
+      ...{ id: criterionId, text: hide(goalWords.get(criterionId) ?? '') },
+      shownBy: shownBy.filter((event) => !NOT_HEARD.includes(event) && !isTelling(event)),
     })),
-    found: seen.map(({ turn, event, quote }) => ({ turn, event, quote: quote && neutral.hide(quote) })),
+    found: seen.flatMap(({ turn, event, quote }) =>
+      isTelling(event) ? [] : [{ turn, event, quote: quote && neutral.hide(quote) }],
+    ),
     points: wanted.map(({ id, turn, quote, better }) => ({ id, turn, quote: neutral.hide(quote), instead: better })),
     room: MOST_POINTS - byRules.points.length,
   };

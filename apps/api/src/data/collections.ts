@@ -218,6 +218,11 @@ export type Happened = {
 export type RulesPart = {
   engine: string;
   goals: readonly RuleResult[];
+  /**
+   * The same without what would tell a fact that they never heard, such as an event called "said that he fell". Only where
+   * there is such an event. The first is the true one, and for the trainer's evidence.
+   */
+  goalsToTell?: readonly RuleResult[];
   wentWell: readonly Happened[];
   points: readonly (Happened & { id: string; quote: string })[];
   safety: readonly Happened[];
@@ -233,6 +238,8 @@ export type DebriefDoc = OfAttempt & {
   version: number;
   byRules?: RulesPart;
   byAi?: AiPart;
+  /** How many calls the AI part has taken so far, counted anew when somebody asks for it an hour later. */
+  aiCalls?: number;
   selfRating?: { answer: number; note?: string };
   disagreements: readonly { id: string; about: { criterionId: string } | { pointId: string }; note: string }[];
 };

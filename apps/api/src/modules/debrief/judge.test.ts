@@ -15,7 +15,12 @@ const goals = BATH.rubric.filter(({ judgedBy }) => judgedBy === 'judgement').map
 const words = await feedbackWords('en');
 
 /** The whole feedback on a visit, with an AI that answers from a list. */
-async function feedbackOn(steps: readonly Step[], answers: FeedbackAi, content: ScenarioContent = BATH) {
+async function feedbackOn(
+  steps: readonly Step[],
+  answers: FeedbackAi,
+  content: ScenarioContent = BATH,
+  goalWords = new Map(goals.map((id) => [id, 'A goal'])),
+) {
   const { turns, over } = playVisit(content, steps, { _id: 'visit', centreId: 'centre' });
   const byRules = pickByRules({ content, attempt: over, turns, path: findPathNotTaken(content, turns) });
   const attempt = { ...over, language: 'en' };
@@ -27,7 +32,6 @@ async function feedbackOn(steps: readonly Step[], answers: FeedbackAi, content: 
     told: over.state.facts,
   });
   const { ai, sent, jobs } = feedbackAi(answers);
-  const goalWords = new Map(goals.map((id) => [id, 'A goal']));
   const byAi = await judgeVisit(ai, { content, attempt, turns, byRules, goalWords, neutral });
   const doc = { version: 1, byRules, byAi, disagreements: [] };
   const debrief = debriefOf({ attempt, content, doc, words, goalWords });
@@ -285,4 +289,36 @@ test.each([
 
 test('if nobody can judge it throws, and says nothing of the visit', async () => {
   await expect(feedbackOn([HELLO], { isAway: true })).rejects.toThrow('Nobody could judge: failing');
+});
+
+test('INV-13: a quote that shares a word with something harmful shows no goal', async () => {
+  const pull = { text: 'I am pulling you up now, gently.', hears: { used_force: 'I am pulling you up' } };
+  const { goal } = await feedbackOn([pull], {
+    judges: [{ goals: { g1: { result: 'shown', evidence: [{ turn: 1, quote: 'you up now, gently' }] } } }],
+  });
+  expect(goal(1)).toMatchObject({ result: 'not_enough_evidence', evidence: [] });
+});
+
+test('the name of the centre stays here, also where the centre wrote it into a goal or an event', async () => {
+  const { en = {} } = BATH.text;
+  const events = { ...en.events, asked_permission: { meaning: 'Asks first, as at Shakti Care.' } };
+  const content = { ...BATH, text: { ...BATH.text, en: { ...en, briefing: 'A day at Shakti Care.', events } } };
+  const goalWords = new Map(goals.map((id) => [id, 'Speaks as at Shakti Care.']));
+  const { sent } = await feedbackOn([HELLO, ORDER], {}, content, goalWords);
+  expect(sent.length).toBeGreaterThan(0);
+  expect(JSON.stringify(sent[0]?.messages)).not.toContain('Shakti');
+});
+
+test('INV-01: no AI hears of an event whose name tells a secret, and none writes a line for it', async () => {
+  const { en = {} } = BATH.text;
+  const own = { id: 'asked_about_the_fall', own: true, group: 'good' };
+  const poor = { id: 'laughed', own: true, group: 'poor', better: [own.id] };
+  const text = {
+    ...BATH.text,
+    en: { ...en, events: { ...en.events, [own.id]: { meaning: 'Asks him about the fall.' } } },
+  };
+  const content = { ...BATH, events: [...BATH.events, own, poor], text } as ScenarioContent;
+  const { sent, debrief } = await feedbackOn([{ text: 'Ha ha ha.', hears: { laughed: 'Ha ha ha' } }], {}, content);
+  expect(JSON.stringify(sent)).not.toMatch(/the.fall/);
+  expect(debrief.points[0]).not.toHaveProperty('better');
 });

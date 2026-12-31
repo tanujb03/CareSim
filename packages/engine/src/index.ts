@@ -2,7 +2,7 @@ export { type CheckResult, checkInSteps, checkScenario, quickFindings } from './
 export { findEmergency } from './emergency.ts';
 export { CHECKS, type Finding, type FindingCode } from './findings.ts';
 export { betterEvents, COUNTERPARTS, groupOf, LIBRARY, type LibraryEvent } from './library.ts';
-export { isUnsafeEvent, judgeByRules, lookBack, type RuleResult, type Seen } from './look-back.ts';
+export { isUnsafeEvent, judgeByRules, lookBack, type RuleResult, type Seen, shareWords } from './look-back.ts';
 export { findNamed, namingTerms } from './naming.ts';
 export { findPathNotTaken, type Looked, type Moment, type PathNotTaken } from './path.ts';
 export { PROFILE_NAMES, PROFILES, type Profile, type ProfileName } from './profiles.ts';

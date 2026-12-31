@@ -34,9 +34,10 @@ export function createDebrief({ client, db, wake = () => undefined }: Parts) {
     const attempt = await attempts.get(scope, id, options);
     const viewer = viewerOf(caller, attempt, scope.by);
     // An assessor sees only what a trainer has reviewed (API 6), and that comes with the evidence.
+    if (viewer === 'assessor') throw new ApiError('FORBIDDEN');
     if (!FINISHED.includes(attempt.status))
       throw new ApiError('INVALID_STATE', { details: { status: attempt.status } });
-    if (!maySee(viewer, 'feedback') || viewer === 'assessor') throw new ApiError('FORBIDDEN');
+    if (!maySee(viewer, 'feedback')) throw new ApiError('FORBIDDEN');
     const doc = await debriefs.find(scope, { attemptId: id }, options);
     // They say first how it went (SDD 11.3). Not on a visit without a word, and not when an author tries a draft out.
     const mustRate =

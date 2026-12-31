@@ -9,10 +9,12 @@ import {
   lookBack,
   type PathNotTaken,
   type Seen,
+  shareWords,
   wordsOf,
 } from '@caresim/engine';
 import type { AttemptDoc, Happened, RulesPart, TurnDoc } from '../../data/collections.ts';
 import { newId } from '../../ids.ts';
+import { isTellingEvent } from '../practice/untold.ts';
 
 // What of a visit goes into the feedback, by rules alone (SDD 11.1, steps 1 and 3). It chooses and orders, and writes no
 // sentence. Nothing here decides anything about the visit itself: that has been saved, turn by turn (INV-02).
@@ -39,16 +41,26 @@ export function pickByRules({ content, attempt, turns, path }: Visit): RulesPart
   // Heard only uncertainly, it is not told as something that happened.
   const clear = seen.filter(({ certainty }) => certainty === 'clear');
   const isUnsafe = ({ event }: Seen) => isUnsafeEvent(content, event);
+  const { facts } = attempt.state;
+  // Praise for "said that he fell" would tell somebody that they were right, whatever the words of the praise (INV-01).
+  const isTelling = ({ event }: Seen) => isTellingEvent(content, facts, event);
+  const goals = judgeByRules(content, seen);
   return {
     engine: ENGINE_VERSION,
-    goals: judgeByRules(content, seen),
-    wentWell: goodOnes(content, clear).map((one) => withTellingRules(content, one)),
+    goals,
+    ...(seen.some(isTelling)
+      ? {
+          goalsToTell: judgeByRules(
+            content,
+            seen.filter((one) => !isTelling(one)),
+          ),
+        }
+      : {}),
+    wentWell: goodOnes(content, clear, isTelling).map((one) => withTellingRules(content, one)),
     points: mistakes(content, clear, turns).map((one) => withTellingRules(content, withBestFirst(one, path))),
     // Every one, on its own. It is never weighed against anything good (INV-13).
     safety: clear.filter(isUnsafe).map((one) => withTellingRules(content, asHappened(one))),
-    missedSomething: content.facts.some(
-      ({ id, visibility }) => visibility === 'hidden' && !attempt.state.facts.includes(id),
-    ),
+    missedSomething: content.facts.some(({ id, visibility }) => visibility === 'hidden' && !facts.includes(id)),
     ...(path.found === 'moments' ? { path: { moments: path.moments } } : {}),
     // "There was no better path" is only true if we know what they did. Nothing at all may have been recognised.
     ...(path.found === 'nothing_better' && clear.some(({ from }) => from !== 'system')
@@ -73,18 +85,17 @@ const gain = ({ trust }: Seen): number => trust.after - trust.before;
  * Good care that changed something, or that shows a goal. What shows safety or a goal comes first: calling for help may
  * raise no trust at all, and is still the best thing that somebody did.
  */
-function goodOnes(content: ScenarioContent, clear: readonly Seen[]): Happened[] {
+function goodOnes(content: ScenarioContent, clear: readonly Seen[], isTelling: (one: Seen) => boolean): Happened[] {
   const goals = new Set(content.rubric.flatMap(({ shownBy }) => shownBy));
   const unsafe = clear.filter(({ event }) => isUnsafeEvent(content, event));
   /** "I am opening your buttons now" says what comes next. That is no good care, but the same words as the harm. */
-  const isAlsoHarm = ({ turn, quote }: Seen) =>
-    quote !== undefined && unsafe.some((one) => one.turn === turn && overlap(one.quote ?? '', quote));
+  const isAlsoHarm = (one: Seen) => unsafe.some((other) => shareWords(one, other));
   // So does what brought the visit to a good end, such as coming back later after a no.
   const rank = ({ event, endedAs }: Seen) => (SAFE.has(event) ? 2 : goals.has(event) || endedAs === 'good' ? 1 : 0);
   const good = clear.filter((one) => {
     const group = groupOf(content, one.event);
     if ((group !== 'good' && group !== 'body') || one.from === 'system' || one.better.length > 0) return false;
-    if (one.endedAs === 'safety' || one.endedAs === 'poor' || isAlsoHarm(one)) return false;
+    if (one.endedAs === 'safety' || one.endedAs === 'poor' || isAlsoHarm(one) || isTelling(one)) return false;
     return gain(one) > 0 || one.movedOn || one.opened || rank(one) > 0;
   });
   const best = good.toSorted(

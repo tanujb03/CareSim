@@ -285,3 +285,28 @@ test('nothing that was said is in the log', () => {
   expect(lines.length).toBeGreaterThan(0);
   expect(lines.join('\n')).not.toMatch(/Dadaji|Get up now/);
 });
+
+test('INV-18: six calls are the limit for all tries of a feedback together, and an hour later for the next ones', async () => {
+  const start = Date.now();
+  const after = (seconds: number) => setNow(new Date(start + seconds * 1000));
+  after(0);
+  const one = await visit();
+  await one.rate();
+  await one.read();
+  // An answer in the wrong shape, each time: a result that there is not.
+  const { jobs, sent } = worker({ judges: [{ goals: { g1: { result: 'wonderful' } } }] });
+  for (const seconds of [0, 10, 40, 160, 760]) {
+    after(seconds);
+    await jobs.runDue();
+  }
+  expect((await one.job('debrief.ai'))?.status).toBe('failed');
+  expect(sent).toHaveLength(6);
+  after(760 + 3601);
+  await one.read();
+  for (const seconds of [3601, 3611, 3641]) {
+    after(760 + seconds);
+    await jobs.runDue();
+  }
+  expect(sent).toHaveLength(12);
+  expect((await one.read()).status).toBe('partial');
+});

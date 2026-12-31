@@ -8,7 +8,7 @@ import { ApiError } from '../../http/errors.ts';
 import type { JobKinds, JobWork } from '../platform/jobs.ts';
 import { createNeutral } from '../practice/said.ts';
 import { BY_AI, BY_RULES, createAskForDebrief, firstVersion } from './ask.ts';
-import { judgeVisit } from './judge.ts';
+import { judgeVisit, MOST_CALLS } from './judge.ts';
 import { pathInThread } from './path.ts';
 import { pickByRules } from './pick.ts';
 
@@ -65,10 +65,17 @@ export function debriefWork({ db, ai }: { readonly db: Db; readonly ai: Ai }): J
     if (!visit || !found || visit.doc?.byAi) return nothingToSave;
     const { by, id, scope, attempt, version, turns: said } = visit;
     const { content } = version;
-    const part = await judgeVisit(ai, {
+    const about = {
       ...{ content, attempt, turns: said, byRules: found },
       goalWords: await goalWords(by, [version]),
       neutral: await neutralIn(by, attempt, content),
+    };
+    // The limit holds for all tries together (INV-18).
+    const budget = { left: MOST_CALLS - (job.tries > 1 ? (visit.doc?.aiCalls ?? 0) : 0) };
+    const part = await judgeVisit(ai, about, budget).catch(async (error) => {
+      const { _id } = firstVersion(id);
+      await debriefs.noteIf(scope, _id, { byAi: { $exists: false } }, { aiCalls: MOST_CALLS - budget.left });
+      throw error;
     });
     return async (session) => {
       if (!(await attempts.find(scope, { _id: id }, { session }))) return;

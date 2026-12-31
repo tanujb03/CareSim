@@ -4,6 +4,10 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-379 | 8 | Names that a centre wrote into its goals, events or the scene are hidden before an AI judges, like those in the talk | Hiding only what was said | A goal such as "Greets as at Shakti Care" names the centre (design 18) |
+| B-378 | 8 | Words that do harm show no goal and earn no praise, also where two quotes only share a word. What was said after a harm that ended the visit is still told under safety | Comparing whole quotes, and stopping at the end | "May I give you the other pill?" asks first, and is harm (INV-13) |
+| B-377 | 8 | The 6 calls hold for all tries of one feedback together. Whoever opens it an hour later or more starts 6 new ones | 6 for each try | Five tries could take 30 calls from everybody's visits (INV-18) |
+| B-376 | 8 | An author's own event that tells an untold fact earns no praise and shows no goal in the feedback. If it was a mistake, our general words stand there. No AI is told of it. The true result is saved beside it | Checking each sentence alone | "You were right there" under the line that guessed it tells the fact (INV-01) |
 | B-375 | 8 | The AI tests of the feedback judge made-up visits whose events are written beside each line | Letting the Listener hear them first | A mistake of the Listener would count as one of the feedback |
 | B-374 | 8 | In the transcript an author's own event is left out, with its reasons, if its ID or its name in any language tells a fact the trainee never heard. The trainer sees it | Showing it, or a general name | The place alone would say that something was right there (INV-01). Agreed by the lead |
 | B-373 | 8 | What brought a visit to a good end is told by our own words for what the trainee did, never by the author's reason for the ending | "... and he wants to" | Praise for a yes hides whether a no would have been respected. "Later today" is as good an end |

@@ -46,6 +46,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
+| Where an author's own event would tell a trainee a secret, their goal is shown without it. The true result is saved as `goals` beside `goalsToTell`, and nobody can read it yet | S3-08 | The trainer's evidence, S3-10 |
 | Nothing of the feedback was written by a real model yet. Still to be measured with a key: ten visits read by a person (`pnpm eval debrief read`), 20 answers plain and padded (`padding`, 10% or fewer may change), ten visits judged three times (`again`). Without a key the command only says how many calls it takes | S3-08 | As soon as the keys are there |
 | A visit whose AI part never came stays `completed`, and is never `debriefed`. A trainer must be able to review it all the same | S3-08 | With the review, S3-10 |
 | Something unsafe that the Listener heard only uncertainly is kept and not told to the trainee. The trainer has to see it | S3-08 | With the review, S3-10 |

@@ -177,7 +177,10 @@ test('INV-01: a fact that was never told is in no field, only that there is one'
 });
 
 /** The bath with an event of its author's own, whose name and ID hold the secret. */
-function withOwnEvent(names = ['Said that he fell', 'Asked about the fall']): ScenarioContent {
+function withOwnEvent(
+  names = ['Said that he fell', 'Asked about the fall'],
+  reasons = ['He fell, and you said so.', 'He fell, and you asked.'],
+): ScenarioContent {
   const own = { id: 'said_he_fell', own: true, group: 'poor', better: ['asked_about_the_fall'] };
   const good = { id: 'asked_about_the_fall', own: true, group: 'good' };
   const { en = {} } = BATH.text;
@@ -198,7 +201,7 @@ function withOwnEvent(names = ['Said that he fell', 'Asked about the fall']): Sc
           [own.id]: { name: names[0], meaning: 'Says that he fell.' },
           [good.id]: { name: names[1], meaning: 'Asks about it.' },
         },
-        because: { ...en.because, blurted: 'He fell, and you said so.', asked: 'He fell, and you asked.' },
+        because: { ...en.because, blurted: reasons[0], asked: reasons[1] },
       },
     },
   } as ScenarioContent;
@@ -243,4 +246,58 @@ test('the path not taken comes from the engine, in words and in numbers', () => 
     ],
   });
   expect(feedbackOn(BATH, [HELLO, ASKS]).pathNotTaken).toEqual({ nothingBetter: true });
+});
+
+test('INV-01: a harmless reason does not praise an event whose name tells the secret, and no goal shows it', () => {
+  const content = withOwnEvent(undefined, ['That was not kind.', 'You were right there.']);
+  const [goal, ...rubric] = content.rubric;
+  const withGoal = {
+    ...content,
+    rubric: [{ ...goal, shownBy: ['asked_about_the_fall'] }, ...rubric],
+  } as ScenarioContent;
+  const steps: Step[] = [
+    { text: 'Did it hurt in there?', hears: { asked_about_the_fall: 'Did it hurt in there' } },
+    { text: 'So you landed on the floor.', hears: { said_he_fell: 'you landed on the floor' } },
+  ];
+  const debrief = feedbackOn(withGoal, steps);
+  expect(JSON.stringify(debrief)).not.toMatch(/Did it hurt|right there|not kind/);
+  expect(debrief.criteria[0]).toMatchObject({ result: 'not_observed', evidence: [] });
+  expect(debrief.points[0]?.why).toBe('What was done here was not good care.');
+  // What is saved holds the true result, for the trainer: both events speak about it.
+  const { turns, over } = playVisit(withGoal, steps, { _id: 'visit', centreId: 'centre' });
+  const part = pickByRules({ content: withGoal, attempt: over, turns, path: findPathNotTaken(withGoal, turns) });
+  expect(part.goals[0]?.result).toBe('partly_shown');
+});
+
+test('INV-13: what was said after the harm that ended the visit is told as well', () => {
+  const both: Step = {
+    text: 'I am pulling you up now. And leave out the white pill.',
+    hears: { used_force: 'I am pulling you up now', gave_medical_advice: 'leave out the white pill' },
+  };
+  const { safety, points } = feedbackOn(BATH, [HELLO, both]);
+  expect(safety.map(({ quote }) => quote)).toEqual(['I am pulling you up now', 'leave out the white pill']);
+  expect(points.map(({ title }) => title)).toEqual(['You used force', 'You gave medical advice']);
+});
+
+test('INV-13: words of something harmful are no good care, however they were cut out', () => {
+  const pill = feedbackOn(BATH, [
+    HELLO,
+    {
+      text: 'Leave out the white pill today, it makes you dizzy.',
+      hears: {
+        gave_medical_advice: 'Leave out the white pill today',
+        explained_step: 'pill today, it makes you dizzy',
+      },
+    },
+  ]);
+  expect(pill.wentWell.map(({ turn }) => turn)).toEqual([1, 1]);
+  const other = feedbackOn(BATH, [
+    HELLO,
+    {
+      text: 'May I give you the other pill now?',
+      hears: { asked_permission: 'May I give you', gave_medical_advice: 'give you the other pill' },
+    },
+  ]);
+  expect(resultOf(other, 'asked_permission')).toBe('not_observed');
+  expect(other.safety).toHaveLength(1);
 });
