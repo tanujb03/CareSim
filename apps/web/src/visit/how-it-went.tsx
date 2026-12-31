@@ -2,7 +2,7 @@
 import { type AnswerOf, LIMITS } from '@caresim/contracts';
 import { control } from '@caresim/copilot';
 import { Button, TextField, TriangleAlertIcon, useControl } from '@caresim/ui';
-import { type FormEvent, useId, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslations } from 'use-intl';
 import { useAction } from '../api/action.ts';
@@ -18,10 +18,12 @@ type HowItWentProps = {
   onSaved: (feedback: AnswerOf<'debrief.selfRate'>) => void;
   /** It was answered before, perhaps in another tab. Only the first answer counts. */
   onKnown: () => Promise<unknown>;
+  /** Another way on, below the button. */
+  children: ReactNode;
 };
 
 /** "How do you think it went?", before anything of the feedback is shown (screen VisitEnd, design 11.3). */
-export function HowItWent({ id, onSaved, onKnown }: HowItWentProps) {
+export function HowItWent({ id, onSaved, onKnown, children }: HowItWentProps) {
   const t = useTranslations('after');
   const general = useTranslations('errors');
   const problem = useProblem();
@@ -97,6 +99,7 @@ export function HowItWent({ id, onSaved, onKnown }: HowItWentProps) {
         </p>
       )}
       <Button control={control('after.show')} type="submit" className="w-full" label={t('show')} />
+      {children}
     </form>
   );
 }

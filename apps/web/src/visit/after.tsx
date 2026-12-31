@@ -67,11 +67,14 @@ export function After({ attempt }: { attempt: Attempt }) {
               heading.current?.focus();
             }}
             onKnown={() => data.invalidateQueries({ queryKey: feedbackKey(me, id) })}
-          />
+          >
+            {/* No bar at the foot here: it would lie over the one thing to do. */}
+            <Button control={control('after.home')} kind="text" label={t('home')} href="/" />
+          </HowItWent>
         )}
-        {isPreparing(answer) && <Waiting what={t('reading')} howLong={t('howLong')} />}
         <div className="grid max-w-[var(--width-text)] gap-4" role="status">
           {given?.selfRating && <p className="body">{t('saved')}</p>}
+          {isPreparing(answer) && <Waiting what={t('reading')} howLong={t('howLong')} />}
           {isReady && <p className="body">{t('notBuilt')}</p>}
           {given?.nothingSaid && <p className="body">{t('nothingSaid')}</p>}
           {isCounted && !usesTry(attempt) && <p className="body">{t('noTry')}</p>}
@@ -90,9 +93,11 @@ export function After({ attempt }: { attempt: Attempt }) {
         )}
         {!mustRate && isReading && <Said attempt={attempt} />}
       </div>
-      <FootBar>
-        <Button control={control('after.home')} kind="chalk" className="w-full" label={t('home')} href="/" />
-      </FootBar>
+      {!mustRate && (
+        <FootBar>
+          <Button control={control('after.home')} kind="chalk" className="w-full" label={t('home')} href="/" />
+        </FootBar>
+      )}
     </div>
   );
 }
