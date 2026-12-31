@@ -10,7 +10,7 @@ const STAFF = {
   manager: 'sameer@example.org',
   secondManager: 'ila@example.org',
   leavingManager: 'gauri@example.org',
-  // For the one test that ends this manager's sign-in. The others are used again and again.
+  // For the tests that end this manager's sign-in. The others are used again and again.
   signedOutManager: 'manager15@example.org',
   onlyManager: 'smita@example.org',
   reviewer: 'neha@example.org',
@@ -38,6 +38,6 @@ export async function signIn(page: Page, who: 'trainee' | Staff, sharedPhone = f
   const data = { login: trainee ? someTrainee() : STAFF[who], secret, sharedPhone };
   const res = await page.request.post(`${origin}/api/v1/auth/sign-in`, { data, headers: { origin } });
   if (!res.ok()) throw new Error(`Not signed in: ${res.status()} ${await res.text()}`);
-  // There are only a few staff, so their sign-in is used again.
-  if (!trainee) kept.set(who, await page.context().cookies());
+  // There are only a few staff, so their sign-in is used again, unless the tests with it end it.
+  if (!trainee && who !== 'signedOutManager') kept.set(who, await page.context().cookies());
 }
