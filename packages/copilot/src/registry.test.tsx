@@ -7,10 +7,11 @@ import { afterEach, expect, test } from 'vitest';
 import { DESCRIBE, shownControls } from './describe.ts';
 import { CONTROLS as COMMON, control, type NamedControl } from './list.ts';
 import { createRegistry } from './registry.ts';
+import { REVIEW } from './review.ts';
 import { STUDIO } from './studio.ts';
 import { useControl } from './use-control.ts';
 
-const CONTROLS = { ...COMMON, ...STUDIO };
+const CONTROLS = { ...COMMON, ...STUDIO, ...REVIEW };
 
 afterEach(cleanup);
 

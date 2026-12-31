@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "sideEffects": [
-    "./dist/studio.js"
+    "./dist/studio.js",
+    "./dist/review.js"
   ],
   "exports": {
     ".": {
@@ -18,6 +19,10 @@
     "./studio": {
       "types": "./dist/studio.d.ts",
       "default": "./dist/studio.js"
+    },
+    "./review": {
+      "types": "./dist/review.d.ts",
+      "default": "./dist/review.js"
     },
     "./act": {
       "types": "./dist/act.d.ts",

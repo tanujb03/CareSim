@@ -254,6 +254,7 @@ export const CONTROLS = {
   'nav.practise': { risk: 'safe' },
   'nav.messages': { risk: 'safe' },
   'nav.people': { risk: 'safe' },
+  'nav.review': { risk: 'safe' },
   'nav.assignments': { risk: 'safe' },
   'nav.batches': { risk: 'safe' },
   'nav.coverage': { risk: 'safe' },

@@ -10,6 +10,9 @@ export const PAGES = {
   '/practise/[id]': 'For trainees. What to know before one visit on their own. Only the person goes in.',
   '/messages': 'What happened since this person was last here.',
   '/me': 'Language, day or evening, sound, movement and the centre of this person.',
+  '/review': 'For trainers. The finished visits that wait for a review, and those that are reviewed.',
+  '/review/[id]':
+    'For trainers. One finished visit: what was said, the result of each goal, and comments. Only a person decides.',
   '/assignments': 'For trainers. The visits that were set: open, drafts and closed, and how many are done.',
   '/assignments/new': 'For trainers. Setting a visit: which one, for whom, until when, and in which languages.',
   '/assignments/[id]':

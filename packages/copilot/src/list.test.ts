@@ -1,9 +1,10 @@
 import { ROUTES } from '@caresim/contracts';
 import { expect, test } from 'vitest';
 import { CONTROLS as COMMON, control, type NamedControl, namedControl } from './list.ts';
+import { REVIEW } from './review.ts';
 import { STUDIO } from './studio.ts';
 
-const CONTROLS = { ...COMMON, ...STUDIO };
+const CONTROLS = { ...COMMON, ...STUDIO, ...REVIEW };
 const all = Object.entries(CONTROLS) as [keyof typeof CONTROLS, NamedControl][];
 
 test('INV-10 a control is critical exactly when its route is, and closed where the Copilot may not use the route', () => {
@@ -49,6 +50,7 @@ test('an item of a list has the entry of its list, and nothing else is found', (
 });
 
 test('no two lists have a control of the same name', () => {
-  expect(Object.keys(CONTROLS)).toHaveLength(Object.keys(COMMON).length + Object.keys(STUDIO).length);
+  const lists = [COMMON, STUDIO, REVIEW].map((list) => Object.keys(list).length);
+  expect(Object.keys(CONTROLS)).toHaveLength(lists.reduce((sum, n) => sum + n));
   expect(namedControl('studio.fact.tell.fact_1')).toBe(STUDIO['studio.fact.tell']);
 });

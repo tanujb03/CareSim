@@ -23,6 +23,7 @@ import { useQuery } from '@tanstack/react-query';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
+import { queue } from '../review/data.ts';
 import { waiting } from '../studio/data.ts';
 import { isManager, isReviewer, isTrainee, isTrainer } from './roles.ts';
 import { SignedIn } from './signed-in.tsx';
@@ -46,6 +47,7 @@ function usePlaces(me: Me): Place[] {
     | 'people'
     | 'assignments'
     | 'reviews'
+    | 'review'
     | 'scenarios'
     | 'batches'
     | 'coverage'
@@ -59,6 +61,7 @@ function usePlaces(me: Me): Place[] {
     current: isAt(href) || isAt(also),
   });
   const forReview = useQuery({ ...waiting(me), enabled: isReviewer(me) }).data?.length ?? 0;
+  const toReview = useQuery({ ...queue(me, 'waiting'), enabled: isTrainer(me) }).data?.length ?? 0;
   const own = place('me', UserRoundIcon);
   // A trainee's messages hang beside the visits.
   if (isTrainee(me)) return [place('visits', DoorOpenIcon, '/visits', '/messages'), place('practise', HomeIcon), own];
@@ -74,7 +77,8 @@ function usePlaces(me: Me): Place[] {
   const visits = isTrainer(me) ? [place('assignments', ClipboardListIcon)] : [];
   const studio = isTrainer(me) || isReviewer(me) || isManager(me) ? [place('scenarios', MapIcon)] : [];
   const reviews = isReviewer(me) ? [{ ...place('reviews', InboxIcon), count: forReview }] : [];
-  const work = [...reviews, ...visits, ...studio, ...(isManager(me) ? centre : [...batches, ...course])];
+  const review = isTrainer(me) ? [{ ...place('review', InboxIcon), count: toReview }] : [];
+  const work = [...review, ...reviews, ...visits, ...studio, ...(isManager(me) ? centre : [...batches, ...course])];
   return [...work, { ...place('messages', BellIcon), count: me.unread }, own];
 }
 

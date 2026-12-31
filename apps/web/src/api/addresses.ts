@@ -78,6 +78,9 @@ export const ADDRESSES = {
   'debrief.get': ['GET', '/api/v1/attempts/:id/debrief'],
   'debrief.selfRate': ['PUT', '/api/v1/attempts/:id/self-rating'],
   'debrief.disagree': ['POST', '/api/v1/attempts/:id/disagreements'],
+  'review.queue': ['GET', '/api/v1/review/queue'],
+  'review.get': ['GET', '/api/v1/review/attempts/:id'],
+  'review.comment': ['POST', '/api/v1/review/attempts/:id/comments'],
   'health.live': ['GET', '/health'],
 } as const satisfies Addresses;
 

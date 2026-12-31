@@ -2,6 +2,7 @@ import type { CopilotScreen } from '@caresim/contracts';
 import { LIMITS, RAW_LENGTH_FACTOR } from '@caresim/contracts';
 import type { ControlEntry } from '@caresim/ui';
 import { type CONTROLS, findControl } from './list.ts';
+import type { REVIEW } from './review.ts';
 import type { STUDIO } from './studio.ts';
 
 // What only the Copilot needs. Load it together with the Copilot, by its own address, "@caresim/copilot/describe":
@@ -9,7 +10,7 @@ import type { STUDIO } from './studio.ts';
 
 /** The controls that the Copilot may see. */
 type OpenOf<List> = { [K in keyof List]: List[K] extends { readonly closed: true } ? never : K }[keyof List];
-export type OpenControlName = OpenOf<typeof CONTROLS> | OpenOf<typeof STUDIO>;
+export type OpenControlName = OpenOf<typeof CONTROLS> | OpenOf<typeof STUDIO> | OpenOf<typeof REVIEW>;
 
 /** What each control does, in one sentence (SDD 14.2). People see the label instead. One without a sentence does not compile. */
 export const DESCRIBE = {
@@ -142,6 +143,7 @@ export const DESCRIBE = {
   'nav.practise': 'Goes to the visits to practise on their own.',
   'nav.messages': 'Goes to the messages.',
   'nav.people': 'Goes to the people of the centre.',
+  'nav.review': 'Goes to the visits that wait for a review.',
   'nav.assignments': 'Goes to the visits that were set.',
   'nav.batches': 'Goes to the batches.',
   'nav.coverage': 'Goes to what the course asks, and which visits show it.',
@@ -154,6 +156,20 @@ export const DESCRIBE = {
 
   'nav.reviews': 'Goes to the scenarios that wait for this reviewer.',
   'nav.scenarios': 'Goes to the scenarios.',
+  'queue.view': 'Shows the visits that wait, those reviewed, or all of them.',
+  'queue.batch': 'Shows only the visits of this batch.',
+  'queue.row': 'One finished visit. Chooses it.',
+  'queue.openOne': 'Opens the chosen visit for its review.',
+  'review.back': 'Goes back to the visits that wait for a review.',
+  'review.next': 'Opens the next visit of the list. This one stays as it is.',
+  'review.previous': 'Opens the visit before this one in the list.',
+  'review.goTo': 'Goes to the turn that was not safe.',
+  'review.turn': 'Chooses one turn of the conversation.',
+  'review.comment': 'Opens the box for a comment. Nothing is sent yet.',
+  'review.commentText': 'What the trainer wants to tell the trainee.',
+  'review.commentSend': 'Saves the comment. The trainee reads it after the review.',
+  'review.commentKeep': 'Closes the box. Nothing is sent.',
+
   'scenarios.new': 'Asks how a new scenario should begin.',
   'scenarios.search': 'Finds scenarios by name or goal.',
   'scenarios.view': 'Shows all scenarios, drafts, those in review or those published.',

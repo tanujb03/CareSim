@@ -6,6 +6,7 @@ import { createHand, type Hand, type Result, type Step } from './hand.ts';
 import { CONTROLS as COMMON, type ControlName, control, type NamedControl } from './list.ts';
 import { createPrivateWords } from './private-words.ts';
 import { createRegistry } from './registry.ts';
+import { REVIEW } from './review.ts';
 import { STUDIO } from './studio.ts';
 
 // The hand with a page made here. What needs a real layout is tested in a browser: tests/e2e/copilot.spec.ts.
@@ -18,7 +19,7 @@ const WITHOUT_PAGE = [
   ...['review.override', 'review.complete', 'review.completeGroup'],
 ];
 
-const CONTROLS = { ...COMMON, ...STUDIO };
+const CONTROLS = { ...COMMON, ...STUDIO, ...REVIEW };
 const all = Object.entries(CONTROLS) as [keyof typeof CONTROLS, NamedControl][];
 const critical = all.filter(([, { risk }]) => risk === 'critical').map(([name]) => name);
 
