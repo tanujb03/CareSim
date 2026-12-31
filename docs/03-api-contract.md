@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.18, locked** |
+| Version | **1.19, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 129 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -34,6 +34,7 @@
 | 1.16 | Day 8 | AttemptView also has `briefing`, `opening` and `scene`, which only AttemptStart had. New in it: `description`, what his body does in words; `hint`; and in `scene` the `people` with their names | After a refresh the room was empty. The page could not say what his body does before the first turn, who speaks, or give the first hint | Agreed by the lead |
 | 1.16 | Day 8 | `AI_BUSY` of attempts.turn may have `details.usedUp` | “Practice is busy today” must be true. A service that only fails may be back in a minute | Agreed by the lead |
 | 1.18 | Day 8 | Section 3. Assignment for a trainee: `people`, `practise`, `trainers`, `openAttemptId`. LibraryItem: `people`, `practise`. AttemptView: `ending`, only once the visit is over, and `trainers`, only for the trainee of a visit that was set | The pages before and after a visit say whom one meets, what there is to practise, who can read it, where one left off and how it ended. No answer gave any of it | Agreed by the lead |
+| 1.19 | Day 8 | Section 4.6: attempts.pause may have `emergency`, optional. The visit is then stopped and uses no try. A visit that is over stays as it is. No reason is stored | “A real person needs help now” only paused the visit, and the page then says that it has stopped and uses no try | Agreed by the lead |
 
 ---
 
@@ -288,7 +289,7 @@ Routes marked **D** need the device headers from section 2.3. A trainee's own at
 | **attempts.turn**<br>`POST /attempts/:id/turns` | trainee, trainer, reviewer | TurnInput | Stream (section 5) | `TURN_IN_PROGRESS`, `TURN_OUT_OF_ORDER`, `TURN_LOST`, `DEVICE_MOVED`, `INVALID_STATE`, `PHOTO_NEEDED`, `AI_BUSY` | **N** **D** |
 | **attempts.savedTurn**<br>`GET /attempts/:id/turns/:turnId` | trainee, trainer, reviewer | – | TurnView, or `TURN_IN_PROGRESS` | `TURN_IN_PROGRESS`, `DEVICE_MOVED` | **N** **D** |
 | **attempts.heartbeat**<br>`POST /attempts/:id/heartbeat` | trainee, trainer, reviewer | `visible`: yes or no | `status`, `n` | `DEVICE_MOVED` | **N** **D** |
-| **attempts.pause**<br>`POST /attempts/:id/pause` | trainee, trainer, reviewer | `break`: yes or no | AttemptView | `TURN_IN_PROGRESS`, `DEVICE_MOVED`, `INVALID_STATE` | **N** **D** |
+| **attempts.pause**<br>`POST /attempts/:id/pause` | trainee, trainer, reviewer | `break`: yes or no. `emergency`, optional: yes, when a real person needs help. The visit is then stopped, during a break too, and a turn under way is dropped | AttemptView | `TURN_IN_PROGRESS`, `DEVICE_MOVED`, `INVALID_STATE` | **N** **D** |
 | **attempts.resume**<br>`POST /attempts/:id/resume` | trainee, trainer, reviewer | – | AttemptView | `DEVICE_MOVED`, `INVALID_STATE` | **N** **D** |
 | **attempts.finish**<br>`POST /attempts/:id/finish` | trainee, trainer, reviewer | – | AttemptView, `completed` | `TURN_IN_PROGRESS`, `DEVICE_MOVED`, `INVALID_STATE` | **C** **D** |
 | **attempts.abandon**<br>`POST /attempts/:id/abandon` | trainee, trainer, reviewer | – | AttemptView, `abandoned` | `DEVICE_MOVED`, `INVALID_STATE` | **C** **D** |
