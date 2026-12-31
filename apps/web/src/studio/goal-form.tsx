@@ -4,7 +4,7 @@ import { LIMITS } from '@caresim/contracts';
 import { control } from '@caresim/copilot/studio';
 import { Button, OpenDialog, TextField } from '@caresim/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useAction } from '../api/action.ts';
 import { call } from '../api/call.ts';
@@ -39,6 +39,8 @@ export default function GoalForm({ goal, returnTo, onClose, onDone }: GoalFormPr
   // The same one if it is pressed again after a lost answer.
   const [id] = useState(newId);
   const { words } = draft.values;
+  /** Its words in every language, as the API last had them: somebody else may have changed those meanwhile. */
+  const all = useRef(goal?.text);
 
   const save = useAction(async () => {
     const given = words.trim();
@@ -56,13 +58,13 @@ export default function GoalForm({ goal, returnTo, onClose, onDone }: GoalFormPr
     const end = await saveDraft(
       { ...draft, values: { words: given } },
       {
-        // Its words in other languages stay.
         send: async (rev) =>
-          savedOf(await send('goals.update', { params, body: { rev, text: { ...goal.text, en: given } } })),
+          savedOf(await send('goals.update', { params, body: { rev, text: { ...all.current, en: given } } })),
         load: async () => {
           const { items } = await call('goals.list', {});
-          const now = items.find((one) => one.id === goal.id);
-          return savedOf(now ?? goal);
+          const now = items.find((one) => one.id === goal.id) ?? goal;
+          all.current = now.text;
+          return savedOf(now);
         },
       },
     );

@@ -22,7 +22,7 @@ const failed = (code: CallFailed['code'], details = {}) => new CallFailed(code, 
 /** The API with one draft in it. */
 function server() {
   const api = {
-    ...{ rev: 3, content: empty, sent: 0, fails: [] as CallFailed[], took: 0 },
+    ...{ rev: 3, content: empty, sent: 0, fails: [] as CallFailed[], took: 0, loses: false },
     another(path: string[], value: unknown) {
       api.content = put(api.content, path, value);
       api.rev += 1;
@@ -39,6 +39,10 @@ function server() {
         throw failed('EDIT_CONFLICT', { rev: api.rev, by: { id: 'r', name: 'Ravi' }, at: '2026-12-27T10:00:00.000Z' });
       api.content = content;
       api.rev += 1;
+      if (api.loses) {
+        api.loses = false;
+        throw failed('UNREACHABLE');
+      }
       return version();
     },
     load: async () => version(),
@@ -139,4 +143,65 @@ test('before something else happens with the draft, everything is saved at once'
   api.fails = [failed('UNREACHABLE'), failed('UNREACHABLE')];
   type(TITLE, 'AB');
   expect(await saver.settle()).toBe(false);
+});
+
+/** Both changed the title, and nothing is chosen yet. */
+async function clashing(path: string[] = TITLE, [theirs, mine]: readonly [unknown, unknown] = ['Theirs', 'Mine']) {
+  const all = server();
+  all.api.another(path, theirs);
+  all.type(path, mine);
+  await vi.advanceTimersByTimeAsync(PAUSE);
+  expect(all.saver.now().at).toBe('clash');
+  return all;
+}
+
+test('whoever goes on writing during a clash keeps the newest words, not those of when it was found', async () => {
+  const { api, saver, type } = await clashing();
+  type(TITLE, 'Mine, and longer');
+  const [first] = saver.now().clash?.about ?? [];
+  expect(first?.yours).toBe('Mine, and longer');
+  if (first) saver.choose(first, 'yours');
+  await vi.advanceTimersByTimeAsync(PAUSE);
+  expect(api.content.text.en?.title).toBe('Mine, and longer');
+});
+
+test('writing the same as the other person settles a clash, and it goes on saving', async () => {
+  const { api, saver, type } = await clashing();
+  type(TITLE, 'Theirs');
+  expect(saver.now().clash).toBeUndefined();
+  type(BRIEFING, 'More');
+  await vi.advanceTimersByTimeAsync(PAUSE);
+  expect(saver.now().at).toBe('saved');
+  expect(api.content.text.en).toEqual({ title: 'Theirs', briefing: 'More' });
+});
+
+test('a fact that is removed during a clash about its words stays removed, whole', async () => {
+  const fact: ScenarioContent['facts'][number] = { id: 'fact_1', visibility: 'hidden', guardTerms: { en: ['fell'] } };
+  const { api, saver, type } = server();
+  saver.change((content) => ({ ...content, facts: [fact] }));
+  await vi.advanceTimersByTimeAsync(PAUSE);
+  api.another(['facts', 'fact_1', 'guardTerms', 'en'], ['slipped']);
+  type(['facts', 'fact_1', 'guardTerms', 'en'], ['tripped']);
+  await vi.advanceTimersByTimeAsync(PAUSE);
+  const [first] = saver.now().clash?.about ?? [];
+  type(['facts', 'fact_1'], undefined);
+  expect(saver.now().clash).toBeUndefined();
+  // Somebody was quicker with the button than the page was with taking it away.
+  if (first) saver.choose(first, 'theirs');
+  await vi.advanceTimersByTimeAsync(PAUSE);
+  expect(saver.now().at).toBe('saved');
+  expect(api.content.facts).toEqual([]);
+});
+
+test('a save arrives and only its answer is lost: nobody clashes with themselves', async () => {
+  const { api, saver, type } = server();
+  api.loses = true;
+  type(TITLE, 'A');
+  await vi.advanceTimersByTimeAsync(PAUSE);
+  expect(saver.now().at).toBe('failed');
+  type(TITLE, 'AB');
+  await vi.advanceTimersByTimeAsync(ASK_AGAIN);
+  expect(saver.now()).toMatchObject({ at: 'saved' });
+  expect(saver.now().clash).toBeUndefined();
+  expect(api.content.text.en?.title).toBe('AB');
 });

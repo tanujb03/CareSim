@@ -17,7 +17,6 @@ import {
   othersOf,
   set,
   setEvent,
-  setSecret,
   setTrust,
   trustOf,
   waysOf,
@@ -27,11 +26,17 @@ import { EVENT_WORDS, OPENING } from './events.ts';
 import { useNameOf, useStudio } from './frame.tsx';
 
 /** One fact: what it is, what shows before it is out, what gives it away, and what opens it. */
-type FactPanelProps = { fact: Fact; heading: Ref<HTMLHeadingElement>; onDrop: () => void };
+type FactPanelProps = {
+  fact: Fact;
+  heading: Ref<HTMLHeadingElement>;
+  onDrop: () => void;
+  onOpen: () => void;
+  onHide: () => void;
+};
 /** The whole of it stands just below. */
 const firstSentence = (fact: string) => /^.*?(?<!\b(?:Mr|Mrs|Ms|Dr))[.!?।](?=\s)/su.exec(fact)?.[0] ?? fact;
 
-export function FactPanel({ fact, heading, onDrop }: FactPanelProps) {
+export function FactPanel({ fact, heading, onDrop, onOpen, onHide }: FactPanelProps) {
   const t = useTranslations('studio.fact');
   const nameOf = useNameOf();
   const { content, change, lockedWhy: disabledWhy } = useStudio();
@@ -67,7 +72,7 @@ export function FactPanel({ fact, heading, onDrop }: FactPanelProps) {
             },
           ]}
           value={visibility}
-          onChange={(next) => change(setSecret(id, next === 'hidden'))}
+          onChange={(next) => (next === 'hidden' ? onHide() : onOpen())}
         />
       )}
       {isSecret && (

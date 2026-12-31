@@ -62,7 +62,7 @@ export default function Frame({ id, n, children }: { id: string; n: number; chil
       {(one) => (
         <Gate query={about}>
           {(all) => (
-            <Open key={one.id} me={me} version={one} scenario={all}>
+            <Open key={`${me.active?.id} ${one.id}`} me={me} version={one} scenario={all}>
               {children}
             </Open>
           )}
@@ -75,7 +75,7 @@ export default function Frame({ id, n, children }: { id: string; n: number; chil
 function useSaver(me: Me, one: Version): Saver {
   const [send, data] = [useSend(), useQueryClient()];
   const params = { id: one.scenarioId, n: one.n };
-  const [saver] = useState(() =>
+  const saver = useKept(me, one, () =>
     createSaver(one, {
       send: (rev, content) => send('versions.save', { params, body: { rev, content } }),
       load: () => call('versions.get', { params }),
@@ -95,9 +95,9 @@ function useSaver(me: Me, one: Version): Saver {
     return () => {
       document.removeEventListener('visibilitychange', hide);
       window.removeEventListener('beforeunload', leave);
-      save();
     };
   }, [saver]);
+  useLeaving(saver, `/scenarios/${params.id}/versions/${params.n}/`);
   return saver;
 }
 
@@ -179,7 +179,7 @@ function Failed({ saving: { at, error } }: { saving: Saving }) {
   const t = useTranslations('studio');
   const problem = useProblem();
   return (
-    <div role="alert" className="empty:hidden">
+    <div role="alert" className="empty:hidden" {...(at === 'failed' ? unsavedMarks : {})}>
       {at === 'failed' && (
         <p>
           {t('notSaved')} {problem(error)}

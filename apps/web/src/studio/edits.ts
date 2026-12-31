@@ -23,11 +23,14 @@ export const set =
   (content) =>
     put(content, path, value);
 
-/** "fact_1": says nothing about what it is, because some of these names are shown (CHK-11). */
+/**
+ * "fact_48213": says nothing about what it is, because some of these names are shown (CHK-11). It is left to chance, so
+ * that what two people add at the same moment stays two things.
+ */
 export function freeId(kind: 'person' | 'fact' | 'opens', used: readonly { readonly id: string }[]): string {
-  let n = 1;
-  while (used.some(({ id }) => id === `${kind}_${n}`)) n += 1;
-  return `${kind}_${n}`;
+  const [n = 0] = crypto.getRandomValues(new Uint32Array(1));
+  const id = `${kind}_${n}`;
+  return used.some((one) => one.id === id) ? freeId(kind, used) : id;
 }
 
 export const hiddenCount = ({ facts }: ScenarioContent): number =>

@@ -55,3 +55,14 @@ test('the same change by both is no clash', () => {
   const both = put(base, AGE, 80);
   expect(meet(base, both, put(base, AGE, 80))).toEqual({ content: both, clashes: [] });
 });
+
+test('the order in which a thing was written down is no change', () => {
+  const rule = { id: 'opens_1', on: 'gave_time', when: [{ var: 'trust', atLeast: 6 }], do: [{ unlock: 'fact_1' }] };
+  const turned = { do: [{ unlock: 'fact_1' }], when: [{ atLeast: 6, var: 'trust' }], on: 'gave_time', id: 'opens_1' };
+  const [yours, theirs] = [rule, turned].map((one) => ({ ...base, rules: [one] }));
+  expect(yours && theirs && meet(base, yours, theirs).clashes).toEqual([]);
+});
+
+test('nothing without a name comes into a list of named things', () => {
+  expect(put(base, ['facts', 'fact_9', 'guardTerms'], { en: ['fell'] })).toEqual(base);
+});

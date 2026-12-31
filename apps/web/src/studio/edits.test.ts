@@ -29,7 +29,7 @@ test('a new fact becomes a secret with a way out, and the draft still has the ri
   expect(next.facts.at(-1)).toMatchObject({ visibility: 'hidden', guardTerms: { en: ['glasses', 'spectacles'] } });
   expect(edits.waysOf(next, id)).toEqual([
     {
-      ...{ id: 'opens_1', on: 'offered_choice' },
+      ...{ id: expect.stringMatching(/^opens_\d+$/), on: 'offered_choice' },
       ...{ when: [{ var: 'trust', atLeast: 6 }, { lacks: id }], do: [{ unlock: id }] },
     },
   ]);
@@ -57,6 +57,30 @@ test('a fact goes with everything that asks about it, and nothing points to it a
   expect(errors(next).filter((one) => one.startsWith('CHK-20'))).toEqual([]);
   // The rule that also changed the moment keeps that part.
   expect(next.rules.find(({ id }) => id === 'tells_why')?.do).toEqual([{ goTo: 'listening' }]);
+});
+
+test('two people add something at the same moment, and it stays two things', () => {
+  const adding = (tell: string) => {
+    const id = edits.freeId('fact', bath.facts);
+    const steps = [
+      edits.addFact(id, 'joshi'),
+      edits.setSecret(id, true),
+      edits.write(['text', 'en', 'facts', id, 'tell'], tell),
+    ];
+    return [...steps, edits.addWay('offered_choice', id)].reduce((now, step) => step(now), bath);
+  };
+  const { content, clashes } = meet(bath, adding('He pats his pocket.'), adding('He looks at the door.'));
+  expect(clashes).toEqual([]);
+  expect(content.facts).toHaveLength(bath.facts.length + 2);
+  expect(content.rules).toHaveLength(bath.rules.length + 2);
+  expect(ScenarioContent.safeParse(content).success).toBe(true);
+});
+
+test('a secret that was open for a moment gets its ways back, and what was written meanwhile stays', () => {
+  const open = edits.setSecret('fear_of_falling', false)(bath);
+  const later = edits.write(['text', 'en', 'title'], 'Another name')(open);
+  const again = edits.undo(bath, open)(later);
+  expect(again).toEqual(edits.write(['text', 'en', 'title'], 'Another name')(bath));
 });
 
 test('an open fact has no way out left, and an empty box leaves no line behind', () => {

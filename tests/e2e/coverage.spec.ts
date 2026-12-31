@@ -49,6 +49,15 @@ test('a goal is added and changed, and two people who change it at once choose',
   await other.getByLabel('The goal, in a few words').fill(`${name}, twice`);
   await other.getByRole('button', { name: 'Save' }).click();
   await expect(other.getByText(`The goal now says “${name}, twice”.`)).toBeVisible();
+  // They also wrote it in Hindi, which this page does not show.
+  const { items } = await (await other.request.get('/api/v1/goals')).json();
+  const theirs = items.find(({ text }: { text: { en?: string } }) => text.en === `${name}, twice`);
+  const hindi = { rev: theirs.rev, text: { ...theirs.text, hi: 'दार वाजवून आत जाते' } };
+  const { antiForgery } = await (await other.request.get('/api/v1/me')).json();
+  const origin = new URL(page.url()).origin;
+  const path = `/api/v1/goals/${theirs.id}`;
+  const put = await other.request.patch(path, { data: hindi, headers: { origin, 'x-anti-forgery': antiForgery } });
+  expect(await put.text()).toContain(hindi.text.hi);
   await other.close();
 
   await box.getByLabel('The goal, in a few words').fill(`${name}, and waits`);
@@ -56,6 +65,10 @@ test('a goal is added and changed, and two people who change it at once choose',
   await box.getByRole('radio', { name: 'and waits' }).check();
   await box.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText(`The goal now says “${name}, and waits”.`)).toBeVisible();
+  const after = await (await page.request.get('/api/v1/goals')).json();
+  expect(after.items.find(({ id }: { id: string }) => id === theirs.id).text).toEqual({
+    ...{ en: `${name}, and waits`, hi: hindi.text.hi },
+  });
 });
 
 test('a reviewer reads the goals and changes none, and a trainee does not come in', async ({ page, browser }) => {

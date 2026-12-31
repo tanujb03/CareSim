@@ -4,6 +4,7 @@ import { PickOne } from '@caresim/ui';
 import { useFormatter, useTranslations } from 'use-intl';
 import { useDate } from '../language/day.ts';
 import { EVENT_WORDS } from './events.ts';
+import { unsavedMarks } from './leaving.ts';
 import type { Clash } from './merge.ts';
 import type { Saving } from './saver.ts';
 
@@ -50,7 +51,7 @@ export function Clashes({ saving: { clash, content }, onChoose }: ClashesProps) 
   };
   return (
     // Either of the two can hold a secret, so the Copilot never reads this (INV-01).
-    <div className="card" data-private>
+    <div className="card" data-private {...unsavedMarks}>
       <div role="alert">
         <h2 className="work-label">{by ? say('title', { name: by }) : say('titleSomeone')}</h2>
         {time && <p>{say('says', { time })}</p>}

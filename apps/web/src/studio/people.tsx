@@ -15,6 +15,7 @@ import {
   type Fact,
   freeId,
   set,
+  setSecret,
   undo,
   write,
 } from './edits.ts';
@@ -62,6 +63,18 @@ export default function People() {
     });
     requestAnimationFrame(() => undoButton()?.focus());
   };
+  /** What opening a secret took away: the ways in which it came out. Whoever changes their mind gets them back. */
+  const opened = useRef(new Map<string, { before: ScenarioContent; after: ScenarioContent }>());
+  const open = (id: string) =>
+    change((before) => {
+      const after = setSecret(id, false)(before);
+      opened.current.set(id, { before, after });
+      return after;
+    });
+  const hide = (id: string) => {
+    const last = opened.current.get(id);
+    change(last ? undo(last.before, last.after) : setSecret(id, true));
+  };
   const fact = facts.find(({ id }) => id === chosen);
   return (
     <div className="cols-side">
@@ -91,7 +104,14 @@ export default function People() {
       </div>
       <aside data-private>
         {fact ? (
-          <FactPanel key={fact.id} fact={fact} heading={beside} onDrop={() => drop(fact.id)} />
+          <FactPanel
+            key={fact.id}
+            fact={fact}
+            heading={beside}
+            onDrop={() => drop(fact.id)}
+            onOpen={() => open(fact.id)}
+            onHide={() => hide(fact.id)}
+          />
         ) : gone ? (
           <div role="status">
             <p>{t('fact.gone')}</p>
@@ -257,7 +277,7 @@ function Known({ name, place, facts, chosen, onChoose, of }: KnownProps) {
   };
   return (
     <div data-private>
-      <h3 className="heading">{t('knows', { name })}</h3>
+      <h3 className="heading mb-2">{t('knows', { name })}</h3>
       {!seesSecrets && <p className="small soft">{t('place')}</p>}
       <ul className="list">
         {facts.map(({ id, visibility }) => {

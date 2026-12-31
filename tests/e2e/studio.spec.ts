@@ -217,6 +217,11 @@ test('a removed fact can be brought back, with all that belongs to it', async ({
   await page.getByRole('button', { name: 'Undo' }).press('Enter');
   await expect(words(page)).toHaveValue(/glances at the bathroom door/);
   await expect(page.getByLabel('Opens when they')).toHaveCount(2);
+  // The same when a secret is opened by mistake.
+  await page.getByRole('radio', { name: 'Open' }).check();
+  await expect(page.getByLabel('Opens when they')).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Secret' }).check();
+  await expect(page.getByLabel('Opens when they')).toHaveCount(2);
 });
 
 test('a line is written beside the same line in the other languages, and no letter is cut', async ({ page }) => {
@@ -277,6 +282,12 @@ test('a goal of the centre is written, added, and shown by what a trainee does',
   await expect(page.getByText('Saved just now')).toBeVisible();
   await page.reload();
   await expect(row).toContainText('2 things can show it');
+  await row.getByRole('button').click();
+  await page.getByRole('button', { name: 'Remove this goal' }).click();
+  await expect(page.getByText('The goal is removed.')).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).press('Enter');
+  await expect(row).toContainText('2 things can show it');
 });
 
 test('five planted mistakes: each is found while somebody writes, and its link leads to the field that mends it', async ({
@@ -300,6 +311,8 @@ test('five planted mistakes: each is found while somebody writes, and its link l
   // 3: the secret stands in what the trainee reads before the door. 4: Marathi has no line for one moment.
   await tab('Words');
   await page.getByRole('button', { name: /^Willing, Marathi:/ }).click();
+  // The focus goes to the heading first. A test types faster than that, and nobody else.
+  await expect(page.locator('h2:focus')).toBeVisible();
   await page.getByRole('textbox', { name: 'Prepared line' }).fill('');
   // 5: nothing shows a goal.
   await tab('Goals');
