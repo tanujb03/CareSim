@@ -60,12 +60,13 @@ export function createSentences({ content, told, language, words }: About) {
       // Only what is done with the hands can be announced before it is done.
       return one.event === ANNOUNCED || isOwn ? `${why(one)} ${words.announced}` : why(one);
     },
-    /** Nothing for an event of an author's own: the answer has to name its ID, and that could tell a secret. */
+    /** Without the ID of an event of an author's own: that could tell a secret. Its name stands there if it tells none. */
     moment({ turn, did, better, trust, steps }: Moment) {
-      if (!isOfLibrary(did) || !isOfLibrary(better)) return undefined;
-      const could = of(words.better, better)?.could;
+      const could = isOfLibrary(better) ? of(words.better, better)?.could : named(better, words.own.could);
       return {
-        ...{ turn, did, better, didText: title(did) },
+        ...{ turn, didText: title(did) },
+        ...(isOfLibrary(did) ? { did } : {}),
+        ...(isOfLibrary(better) ? { better } : {}),
         ...(could === undefined ? {} : { betterText: could }),
         ...{ trustBefore: trust.before, trustAfter: trust.after, trustCould: trust.could },
         ...(steps.after === undefined ? {} : { stepsAfter: steps.after }),

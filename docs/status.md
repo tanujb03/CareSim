@@ -92,7 +92,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | No open visit is marked `contentSuspended` when its scenario is paused, so the page of a visit shows no notice (design 19). The visit itself can be finished, and a test says so | S2-05, S3-06 | S2-08, both |
 | The picture of Quality is older than its words | S2-09 | Made again when the pictures are |
 | The picture of PathNotTaken is older than its words | S2-04 | Made again when the pictures are |
-| The debrief has no field for the steps to the main ending, so some moments cannot be explained yet | S2-03 | S3-08, two optional fields |
 | Numbers said in words, such as "nine eight two", are not hidden before a turn is saved. Digits of every script are | S3-02.5 | An accepted limit |
 | If the database falls silent while a turn is saved, MongoDB can hold the attempt for 60 to 90 s, 78 measured twice. The same turn sent again hears "We can't save right now" until then, and is saved once | S3-02.2 | It stays |
 | The checker's sentences are the design's, and name nothing. The screen shows friendlier ones, but only for three codes | S2-02 | S2-06, words from the lead |

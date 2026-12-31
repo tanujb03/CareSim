@@ -198,7 +198,7 @@ test.for([
 );
 
 test('INV-01: an author’s own event whose ID or name holds a secret never told is left out, with its reasons', async () => {
-  const [start, en, hi] = [startState(FLOOR), FLOOR.text['en'], FLOOR.text['hi']];
+  const [start, en, hi] = [startState(FLOOR), FLOOR.text.en, FLOOR.text.hi];
   if (!en || !hi) throw new Error('The scenario has no words');
   const [byId, byName, harmless] = ['said_the_leg_hurts', 'guessed', 'sang_a_song'] as const;
   const quotes = { [byId]: 'there it hurts', [byName]: 'I know why', [harmless]: 'la la' };

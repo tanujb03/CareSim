@@ -4,6 +4,8 @@ import { assignmentsRoutes } from './modules/assignments/routes.ts';
 import { createAssignments } from './modules/assignments/service.ts';
 import { centresRoutes } from './modules/centres/routes.ts';
 import { createCentres } from './modules/centres/service.ts';
+import { debriefRoutes } from './modules/debrief/routes.ts';
+import { createDebrief } from './modules/debrief/service.ts';
 import { frameworkRoutes } from './modules/framework/routes.ts';
 import { createFramework } from './modules/framework/service.ts';
 import { identityRoutes } from './modules/identity/routes.ts';
@@ -40,6 +42,7 @@ export const createHandlers = (parts: Parts): Handlers => {
     ...studioRoutes(studio),
     ...assignmentsRoutes(createAssignments(parts)),
     ...practiceRoutes(practice),
+    ...debriefRoutes(createDebrief(parts)),
     ...platformRoutes(parts.db),
   };
 };
