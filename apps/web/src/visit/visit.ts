@@ -391,7 +391,8 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
       if (text !== undefined && !mine.signal.aborted) keys.dropUnsaved(id);
     } catch (error) {
       if (text === undefined) throw error;
-      if (standing.at !== 'here') return;
+      // The visit was left, moved or ended meanwhile, and that has already settled what becomes of the words.
+      if (mine.signal.aborted || standing.at !== 'here') return;
       keys.keepUnsaved(id, { turnId, n, text, isBack: true });
       mark({ back: { text, error } });
     } finally {
@@ -435,12 +436,12 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
       }
     }
   }
-  const step = async (name: 'attempts.pause' | 'attempts.resume', emergency = false): Promise<Full | undefined> => {
+  const step = async (name: 'attempts.pause' | 'attempts.resume'): Promise<Full | undefined> => {
     let answer: AttemptView | undefined;
     await asActive(async (extra) => {
       answer =
         name === 'attempts.pause'
-          ? await send(name, { params: { id }, body: emergency ? { break: false, emergency } : { break: true } }, extra)
+          ? await send(name, { params: { id }, body: { break: true } }, extra)
           : await send(name, { params: { id } }, extra);
     });
     return answer && !('elsewhere' in answer) ? answer : undefined;
@@ -590,18 +591,36 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     },
     /**
      * "A real person needs help now". Nothing is waited for, and it is asked again until the server has stopped the visit.
-     * The page with the number to call does not wait for this.
+     * The page with the number to call does not wait for this, and going on to another page does not end it.
      */
     async stopForHelp(): Promise<void> {
       if (standing.at !== 'here' || isOver(standing.attempt)) return;
       // From here on nothing is said for them, and no pause is asked for.
       drop();
       show({ at: 'here', attempt: standing.attempt });
-      await untilDone(
-        () => standing.at === 'here' && !isOver(standing.attempt),
-        () => step('attempts.pause', true),
-      );
-      if (standing.at === 'here' && isOver(standing.attempt)) close(standing.attempt);
+      const mine = work;
+      const device = keys.of(id);
+      const body = { break: false, emergency: true } as const;
+      const never = new AbortController().signal;
+      for (let failures = 0; ; failures++) {
+        try {
+          const answer = await send('attempts.pause', { params: { id }, body }, { device });
+          if (!mine.signal.aborted && !('elsewhere' in answer)) close(answer);
+          return;
+        } catch (error) {
+          const code = codeOf(error);
+          const passes = troubleOf(error, failures);
+          if (passes) await waitFor(passes.wait, { signal: never, orOnline: code === 'UNREACHABLE' });
+          else if (mine.signal.aborted) return;
+          else if (code === 'DEVICE_MOVED') return lose(error);
+          else if (isNotTheirs(error)) return fail(error);
+          else {
+            await catchUp().catch(() => undefined);
+            if (standing.at === 'here' && isOver(standing.attempt)) close(standing.attempt);
+            return;
+          }
+        }
+      }
     },
 
     /** Finishing or giving up, with the code of a person's own press. */

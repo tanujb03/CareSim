@@ -13,10 +13,10 @@ const HURTS = { ...said, text: 'Something that hurts' };
 const stopped = (turns: object[], more: object = {}) =>
   ({ status: 'stopped', kind: 'free', turns, ...more }) as unknown as Attempt;
 
-const open = async (attempt?: Attempt) => {
+const open = async (attempt?: Attempt, isAsked = false) => {
   render(
     <Words language="en" messages={await loadMessages('en')}>
-      <Stopped attempt={attempt} />
+      <Stopped attempt={attempt} isAsked={isAsked} />
     </Words>,
   );
 };
@@ -39,6 +39,14 @@ test('a real emergency looks the same by the link and by words, whatever was sai
     expect(screen.queryByText('Sit, then.')).toBeNull();
     cleanup();
   }
+});
+
+test('whoever has asked for real help keeps the number, however the visit ended in that moment', async () => {
+  await open(stopped([ANSWERED, HURTS]), true);
+  expect(number()).toBe('tel:112');
+  cleanup();
+  await open({ ...stopped([ANSWERED]), status: 'completed' }, true);
+  expect([number(), hasStopped()]).toEqual(['tel:112', false]);
 });
 
 test('words that hurt: no number to call, and for a set visit that the trainer is told', async () => {

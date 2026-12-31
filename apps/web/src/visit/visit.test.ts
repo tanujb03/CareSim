@@ -751,6 +751,41 @@ describe('INV-08 what somebody says is never lost, and sent again with the same 
       expect(sent).toHaveLength(count);
     });
 
+    test('real help: going to another page before the server knows it does not end the asking', async () => {
+      const { visit, all, sent, close } = await here({ 'attempts.pause': fails('UNREACHABLE') });
+      const stopped = visit.stopForHelp();
+      await vi.advanceTimersByTimeAsync(100);
+      close();
+      all['attempts.pause'] = over('stopped');
+      await wait(stopped, 10_000);
+      const asked = sent.filter(({ id }) => id === 'attempts.pause');
+      expect(asked).toEqual([1, 2].map(() => ({ id: 'attempts.pause', key: KEY })));
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(sent.filter(({ id }) => id === 'attempts.pause')).toHaveLength(2);
+    });
+
+    test('INV-07 given up while the page still asks what became of the words: they do not come back', async () => {
+      const { visit, all, sent } = await here({ 'attempts.turn': fails('INTERNAL') });
+      // The second time it fails, the words would go back to the person, once this is known.
+      let isKnown = () => {};
+      const asks = () => sent.filter(({ id }) => id === 'attempts.savedTurn').length;
+      const noSuchTurn = () => new CallFailed('NOT_FOUND', 'x');
+      all['attempts.savedTurn'] = () => {
+        if (asks() === 1) throw noSuchTurn();
+        return new Promise((_, no) => {
+          isKnown = () => no(noSuchTurn());
+        });
+      };
+      void visit.say(SAID);
+      await vi.advanceTimersByTimeAsync(2100);
+      expect(asks()).toBe(2);
+      all['attempts.abandon'] = over('abandoned');
+      await visit.end('attempts.abandon', 'code');
+      isKnown();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(everything(visit)).not.toContain(SAID.text);
+    });
+
     test('real help after the end changes nothing, and another device keeps the visit', async () => {
       const { visit, all, now } = await here({ 'attempts.pause': fails('INVALID_STATE', { status: 'completed' }) });
       all['attempts.get'] = over('completed');

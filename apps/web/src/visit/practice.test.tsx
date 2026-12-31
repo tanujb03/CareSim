@@ -63,7 +63,7 @@ const visit = {
   goBack: vi.fn(async () => show({ resting: undefined, attempt: { ...now.attempt, status: 'active' } })),
   tryNow: vi.fn(),
   end: vi.fn(),
-  quiet: async () => {},
+  quiet: vi.fn(async () => {}),
 } as unknown as Visit;
 
 /** What the page around it is told. */
@@ -413,6 +413,58 @@ describe('leaving', () => {
     await pass(100);
     expect(visit.end).not.toHaveBeenCalled();
     expect([over, went]).toEqual([[], []]);
+  });
+
+  test('INV-10 whoever goes back while the page still waits for his answer has changed their mind', async () => {
+    const asked = vi.fn(() => new Promise(() => {}));
+    vi.stubGlobal('fetch', asked);
+    for (const [then, isSent] of [
+      [undefined, true],
+      ['Go back to him', false],
+      ['Keep my place', false],
+    ] as const) {
+      for (const end of ['Finish now and see how it went', 'Give up this visit']) {
+        asked.mockClear();
+        let hasAnswered = () => {};
+        vi.mocked(visit.quiet).mockImplementationOnce(() => new Promise((quiet) => (hasAnswered = quiet)));
+        await open(GONE);
+        await press('Leave the visit');
+        // As the browser marks it when a person presses.
+        const click = new MouseEvent('click', { bubbles: true });
+        Object.defineProperty(click, 'isTrusted', { value: true });
+        await act(async () => void fireEvent(screen.getByRole('button', { name: end }), click));
+        expect(asked).not.toHaveBeenCalled();
+        if (then) await press(then);
+        await act(async () => hasAnswered());
+        await act(async () => void (await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(isSent ? 1 : 0))));
+        cleanup();
+      }
+    }
+  });
+
+  test('the page stays until they are gone, and nothing on it can be pressed twice', async () => {
+    await open(GONE);
+    vi.mocked(visit.rest).mockImplementationOnce(async () => {
+      await show({ resting: true });
+      return new Promise(() => {});
+    });
+    await press('Leave the visit');
+    await press('Keep my place');
+    await press('Keep my place');
+    await press('Go back to him');
+    expect(screen.getByText('Leave Mr. Joshi?')).toBeTruthy();
+    expect([went, vi.mocked(visit.rest).mock.calls.length]).toEqual([[], 1]);
+  });
+
+  test('going back, one is at the button that one came from', async () => {
+    const at = () => document.activeElement?.getAttribute('data-control');
+    await open(GONE);
+    await press('Leave the visit');
+    await press('Go back to him');
+    expect(at()).toBe('practice.leave');
+    await press('Break');
+    await press('Go back to him');
+    expect(at()).toBe('practice.break');
   });
 });
 

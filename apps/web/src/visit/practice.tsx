@@ -1,5 +1,5 @@
 'use client';
-import { control } from '@caresim/copilot';
+import { type ControlName, control } from '@caresim/copilot';
 import { Room, warmthOf } from '@caresim/scene';
 import { BodyCue, Button, DemoLabel, LightbulbIcon, SpokenLine } from '@caresim/ui';
 import { useRouter } from 'next/navigation';
@@ -58,10 +58,12 @@ export function Practice({ now, visit, onOver, onHelp }: PracticeProps) {
   useEffect(() => {
     if (isEnded) onOver();
   }, [isEnded, onOver]);
-  const rests = !over && isResting(now) && !isLeaving;
   const [asked, setAsked] = useState(false);
   const stay = useCallback(() => setAsked(false), []);
-  const asks = asked && !rests && !over && !isLeaving;
+  // Leaving begins a break too. Until they are gone, the page they pressed on stays.
+  const asks = asked && !over && (isLeaving || !isResting(now));
+  const rests = !over && !asks && isResting(now);
+  const root = useBackTo(asks ? 'practice.leave' : rests ? 'practice.break' : undefined);
 
   // A line that was there when the page opened does not come in once more.
   const [first] = useState(line.key);
@@ -96,6 +98,7 @@ export function Practice({ now, visit, onOver, onHelp }: PracticeProps) {
   );
   return (
     <div
+      ref={root}
       className="visit wall"
       data-view={wide ? 'wide' : isTyping ? 'typing' : 'talking'}
       data-cramped={isTyping && free ? '' : undefined}
@@ -122,15 +125,17 @@ export function Practice({ now, visit, onOver, onHelp }: PracticeProps) {
         <Break
           attempt={attempt}
           told={told}
+          isLeaving={isLeaving}
           onGoBack={() => {
+            if (isLeaving) return;
             stay();
             void visit.goBack();
           }}
-          onStop={() => void leave()}
+          onStop={() => void (isLeaving || leave())}
           onHelp={onHelp}
         />
       ) : asks ? (
-        <Leave now={now} visit={visit} onKeep={() => void leave()} onGoBack={stay} onFinished={onOver} />
+        <Leave {...{ now, visit, isLeaving }} onKeep={() => void leave()} onGoBack={stay} onFinished={onOver} />
       ) : (
         <>
           {!isTyping && (
@@ -190,6 +195,17 @@ export function Practice({ now, visit, onOver, onHelp }: PracticeProps) {
       )}
     </div>
   );
+}
+
+/** Once a sheet closes, whoever uses a keyboard or a screen reader is back at the button that opened it. */
+function useBackTo(opener: ControlName | undefined) {
+  const root = useRef<HTMLDivElement>(null);
+  const last = useRef(opener);
+  useEffect(() => {
+    if (!opener && last.current) root.current?.querySelector<HTMLElement>(`[data-control="${last.current}"]`)?.focus();
+    last.current = opener;
+  }, [opener]);
+  return root;
 }
 
 /** Leaving stops the time first, so that the visit waits for them (Screens, Leave: "Keep my place"). */

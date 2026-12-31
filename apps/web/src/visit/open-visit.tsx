@@ -30,7 +30,9 @@ export default function OpenVisit({ id }: { id: string }) {
   const [isDone, setDone] = useState(false);
   const onOver = useCallback(() => setDone(true), []);
 
-  const needsHelp = path === `${address}/stop` && !(over && attempt.status !== 'stopped');
+  // He may have ended the visit in the very moment they asked for help. The number to call stays all the same.
+  const [isAsked, setAsked] = useState(false);
+  const needsHelp = path === `${address}/stop` && (isAsked || !over || attempt.status === 'stopped');
   const isStopped = needsHelp || attempt?.status === 'stopped';
   const isAfter = over && !isStopped && (!wasOpen || isDone);
   const is = isStopped ? `${address}/stop` : isAfter ? `${address}/after` : address;
@@ -44,7 +46,7 @@ export default function OpenVisit({ id }: { id: string }) {
     if (needsHelp && isHere) void visit.stopForHelp();
   }, [needsHelp, isHere, visit]);
 
-  if (isStopped) return <Stopped attempt={attempt} />;
+  if (isStopped) return <Stopped attempt={attempt} isAsked={isAsked && needsHelp} />;
   return (
     <VisitFrame standing={standing} visit={visit}>
       {(now) =>
@@ -55,7 +57,10 @@ export default function OpenVisit({ id }: { id: string }) {
             now={now}
             visit={visit}
             onOver={onOver}
-            onHelp={() => window.history.pushState(null, '', `${address}/stop`)}
+            onHelp={() => {
+              setAsked(true);
+              window.history.pushState(null, '', `${address}/stop`);
+            }}
           />
         )
       }

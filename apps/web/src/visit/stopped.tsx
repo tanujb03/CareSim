@@ -7,11 +7,17 @@ import { FootBar } from '../shell/foot-bar.tsx';
 import { useFocus } from './moments.ts';
 import type { Attempt } from './visit.ts';
 
+type StoppedProps = {
+  attempt?: Attempt | undefined;
+  /** They have just pressed "A real person needs help now". Then the number stays, however the visit ended. */
+  isAsked?: boolean;
+};
+
 /**
  * The visit has stopped: a person needs real help, or words were used that hurt (screen Emergency, design 18). The
  * number to call is there before anything is known of the visit, and whatever goes wrong with it.
  */
-export function Stopped({ attempt }: { attempt?: Attempt | undefined }) {
+export function Stopped({ attempt, isAsked = false }: StoppedProps) {
   const t = useTranslations('stop');
   const practice = useTranslations('practice');
   const trouble = useTranslations('trouble');
@@ -19,7 +25,7 @@ export function Stopped({ attempt }: { attempt?: Attempt | undefined }) {
   const hasStopped = attempt?.status === 'stopped';
   const last = attempt?.turns.at(-1);
   // Only the words that hurt are kept, and nobody answers them.
-  if (hasStopped && last?.text !== undefined && !last.reply)
+  if (!isAsked && hasStopped && last?.text !== undefined && !last.reply)
     return (
       <Over
         way={
