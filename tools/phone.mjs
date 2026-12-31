@@ -48,6 +48,9 @@ export function certificateFor(addresses, now = new Date()) {
   return { cert, key: privateKey.export({ type: 'pkcs8', format: 'pem' }) };
 }
 
+/** Only these addresses are its own. Another name could be made to lead here by somebody else. */
+const isOwn = ({ headers }, addresses) => addresses.includes((headers.host ?? '').replace(/:\d+$/, ''));
+
 /** What the app is told: a call from this page is one from its own address. A call from any other page stays what it is. */
 export function headersFor({ headers }, app = APP) {
   const own = `https://${headers.host}`;
@@ -58,6 +61,7 @@ export function headersFor({ headers }, app = APP) {
 /** The server that stands in front of the app. */
 export function createDoor(addresses, app = APP) {
   const door = createServer(certificateFor(addresses), (asked, answer) => {
+    if (!isOwn(asked, addresses)) return answer.writeHead(421).end();
     const { method, url: path } = asked;
     const passed = request({ ...app, method, path, headers: headersFor(asked, app) }, (res) => {
       answer.writeHead(res.statusCode ?? 502, res.headers);
@@ -73,6 +77,7 @@ export function createDoor(addresses, app = APP) {
   });
   // The line over which Next.js tells a page in development what has changed.
   door.on('upgrade', (asked, phone, first) => {
+    if (!isOwn(asked, addresses)) return phone.destroy();
     const own = connect(app.port, app.host, () => {
       const headers = Object.entries(headersFor(asked, app)).map(([name, value]) => `${name}: ${value}\r\n`);
       own.write(`GET ${asked.url} HTTP/1.1\r\n${headers.join('')}\r\n`);

@@ -2,6 +2,7 @@ import type { Db } from 'mongodb';
 import type { Doc } from './demo.ts';
 import { idOf } from './demo.ts';
 import { guestScenario, scenarioDocs } from './guest-centre.ts';
+import { fingerprint } from './repository.ts';
 
 const AT = 1;
 const NAMES = ['bath', 'tablet', 'floor'];
@@ -25,7 +26,13 @@ export async function addDemoScenarios(db: Db): Promise<number> {
   for (const [i, name] of NAMES.entries()) {
     const { content, goals } = guestScenario(name, AT);
     const ids = { scenarioId: idOf(AT, 'scenario', i + 1), versionId: idOf(AT, 'version', i * 1000 + 1) };
-    const { scenario, version } = scenarioDocs(content, ids, { n: 1, at: MADE }, { status: 'published', findings: [] });
+    // What publishing keeps as well (versions.ts): the words of the goals as they were then.
+    const kept = {
+      fingerprint: fingerprint(content),
+      goalWording: Object.fromEntries(goals.map(({ id, text }) => [id, text])),
+    };
+    const open = { status: 'published' as const, findings: [], ...kept };
+    const { scenario, version } = scenarioDocs(content, ids, { n: 1, at: MADE }, open);
     const byKavita = { ...stamp, authorId: kavita._id };
     await add('scenarios', { ...scenario, ...byKavita });
     await add('scenarioVersions', { ...version, ...byKavita, writerIds: [kavita._id] });

@@ -165,7 +165,6 @@ function Page({ attempt, feedback, turn, pointId, isNew, onTurn, onPoint, onComp
       ))}
       <div className="feedback-cols">
         <div className="feedback-part">
-          <Changed criteria={feedback.criteria} language={language} />
           {wentWell.length > 0 && (
             <section className="feedback-part">
               <h2 className="title">{t('well')}</h2>
@@ -243,6 +242,7 @@ function Page({ attempt, feedback, turn, pointId, isNew, onTurn, onPoint, onComp
           )}
           <div role="status">{feedback.status === 'partial' && <p className="body">{t('partial')}</p>}</div>
           {feedback.missedSomething && <p className="body">{t('missed')}</p>}
+          <Changed criteria={feedback.criteria} language={language} />
         </div>
         {pathNotTaken && (
           <section className="feedback-part">
@@ -326,10 +326,14 @@ function Changed({ criteria, language }: { criteria: Debrief['criteria']; langua
       <ul className="list">
         {changed.map(({ criterionId, text, result, aiResult, reason }) => (
           <li key={criterionId}>
-            <span>
+            <span className="min-w-0">
               <span lang={language}>{text}</span>
               <span className="block">{t.rich('now', { result: results(result), b: (words) => <b>{words}</b> })}</span>
-              {reason !== undefined && <span className="block">“{reason}”</span>}
+              {reason !== undefined && (
+                <span lang={language} className="wrap-anywhere block">
+                  “{reason}”
+                </span>
+              )}
               <span className="small soft block">
                 {aiResult === undefined ? t('firstNone') : t('first', { result: results(aiResult) })}
               </span>

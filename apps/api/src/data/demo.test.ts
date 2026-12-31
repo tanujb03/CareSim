@@ -4,9 +4,11 @@ import { isOnThisComputer } from '../local.ts';
 import { hashSecret } from '../modules/identity/secrets.ts';
 import { newPhone, PASSWORD, type Phone, PIN, signInServer } from '../test/people.ts';
 import { testDatabase } from '../test/server.ts';
+import type { VersionDoc } from './collections.ts';
 import { addDemo } from './demo.ts';
 import { addDemoScenarios } from './demo-scenarios.ts';
 import { COLLECTION_NAMES, migrate } from './migrations.ts';
+import { fingerprint } from './repository.ts';
 
 const database = await testDatabase();
 const { db } = database;
@@ -64,6 +66,15 @@ test('INV-04 the three scenarios can be set and copied at once, and adding them 
   const goals = await all(kavita, '/goals');
   for (const { id: used, kind } of version.content.criteria)
     if (kind !== 'official') expect(goals.map((one: { id: string }) => one.id)).toContain(used);
+  // As publishing leaves it: whoever changes a goal later changes no word of a published version.
+  const ofCentre = (await db.collection<{ _id: string }>('goals').find().toArray()).map(({ _id }) => _id);
+  const saved = await db.collection('scenarioVersions').find<VersionDoc>({ n: 1, findingsAre: 'full' }).toArray();
+  expect(saved).toHaveLength(3);
+  for (const { content, fingerprint: print, goalWording = {} } of saved) {
+    expect(print).toBe(fingerprint(content));
+    const used = content.criteria.map((one) => one.id).filter((one) => ofCentre.includes(one));
+    expect(Object.keys(goalWording).sort()).toEqual(used.sort());
+  }
   // The other centre sees none of them.
   expect(await all(await signedIn('kishor@example.org'), '/scenarios')).toEqual([]);
 });

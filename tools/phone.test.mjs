@@ -31,9 +31,9 @@ test('an answer comes through as it is, with its cookies, and an app that is off
   const door = createDoor(['127.0.0.1'], { host: 'localhost', port: app.address().port });
   await new Promise((done) => door.listen(0, '127.0.0.1', done));
   const { port } = door.address();
-  const post = () =>
+  const post = (host = `127.0.0.1:${port}`) =>
     new Promise((done, fail) => {
-      const headers = { origin: `https://127.0.0.1:${port}` };
+      const headers = { host, origin: `https://${host}` };
       const asked = request(
         { host: '127.0.0.1', port, method: 'POST', path: '/x', headers, rejectUnauthorized: false },
         (res) => {
@@ -50,6 +50,8 @@ test('an answer comes through as it is, with its cookies, and an app that is off
   const { status, headers, body } = await post();
   expect([status, body, headers['set-cookie']]).toEqual([201, 'नमस्ते', ['a=1; Secure', 'b=2']]);
   expect(headers['x-origin']).toBe(`http://localhost:${app.address().port}`);
+  // A name that somebody else made lead to this computer.
+  expect(await post(`evil.example:${port}`)).toMatchObject({ status: 421, body: '' });
   await new Promise((done) => {
     app.close(done);
     app.closeAllConnections();
