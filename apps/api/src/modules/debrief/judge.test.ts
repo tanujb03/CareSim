@@ -184,6 +184,14 @@ const against: [string, readonly Step[], Says][] = [
       points: [{ ...POINT, quote: 'You do not like it' }],
     },
   ],
+  [
+    'a point whose words share only one with those that the rules call good',
+    [HELLO, { text: 'You do not like it at all.', hears: { acknowledged_feeling: 'You do not like it' } }],
+    {
+      goals: { g1: { result: 'partly_shown', evidence: [{ turn: 1, quote: 'Dadaji' }] } },
+      points: [{ ...POINT, quote: 'like it at all' }],
+    },
+  ],
   ['two points that ask for the same', [HELLO, SHORT, SHORT], missed([POINT, { ...POINT, turn: 3 }])],
   ['a better step that shows another goal', [HELLO, SHORT], missed([{ ...POINT, instead: 'offered_choice' }])],
 ];
@@ -306,10 +314,12 @@ test('the name of the centre stays here, also where the centre wrote it into a g
   const { en = {} } = BATH.text;
   const events = { ...en.events, asked_permission: { meaning: 'Asks first, as at Shakti Care.' } };
   const content = { ...BATH, text: { ...BATH.text, en: { ...en, briefing: 'A day at Shakti Care.', events } } };
-  const goalWords = new Map(goals.map((id) => [id, 'Speaks as at Shakti Care.']));
-  const { sent } = await feedbackOn([HELLO, ORDER], {}, content, goalWords);
-  expect(sent.length).toBeGreaterThan(0);
-  expect(JSON.stringify(sent[0]?.messages)).not.toContain('Shakti');
+  const goalWords = new Map(goals.map((id) => [id, 'Shakti carers knock. Speaks as at Shakti Care.']));
+  const answers = { judges: [missed([POINT])], hears: HEARS };
+  const { sent } = await feedbackOn([HELLO, SHORT], answers, content, goalWords);
+  // The judge, and the Listener for the better line.
+  expect(sent.length).toBeGreaterThan(1);
+  expect(JSON.stringify(sent.map(({ messages }) => messages))).not.toContain('Shakti');
 });
 
 test('INV-01: no AI hears of an event whose name tells a secret, and none writes a line for it', async () => {
@@ -324,4 +334,8 @@ test('INV-01: no AI hears of an event whose name tells a secret, and none writes
   const { sent, debrief } = await feedbackOn([{ text: 'Ha ha ha.', hears: { laughed: 'Ha ha ha' } }], {}, content);
   expect(JSON.stringify(sent)).not.toMatch(/the.fall/);
   expect(debrief.points[0]).not.toHaveProperty('better');
+  // Nor does the Listener, when it hears a better line for something else.
+  const other = await feedbackOn([HELLO, SHORT], { judges: [missed()], hears: HEARS }, content);
+  expect(other.calls.length).toBeGreaterThan(1);
+  expect(JSON.stringify(other.sent)).not.toMatch(/the.fall/);
 });

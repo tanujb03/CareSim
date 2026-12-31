@@ -10,7 +10,6 @@ import {
   type PathNotTaken,
   type Seen,
   shareWords,
-  wordsOf,
 } from '@caresim/engine';
 import type { AttemptDoc, Happened, RulesPart, TurnDoc } from '../../data/collections.ts';
 import { newId } from '../../ids.ts';
@@ -113,12 +112,6 @@ function goodOnes(content: ScenarioContent, clear: readonly Seen[], isTelling: (
   return inOrder(onceEach(best).slice(0, MOST)).map((one) =>
     asHappened({ ...one, rules: cameToSomething(one) ? one.rules.filter((rule) => !ends.has(rule)) : [] }),
   );
-}
-
-/** One of the two is a part of the other, word by word. Nothing is a part of nothing. */
-export function overlap(a: string, b: string): boolean {
-  const [one, other] = [` ${wordsOf(a).join(' ')} `, ` ${wordsOf(b).join(' ')} `];
-  return one.includes(other) || other.includes(one);
 }
 
 /** What to work on: each mistake once, where it did most. What is unsafe comes first, then what cost most trust. */

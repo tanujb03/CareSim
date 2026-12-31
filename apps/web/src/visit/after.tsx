@@ -37,6 +37,8 @@ export function After({ attempt }: { attempt: Attempt }) {
   const mustRate = answer !== undefined && 'selfRatingNeeded' in answer;
   const given = answer !== undefined && !('selfRatingNeeded' in answer) ? answer : undefined;
   const isReady = given !== undefined && !isPreparing(given) && !given.nothingSaid;
+  // First what they think. Where nothing is asked, or it cannot be known, nobody has to wait for it.
+  const mayRead = given !== undefined || status === 'abandoned' || (answer === undefined && error !== null);
   const isCounted = attempt.kind === 'assigned' && attempt.mode === 'independent';
   return (
     <div className="flex min-h-dvh flex-col">
@@ -80,7 +82,7 @@ export function After({ attempt }: { attempt: Attempt }) {
           {isCounted && !usesTry(attempt) && <p className="body">{t('noTry')}</p>}
           {error && answer === undefined && <p className="body">{problem(error)}</p>}
         </div>
-        {!mustRate && (
+        {mayRead && (
           <div className="max-w-[var(--width-text)]">
             <Button
               control={control('after.read')}
@@ -91,7 +93,7 @@ export function After({ attempt }: { attempt: Attempt }) {
             />
           </div>
         )}
-        {!mustRate && isReading && <Said attempt={attempt} />}
+        {mayRead && isReading && <Said attempt={attempt} />}
       </div>
       {!mustRate && (
         <FootBar>

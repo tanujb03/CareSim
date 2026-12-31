@@ -72,9 +72,12 @@ export function debriefWork({ db, ai }: { readonly db: Db; readonly ai: Ai }): J
     };
     // The limit holds for all tries together (INV-18).
     const budget = { left: MOST_CALLS - (job.tries > 1 ? (visit.doc?.aiCalls ?? 0) : 0) };
+    const spent = (aiCalls: number) =>
+      debriefs.noteIf(scope, firstVersion(id)._id, { byAi: { $exists: false } }, { aiCalls });
+    // All of them count until we know better: the server may stop in the middle.
+    await spent(MOST_CALLS);
     const part = await judgeVisit(ai, about, budget).catch(async (error) => {
-      const { _id } = firstVersion(id);
-      await debriefs.noteIf(scope, _id, { byAi: { $exists: false } }, { aiCalls: MOST_CALLS - budget.left });
+      await spent(MOST_CALLS - budget.left);
       throw error;
     });
     return async (session) => {

@@ -7,7 +7,6 @@ import { linesOf } from '../practice/said.ts';
 import { tellsUntold } from '../practice/untold.ts';
 import { lineIn } from '../practice/view.ts';
 import type { Visit } from './judge.ts';
-import { overlap } from './pick.ts';
 
 // What an AI says about a visit is a claim. Here each part of it is held against the words that were really said, and
 // against what the rules have found (SDD 10.3). What does not pass is left out, or becomes "not enough evidence".
@@ -107,8 +106,14 @@ export function checkJudged({ goals, points, lines }: Judged, about: About): Che
     if (!saidIn(turn, quote) || kept.length >= room) continue;
     const result = judged.find(({ criterionId }) => criterionId === goal)?.result;
     const { shownBy = [] } = content.rubric.find(({ criterionId }) => criterionId === goal) ?? {};
+    const said = turns.find(({ n }) => n === turn)?.text ?? '';
+    const places = placesOf(said, quote);
     const isAbout = (one: { readonly turn: number; readonly quote?: string }) =>
-      one.turn === turn && one.quote !== undefined && overlap(one.quote, quote);
+      one.turn === turn &&
+      one.quote !== undefined &&
+      placesOf(said, one.quote).some((place) =>
+        places.some((other) => shareWords({ turn, place }, { turn, place: other })),
+      );
     const isAgainst =
       (result !== 'partly_shown' && result !== 'not_shown') ||
       !shownBy.includes(instead) ||

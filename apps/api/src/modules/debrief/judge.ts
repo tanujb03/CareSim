@@ -63,7 +63,7 @@ export async function judgeVisit(ai: Ai, visit: Visit, budget: Budget = { left: 
   }));
   const usual = await listeningWords(language);
   /** Written by the centre, so its own name may stand in it. */
-  const hide = (text: string) => neutral.hide(text, 'scene');
+  const hide = (text: string) => neutral.hide(text, 'centre');
   const meaning = (id: string) => ({
     id,
     means: hide(content.text.en?.events?.[id]?.meaning ?? usual[id]?.means ?? id.replaceAll('_', ' ')),
@@ -146,18 +146,22 @@ export async function judgeVisit(ai: Ai, visit: Visit, budget: Budget = { left: 
       lines.findIndex((one) => one.turn === turn),
     );
     const moment = { content, before, lines: earlier, neutral };
-    const answer = await listen(ai, listeningAt(moment, line, attempt.language), options);
+    const { events: all, scene, ...rest } = listeningAt(moment, line, attempt.language);
+    const events = all.flatMap(({ means, ...one }) =>
+      isTelling(one.id) ? [] : [{ ...one, means: means === undefined ? undefined : hide(means) }],
+    );
+    const answer = await listen(ai, { ...rest, scene: hide(scene), events }, options);
     if (!answer.ok) return false;
-    const { events } = answer.data;
+    const heard = answer.data.events;
     const isBad = (event: string) =>
       SAFETY.some((one) => one === event) || ['poor', 'unsafe'].includes(groupOf(content, event) ?? '');
     return (
-      events.some(
+      heard.some(
         ({ event, certainty, quote }) =>
           event === better && certainty === 'clear' && findQuote(line, quote) !== undefined,
       ) &&
       // Also what is only possible: a line that we recommend must leave no doubt.
-      !events.some(({ event }) => isBad(event))
+      !heard.some(({ event }) => isBad(event))
     );
   }
 }

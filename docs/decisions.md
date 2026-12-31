@@ -4,6 +4,7 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-393 | 8 | While an AI is asked for feedback, all six calls count as used. What is left is written down when it fails | Counting afterwards | A server that stops in the middle would get six new ones |
 | B-392 | 8 | Until the page with the feedback is built, the end of a visit says that the answer is saved and that the page is still being built | Showing the raw feedback there, or nothing | It is true, and a trainee is not left with a button that does nothing |
 | B-391 | 8 | The conversation can be read at the end only once they have said how it went | Offering it beside the question | The picture has only the question. What they think comes first, before they look anything up |
 | B-390 | 8 | A goal whose wording names what the patient never told is left out of the feedback too, as before the visit | Only before the visit | The same words would tell the same secret afterwards |

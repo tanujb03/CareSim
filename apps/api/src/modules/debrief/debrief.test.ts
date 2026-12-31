@@ -286,6 +286,28 @@ test('nothing that was said is in the log', () => {
   expect(lines.join('\n')).not.toMatch(/Dadaji|Get up now/);
 });
 
+test('INV-18: while an AI is asked, all six calls count as used, so a server that stops there cannot ask six more', async () => {
+  const one = await visit();
+  await one.rate();
+  await one.read();
+  const counted: Promise<unknown>[] = [];
+  const { ai } = feedbackAi({});
+  const watched = new Proxy(ai, {
+    get(from, name) {
+      const found: unknown = Reflect.get(from, name);
+      if (typeof found !== 'function') return found;
+      return (...given: unknown[]) => {
+        counted.push(db.collection('debriefs').findOne({ attemptId: one.id }));
+        return Reflect.apply(found, from, given);
+      };
+    },
+  });
+  const jobs = createJobs({ client, db, kinds: debriefWork({ db, ai: watched }), log });
+  await jobs.runDue();
+  await jobs.runDue();
+  expect((await Promise.all(counted))[0]).toMatchObject({ aiCalls: 6 });
+});
+
 test('INV-18: six calls are the limit for all tries of a feedback together, and an hour later for the next ones', async () => {
   const start = Date.now();
   const after = (seconds: number) => setNow(new Date(start + seconds * 1000));
