@@ -4,6 +4,7 @@
   gap: var(--space-6);
   align-content: center;
   min-height: 100dvh;
+  color: var(--ink);
   padding: var(--space-6) var(--space-4);
 }
 .guest-page > img {
@@ -23,12 +24,14 @@
 }
 .guest-bar {
   display: flex;
-  gap: var(--space-4);
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
   align-items: center;
   justify-content: space-between;
   padding: 0 var(--space-4);
 }
 .guest-bar p {
+  flex: 1 1 50%;
   margin: 0;
   font: var(--text-small);
 }

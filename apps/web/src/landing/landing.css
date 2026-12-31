@@ -151,6 +151,8 @@
   justify-items: start;
   min-height: 100dvh;
   padding: var(--space-8) var(--space-4);
+  /* By day also for whoever has the evening everywhere else. */
+  color: var(--ink);
 }
 .landing-stopped > * {
   max-width: var(--width-text);
@@ -163,6 +165,7 @@
   display: grid;
   grid-template-rows: 38dvh auto;
   min-height: 100dvh;
+  color: var(--ink);
 }
 .landing-close {
   position: relative;

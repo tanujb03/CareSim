@@ -286,7 +286,7 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
     },
     'and inside, with the band of a guest': async (page) => {
       await goInAs(page, 'A trainer');
-      await page.getByRole('link', { name: 'Be someone else' }).waitFor();
+      await page.getByRole('link', { name: /^Open .* visit$/ }).waitFor();
     },
   },
   '/visits': {

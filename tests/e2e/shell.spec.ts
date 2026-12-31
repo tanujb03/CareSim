@@ -5,7 +5,9 @@ import { signIn } from './people.ts';
 const ME = '**/api/v1/me';
 const OFF = 'http://localhost:3102';
 
-for (const path of Object.keys(PAGES))
+// These two need nobody: landing.spec.ts and guest.spec.ts open them without the API.
+const ALONE = ['/', '/look-around'];
+for (const path of Object.keys(PAGES).filter((path) => !ALONE.includes(path)))
   test(`with the API off, ${path} says what happened and what to do`, async ({ page }) => {
     await page.goto(OFF + path);
     await expect(page.getByRole('heading', { name: 'The house has gone quiet' })).toBeVisible();

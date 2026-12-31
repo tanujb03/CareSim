@@ -86,7 +86,10 @@ test('it picks a day, a choice of several and a switch, and says what it cannot 
 function privateIn(): RegExp[] {
   const folder = new URL('../../content/demo/', import.meta.url);
   type Demo = Record<'staff' | 'trainees' | 'batches', { name: string }[]> & { centre: { name: string; code: string } };
-  const all: Demo[] = readdirSync(folder).map((file) => JSON.parse(readFileSync(new URL(file, folder), 'utf8')));
+  const files = readdirSync(folder).map((file) => JSON.parse(readFileSync(new URL(file, folder), 'utf8')));
+  // The prepared visits name nobody: they stand beside the two centres.
+  const all: Demo[] = files.filter((file) => 'centre' in file);
+  expect(all).toHaveLength(2);
   // Those that start-api.mjs adds. "Manager 3", "Writer 3" and their like are no names.
   const added = readFileSync(new URL('../start-api.mjs', import.meta.url), 'utf8');
   const more = [...added.matchAll(/\['?(?:[\w@.]+', ')?([A-Z][a-z]+ [A-Z][a-z]+)', \[/g)].map(([, name]) => name ?? '');

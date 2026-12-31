@@ -81,7 +81,12 @@ export function LookAround() {
           {isSlow && <p className="body">{waking('body')}</p>}
         </div>
         <div role="alert" className="empty:hidden">
-          {error !== undefined && !isFull && <p className="body">{problem(error)}</p>}
+          {error !== undefined && !isFull && (
+            <>
+              <p className="body">{problem(error)}</p>
+              <Button control={control('guest.landing')} kind="text" label={t('toLanding')} href="/" />
+            </>
+          )}
         </div>
         <p className="small soft">{t('madeUp')}</p>
       </div>

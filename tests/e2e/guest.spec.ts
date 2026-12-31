@@ -104,3 +104,13 @@ test('INV-22 no AI is left: a guest inside a visit is led to the same scene with
   await page.getByRole('link', { name: 'Try the version without AI' }).click({ timeout: 15_000 });
   await expect(page.getByRole('heading', { name: 'Mr. Joshi doesn’t want a bath. What do you say?' })).toBeVisible();
 });
+
+test('INV-22 with the API off the page of the four is there, says why nobody goes in, and leads to Mr. Joshi', async ({
+  page,
+}) => {
+  await page.goto('http://localhost:3102/look-around');
+  await page.getByRole('button', { name: 'Go in: A trainer' }).click();
+  await expect(page.getByText('We can’t reach CareSim.')).toBeVisible();
+  await page.getByRole('link', { name: 'Talk to Mr. Joshi' }).click();
+  await expect(page.getByRole('heading', { name: 'Mr. Joshi doesn’t want a bath. What do you say?' })).toBeVisible();
+});
