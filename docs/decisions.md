@@ -4,6 +4,16 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-369 | 8 | Starting again with the same choices uses the same start ID until the visit has begun | A new one for each press | A lost answer must not start two visits |
+| B-368 | 8 | One function, `usesTry`, says whether a visit counts as a try, for the server and for the page | The page guesses | Leave says "uses one try" only when the server would count it |
+| B-367 | 8 | Up to three visits have a big door, the others stand below in rows. A door is shut only when no try is left | A door for each | More than three would push the page away. Everything else that shuts a visit is said on the page before it |
+| B-366 | 8 | A visit is one page with three addresses: the visit, `/after` and `/stop`. Changing between them loads nothing | Three pages | It works without a network, and the light can hold for two seconds before the end |
+| B-365 | 8 | The names of a visit's trainers are kept from the Copilot | As words of the page | The browser test found a surname that would have gone to the AI service |
+| B-364 | 8 | A goal of the centre with a guard word of a hidden fact in it is left out of what a trainee practises | Only the checker | Goals are written for all scenarios, outside the one that hides something, so the checker never reads them |
+| B-363 | 8 | Why a visit stopped is not stored. Hurtful words are known by a last turn with words and without a reply. A trainer or assessor of a visit stopped by an emergency is given no ending | A field for the reason | The reason may be somebody's health. The trainee has the words on the page, everybody else sees only that it stopped |
+| B-362 | 8 | Opening the address `/stop` of a visit that is open, in the tab that holds it, stops the visit | A press only | So a refresh without a network still stops it. It costs no try |
+| B-361 | 8 | Whoever pressed "A real person needs help now" keeps the page with 112, whatever the server says about the visit. The asking goes on when they go to another page | Showing how the visit ended, if it ended in that moment | The number must never go away from under somebody's finger |
+| B-360 | 8 | Going back, or keeping one's place, cancels a "Finish now" or "Give up" that still waits for his answer. Both wait for it | Giving up at once, without his last answer | The press was real, but they changed their mind before anything was sent. And what they had said belongs to the visit |
 | B-359 | 8 | A word of an author's own for what a trainee does is kept from the Copilot, on Goals too | Trusting the checker | The checker (CHK-11) finds a secret in such a name only after it is written |
 | B-358 | 8 | New people, facts and ways get a number left to chance, such as `fact_48213` | The next free number | Two trainers who add something at the same moment both got `fact_1`, and two secrets became one |
 | B-357 | 8 | A link out of the studio waits until everything is saved. In a clash the page stays and shows it. If saving fails, a second press goes. The browser's own "Back" cannot wait, so what is unsaved stays in memory until they return | Saving in the background after leaving | The last words could meet somebody else's on a page that nobody sees any more |
