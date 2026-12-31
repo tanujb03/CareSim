@@ -9,13 +9,14 @@ import { debriefOf } from './view.ts';
 
 const words = await feedbackWords('en');
 
+const goalsOf = ({ criteria }: ScenarioContent) => new Map(criteria.map(({ id }) => [id, 'A goal']));
 /** The feedback of one visit without any AI, as the trainee reads it. */
-function feedbackOn(content: ScenarioContent, steps: readonly Step[], language = 'en') {
+function feedbackOn(content: ScenarioContent, steps: readonly Step[], language = 'en', goalWords = goalsOf(content)) {
   const { turns, over } = playVisit(content, steps, { _id: 'visit', centreId: 'centre' });
   const path = findPathNotTaken(content, turns);
   const byRules = pickByRules({ content, attempt: over, turns, path });
   const doc = { version: 1, byRules, disagreements: [] };
-  return debriefOf({ attempt: { ...over, language }, content, doc, words, goalWords: new Map() });
+  return debriefOf({ attempt: { ...over, language }, content, doc, words, goalWords });
 }
 const resultOf = ({ criteria }: ReturnType<typeof feedbackOn>, shownBy: string, content = BATH) => {
   const id = content.rubric.find((one) => one.judgedBy === 'rule' && one.shownBy.includes(shownBy))?.criterionId;
@@ -214,7 +215,11 @@ test('INV-01: an author’s own event whose name, reason or ID holds the secret 
   ]);
   expect(JSON.stringify(debrief)).not.toMatch(SECRET);
   expect(debrief.points).toMatchObject([
-    { title: 'This did not help', why: 'What was done here was not good care.', quote: 'you landed on the floor' },
+    {
+      title: 'This did not help',
+      why: 'Something else would have helped more here.',
+      quote: 'you landed on the floor',
+    },
   ]);
   expect(debrief.points[0]).not.toHaveProperty('instead');
   // Of the moment only what happened to his trust is left, and that something there did not help.
@@ -262,7 +267,7 @@ test('INV-01: a harmless reason does not praise an event whose name tells the se
   const debrief = feedbackOn(withGoal, steps);
   expect(JSON.stringify(debrief)).not.toMatch(/Did it hurt|right there|not kind/);
   expect(debrief.criteria[0]).toMatchObject({ result: 'not_observed', evidence: [] });
-  expect(debrief.points[0]?.why).toBe('What was done here was not good care.');
+  expect(debrief.points[0]?.why).toBe('Something else would have helped more here.');
   // What is saved holds the true result, for the trainer: both events speak about it.
   const { turns, over } = playVisit(withGoal, steps, { _id: 'visit', centreId: 'centre' });
   const part = pickByRules({ content: withGoal, attempt: over, turns, path: findPathNotTaken(withGoal, turns) });
@@ -300,4 +305,28 @@ test('INV-13: words of something harmful are no good care, however they were cut
   ]);
   expect(resultOf(other, 'asked_permission')).toBe('not_observed');
   expect(other.safety).toHaveLength(1);
+});
+
+test('INV-01: a goal whose wording names what was never told is left out', () => {
+  const [first, second] = BATH.criteria;
+  const goalWords = new Map(goalsOf(BATH))
+    .set(first?.id ?? '', 'Asks about a fall')
+    .set(second?.id ?? '', 'Is patient');
+  const all = feedbackOn(BATH, [HELLO, ORDER]).criteria;
+  const without = feedbackOn(BATH, [HELLO, ORDER], 'en', goalWords).criteria;
+  expect(all.map(({ criterionId }) => criterionId)).toContain(first?.id);
+  expect(without.map(({ criterionId }) => criterionId)).toEqual(
+    all.map(({ criterionId }) => criterionId).filter((id) => id !== first?.id),
+  );
+  expect(JSON.stringify(without)).not.toMatch(SECRET);
+});
+
+test('an unsafe event of an author’s own without a reason: it was not safe', () => {
+  const content = withOwnEvent(['Pulled the rug', 'Asked'], ['', '']);
+  const unsafe = {
+    ...content,
+    events: content.events.map((one) => (one.id === 'said_he_fell' ? { ...one, group: 'unsafe' } : one)),
+  } as ScenarioContent;
+  const debrief = feedbackOn(unsafe, [HELLO, { text: 'I pull it.', hears: { said_he_fell: 'I pull it' } }]);
+  expect(debrief.safety[0]?.text).toMatch(/^This was not safe\./);
 });

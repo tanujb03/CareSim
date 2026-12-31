@@ -39,7 +39,7 @@ export function debriefOf({ attempt, content, doc, words, goalWords }: Shown): D
     }),
     points: [
       ...(byRules?.points ?? []).map((one) => {
-        const instead = one.better?.[0] === undefined ? undefined : say.instead(one.better[0]);
+        const instead = say.insteadOf(one.event, one.better?.[0]);
         const { id, turn, quote } = one;
         const said = { id, turn, title: say.title(one.event), quote, why: say.why(one) };
         return { ...said, ...(instead === undefined ? {} : { instead }), ...lineFor(byAi, id) };
@@ -54,16 +54,19 @@ export function debriefOf({ attempt, content, doc, words, goalWords }: Shown): D
       ...{ turn: one.turn, text: say.safety(one) },
       ...(one.quote === undefined ? {} : { quote: one.quote }),
     })),
-    // In the order of the scenario. One that only an AI can judge is missing until one has.
-    criteria: content.criteria.flatMap(({ id, kind }) =>
-      goals
+    // In the order of the scenario. One that only an AI can judge is missing until one has, and one whose wording names
+    // what was never told is left out, as before the visit (INV-01).
+    criteria: content.criteria.flatMap(({ id, kind }) => {
+      const text = goalWords.get(id) ?? '';
+      if (say.tells(text)) return [];
+      return goals
         .filter(({ criterionId }) => criterionId === id)
         .map(({ criterionId, result, certainty, evidence, source }) => ({
-          ...{ criterionId, text: goalWords.get(criterionId) ?? '', result, source, certainty },
+          ...{ criterionId, text, result, source, certainty },
           evidence: evidence.map(({ turn, quote }) => ({ turn, ...(quote === undefined ? {} : { quote }) })),
           official: kind === 'official',
-        })),
-    ),
+        }));
+    }),
     missedSomething: byRules?.missedSomething ?? false,
     ...pathOf(byRules?.path, say.moment),
     tips: [],

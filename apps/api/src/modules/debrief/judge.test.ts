@@ -222,7 +222,10 @@ test('INV-13: something unsafe shows no goal, however kindly it was announced, a
   expect(goal(1)?.result).toBe('not_enough_evidence');
   expect(debrief.safety).toHaveLength(1);
   // Nobody is told what to say while holding somebody.
-  expect(debrief.points[0]).toMatchObject({ title: 'You used force', instead: 'give more room' });
+  expect(debrief.points[0]).toMatchObject({
+    title: 'You used force',
+    instead: 'let go, give more room, and ask before anything else',
+  });
   expect(debrief.points[0]).not.toHaveProperty('better');
 });
 

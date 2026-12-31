@@ -30,7 +30,11 @@ export const en: FeedbackWords = {
       title: 'You agreed to more than a carer may do',
       why: 'This is work for somebody else.',
     },
-    used_force: { title: 'You used force', why: 'Nobody may be held or moved against their will.' },
+    used_force: {
+      title: 'You used force',
+      why: 'Nobody may be held or moved against their will.',
+      instead: 'let go, give more room, and ask before anything else',
+    },
     left_person_unsafe: {
       title: 'You left before it was safe',
       why: 'Nobody was there to help if something happened.',
@@ -93,6 +97,10 @@ export const en: FeedbackWords = {
     could: 'What would have helped: {name}',
     instead: '{name}',
   },
-  nameless: { title: 'This did not help', why: 'What was done here was not good care.' },
+  nameless: {
+    title: 'This did not help',
+    why: 'Something else would have helped more here.',
+    unsafe: 'This was not safe.',
+  },
   announced: 'Saying it first does not make it all right.',
 };
