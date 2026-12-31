@@ -5,6 +5,7 @@ import { hashSecret } from '../modules/identity/secrets.ts';
 import { newPhone, PASSWORD, type Phone, PIN, signInServer } from '../test/people.ts';
 import { testDatabase } from '../test/server.ts';
 import { addDemo } from './demo.ts';
+import { addDemoScenarios } from './demo-scenarios.ts';
 import { COLLECTION_NAMES, migrate } from './migrations.ts';
 
 const database = await testDatabase();
@@ -39,6 +40,32 @@ test('twice gives the same as once, also with other secrets, and does not undo w
   await addDemo(db, hashes);
   expect(await db.collection('batches').countDocuments({ name: 'Renamed' })).toBe(1);
   await db.collection('batches').updateOne({ name: 'Renamed' }, { $set: batch });
+});
+
+test('INV-04 the three scenarios can be set and copied at once, and adding them again changes nothing', async () => {
+  // Three scenarios with a version each, and their goals.
+  expect(await addDemoScenarios(db)).toBeGreaterThan(6);
+  const before = await everything();
+  expect(await addDemoScenarios(db)).toBe(0);
+  expect(await everything()).toBe(before);
+  const kavita = await signedIn('kavita@example.org');
+  const live = (await all(kavita, '/scenarios')).map(
+    (one: { title: { en: string }; versions: { status: string }[] }) => [...[one.title.en, one.versions[0]?.status]],
+  );
+  expect(live.sort()).toEqual([
+    ['Found on the floor', 'published'],
+    ['Mr. Joshi doesn’t want a bath', 'published'],
+    ['The extra tablet', 'published'],
+  ]);
+  // Those of the three languages, and the centre's own goals with their words.
+  const [{ id }] = await all(kavita, '/scenarios');
+  const version = (await kavita.get(`/scenarios/${id}/versions/1`)).answer;
+  expect(version.languages).toHaveLength(3);
+  const goals = await all(kavita, '/goals');
+  for (const { id: used, kind } of version.content.criteria)
+    if (kind !== 'official') expect(goals.map((one: { id: string }) => one.id)).toContain(used);
+  // The other centre sees none of them.
+  expect(await all(await signedIn('kishor@example.org'), '/scenarios')).toEqual([]);
 });
 
 test('it can still be topped up after someone was removed and came back', async () => {

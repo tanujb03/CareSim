@@ -8,12 +8,11 @@ import { PASSWORD, PIN } from '../e2e/people.ts';
 
 const { defaultBrowserType: _, ...PHONE } = devices['Pixel 7'];
 const ON = [
-  { device: 'a phone', size: PHONE, trainee: 'SHAKTI-0402', name: 'Priya Sayyed' },
+  { device: 'a phone', size: PHONE, trainee: 'SHAKTI-0402' },
   {
     device: 'a laptop',
     size: { viewport: { width: 1280, height: 800 } },
     trainee: 'SHAKTI-0403',
-    name: 'Santosh Salvi',
   },
 ];
 const CHANGED = 'He likes to be called Ajoba.';
@@ -42,7 +41,7 @@ async function comeIn(browser: Browser, size: object, login: string, first: stri
   return page;
 }
 
-for (const { device, size, trainee: login, name } of ON)
+for (const { device, size, trainee: login } of ON)
   test.describe
     .serial(`on ${device}`, () => {
       test.use({ actionTimeout: 20_000 });

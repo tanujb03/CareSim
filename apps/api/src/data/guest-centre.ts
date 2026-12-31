@@ -53,10 +53,10 @@ export function guestBatch(name: string): string {
   return idOf(AT, 'batch', at + 1);
 }
 
-/** A scenario of the folder "content". Its goals are a centre's own, so here they have IDs of this centre. */
-export function guestScenario(name: string): { content: ScenarioContent; goals: Pick<Goal, 'id' | 'text'>[] } {
+/** A scenario of the folder "content". Its goals are a centre's own, so in each demo centre they have IDs of that one. */
+export function guestScenario(name: string, at = AT): { content: ScenarioContent; goals: Pick<Goal, 'id' | 'text'>[] } {
   const file = readFileSync(new URL(`../../../../content/scenarios/${name}.json`, import.meta.url), 'utf8');
-  const { content, goals } = JSON.parse(file.replaceAll('0193f2a0-0000-7010-', `0193f2a0-000${AT}-7010-`));
+  const { content, goals } = JSON.parse(file.replaceAll('0193f2a0-0000-7010-', `0193f2a0-000${at}-7010-`));
   return { content: ScenarioContent.parse(content), goals };
 }
 

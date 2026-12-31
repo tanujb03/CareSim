@@ -1,7 +1,8 @@
-// pnpm seed: the demo centre with its people and batches, and a second centre that must stay hidden from it.
+// pnpm seed: the demo centre with its people, batches and three scenarios, and a second centre that must stay hidden from it.
 // Without settings it uses the database of "pnpm dev", which must be running.
 import { MongoClient, MongoServerSelectionError } from 'mongodb';
 import { addDemo, KNOWN_HERE } from './data/demo.ts';
+import { addDemoScenarios } from './data/demo-scenarios.ts';
 import { migrate } from './data/migrations.ts';
 import { newToken } from './keyed.ts';
 import { isOnThisComputer } from './local.ts';
@@ -17,7 +18,12 @@ try {
   const local = isOnThisComputer(uri, hosts);
   const secrets = local ? KNOWN_HERE : { pin: newToken(), password: newToken() }; // Elsewhere, nobody ever learns them.
   await migrate(db);
-  const added = await addDemo(db, { pin: await hashSecret(secrets.pin), password: await hashSecret(secrets.password) });
+  const people = await addDemo(db, {
+    pin: await hashSecret(secrets.pin),
+    password: await hashSecret(secrets.password),
+  });
+  // Elsewhere nobody can sign in as these people, so nobody would find them.
+  const added = people + (local ? await addDemoScenarios(db) : 0);
   console.log(added === 0 ? 'The demo data is there already. Nothing changed.' : `Added ${added} documents.`);
   if (local)
     console.log(
