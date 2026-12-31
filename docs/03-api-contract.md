@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.19, locked** |
+| Version | **1.21, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 129 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -36,6 +36,7 @@
 | 1.17 | Day 8 | Section 3, Scenario: each of `versions` has `mine`: true if the caller is a trainer and counts as the author of this version. They made it, or it is a draft and its author no longer works here | Only its author may send or throw away a version. The page knew the author of the scenario only, so whoever made version 2 of a colleague’s scenario could do neither | Agreed by the lead |
 | 1.18 | Day 8 | Section 3. Assignment for a trainee: `people`, `practise`, `trainers`, `openAttemptId`. LibraryItem: `people`, `practise`. AttemptView: `ending`, only once the visit is over, and `trainers`, only for the trainee of a visit that was set | The pages before and after a visit say whom one meets, what there is to practise, who can read it, where one left off and how it ended. No answer gave any of it | Agreed by the lead |
 | 1.19 | Day 8 | Section 4.6: attempts.pause may have `emergency`, optional. The visit is then stopped and uses no try. A visit that is over stays as it is. No reason is stored | “A real person needs help now” only paused the visit, and the page then says that it has stopped and uses no try | Agreed by the lead |
+| 1.21 | Day 8 | Section 4.4: the wording of a fact may have `said`, optional, in each language: what is said when the fact comes out and no reply of an AI can be used | Five of the eight secrets of our scenarios had no prepared line that tells them. The visit counted them as told, and nobody had said them | Agreed by the lead |
 
 ---
 
@@ -237,7 +238,7 @@ Official criteria are never edited or generated here.
 
 ### 4.4 Scenario studio
 
-`:n` is the version number. Content follows section 6 of the design document. One more condition, `names` with the ID of a hidden fact. True only for the event `named_hidden_fact` about that fact. A fact may have `namedBy`: the words in each language that count as naming it. Without it, `guardTerms` counts for that too. A rule may have `answeredBy`, the ID of the character who answers when it has run.
+`:n` is the version number. Content follows section 6 of the design document. One more condition, `names` with the ID of a hidden fact. True only for the event `named_hidden_fact` about that fact. A fact may have `namedBy`: the words in each language that count as naming it. Without it, `guardTerms` counts for that too. The wording of a fact may have `said`: what is said when it comes out and no reply of an AI can be used. Until then it is as secret as the fact. A rule may have `answeredBy`, the ID of the character who answers when it has run.
 
 | Route | Who | Send | Get back | Errors | Marks |
 |---|---|---|---|---|---|
