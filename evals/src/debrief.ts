@@ -29,7 +29,7 @@ export function played({ scene, language, steps }: Pick<MadeUp, 'scene' | 'langu
   return { content, attempt: { ...over, language }, turns, byRules, goalWords, neutral };
 }
 
-/** `time`: which time this is. Without lines only the goals are judged, for one call, or two after a contradiction. */
+/** `time`: which time this is. Without lines only the goals are judged. */
 function aiFrom({ ask }: Ask, links: Readonly<Partial<Record<Job, Link>>>, time: number, withLines: boolean): Ai {
   const before = new Map<string, number>();
   return {
@@ -49,11 +49,15 @@ function aiFrom({ ask }: Ask, links: Readonly<Partial<Record<Job, Link>>>, time:
   };
 }
 
+/** With its lines, a visit takes at most this many calls. */
+const WHOLE = 6;
+/** For the goals alone: asked again after a contradiction, and each time once more if the answer has the wrong shape. */
+const GOALS_ONLY = 4;
 /** How many calls at least and at most. An answer that is saved costs none. */
 export const COST = {
-  read: [VISITS.length, VISITS.length * 6],
-  padding: [PAIRS.length * 2, PAIRS.length * 2 * 6],
-  again: [VISITS.length * 3, VISITS.length * 3 * 6],
+  read: [VISITS.length, VISITS.length * WHOLE],
+  padding: [PAIRS.length * 2, PAIRS.length * 2 * GOALS_ONLY],
+  again: [VISITS.length * 3, VISITS.length * 3 * GOALS_ONLY],
 } as const;
 type What = keyof typeof COST;
 const isWhat = (what: string): what is What => Object.hasOwn(COST, what);
