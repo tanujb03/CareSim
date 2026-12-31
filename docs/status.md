@@ -65,7 +65,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | The page "You score first" is closed to the Copilot in its scores and in the words of the goals. Comments and going to a turn are open there | S3-10 | S4-03 |
 | On a phone, a goal or a person on the page of a batch opens below the whole list. The focus goes there and back | S3-10 | Known limit |
 | `copilot.spec.ts`, "a finding on Check that names a secret": failed once in a whole run, because the emptied words of a fact had not reached Check after 30 seconds, and passed 28 times after it. Perhaps a change is lost when somebody leaves the page at once | S3-10 | Look at how the studio saves |
-| What a guest of the demo may do in a review is not looked at yet | S3-10 | S3-11 |
 | Feedback that was opened cannot be read without internet yet | S3-09 | S6-05 |
 | "Go back to that moment", "See it through his eyes", tips on the voice and "What was noted on this visit" are not on the page yet | S3-09 | S5-06, S6-01, S5-05 |
 | The pictures of DebriefLaptop and Disagree are older than their words | S3-09 | Made again when the pictures are |
@@ -144,7 +143,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | Taking back a consent must also end what it allowed: a supervisor's access to strengths, and a start photo that is still kept | S1-07 | S6-03, S5-04 |
 | A database that was filled before S1-07 needs `pnpm seed` once more, or reading the course fails | S1-07 | Only local databases have this |
 | A supervisor's read must ask for the trainee's consent to `share_strengths`, not the caller's | S1-07 | S6-03 |
-| A guest cannot mark a prepared message as read: the unread number stays | S1-07 | S3-11 |
 | Audit entries older than 24 months are not removed yet | S1-07 | S6-05 |
 | Archiving a batch looks at open assignments, and not at visits that somebody is still in after theirs was closed | S1-06 | S3-02 |
 | Assessors and care supervisors get a sign-in code like everybody else. Design 17.1 gives them a link | S1-06 | S6-03 |
