@@ -145,6 +145,19 @@ test('before something else happens with the draft, everything is saved at once'
   expect(await saver.settle()).toBe(false);
 });
 
+test('what is typed during that saving is saved too, before it says that everything is', async () => {
+  const { api, saver, type } = server();
+  api.took = 500;
+  type(TITLE, 'A');
+  await vi.advanceTimersByTimeAsync(PAUSE);
+  expect(saver.now().at).toBe('saving');
+  type(TITLE, 'AB');
+  const settled = saver.settle();
+  await vi.advanceTimersByTimeAsync(2 * api.took);
+  expect(await settled).toBe(true);
+  expect(api.content.text.en?.title).toBe('AB');
+});
+
 /** Both changed the title, and nothing is chosen yet. */
 async function clashing(path: string[] = TITLE, [theirs, mine]: readonly [unknown, unknown] = ['Theirs', 'Mine']) {
   const all = server();
@@ -154,6 +167,26 @@ async function clashing(path: string[] = TITLE, [theirs, mine]: readonly [unknow
   expect(all.saver.now().at).toBe('clash');
   return all;
 }
+
+test('with two clashes nothing is saved until both are chosen', async () => {
+  const { api, saver, type } = server();
+  api.another(TITLE, 'Theirs');
+  api.another(BRIEFING, 'Theirs too');
+  type(TITLE, 'Mine');
+  type(BRIEFING, 'Mine too');
+  await vi.advanceTimersByTimeAsync(PAUSE);
+  const [first, second] = saver.now().clash?.about ?? [];
+  if (!first || !second) throw new Error('There are not two clashes');
+  const { sent } = api;
+  saver.choose(first, 'yours');
+  await vi.advanceTimersByTimeAsync(5 * PAUSE);
+  expect([api.sent, saver.now().at, saver.now().clash?.about]).toEqual([sent, 'clash', [second]]);
+  expect(api.content.text.en).toEqual({ title: 'Theirs', briefing: 'Theirs too' });
+  saver.choose(second, 'theirs');
+  await vi.advanceTimersByTimeAsync(PAUSE);
+  expect(saver.now().at).toBe('saved');
+  expect(api.content.text.en).toEqual({ title: 'Mine', briefing: 'Theirs too' });
+});
 
 test('whoever goes on writing during a clash keeps the newest words, not those of when it was found', async () => {
   const { api, saver, type } = await clashing();
