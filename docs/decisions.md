@@ -4,6 +4,7 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-466 | 8 | On a low window, such as a small phone or a laptop at 200%, Mr. Joshi's words stand under the room on the landing page, not over it. After a suggestion is pressed the keyboard stays in the field, except on a phone | The same picture at every size | At 360 by 640 his words covered his face, and at 200% three things lay over each other |
 | B-465 | 8 | A guest who can't change something prepared reads that it belongs to every visitor. Actions that are always closed to guests are not shown to them, and their set visits lead to Practise | Your role does not include this | The role is not the reason, and a button that can never work is a dead one |
 | B-464 | 8 | The band of a guest says who they are and that only here somebody may review their own visit or approve their own scenario. It is on every page but the visit itself | On the visit too | A visit has the whole screen |
 | B-463 | 8 | Asha lands before the door of Mr. Joshi, Kavita on the visits that wait, Sameer on People, Neha on the versions that wait | One first page for all | Each has something to do at once. From the landing page to a review it is three presses |
