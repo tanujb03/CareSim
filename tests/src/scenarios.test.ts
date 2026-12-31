@@ -98,7 +98,9 @@ describe.each(SCENARIOS)('%s', (_, { content, goals, clinicallyReviewed }) => {
         : [place];
     // Only a model or an author reads these, so they are in English alone.
     const isForModels = (place: string) =>
-      /^\.(characters\.\w+\.persona|facts\.|stages\.\w+\.direction|events\.\w+\.meaning|rubric\.)/.test(place);
+      /^\.(characters\.\w+\.persona|facts\.\w+\.(fact|tell)|stages\.\w+\.direction|events\.\w+\.meaning|rubric\.)/.test(
+        place,
+      );
     const english = placesOf(wordsIn(content, 'en'), '').filter((place) => !isForModels(place));
     for (const language of ['hi', 'mr']) expect(placesOf(wordsIn(content, language), '')).toEqual(english);
 

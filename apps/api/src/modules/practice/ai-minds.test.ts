@@ -5,9 +5,10 @@ import type { AttemptDoc, TurnDoc } from '../../data/collections.ts';
 import { migrate } from '../../data/migrations.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
-import { attemptOf, BATH, DEVICE, saveVersion, TABLET } from '../../test/practice.ts';
+import { attemptOf, BATH, DEVICE, saveVersion, TABLET, WAITING, withWaiting } from '../../test/practice.ts';
 import { testDatabase } from '../../test/server.ts';
 import { aiMinds } from './ai-minds.ts';
+import { hintAt } from './hint.ts';
 import type { PracticeParts } from './service.ts';
 import { createTurn, TURN_TIMES, type TurnReply } from './turn.ts';
 
@@ -155,6 +156,22 @@ describe('what leaves for a service', () => {
       }
   });
 
+  test('INV-01 no request and no hint has the line that waits for a secret, not even when it comes out', async () => {
+    const { say, sent, history } = await visit(
+      { hears: [[], [['asked_open_question', 'What']]], says: ['away', 'away'] },
+      withWaiting(BATH),
+      { state: stateWithTrust(6) },
+    );
+    expect((await say(0, 'Namaste.'))?.text).not.toBe(WAITING);
+    expect((await say(1, 'What makes it hard?'))?.text).toBe(WAITING);
+    expect(sent.length).toBe(4);
+    expect(JSON.stringify(sent)).not.toContain(WAITING);
+    const played = await history();
+    const hint = hintAt(BATH, played) ?? '';
+    expect(BATH.text.en?.hints?.[hint]).toMatch(/\S/);
+    expect(hintAt(withWaiting(BATH), played)).toBe(hint);
+  });
+
   test('the Patient reads the visit so far, and what he said himself', async () => {
     const { say, requests } = await visit({ says: [{ reply: 'Who are you?' }, { reply: 'What for?' }] });
     await say(0, 'Namaste.');
@@ -182,6 +199,22 @@ describe('a reply', () => {
     expect((await twice.say(0, 'Namaste.'))?.text).toBe(BATH.text.en?.stages?.refusing?.fallback?.[0]);
     expect(twice.faults).toEqual(['gives_away', 'made_up']);
     expect((await twice.history())[0]?.reply).toMatchObject({ prepared: true });
+  });
+
+  test('that should tell a secret and does not is asked for once more, and then the line that waits for it stands in', async () => {
+    const silent = { reply: 'Leave it.', used: ['fear_of_falling'] };
+    const asked: [string, string][] = [['asked_open_question', 'What']];
+    const more = { state: stateWithTrust(6) };
+    const once = await visit({ hears: [asked], says: [silent, { reply: 'I slipped in there.' }] }, BATH, more);
+    expect((await once.say(0, 'What makes it hard?'))?.text).toBe('I slipped in there.');
+    expect(once.faults).toEqual(['not_told']);
+    const twice = await visit({ hears: [asked], says: [silent, silent] }, BATH, more);
+    expect((await twice.say(0, 'What makes it hard?'))?.text).toBe('I fell. Right there.');
+    expect(twice.faults).toEqual(['not_told', 'not_told']);
+    // Her mother cannot answer, so Meera says it. The line is hers.
+    const mother = await visit({ hears: [[['spoke_to_mother', 'how are you']]], says: ['away'] }, TABLET);
+    const line = { text: 'I gave her one. An hour ago.', language: 'en', by: 'meera' };
+    expect(await mother.say(0, 'Maaji, how are you?')).toEqual(line);
   });
 
   test('comes from whoever the scenario lets answer, and the page hears who that is', async () => {

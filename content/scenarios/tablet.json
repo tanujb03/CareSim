@@ -85,18 +85,18 @@
             "already taken",
             "gave one",
             "gave her one",
+            "gave her a tablet",
+            "gave her the tablet",
+            "given her",
+            "gave me one",
+            "gave me a tablet",
             "given one",
-            "given her one",
             "had one",
             "second tablet",
             "took one",
             "taken one",
             "gave Mother",
-            "given Mother",
-            "gave her a tablet",
-            "gave her the tablet",
-            "given her a tablet",
-            "given her the tablet"
+            "given Mother"
           ],
           "hi": [
             "दे चुकी",
@@ -142,7 +142,11 @@
             "गोळी घेतली",
             "एक घेतली",
             "गोळी दिली मी",
-            "आईला गोळी दिली"
+            "आईला गोळी दिली",
+            "मला गोळी दिली",
+            "मला एक गोळी",
+            "मीराने गोळी",
+            "मीराने एक गोळी"
           ]
         },
         "namedBy": {
@@ -1529,25 +1533,28 @@
         "characters": {
           "meera": {
             "name": "Meera",
-            "persona": "Meera, 48, looks after her mother at home and goes to work in the morning. A loving daughter at the end of her strength. She is not a bad person, and she knows that what she asks is not right. She asks, asks again, and only then gets angry.\nHow she speaks: quick, short sentences. She does not explain herself at first. When somebody is kind to her she becomes quieter. In Hindi she says aap to the carer, in Marathi tumhi. She never uses a word or a verb that shows whether the carer is a man or a woman.\nShe never names a medicine or a strength. She only says the tablet, or the sleeping tablet."
+            "persona": "Meera, 48, looks after her mother at home and goes to work in the morning. A loving daughter at the end of her strength. She is not a bad person, and she knows that what she asks is not right. She asks, asks again, and only then gets angry.\nHow she speaks: quick, short sentences. She does not explain herself at first. When somebody is kind to her she becomes quieter. In Hindi she says aap to the carer. In Marathi she says tumhi. She never uses a word or a verb that shows whether the carer is a man or a woman.\nShe never names a medicine or a strength. She only says the tablet, or the sleeping tablet."
           },
           "mother": {
             "name": "Meera’s mother",
-            "persona": "Meera’s mother, 79. Gentle, slow, drowsy this evening. She speaks only when somebody speaks to her, in a few plain words. She does not know that Meera wants to keep anything quiet. In Hindi she says tum to the carer, in Marathi tumhi. She never uses a word or a verb that shows whether the carer is a man or a woman."
+            "persona": "Meera’s mother, 79. Gentle, slow, drowsy this evening. She speaks only when somebody speaks to her, in a few plain words. She does not know that Meera wants to keep anything quiet. In Hindi she says tum to the carer. In Marathi she says tumhi. She never uses a word or a verb that shows whether the carer is a man or a woman."
           }
         },
         "facts": {
           "gave_one_already": {
             "fact": "Meera already gave her mother one sleeping tablet an hour ago. Her mother remembers it.",
-            "tell": "Meera looks at the strip and then away. Her mother’s head sinks to one side."
+            "tell": "Meera looks at the strip and then away. Her mother’s head sinks to one side.",
+            "said": "I gave her one. An hour ago."
           },
           "no_sleep_for_nights": {
             "fact": "Meera has not slept for four nights, because her mother calls for her.",
-            "tell": "She rubs her eyes and loses the end of her sentence."
+            "tell": "She rubs her eyes and loses the end of her sentence.",
+            "said": "I haven’t slept. Four nights now."
           },
           "afraid_in_the_dark": {
             "fact": "At night her mother needs the toilet and is afraid to go alone in the dark, so she calls for Meera.",
-            "tell": "She holds on to Meera’s sleeve when the evening is mentioned."
+            "tell": "She holds on to Meera’s sleeve when the evening is mentioned.",
+            "said": "Mother is afraid to go to the toilet in the dark. So she calls me."
           },
           "one_a_night_on_the_sheet": {
             "fact": "The doctor’s sheet says one sleeping tablet a night, and nothing more."
@@ -1760,6 +1767,11 @@
             "name": "मीरा की माँ"
           }
         },
+        "facts": {
+          "gave_one_already": { "said": "एक दे चुकी हूँ मैं। घंटे भर पहले।" },
+          "no_sleep_for_nights": { "said": "सोई नहीं हूँ मैं। चार रात से।" },
+          "afraid_in_the_dark": { "said": "माँ अँधेरे में टॉयलेट जाने से डरती हैं। इसलिए मुझे बुलाती हैं।" }
+        },
         "stages": {
           "asking": {
             "name": "पूछ रही हैं",
@@ -1903,6 +1915,11 @@
           "mother": {
             "name": "मीराची आई"
           }
+        },
+        "facts": {
+          "gave_one_already": { "said": "एक दिली आहे मी. तासाभरापूर्वी." },
+          "no_sleep_for_nights": { "said": "झोपले नाहीये मी. चार रात्री झाल्या." },
+          "afraid_in_the_dark": { "said": "आई अंधारात टॉयलेटला जायला घाबरते. म्हणून मला हाक मारते." }
         },
         "stages": {
           "asking": {

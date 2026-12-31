@@ -59,8 +59,33 @@ export const endedAs = ({ endings }: ScenarioContent, { ending }: State): z.infe
   endings.find(({ id }) => id === ending)?.kind;
 
 /** The prepared lines of the moment he is in now. */
-export const fallbackLines = ({ text }: ScenarioContent, { stage }: State, language: string): readonly string[] =>
+const fallbackLines = ({ text }: ScenarioContent, { stage }: State, language: string): readonly string[] =>
   text[language]?.stages?.[stage]?.fallback ?? text.en?.stages?.[stage]?.fallback ?? [];
+
+/**
+ * What is said when no reply of an AI can be used. If something comes out on this turn, it has to be told: the visit
+ * counts it as told from now on. Whoever it belongs to says it. These lines are otherwise those of the first person.
+ */
+export function preparedLine(
+  content: ScenarioContent,
+  before: State,
+  state: State,
+  { language, n }: { readonly language: string; readonly n: number },
+): { readonly text: string; readonly by: string | undefined } {
+  const first = content.characters[0]?.id;
+  const comesOut = state.facts.filter((id) => !before.facts.includes(id));
+  const ready = comesOut.flatMap((id) => {
+    const said = content.text[language]?.facts?.[id]?.said ?? content.text.en?.facts?.[id]?.said;
+    return said === undefined ? [] : [{ id, said }];
+  });
+  const [one] = ready;
+  if (one) {
+    const owner = content.facts.find(({ id }) => id === one.id)?.character;
+    return { text: ready.map(({ said }) => said).join(' '), by: owner ?? first };
+  }
+  const lines = fallbackLines(content, state, language);
+  return { text: lines[n % lines.length] ?? '', by: first };
+}
 
 /** Without what is only for us: that a line was a prepared one. */
 const replyOf = ({ text, language, by }: NonNullable<TurnDoc['reply']>) => ({ text, language, ...(by ? { by } : {}) });

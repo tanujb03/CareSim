@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { patientMessages } from '@caresim/ai';
 import { ScenarioContent } from '@caresim/contracts';
 import { findWords, playEvent, playTurn, type State, startState, wordsOf } from '@caresim/engine';
+import { LANGUAGES, type Language } from '@caresim/lang';
 import { describe, expect, test } from 'vitest';
 import { speakerOf, whatHeKnows } from './patient.ts';
 
@@ -162,4 +163,28 @@ describe('two people in the room', () => {
       expect(known(meera)).not.toContain('lives_with_meera');
     }
   });
+});
+
+test('a sentence that begins with "In Hindi" reaches only a visit in Hindi, and he is told that he is a man', () => {
+  const bath = read('bath');
+  const joshi = (language: Language) =>
+    whatHeKnows(bath, startState(bath), {
+      language,
+      speaker: 'joshi',
+      seen: [],
+      toldBefore: [],
+      lines: [],
+      closing: false,
+    });
+  const about = (language: Language) => [/\btum\b/, /\btumhi\b/].map((word) => word.test(joshi(language).persona));
+  expect([about('en'), about('hi'), about('hi-Latn'), about('mr')]).toEqual([
+    [false, false],
+    [true, false],
+    [true, false],
+    [false, true],
+  ]);
+  for (const language of LANGUAGES) {
+    expect(joshi(language).persona).toMatch(/^A retired schoolteacher[\s\S]*He never uses a word[\s\S]*looks away\.$/);
+    expect(joshi(language).self).toBe('man');
+  }
 });

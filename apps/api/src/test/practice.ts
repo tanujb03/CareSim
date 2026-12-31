@@ -17,6 +17,21 @@ export const BATH = read('bath');
 export const TABLET = read('tablet');
 export const FLOOR = read('floor');
 
+/** Stands in place of every line that waits for a secret to come out, so that a test can look for it anywhere. */
+export const WAITING = 'Waits until it comes out';
+export const withWaiting = (content: ScenarioContent): ScenarioContent => ({
+  ...content,
+  text: Object.fromEntries(
+    Object.entries(content.text).map(([language, words]) => [
+      language,
+      {
+        ...words,
+        facts: Object.fromEntries(content.facts.map(({ id }) => [id, { ...words.facts?.[id], said: WAITING }])),
+      },
+    ]),
+  ),
+});
+
 const put = async <D extends { _id: string }>(db: Db, name: string, doc: D): Promise<D> => {
   await db.collection<{ _id: string }>(name).insertOne({ ...doc });
   return doc;

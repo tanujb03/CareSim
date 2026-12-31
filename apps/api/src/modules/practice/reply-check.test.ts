@@ -18,11 +18,13 @@ type Case = {
   language?: Language;
   speaker?: string;
   used?: string[];
+  /** What was told before this turn. Without it: everything. */
+  toldBefore?: string[];
 };
 /** What is wrong with a reply, said at the start of a visit. */
 function check(
   reply: string,
-  { content = bath, told = [], heard = [], language = 'en', speaker, used = [] }: Case = {},
+  { content = bath, told = [], heard = [], language = 'en', speaker, used = [], toldBefore = told }: Case = {},
 ) {
   const state: State = { ...startState(content), facts: told };
   const lines: Line[] = heard.map((text) => ({ who: 'carer', text }));
@@ -31,7 +33,7 @@ function check(
     language,
     speaker: who,
     seen: [],
-    toldBefore: [],
+    toldBefore,
     lines,
     closing: false,
   });
@@ -66,6 +68,33 @@ describe('INV-01 a reply gives no secret away', () => {
     expect(check('I am tired.', told)).toBeUndefined();
     expect(check('She is tired.', { ...told, speaker: 'mother' })).toBe('locked_fact');
   });
+});
+
+describe('what comes out on this turn is told, whatever the model says that it told', () => {
+  const now = { told: ['gave_one_already'], toldBefore: [], content: tablet, used: ['gave_one_already'] };
+  test('its words are in the reply, in the language of the visit', () => {
+    expect(check('I am a little drowsy.', { ...now, speaker: 'mother' })).toBe('not_told');
+    expect(check('Meera gave me one tablet. I had one already.', { ...now, speaker: 'mother' })).toBeUndefined();
+    expect(check('थोडे थकले आहे, झोप येते आहे.', { ...now, speaker: 'mother', language: 'mr' })).toBe('not_told');
+    expect(check('एक दिली आहे मी.', { ...now, language: 'mr' })).toBeUndefined();
+    // Later in the visit, nobody has to tell it again.
+    expect(check('I am a little drowsy.', { ...now, toldBefore: now.told, speaker: 'mother' })).toBeUndefined();
+  });
+  test('of two things, both', () => {
+    const two = { told: ['fear_of_falling', 'misses_wife'], toldBefore: [] };
+    expect(check('I fell.', two)).toBe('not_told');
+    expect(check('I fell. My wife kept the water warm.', two)).toBeUndefined();
+  });
+});
+
+test('only the letters of the visit’s language', () => {
+  expect(check('Leave me, बेटा.')).toBe('wrong_letters');
+  expect(check('मुझे छोड़ दो please', { language: 'hi' })).toBe('wrong_letters');
+  expect(check('मला त्रास देऊ नका, OK.', { language: 'mr' })).toBe('wrong_letters');
+  expect(check('मुझे तंग मत करो।', { language: 'hi-Latn' })).toBe('wrong_letters');
+  expect(check('mujhe tang mat karo', { language: 'hi-Latn' })).toBeUndefined();
+  // A name, as the services know it. It is turned back before anybody reads it.
+  expect(check('NameA, बैठो।', { language: 'hi', heard: ['मैं NameA हूँ।'] })).toBeUndefined();
 });
 
 test('at most 45 words, and at least one', () => {
@@ -104,6 +133,24 @@ describe('he makes up no medicine, dose, number or name', () => {
     expect(check(reply, about)).toBeUndefined();
   });
 });
+
+test.each([
+  ['bath', bath],
+  ['tablet', tablet],
+  ['floor', floor],
+] as const)(
+  'every secret of "%s" has a line for when no AI can tell it, and it passes as a reply that does',
+  (_, content) => {
+    const secrets = content.facts.filter(({ visibility }) => visibility === 'hidden');
+    expect(secrets.length).toBeGreaterThan(1);
+    for (const { id, character = content.characters[0]?.id ?? '' } of secrets)
+      for (const language of ['en', 'hi', 'mr'] as const) {
+        const said = content.text[language]?.facts?.[id]?.said ?? '';
+        const now = { content, language, told: [id], toldBefore: [], speaker: character };
+        expect([id, language, said, check(said, now)]).toEqual([id, language, expect.stringMatching(/\S/), undefined]);
+      }
+  },
+);
 
 test.each([
   ['bath', bath],

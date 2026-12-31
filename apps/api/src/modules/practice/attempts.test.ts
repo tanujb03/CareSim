@@ -8,7 +8,7 @@ import { together } from '../../data/repository.ts';
 import { newId } from '../../ids.ts';
 import { centreTools, result } from '../../test/centre.ts';
 import { type Phone, signInServer } from '../../test/people.ts';
-import { attemptOf, BATH, saveAssignment, saveVersion } from '../../test/practice.ts';
+import { attemptOf, BATH, saveAssignment, saveVersion, WAITING, withWaiting } from '../../test/practice.ts';
 import { testDatabase } from '../../test/server.ts';
 import { createAttempts } from './attempts.ts';
 import { createPractice } from './service.ts';
@@ -136,6 +136,27 @@ describe('starting', () => {
     for (const { id, visibility } of BATH.facts) if (visibility === 'hidden') expect(said).not.toContain(id);
     for (const word of ['trust', 'distress', 'refusing', 'vars', 'facts', 'openKey', 'chance'])
       expect(said).not.toContain(`"${word}`);
+  });
+
+  test('INV-01 the line that waits for a secret to come out is in no answer and no error, during a visit or after', async () => {
+    const who = await visiting({ content: withWaiting(BATH) });
+    const { phone, visit, device, does } = who;
+    const answers = [
+      visit,
+      await phone.get('/library'),
+      await get(phone, visit.id, device),
+      await get(phone, visit.id),
+      await start(phone, free(who)),
+      await does('finish'),
+      await does('finish'),
+      await get(phone, visit.id),
+      await phone.get(`/attempts/${visit.id}/turns`),
+      await phone.get('/attempts'),
+    ];
+    expect(answers.map((one) => JSON.stringify(one)).filter((one) => one.includes(WAITING))).toEqual([]);
+    expect((await get(phone, visit.id)).status).toBe(200);
+    // It really is in what the server reads.
+    expect(JSON.stringify(who.version.content)).toContain(WAITING);
   });
 
   test('two starts at the same moment give one attempt, twenty times', { timeout: 60_000 }, async () => {

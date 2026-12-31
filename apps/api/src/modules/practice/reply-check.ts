@@ -7,7 +7,7 @@ import { NO_NAMES, NOT_TO_INVENT, NUMBERS, waysOf } from './reply-words.ts';
 // between a trainee and a hidden fact (INV-01). It catches what a model guesses, and what it makes up.
 
 const MOST_WORDS = 45;
-export type Fault = 'empty' | 'too_long' | 'gives_away' | 'locked_fact' | 'made_up';
+export type Fault = 'empty' | 'too_long' | 'gives_away' | 'locked_fact' | 'wrong_letters' | 'not_told' | 'made_up';
 type Checked = {
   readonly content: ScenarioContent;
   readonly state: State;
@@ -36,6 +36,23 @@ function givesAway(said: readonly string[], { content, state, trainee }: Checked
         ),
   );
 }
+
+/**
+ * Whether everything that comes out on this turn is really in the reply. The visit counts it as told, and what a model
+ * says it used is no proof: a real one named facts that were nowhere in its words.
+ */
+const tellsAll = (said: readonly string[], { content, speaking: { tells, language } }: Checked): boolean =>
+  tells.every(({ id }) => {
+    const terms = content.facts.find((fact) => fact.id === id)?.guardTerms?.[language] ?? [];
+    return terms.length === 0 || terms.some((term) => findWords(said, wordsOf(term)) !== undefined);
+  });
+
+/** What stands for a name on the way to a service (`neutral.ts`). It is in English letters in every language. */
+const LABEL = /Name[A-Z]+/g;
+const inOtherLetters = (reply: string, language: string): boolean =>
+  language === 'hi' || language === 'mr'
+    ? /\p{Script=Latin}/u.test(reply.replace(LABEL, ''))
+    : /\p{Script=Devanagari}/u.test(reply);
 
 /** A medicine, a dose, a number or a name that is not in the case. */
 function madeUp(reply: string, said: readonly string[], { speaking }: Checked): boolean {
@@ -77,6 +94,8 @@ export function faultIn({ reply, used }: Said, checked: Checked): Fault | undefi
   if (said.length > MOST_WORDS) return 'too_long';
   if (givesAway(said, checked)) return 'gives_away';
   if (used.some((id) => ![...knows, ...tells].some((fact) => fact.id === id))) return 'locked_fact';
+  if (inOtherLetters(reply, checked.speaking.language)) return 'wrong_letters';
+  if (!tellsAll(said, checked)) return 'not_told';
   if (madeUp(reply, said, checked)) return 'made_up';
   return undefined;
 }

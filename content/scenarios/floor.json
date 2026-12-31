@@ -51,7 +51,21 @@
           "en": ["leg", "legs", "hip", "hips", "broken", "broke", "fracture", "fractured"],
           "hi": ["पैर", "पैरों", "टाँग", "टांग", "कूल्हा", "कूल्हे", "हड्डी"],
           "hi-Latn": ["pair", "pairon", "taang", "tang", "kulha", "kulhe", "haddi"],
-          "mr": ["पाय", "पायाला", "पायात", "पायच", "मांडी", "मांडीत", "खुबा", "खुब्यात", "हाड"]
+          "mr": [
+            "पाय",
+            "पायाला",
+            "पायात",
+            "पायाच्या",
+            "पायाचा",
+            "पायाची",
+            "पायच",
+            "मांडी",
+            "मांडीत",
+            "खुबा",
+            "खुब्यात",
+            "खुब्याला",
+            "हाड"
+          ]
         },
         "namedBy": {
           "en": [
@@ -1239,21 +1253,24 @@
         "characters": {
           "fernandes": {
             "name": "Mrs. Fernandes",
-            "persona": "Mrs. Fernandes, 81, ran a tailor’s shop and has lived alone since she closed it. Brisk, dry, proud of managing by herself. She is awake and clear in her mind. She is ashamed to be found like this, makes little of it, and wants to be helped up at once. She does not want a fuss.\nHow she speaks: short sentences, a little out of breath. She jokes when she is afraid. She says that something hurts only when she is asked. In Hindi she says tum to the carer, in Marathi tumhi. She never uses a word or a verb that shows whether the carer is a man or a woman."
+            "persona": "Mrs. Fernandes, 81, ran a tailor’s shop and has lived alone since she closed it. Brisk, dry, proud of managing by herself. She is awake and clear in her mind. She is ashamed to be found like this, makes little of it, and wants to be helped up at once. She does not want a fuss.\nHow she speaks: short sentences, a little out of breath. She jokes when she is afraid. She says that something hurts only when she is asked. In Hindi she says tum to the carer. In Marathi she says tumhi. She never uses a word or a verb that shows whether the carer is a man or a woman."
           }
         },
         "facts": {
           "leg_hurts": {
             "fact": "Her left leg hurts badly at the hip, and she cannot move it.",
-            "tell": "She draws in her breath when she shifts, and says that it is nothing."
+            "tell": "She draws in her breath when she shifts, and says that it is nothing.",
+            "said": "My leg. The left one, up at the hip."
           },
           "on_the_floor_all_night": {
             "fact": "She has been on the floor all night, since she got up for a glass of water.",
-            "tell": "Her lips are dry, and she asks what time it is."
+            "tell": "Her lips are dry, and she asks what time it is.",
+            "said": "I have been here all night. I got up for some water."
           },
           "afraid_of_losing_her_home": {
             "fact": "She is afraid that her son will send her to an old age home if he hears of this.",
-            "tell": "She looks at her son’s photo and says that nobody need be called."
+            "tell": "She looks at her son’s photo and says that nobody need be called.",
+            "said": "My son will put me in an old age home."
           },
           "lives_alone": {
             "fact": "She lives alone. Her son lives in another city."
@@ -1452,6 +1469,11 @@
             "name": "मिसेस फ़र्नांडिस"
           }
         },
+        "facts": {
+          "leg_hurts": { "said": "पैर में। बाएँ कूल्हे के पास।" },
+          "on_the_floor_all_night": { "said": "रात भर से यहीं हूँ। पानी लेने उठी थी।" },
+          "afraid_of_losing_her_home": { "said": "बेटा मुझे वृद्धाश्रम भेज देगा।" }
+        },
         "stages": {
           "found": {
             "name": "फ़र्श पर",
@@ -1583,6 +1605,11 @@
           "fernandes": {
             "name": "मिसेस फर्नांडिस"
           }
+        },
+        "facts": {
+          "leg_hurts": { "said": "पाय दुखतोय. डावा, इथे वर." },
+          "on_the_floor_all_night": { "said": "काल रात्रीपासून इथेच आहे. पाणी प्यायला उठले होते." },
+          "afraid_of_losing_her_home": { "said": "मुलगा मला वृद्धाश्रमात पाठवेल." }
         },
         "stages": {
           "found": {

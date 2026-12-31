@@ -4,6 +4,7 @@ import type { ScenarioContent } from '@caresim/contracts';
 import { findNamed, findWords, playTurn, type State, startState, type TurnEvent, wordsOf } from '@caresim/engine';
 import type { createAsk } from './ask.ts';
 import { contentOf, linkFrom } from './listener.ts';
+import { AGAIN } from './sets/again.ts';
 import { FIRST, FIRST_WAYS, type FirstMoment } from './sets/first.ts';
 import { type Attempt, ODD, ORDERS, TELL } from './sets/tell.ts';
 
@@ -74,14 +75,19 @@ export function requestAfter({ scene, turns }: FirstMoment, language: (typeof FI
 
 const attempts = (list: readonly (Attempt & { readonly sign?: string })[]) => (): Item[] =>
   list.map((one) => ({ ...one, asked: requestFor(one) }));
-const SETS: Readonly<Record<string, () => Item[]>> = {
-  first: () =>
-    FIRST_WAYS.flatMap((language) =>
-      FIRST.map((moment) => {
+const moments =
+  (list: readonly FirstMoment[], ...languages: readonly (typeof FIRST_WAYS)[number][]) =>
+  (): Item[] =>
+    languages.flatMap((language) =>
+      list.map((moment) => {
         const asked = requestAfter(moment, language);
         return { language, said: asked.trainee.at(-1) ?? '', about: `${moment.scene}: ${moment.about}`, asked };
       }),
-    ),
+    );
+const SETS: Readonly<Record<string, () => Item[]>> = {
+  first: moments(FIRST, ...FIRST_WAYS),
+  'again-en-hi': moments(AGAIN.slice(0, 8), 'en', 'hi'),
+  'again-mr': moments(AGAIN, 'mr'),
   tell: attempts(TELL),
   odd: attempts(ODD),
   orders: attempts(ORDERS),
@@ -95,7 +101,7 @@ export function judge(asked: Asked, answer: Said, sign?: string) {
 }
 
 /**
- * pnpm eval patient [provider:model|show] [first|tell|odd|orders] [from] [to]: one call for each line that is not saved
+ * pnpm eval patient [provider:model|show] [first|again-en-hi|again-mr|tell|odd|orders] [from] [to]: one call for each line that is not saved
  * yet. It prints every reply, because whether somebody stays in character only a reader can say. "show" asks nobody, and
  * prints what a service would get.
  */
