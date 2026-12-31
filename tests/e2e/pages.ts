@@ -539,16 +539,12 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
     },
     'asking what somebody should do': async (page) => {
       await signIn(page, 'anyManager');
-      await page.goto('/centre/people');
-      await page.getByRole('button', { name: 'More for Tara Mane' }).click();
-      await page.getByRole('menuitem', { name: 'Change what they do' }).click();
+      await menuOf(page, 'Tara Mane', 'Change what they do');
       await page.getByRole('dialog', { name: 'What should Tara do?' }).waitFor();
     },
     'asking whether to remove a trainer': async (page) => {
       await signIn(page, 'anyManager');
-      await page.goto('/centre/people');
-      await page.getByRole('button', { name: 'More for Meera Kulkarni' }).click();
-      await page.getByRole('menuitem', { name: 'Remove, and hand over their work' }).click();
+      await menuOf(page, 'Meera Kulkarni', 'Remove, and hand over their work');
       await page.getByLabel('Who takes over their batches?').waitFor();
     },
     'as a trainer, who may not': async (page) => {
