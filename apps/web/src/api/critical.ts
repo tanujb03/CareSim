@@ -21,6 +21,9 @@ type Critical = Extract<
   | 'versions.discard'
   | 'attempts.finish'
   | 'attempts.abandon'
+  | 'review.override'
+  | 'review.complete'
+  | 'review.completeGroup'
 >;
 
 /** Long enough for a call that was still on its way when the connection came back. */

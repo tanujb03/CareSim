@@ -4,6 +4,7 @@ import {
   Button,
   CheckIcon,
   CircleHelpIcon,
+  CircleIcon,
   ClockIcon,
   type Column,
   Empty,
@@ -30,6 +31,8 @@ const FLAGS = {
   disagreement: FlagIcon,
   uncertain: CircleHelpIcon,
   scoresFirst: EyeOffIcon,
+  scoresDiffer: CircleHelpIcon,
+  notOpened: CircleIcon,
   oldest: ClockIcon,
   reviewed: CheckIcon,
 } as const;
@@ -158,6 +161,9 @@ function Lines({ all, from }: { all: Line[]; from: From }) {
           label={t('openOne', { name: firstName(one.trainee.name) })}
           href={pageOf(one)}
         />
+        {from.show === 'waiting' && (
+          <Button control={control('queue.several')} kind="paper" label={t('several')} href="/review/group" />
+        )}
       </div>
       {from.show !== 'reviewed' && <p className="small soft">{t('order')}</p>}
     </div>

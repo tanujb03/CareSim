@@ -9,6 +9,10 @@ export const REVIEW = {
   'queue.batch': { route: 'review.queue', risk: 'safe' },
   'queue.row': { risk: 'safe' },
   'queue.openOne': { risk: 'safe' },
+  'queue.several': { risk: 'safe' },
+  'group.ready': { risk: 'safe' },
+  'group.alone': { risk: 'safe' },
+  'group.mark': { route: 'review.completeGroup', path: '/api/v1/review/complete-group', risk: 'critical' },
 
   'review.back': { risk: 'safe' },
   'review.next': { risk: 'safe' },
@@ -22,6 +26,24 @@ export const REVIEW = {
   'review.commentBefore': { risk: 'change', closed: true },
   'review.commentSend': { route: 'review.comment', risk: 'change' },
   'review.commentKeep': { risk: 'safe' },
+  // Each opens a box. Nothing is sent before its own button.
+  'review.change': { risk: 'safe' },
+  'review.finish': { risk: 'safe' },
+
+  // The trainer's own judgement is the point of it, so all of it is closed.
+  'scores.result': { risk: 'change', closed: true },
+  'scores.save': { route: 'review.scores', risk: 'change', closed: true },
+
+  'override.result': { risk: 'change' },
+  'override.why': { risk: 'change', holds: 'words' },
+  'override.turns': { risk: 'change' },
+  'override.save': { route: 'review.override', path: '/api/v1/review/attempts/:id/overrides', risk: 'critical' },
+  'override.keep': { risk: 'safe' },
+
+  'finish.strength': { risk: 'change' },
+  'finish.note': { risk: 'change', holds: 'words' },
+  'finish.mark': { route: 'review.complete', path: '/api/v1/review/attempts/:id/complete', risk: 'critical' },
+  'finish.later': { risk: 'safe' },
 } as const satisfies Record<string, NamedControl>;
 
 export type ReviewControlName = keyof typeof REVIEW;

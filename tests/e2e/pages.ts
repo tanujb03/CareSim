@@ -1,6 +1,7 @@
 import { loadMessages } from '@caresim/lang';
 import { expect, type Page } from '@playwright/test';
 import { type Staff, signIn, someTrainee } from './people.ts';
+import { NEEDS_SCORES, openQueue, openReview, REVIEWED, SCORED, STOPPED } from './reviews.ts';
 
 const { recorded } = await loadMessages('en');
 
@@ -838,6 +839,74 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       const name = `A draft to throw away ${Date.now()}`;
       await copyScenario(page, name);
       await askAbout(page, 'writer', name, 'Throw away the draft');
+    },
+  },
+  '/review': {
+    'with six that wait': async (page) => {
+      await openQueue(page);
+      await page.getByRole('heading', { name: '6 visits to review' }).waitFor();
+    },
+    everything: async (page) => {
+      await openQueue(page, undefined, '/review?show=all');
+      await page.getByText('Rohit More').waitFor();
+    },
+    'with nothing in it': async (page) => {
+      await openQueue(page, []);
+      await page.getByText('Nobody is waiting for you').waitFor();
+    },
+  },
+  '/review/group': {
+    'with one that is ready': async (page) => {
+      await openQueue(page, undefined, '/review/group');
+      await page.getByRole('heading', { name: '1 visit can be marked' }).waitFor();
+    },
+    'with nothing in it': async (page) => {
+      await openQueue(page, [], '/review/group');
+      await page.getByText('No visit can be marked together now').waitFor();
+    },
+  },
+  '/review/[id]': {
+    'with something unsafe': async (page) => {
+      await openReview(page);
+      await page.getByText('Look at turn 3 first.').waitFor();
+    },
+    'writing a comment': async (page) => {
+      await openReview(page);
+      await page.getByRole('button', { name: 'Add a comment here' }).click();
+      await page.getByRole('button', { name: 'Add it' }).click();
+      await page.getByRole('dialog').getByRole('alert').waitFor();
+    },
+    'scoring first': async (page) => {
+      await openReview(page, NEEDS_SCORES);
+      await page.getByText('Three goals still to score').waitFor();
+      await page.getByRole('group', { name: 'Asks before acting' }).getByLabel('Not shown').check();
+      await page.getByText('Two goals still to score').waitFor();
+    },
+    'after the own scores, with a changed result': async (page) => {
+      await openReview(page, SCORED);
+      await page.getByText('You see it differently.').first().waitFor();
+    },
+    'changing a result': async (page) => {
+      await openReview(page);
+      await page.getByRole('button', { name: 'Change the result of “Asks before acting”' }).click();
+      await page.getByRole('radio', { name: 'Shown', exact: true }).check();
+      await page.getByLabel('Turns that show it').fill('2, 40');
+      await page.getByRole('button', { name: 'Change to Shown' }).click();
+      await page.getByText('This visit has no such turn.').waitFor();
+    },
+    'at the end of a review': async (page) => {
+      await openReview(page);
+      await page.getByRole('button', { name: 'Mark as reviewed' }).click();
+      await page.getByRole('checkbox', { name: 'Asks before acting' }).check();
+      await page.getByLabel('A note for Asha').fill('Lovely patience at turn 6.');
+    },
+    'that is reviewed': async (page) => {
+      await openReview(page, REVIEWED);
+      await page.getByText('Reviewed by Kavita Deshmukh').waitFor();
+    },
+    'that stopped': async (page) => {
+      await openReview(page, STOPPED);
+      await page.getByText('This visit stopped before its end.').waitFor();
     },
   },
   '/reviews': {

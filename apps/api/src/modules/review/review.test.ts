@@ -526,7 +526,11 @@ describe('INV-13: a group', () => {
     const id = await one.ready();
     await raw('debriefs').updateOne({ attemptId: id }, { $set: { 'byAi.goals': [] } });
     expect(await one.queue()).toMatchObject([{ flags: ['uncertain'] }]);
+    expect((await one.queue())[0]).not.toHaveProperty('opened');
     await one.get(id);
+    expect(await one.queue()).toMatchObject([{ opened: expect.any(String) }]);
+    // Somebody else has not opened it.
+    expect((await one.queue('', one.colleague))[0]).not.toHaveProperty('opened');
     expect((await one.group([id])).body.skipped).toEqual([{ attemptId: id, why: 'AI was unsure' }]);
     // Nor is feedback that does not say whether something was perhaps unsafe an all-clear.
     const older = await one.ready();

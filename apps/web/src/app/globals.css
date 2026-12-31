@@ -745,7 +745,7 @@ html:has(.foot-bar) {
   min-height: var(--target);
   color: var(--ink-soft);
 }
-.review-turns > li > div {
+.review-said {
   display: grid;
   gap: var(--space-1);
   align-content: start;
@@ -768,4 +768,25 @@ html:has(.foot-bar) {
   justify-content: space-between;
   align-items: flex-start;
   gap: var(--space-3);
+}
+.review-flower {
+  zoom: 0.72;
+}
+.wide > .notice {
+  max-width: none;
+}
+.review-why {
+  max-width: 40rem;
+}
+.review-scores {
+  display: grid;
+  gap: var(--space-6);
+}
+.review-scores fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+.review-scores legend {
+  margin-bottom: var(--space-2);
 }

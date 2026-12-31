@@ -5,7 +5,14 @@ import type { ReactNode } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
 import { firstName, type Goal, goalsOf } from './data.ts';
 
-type Result = NonNullable<Goal['now']>['result'];
+export type Result = NonNullable<Goal['now']>['result'];
+/** Those that a trainer can give. The two others only say that a goal did not come up. */
+export const RESULTS = [
+  'shown',
+  'partly_shown',
+  'not_shown',
+  'not_enough_evidence',
+] as const satisfies readonly Result[];
 const ICONS: Record<Result, typeof CheckIcon> = {
   shown: CheckIcon,
   partly_shown: CircleDotIcon,
@@ -25,7 +32,7 @@ export function ResultTag({ result }: { result: Result | undefined }) {
 export function Goals({ evidence, act }: { evidence: Evidence; act?: ((goal: Goal) => ReactNode) | undefined }) {
   const t = useTranslations('review');
   const format = useFormatter();
-  const { overrides, disagreements, visit } = evidence;
+  const { overrides, disagreements, visit, scores } = evidence;
   return (
     <section>
       <h2 className="heading">{t('goals')}</h2>
@@ -34,6 +41,8 @@ export function Goals({ evidence, act }: { evidence: Evidence; act?: ((goal: Goa
           const { criterionId, text, official, now } = goal;
           const turns = [...new Set(now?.evidence.map(({ turn }) => turn))];
           const where = turns.length > 0 && t('turns', { count: turns.length, list: format.list(turns.map(String)) });
+          const yours = scores?.results.find((one) => one.criterionId === criterionId)?.result;
+          const first = now?.source === 'trainer' ? now.aiResult : now?.result;
           const changes = overrides.filter((one) => one.criterionId === criterionId);
           return (
             <li key={criterionId} className="review-goal">
@@ -56,6 +65,16 @@ export function Goals({ evidence, act }: { evidence: Evidence; act?: ((goal: Goa
                 </span>
                 <ResultTag result={now?.result} />
               </div>
+              {yours && (
+                <p className="small">
+                  {first === undefined
+                    ? t('youAlone', { yours: t(`result.${yours}`) })
+                    : t(first === yours ? 'youSaid' : 'youDiffer', {
+                        yours: t(`result.${yours}`),
+                        ai: t(`result.${first}`),
+                      })}
+                </p>
+              )}
               {changes.map(({ id, ai, by, reason }) => (
                 <p key={id} className="small" data-private="">
                   {ai === undefined

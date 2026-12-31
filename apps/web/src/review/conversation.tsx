@@ -87,10 +87,10 @@ function OneTurn({ turn, evidence, isOpen, onOpen, children }: OneTurnProps) {
   return (
     <li id={`turn-${n}`} className={isOpen ? 'is-open' : undefined}>
       <button {...registered} type="button" aria-label={label} aria-pressed={isOpen} onClick={onOpen}>
-        {flower && <span className={`clay flower flower--${flower}`} />}
+        {flower && <span className={`clay flower flower--${flower} review-flower`} />}
         <span aria-hidden="true">{n}</span>
       </button>
-      <div>
+      <div className="review-said">
         {/* What the trainee says against it stands before what it is about. */}
         {about.map(({ id, note }) => (
           <p key={id} className="review-against">

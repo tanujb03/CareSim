@@ -8,7 +8,7 @@ import { attemptsThatAre } from '../../data/time.ts';
 import type { Session } from '../../http/session.ts';
 import { titleIn } from '../practice/view.ts';
 import { createJudgedGoals, createPeople } from './read.ts';
-import { type Flag, flagsOf, revOf, stepsOf } from './steps.ts';
+import { type Flag, flagsOf, isWaitingForScores, openedBy, revOf, scoresDiffer, stepsOf } from './steps.ts';
 
 /** "Safety, then disagreements, then uncertainty, then oldest" (SDD 11.4). */
 const FIRST: readonly Flag[] = ['safety', 'disagreement', 'uncertain'];
@@ -61,14 +61,20 @@ export function createReviewQueue(db: Db) {
     const all = visits.map((visit) => {
       const doc = docs.get(visit._id);
       const flags = flagsOf(visit, doc, goalsOf(visit));
-      const { complete } = stepsOf(steps.get(visit._id) ?? []);
+      const its = stepsOf(steps.get(visit._id) ?? []);
+      const { complete } = its;
       const place = { id: visit._id, rank: rankOf(flags), time: visit.lastTurnAt.getTime() };
-      if (visit.status !== 'reviewed') return { visit, flags, place };
-      const isAnswered =
-        complete !== undefined && revOf(visit, doc, stepsOf(steps.get(visit._id) ?? [])) > complete.did.read;
+      const rev = revOf(visit, doc, its);
+      if (visit.status !== 'reviewed') {
+        const opened = openedBy(caller.userId, its, rev)?.toISOString();
+        const isOther = !isWaitingForScores(visit) && scoresDiffer(doc, its);
+        const more = { ...(opened ? { opened } : {}), ...(isOther ? { scoresDiffer: true as const } : {}) };
+        return { visit, flags, place, more };
+      }
+      const isAnswered = complete !== undefined && rev > complete.did.read;
       // The newest first: that is the one somebody looks for.
       const time = -(complete?.createdAt ?? visit.lastTurnAt).getTime();
-      return { visit, flags, place: { ...place, time, rank: isAnswered ? ANSWERED : REVIEWED } };
+      return { visit, flags, place: { ...place, time, rank: isAnswered ? ANSWERED : REVIEWED }, more: {} };
     });
     const from = cursor === undefined ? undefined : placeOf(cursor);
     const following = all
@@ -82,10 +88,11 @@ export function createReviewQueue(db: Db) {
     const last = page.at(-1);
     return {
       items: page.map(
-        ({ visit, flags }): QueueItem => ({
+        ({ visit, flags, more }): QueueItem => ({
           ...{ attemptId: visit._id, trainee: refOf(visit.traineeId, visit._id), flags },
           ...{ scenario: titleIn(visit.title, visit.language), scoresFirst: visit.scoresFirst === 'waiting' },
           waitingSince: visit.lastTurnAt.toISOString(),
+          ...more,
         }),
       ),
       ...(following.length > limit && last ? { next: cursorOf(last.place) } : {}),

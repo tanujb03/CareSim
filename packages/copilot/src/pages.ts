@@ -13,6 +13,7 @@ export const PAGES = {
   '/review': 'For trainers. The finished visits that wait for a review, and those that are reviewed.',
   '/review/[id]':
     'For trainers. One finished visit: what was said, the result of each goal, and comments. Only a person decides.',
+  '/review/group': 'For trainers. Marking several visits as reviewed that need no decision. Only a person marks them.',
   '/assignments': 'For trainers. The visits that were set: open, drafts and closed, and how many are done.',
   '/assignments/new': 'For trainers. Setting a visit: which one, for whom, until when, and in which languages.',
   '/assignments/[id]':

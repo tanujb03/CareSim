@@ -3,17 +3,21 @@ import type { Evidence } from '@caresim/contracts';
 import { control } from '@caresim/copilot/review';
 import { Button, Notice } from '@caresim/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useMe } from '../api/data.ts';
 import { useWhen } from '../language/day.ts';
 import { Gate } from '../shell/gate.tsx';
 import { Conversation } from './conversation.tsx';
-import { evidence, evidenceKey, firstName, fromOf, queue, withFrom } from './data.ts';
+import { evidence, evidenceKey, firstName, fromOf, type Goal, goalsOf, queue, REVIEW, withFrom } from './data.ts';
+import { FirstScores } from './first-scores.tsx';
 import { Goals } from './goals.tsx';
+import { useSay } from './said.tsx';
 
 const CommentDialog = lazy(() => import('./comment-dialog.tsx'));
+const OverrideDialog = lazy(() => import('./override-dialog.tsx'));
+const FinishDialog = lazy(() => import('./finish-dialog.tsx'));
 
 /** The screen Review. */
 export default function OneReview({ id }: { id: string }) {
@@ -29,10 +33,12 @@ function useAround(id: string) {
     const line = all[n];
     return line && line.attemptId !== id ? withFrom(`/review/${line.attemptId}`, from) : undefined;
   };
+  const other = all.findIndex(({ attemptId }) => attemptId !== id);
   return {
     ...{ back: withFrom('/review', from), n: at + 1, all: all.length },
-    // Once it is reviewed it is not in the list any more. Then the first of those left is the next.
     ...{ previous: at > 0 ? pageOf(at - 1) : undefined, next: pageOf(at + 1) },
+    // Where a trainer goes on after this one: the next, or else the first that is left.
+    onward: pageOf(at + 1) ?? pageOf(other),
   };
 }
 
@@ -57,6 +63,34 @@ function Shown({ id, one }: { id: string; one: Evidence }) {
     place?.querySelector('button')?.focus({ preventScroll: true });
   };
   const key = String(about?.turn ?? 'all');
+  const [change, setChange] = useState<string>();
+  const [isEnding, setEnding] = useState(false);
+  const router = useRouter();
+  const say = useSay();
+  const changing = goalsOf(one).find(({ criterionId }) => criterionId === change);
+  const save = (saved: Evidence | undefined) => {
+    if (saved) data.setQueryData(evidenceKey(me, id), saved);
+    // Asked for once more too: only what somebody has opened as it is now can be marked together with others.
+    void data.invalidateQueries({ queryKey: REVIEW });
+  };
+  const again = () => void data.invalidateQueries({ queryKey: evidenceKey(me, id) });
+  const onDone = () => {
+    const to = around.onward ?? around.back;
+    say(t('done', { name }), to.split('?')[0] ?? to);
+    router.push(to);
+    void data.invalidateQueries({ queryKey: REVIEW });
+  };
+  const act = ({ criterionId, text }: Goal) => (
+    <p>
+      <Button
+        control={control('review.change', criterionId)}
+        kind="text"
+        label={t('changeOne', { goal: text })}
+        shown={t('change')}
+        onClick={() => setChange(criterionId)}
+      />
+    </p>
+  );
   return (
     <>
       <p className="crumb flex gap-2">
@@ -64,9 +98,14 @@ function Shown({ id, one }: { id: string; one: Evidence }) {
         {around.n > 0 && <span className="self-center">{t('place', { n: around.n, all: around.all })}</span>}
       </p>
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="title wrap-anywhere">{t('named', { name: visit.trainee.name, title: visit.title })}</h1>
+        <h1 className="title wrap-anywhere">
+          {scoresNeeded
+            ? t('first', { name: visit.trainee.name })
+            : t('named', { name: visit.trainee.name, title: visit.title })}
+        </h1>
         <Tries visit={visit} />
       </div>
+      {scoresNeeded && <p className="review-why">{t('firstWhy')}</p>}
       {reviewed && <p>{t('reviewedBy', { name: reviewed.by.name, when: when(reviewed.at) })}</p>}
       {isOver && <p>{t(visit.status === 'stopped' ? 'stopped' : 'abandoned', { name })}</p>}
       {one.contentSuspended && <p>{t('paused')}</p>}
@@ -101,9 +140,16 @@ function Shown({ id, one }: { id: string; one: Evidence }) {
           onComment={canChange ? (n) => setAbout({ turn: n }) : undefined}
         />
         <aside className="review-side">
-          <Goals evidence={one} />
+          {scoresNeeded ? (
+            <FirstScores id={id} evidence={one} onSaved={save} onKnown={again} />
+          ) : (
+            <Goals evidence={one} act={canChange ? act : undefined} />
+          )}
           <Rest one={one} />
           <div className="flex flex-wrap gap-3">
+            {canChange && !scoresNeeded && status !== 'preparing' && (
+              <Button control={control('review.finish')} label={t('mark')} onClick={() => setEnding(true)} />
+            )}
             {around.previous && (
               <Button control={control('review.previous')} kind="paper" label={t('previous')} href={around.previous} />
             )}
@@ -114,6 +160,31 @@ function Shown({ id, one }: { id: string; one: Evidence }) {
         </aside>
       </div>
       <Versions one={one} />
+      {changing && (
+        <Suspense>
+          <OverrideDialog
+            {...{ id, evidence: one, goal: changing }}
+            onDone={(saved) => {
+              save(saved);
+              setChange(undefined);
+            }}
+            onBehind={again}
+            onClose={() => setChange(undefined)}
+          />
+        </Suspense>
+      )}
+      {isEnding && (
+        <Suspense>
+          <FinishDialog
+            {...{ id, evidence: one }}
+            note={texts.end ?? ''}
+            onNote={(text) => setTexts({ ...texts, end: text })}
+            onDone={onDone}
+            onBehind={again}
+            onClose={() => setEnding(false)}
+          />
+        </Suspense>
+      )}
       {about && (
         <Suspense>
           <CommentDialog
@@ -122,7 +193,7 @@ function Shown({ id, one }: { id: string; one: Evidence }) {
             turn={about.turn}
             text={texts[key] ?? ''}
             onText={(text) => setTexts({ ...texts, [key]: text })}
-            onSaved={(saved) => data.setQueryData(evidenceKey(me, id), saved)}
+            onSaved={save}
             onClose={() => setAbout(undefined)}
           />
         </Suspense>

@@ -80,6 +80,10 @@ export const ADDRESSES = {
   'debrief.disagree': ['POST', '/api/v1/attempts/:id/disagreements'],
   'review.queue': ['GET', '/api/v1/review/queue'],
   'review.get': ['GET', '/api/v1/review/attempts/:id'],
+  'review.scores': ['PUT', '/api/v1/review/attempts/:id/scores'],
+  'review.override': ['POST', '/api/v1/review/attempts/:id/overrides'],
+  'review.complete': ['POST', '/api/v1/review/attempts/:id/complete'],
+  'review.completeGroup': ['POST', '/api/v1/review/complete-group'],
   'review.comment': ['POST', '/api/v1/review/attempts/:id/comments'],
   'health.live': ['GET', '/health'],
 } as const satisfies Addresses;

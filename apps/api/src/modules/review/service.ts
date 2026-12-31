@@ -27,7 +27,18 @@ import { tellsUntold } from '../practice/untold.ts';
 import { evidenceOf } from './evidence.ts';
 import { createReviewQueue } from './queue.ts';
 import { createJudgedGoals, createPeople, createReadReview } from './read.ts';
-import { firstResults, flagsOf, isWaitingForScores, lastChanges, revOf, type Steps, stepsOf } from './steps.ts';
+import {
+  firstResults,
+  flagsOf,
+  isWaitingForScores,
+  lastChanges,
+  openedBy,
+  resultsNow,
+  revOf,
+  type Steps,
+  scoresDiffer,
+  stepsOf,
+} from './steps.ts';
 
 type Parts = { readonly client: MongoClient; readonly db: Db; readonly wake?: (() => void) | undefined };
 type Why = keyof Messages['notMarked'];
@@ -197,8 +208,7 @@ export function createReview({ client, db, wake = () => undefined }: Parts) {
     if (isWaitingForScores(attempt)) return 'scoresFirst';
     if (scoresDiffer(doc, steps)) return 'scoresDiffer';
     const rev = revOf(attempt, doc, steps);
-    const isOpened = steps.opened.some(({ by, did }) => by === caller.userId && did.read === rev);
-    return isOpened ? undefined : 'notOpened';
+    return openedBy(caller.userId, steps, rev) ? undefined : 'notOpened';
   }
 
   return {
@@ -351,13 +361,3 @@ export function createReview({ client, db, wake = () => undefined }: Parts) {
 export type ReviewService = ReturnType<typeof createReview>;
 
 const titleOf = ({ title }: AttemptDoc) => ({ ...title, en: title.en ?? '' });
-
-/** The results as they are now: the last changed one of each goal, or else the first. */
-const resultsNow = (doc: DebriefDoc | undefined, steps: Steps): ReadonlyMap<string, string> =>
-  new Map([...firstResults(doc), ...[...lastChanges(steps)].map(([goal, { result }]) => [goal, result] as const)]);
-
-/** What was scored before anybody saw the results is not what they say now. */
-function scoresDiffer(doc: DebriefDoc | undefined, steps: Steps): boolean {
-  const results = resultsNow(doc, steps);
-  return steps.scores?.did.results.some(({ criterionId, result }) => results.get(criterionId) !== result) ?? false;
-}

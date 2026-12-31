@@ -82,3 +82,17 @@ export function flagsOf(visit: Visit, doc: Feedback | undefined, goals: readonly
     ...(mayBeUnsafe || (isOpen && (isUnsure || isUnjudged)) ? ['uncertain' as const] : []),
   ];
 }
+
+/** The results as they are now: the last changed one of each goal, or else the first. */
+export const resultsNow = (doc: Feedback | undefined, steps: Steps): ReadonlyMap<string, string> =>
+  new Map([...firstResults(doc), ...[...lastChanges(steps)].map(([goal, { result }]) => [goal, result] as const)]);
+
+/** What was scored before anybody saw the results is not what they say now. */
+export function scoresDiffer(doc: Feedback | undefined, steps: Steps): boolean {
+  const results = resultsNow(doc, steps);
+  return steps.scores?.did.results.some(({ criterionId, result }) => results.get(criterionId) !== result) ?? false;
+}
+
+/** When this trainer opened it. Undefined also when something was added since: they have not seen that (INV-13). */
+export const openedBy = (userId: string, { opened }: Steps, rev: number): Date | undefined =>
+  opened.find(({ by, did }) => by === userId && did.read === rev)?.createdAt;

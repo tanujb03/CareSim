@@ -12,6 +12,10 @@ export const QueueItem = z.strictObject({
   flags: z.array(ReviewFlag),
   scoresFirst: z.boolean(),
   waitingSince: At,
+  /** When the caller opened it. Missing also when something was added since (INV-13). */
+  opened: At.optional(),
+  /** What a trainer scored first is not what the results say, so it needs a look of its own. */
+  scoresDiffer: z.literal(true).optional(),
 });
 export type QueueItem = z.infer<typeof QueueItem>;
 export const ListQueue = z.strictObject({

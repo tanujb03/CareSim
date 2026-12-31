@@ -8,9 +8,9 @@ import { useTranslations } from 'use-intl';
 import { useAction } from '../api/action.ts';
 import { of, useMe, useSend } from '../api/data.ts';
 import { newId } from '../api/new-id.ts';
-import { wrongFields } from '../door/form.ts';
 import { useProblem } from '../language/problems.ts';
 import { firstName, REVIEW } from './data.ts';
+import { useRefused } from './refused.ts';
 
 const REMEMBERED = 5;
 
@@ -57,12 +57,8 @@ export default function CommentDialog({
     onText('');
     onClose();
   });
-  const tellsSecret = wrongFields(error).get('text') === 'tells_secret';
-  const wrong = tellsSecret
-    ? t('tellsSecret', { name })
-    : tried && words === ''
-      ? general('VALIDATION_FAILED')
-      : undefined;
+  const refused = useRefused(name)(error);
+  const wrong = refused ?? (tried && words === '' ? general('VALIDATION_FAILED') : undefined);
   return (
     <OpenDialog
       title={turn === undefined ? t('commentTitleAll') : t('commentTitle', { n: turn })}
@@ -108,7 +104,7 @@ export default function CommentDialog({
             ))}
           </div>
         )}
-        {error !== undefined && !tellsSecret && <p role="alert">{problem(error)}</p>}
+        {error !== undefined && refused === undefined && <p role="alert">{problem(error)}</p>}
       </div>
     </OpenDialog>
   );
