@@ -939,6 +939,7 @@ export const mr: Draft = {
         delete: null,
         move: { moved: null, reopened: null },
       },
+      debrief: { disagree: null },
       batches: {
         create: null,
         update: null,

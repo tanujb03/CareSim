@@ -1099,6 +1099,7 @@ export const en = {
         // One step in the log, and how it was is in the state after it.
         move: { moved: 'Moved their visit to another device', reopened: 'Opened their visit again' },
       },
+      debrief: { disagree: 'Disagreed with something in their feedback' },
       batches: { create: 'Made {target}', update: 'Changed {target}', archive: 'Archived {target}' },
       goals: { create: 'Added a goal', update: 'Changed a goal' },
       assignments: {

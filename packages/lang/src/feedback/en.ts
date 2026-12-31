@@ -77,7 +77,16 @@ export const en: FeedbackWords = {
     },
     called_for_help: { instead: 'call for help', could: 'If you had called for help' },
     asked_open_question: { instead: 'ask an open question', could: 'If you had asked an open question' },
+    greeted: { instead: 'begin with a greeting', could: 'If you had begun with a greeting' },
+    introduced_self: { instead: 'say who you are', could: 'If you had said who you are' },
+    invited_participation: {
+      instead: 'invite them to do it with you',
+      could: 'If you had invited them to do it with you',
+    },
+    offered_to_return_later: { instead: 'offer to come back later', could: 'If you had offered to come back later' },
+    reported_accurately: { instead: 'pass on what happened', could: 'If you had passed on what happened' },
   },
+  missed: 'Here you could {instead}',
   own: {
     title: 'What you did: {name}',
     good: 'This helped: {name}',
