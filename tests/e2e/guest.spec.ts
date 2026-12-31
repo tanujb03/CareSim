@@ -93,3 +93,14 @@ test('the demo is full: it says until when, and leads to what still works', asyn
   await page.getByRole('link', { name: 'Talk to Mr. Joshi' }).click();
   await expect(page.getByRole('heading', { name: 'Mr. Joshi doesn’t want a bath. What do you say?' })).toBeVisible();
 });
+
+test('INV-22 no AI is left: a guest inside a visit is led to the same scene without one', async ({ page }) => {
+  await goInAs(page, 'A trainee');
+  await page.getByRole('button', { name: 'Knock and go in' }).click();
+  await page.waitForURL('**/visit/*');
+  await page.getByRole('button', { name: 'Type' }).or(page.getByRole('textbox')).first().click();
+  await page.getByRole('textbox').fill('How are you?');
+  await page.getByRole('button', { name: 'Say it to him' }).click();
+  await page.getByRole('link', { name: 'Try the version without AI' }).click({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: 'Mr. Joshi doesn’t want a bath. What do you say?' })).toBeVisible();
+});

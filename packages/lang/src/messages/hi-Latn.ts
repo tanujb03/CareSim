@@ -143,6 +143,7 @@ export const hiLatn: Draft = {
       reviewer: null,
     },
     change: null,
+    withoutAi: null,
     fromPractise: null,
     shared: null,
   },

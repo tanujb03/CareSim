@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useMe } from '../api/data.ts';
 import { useSettings } from '../api/settings.ts';
+import { WithoutAi } from '../guest/without-ai.tsx';
 import { Break } from './break.tsx';
 import { Leave } from './leave.tsx';
 import { PATIENCE, useFreeOfKeyboard, usePassed, useTouched, useWide } from './moments.ts';
@@ -87,6 +88,12 @@ export function Practice({ now, visit, onOver, onHelp }: PracticeProps) {
   };
   const isTyping = typing && !wide && !rests && !over;
   const why = isThinking ? whyItTakesLong(saying.trouble, waited) : undefined;
+  // A guest need not wait for an AI: the same scene can be had without one (SDD 12.6).
+  const isStuck =
+    attempt.kind === 'demo' &&
+    waited > 0 &&
+    isThinking &&
+    (saying.trouble === 'usedUp' || saying.trouble === 'aiFails');
   const told = (
     <div className="visit-told">
       <p className="small" role="status">
@@ -95,6 +102,7 @@ export function Practice({ now, visit, onOver, onHelp }: PracticeProps) {
       {why === 'moment' && saying?.trouble === 'aiFails' && waited >= WAITS.length && (
         <Button control={control('practice.again')} kind="text" label={general('tryAgain')} onClick={visit.tryNow} />
       )}
+      {isStuck && <WithoutAi kind="text" />}
     </div>
   );
   return (

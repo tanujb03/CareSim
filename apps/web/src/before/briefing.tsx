@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
 import { codeOf } from '../api/data.ts';
 import { useLanguageName } from '../centre/languages.ts';
+import { WithoutAi } from '../guest/without-ai.tsx';
 import { useProblem } from '../language/problems.ts';
 import { FootBar } from '../shell/foot-bar.tsx';
 import { type Asked, useStart } from '../visit/start.ts';
@@ -144,7 +145,8 @@ export function Briefing(props: BriefingProps) {
         <DemoLabel />
       </div>
       <FootBar problem={closed ?? (error === undefined ? undefined : why(error))}>
-        {closed === undefined && (
+        {closed === undefined && codeOf(error) === 'DEMO_LIMIT' && <WithoutAi kind="chalk" />}
+        {closed === undefined && codeOf(error) !== 'DEMO_LIMIT' && (
           <Button
             control={control('briefing.goIn')}
             label={t('goIn')}

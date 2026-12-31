@@ -150,6 +150,7 @@ export const en = {
       reviewer: 'Only in this demo can you approve your own scenario.',
     },
     change: 'Be someone else',
+    withoutAi: 'Try the version without AI',
     fromPractise: 'In this demo you go in from Practise.',
     shared: 'This was prepared for every visitor of the demo, so it can’t be changed. What you make yourself can.',
   },

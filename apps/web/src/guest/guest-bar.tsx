@@ -3,7 +3,11 @@ import './guest.css';
 import type { Me } from '@caresim/contracts';
 import { control } from '@caresim/copilot';
 import { Button } from '@caresim/ui';
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'use-intl';
+
+// A visit has the whole screen, and a way out of its own.
+const IN_A_VISIT = /^\/visit\/[^/]+(\/stop)?$/;
 
 /**
  * On every page of a guest: who they are just now, and the way to be somebody else (screen Guest). Here a guest may
@@ -11,7 +15,9 @@ import { useTranslations } from 'use-intl';
  */
 export function GuestBar({ me }: { me: Me }) {
   const t = useTranslations('guest');
+  const isInVisit = IN_A_VISIT.test(usePathname());
   const [role = 'trainee'] = me.active?.roles ?? [];
+  if (isInVisit) return null;
   return (
     <aside className="guest-bar dado" aria-label={t('bar')}>
       <p>

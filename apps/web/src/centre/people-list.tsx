@@ -148,7 +148,6 @@ function List({ view, search }: { view: View; search: string }) {
     },
   ];
   // The people of the demo are there for every guest, so nothing about them can be changed.
-  const shownHere = columns.filter(({ id }) => id !== 'more' || may('people.rename'));
 
   return (
     <>

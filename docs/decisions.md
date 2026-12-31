@@ -4,6 +4,21 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-465 | 8 | A guest who can't change something prepared reads that it belongs to every visitor. Actions that are always closed to guests are not shown to them, and their set visits lead to Practise | Your role does not include this | The role is not the reason, and a button that can never work is a dead one |
+| B-464 | 8 | The band of a guest says who they are and that only here somebody may review their own visit or approve their own scenario. It is on every page but the visit itself | On the visit too | A visit has the whole screen |
+| B-463 | 8 | Asha lands before the door of Mr. Joshi, Kavita on the visits that wait, Sameer on People, Neha on the versions that wait | One first page for all | Each has something to do at once. From the landing page to a review it is three presses |
+| B-462 | 8 | A guest whom no AI answers is offered the landing page, where the same scene goes on without one | Waiting until tomorrow | Design 12.6: nothing looks broken |
+| B-461 | 8 | Emails of the demo centre are shown with the ending `.invalid`, and are saved as something that is no email | A made-up address | Nobody can own it, and no centre can invite it |
+| B-460 | 8 | On the landing page a visit goes on in the browser from the moment the server or the AI fails, and never goes back. He goes on with the lowest trust that looks as he does | Trying the server again each turn | A visit in two halves on the server would be nobody's, and he is never made better than he was |
+| B-459 | 8 | In the browser only the suggested replies have an effect. Words of one's own get an answer and change nothing | Guessing by single words what was meant | INV-03: nothing is counted that nobody could hear |
+| B-458 | 8 | What was drooped or opened first is shown with the visitor's own words, and "because you asked" only when a question was heard in that turn | A sentence for each case | The page says only what happened |
+| B-457 | 8 | Whoever writes Hindi or Marathi first, also in English letters, is answered in it. The suggestions begin in English | A choice of language | One thing to do. Small common words tell the languages apart |
+| B-456 | 8 | The server waits 4 seconds for entering and 15 for an answer, and then the browser goes on | Until it wakes, up to a minute | A stranger waits for nobody. Twice what a slow answer needs |
+| B-455 | 8 | The first two pictures of the landing page come with the page, and the moving room when everything else is there. On a phone the camera stands back, and comes near with the first words | The camera of a visit | The first picture is there after about a second on slow 4G, and the whole room can be seen |
+| B-454 | 8 | The landing page is always by day, and the field stands there at once | The visitor's own light, and a button "Type instead" | It is morning in his room. Without voice there is nothing to choose |
+| B-453 | 8 | 300 guests a day may come in, counted apart from the visits that may use an AI. 10 visits for each guest, 30 a day from one address | One number for both | Whoever looks around costs no AI. Design 1.27 |
+| B-452 | 8 | The AI looks at a guest's visit only when they open the feedback | After every visit | Most never look, and the free calls are few |
+| B-451 | 8 | The demo has a centre of its own that nobody can sign in to. Each guest gets copies of what they may change | The demo centre of `pnpm seed` | No password exists, and no guest meets another (INV-22). Design 1.27 |
 | B-450 | 8 | In a review every goal has its own "Change", and every turn is shown. J and K work only where nothing else takes the key | One button for all goals, and a part of the turns | The trainer sees which result they change, and nothing unsafe is hidden behind "more" |
 | B-449 | 8 | After a review is finished, the next visit opens by itself and says "Reviewed. Asha has been told." | Back to the list each time | Two presses less for each visit |
 | B-448 | 8 | The page of a batch shows "11 reviewed, 3 by AI only, of 25 people", and "Last finished". Under five people only the counts | One sum, "14 of 25", and "Last practised" | INV-12: the two are never one number. API contract 1.26; free practice is not shown to a trainer |

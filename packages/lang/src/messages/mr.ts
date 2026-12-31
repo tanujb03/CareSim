@@ -143,6 +143,7 @@ export const mr: Draft = {
       reviewer: null,
     },
     change: null,
+    withoutAi: null,
     fromPractise: null,
     shared: null,
   },

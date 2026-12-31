@@ -50,7 +50,7 @@ afterEach(cleanup);
 
 async function show(role: 'trainer' | 'manager', id = 'kavita') {
   const data = createData();
-  data.setQueryData(ME.queryKey, { id: 'u', active: { id, roles: [role] } } as never);
+  data.setQueryData(ME.queryKey, { id: 'u', allowed: [], active: { id, roles: [role] } } as never);
   data.setQueryDefaults(ME.queryKey, { staleTime: Number.POSITIVE_INFINITY });
   render(
     <QueryClientProvider client={data}>
