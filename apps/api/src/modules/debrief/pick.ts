@@ -96,8 +96,11 @@ function goodOnes(content: ScenarioContent, clear: readonly Seen[]): Happened[] 
   );
   // The author's reason is praise only if something came of it. "He does not answer yet" is none.
   const cameToSomething = (one: Seen) => gain(one) > 0 || one.opened || (one.movedOn && one.endedAs !== 'partial');
+  // Nor may the reason of a good ending be praise: it says that he agreed. A reward for that would hide whether his wish
+  // was respected. Our own words say what the trainee did.
+  const ends = new Set(content.rules.flatMap(({ id, do: all }) => (all.some((effect) => 'end' in effect) ? [id] : [])));
   return inOrder(onceEach(best).slice(0, MOST)).map((one) =>
-    asHappened(cameToSomething(one) ? one : { ...one, rules: [] }),
+    asHappened({ ...one, rules: cameToSomething(one) ? one.rules.filter((rule) => !ends.has(rule)) : [] }),
   );
 }
 
