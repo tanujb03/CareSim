@@ -1,0 +1,157 @@
+/* The landing page, from the pictures of Main (1280 by 800) and LandingPhone (390 by 844). */
+.landing {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  color: var(--ink);
+}
+.landing-top {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4);
+}
+.landing-brand {
+  font: var(--text-heading);
+  font-weight: 800;
+}
+.landing-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+}
+.landing-ways .btn--text {
+  color: var(--ink);
+}
+.landing-ways .btn--paper {
+  background-color: var(--wall-soft);
+}
+/* The edge of the lit circle. Behind it the room is still dark. */
+.landing-room {
+  position: relative;
+  flex: 1 0 45dvh;
+  overflow: hidden;
+  background: var(--dado-deep);
+}
+.landing-light,
+.landing-moving {
+  position: absolute;
+  inset: 0;
+}
+.landing-moving {
+  visibility: hidden;
+}
+.landing-moving[data-covered] {
+  visibility: visible;
+}
+/* As the still pictures of a visit lie there: on another shape the lowest part goes first, never his head. */
+.landing-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 8%;
+}
+.landing-bar {
+  position: relative;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-4);
+}
+.landing-line {
+  margin: 0;
+  font-size: var(--space-8);
+  line-height: 1.1;
+}
+.landing-say {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.landing-words {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.landing-words .field {
+  flex: 1;
+  max-width: none;
+}
+/* The line above asks already. Whoever cannot see hears the name of the field all the same. */
+.landing-words .field > label {
+  position: absolute;
+  width: var(--rule-1);
+  height: var(--rule-1);
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.landing-words .field input {
+  color: var(--on-dado);
+  background: var(--dado-deep);
+  border-color: var(--on-dado-soft);
+}
+.landing-words .field ::placeholder {
+  color: var(--on-dado-soft);
+}
+.landing-words .btn {
+  flex: none;
+}
+.landing-bar .demo-label {
+  color: var(--on-dado-soft);
+}
+
+/* A small lit circle widens, he looks up, and then the line. None of it needs a script. */
+@media (prefers-reduced-motion: no-preference) {
+  .landing-light {
+    animation: landing-light calc(2 * var(--time-place)) var(--ease-rest) both;
+  }
+  .landing-up {
+    animation: landing-appear var(--time-place) ease-in-out calc(1.5 * var(--time-place)) both;
+  }
+  .landing-line {
+    animation: landing-appear var(--time-place) var(--ease-rest) calc(2.5 * var(--time-place)) both;
+  }
+}
+@keyframes landing-light {
+  from {
+    clip-path: circle(12% at 50% 36%);
+  }
+  to {
+    clip-path: circle(110% at 50% 36%);
+  }
+}
+@keyframes landing-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (min-width: 47.5em) {
+  .landing-top {
+    padding: var(--space-6) var(--space-12);
+  }
+  /* Beside the window, and not over its bars. */
+  .landing-brand {
+    margin-left: 15%;
+  }
+  .landing-ways {
+    gap: var(--space-6);
+  }
+  .landing-bar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-12);
+    align-items: center;
+    padding: var(--space-6) var(--space-12);
+  }
+  .landing-line {
+    font-size: calc(2 * var(--icon));
+  }
+}

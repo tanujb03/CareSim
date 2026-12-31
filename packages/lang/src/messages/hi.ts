@@ -64,6 +64,17 @@ export const hi: Draft = {
     activity: null,
     settings: null,
   },
+  landing: {
+    brand: null,
+    line: null,
+    room: null,
+    what: null,
+    now: null,
+    say: null,
+    languages: null,
+    aroundFirst: null,
+    signIn: null,
+  },
   waking: {
     title: null,
     body: null,

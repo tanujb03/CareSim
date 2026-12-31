@@ -66,6 +66,17 @@ export const en = {
     activity: 'Activity',
     settings: 'Settings',
   },
+  landing: {
+    brand: 'CareSim',
+    line: 'Mr. Joshi doesn’t want a bath. What do you say?',
+    room: 'Mr. Joshi’s room in the sun. He sits on his bed with a towel on his lap and looks up at you.',
+    what: 'What do you say to him?',
+    now: 'What do you say now?',
+    say: 'Say it',
+    languages: 'Hindi, Marathi or English. No account needed.',
+    aroundFirst: 'Look around first',
+    signIn: 'Sign in',
+  },
   waking: {
     title: 'Mr. Joshi’s house is waking up',
     body: 'About a minute. This happens when nobody has visited for a while.',

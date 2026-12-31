@@ -1,18 +1,12 @@
-'use client';
-import type { Me } from '@caresim/contracts';
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
-import { homeOf } from '../shell/roles.ts';
-import { SignedIn } from '../shell/signed-in.tsx';
+import { cookies } from 'next/headers';
+import { Known } from '../landing/known.tsx';
+import { Landing } from '../landing/landing.tsx';
 
-/** S3-11 builds the landing page. Until then: the door, or one's own first page. */
-export default function Page() {
-  return <SignedIn>{(me) => <Onward me={me} />}</SignedIn>;
-}
+/** The API's cookie. Only whether there is one is looked at here: whose it is, only the API can say. */
+const SESSION = 'cs_session';
 
-function Onward({ me }: { me: Me }) {
-  const router = useRouter();
-  const to = homeOf(me);
-  useEffect(() => router.replace(to), [router, to]);
-  return <main className="wall min-h-dvh" />;
+/** The landing page, for everybody whom nobody knows. Whoever is signed in goes on to their own first page. */
+export default async function Page() {
+  const mayBeSomebody = (await cookies()).has(SESSION);
+  return mayBeSomebody ? <Known /> : <Landing />;
 }

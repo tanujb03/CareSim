@@ -42,6 +42,11 @@ export const CONTROLS = {
   'signIn.forgot': { risk: 'safe', closed: true },
   'signIn.shared': { risk: 'safe', closed: true },
 
+  'landing.words': { risk: 'safe', closed: true, holds: 'words' },
+  'landing.say': { route: 'attempts.turn', risk: 'safe', closed: true },
+  'landing.signIn': { risk: 'safe', closed: true },
+  'landing.around': { risk: 'safe', closed: true },
+
   'activate.back': { risk: 'safe', closed: true },
   'activate.id': { risk: 'safe', closed: true },
   'activate.shared': { risk: 'safe', closed: true },

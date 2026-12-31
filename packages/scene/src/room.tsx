@@ -47,6 +47,8 @@ export interface RoomProps extends Omit<Room3DProps, 'onLost' | 'level' | 'judge
   home?: string | undefined;
   /** Can the room be heard? Only turn it on after a press: a browser plays nothing before. It works without 3D too. */
   sound?: boolean;
+  /** The right still picture is there: from now on the room can be seen. */
+  onCovered?: () => void;
 }
 
 function useSound(on: boolean, warmth: number, speaking: boolean) {
@@ -87,7 +89,15 @@ export function Room({ home = 'joshi_room', ...props }: RoomProps) {
   return <JoshisRoom {...props} />;
 }
 
-function JoshisRoom({ level: choice, describe, lang, onReady, sound = false, ...rest }: Omit<RoomProps, 'home'>) {
+function JoshisRoom({
+  level: choice,
+  describe,
+  lang,
+  onReady,
+  onCovered,
+  sound = false,
+  ...rest
+}: Omit<RoomProps, 'home'>) {
   const { warmth, cue, beside, speaking = false } = rest;
   useSound(sound, warmth, speaking);
   const [level, setLevel] = useState<Level>('low');
@@ -105,6 +115,13 @@ function JoshisRoom({ level: choice, describe, lang, onReady, sound = false, ...
     // Whoever chose a level keeps it. Only "auto" is watched.
     setJudge(choice === 'auto' && first !== 'low' ? new Judge(first, choosing, isLaptop()) : undefined);
   }, [choice]);
+
+  const cover = useRef(onCovered);
+  cover.current = onCovered;
+  const shown = useCallback((now: boolean) => {
+    setCovered(now);
+    if (now) cover.current?.();
+  }, []);
 
   const giveUp = useCallback(() => {
     setLevel('low');
@@ -131,7 +148,7 @@ function JoshisRoom({ level: choice, describe, lang, onReady, sound = false, ...
       data-level={level}
       style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}
     >
-      <StillRoom warmth={warmth} cue={cue} beside={beside} words={describe} lang={lang} onShown={setCovered} />
+      <StillRoom warmth={warmth} cue={cue} beside={beside} words={describe} lang={lang} onShown={shown} />
       {live && (
         <OrStill onFail={giveUp}>
           <Suspense fallback={null}>
