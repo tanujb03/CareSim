@@ -1,5 +1,6 @@
 import type { ScenarioContent, TurnInput } from '@caresim/contracts';
 import { ENGINE_VERSION, keepProven, playTurn, startState, type TurnEvent } from '@caresim/engine';
+import { now } from '../../clock.ts';
 import type { AttemptDoc, TurnDoc } from '../../data/collections.ts';
 import { newId } from '../../ids.ts';
 
@@ -34,7 +35,7 @@ export function playVisit(
     state = played.state;
     return {
       ...{ _id: newId(), attemptId: attempt._id, centreId: attempt.centreId, turnId: newId(), n: i + 1 },
-      ...{ at: new Date(), engine: ENGINE_VERSION, events: played.events, state, flower: 'half', cue: 'wary' },
+      ...{ at: now(), engine: ENGINE_VERSION, events: played.events, state, flower: 'half', cue: 'wary' },
       ran: played.ran.map(({ rule, event }) => ({ rule, event })),
       closes: i === steps.length - 1,
       ...(text === undefined

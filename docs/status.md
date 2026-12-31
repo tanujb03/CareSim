@@ -46,6 +46,11 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
+| Nothing of the feedback was written by a real model yet. Still to be measured with a key: ten visits read by a person (`pnpm eval debrief read`), 20 answers plain and padded (`padding`, 10% or fewer may change), ten visits judged three times (`again`). Without a key the command only says how many calls it takes | S3-08 | As soon as the keys are there |
+| A visit whose AI part never came stays `completed`, and is never `debriefed`. A trainer must be able to review it all the same | S3-08 | With the review, S3-10 |
+| Something unsafe that the Listener heard only uncertainly is kept and not told to the trainee. The trainer has to see it | S3-08 | With the review, S3-10 |
+| The feedback's words are in English only. In Hindi, Hinglish and Marathi the trainee reads the author's sentences in their language, and ours in English | S3-08 | When Tanuj has read the English ones |
+| "It did not use up a try" is not said yet | S3-08 | Once the end of a visit knows about tries, S3-07 |
 | "Draft one with the Copilot", "Try it", "Swarm" and "Suggest one" stand in the pictures of the studio and are not there yet | S2-06 | With the chapters that build what they open |
 | Coverage says "HSS/Q6002, version 2.0" and not "Home Health Aide", because the API has no name for a course | S2-06 | With the next change of that part of the contract |
 | A goal of the centre can be changed, not put away. The API can do it, the picture has no button for it | S2-06 | If a centre asks for it |
