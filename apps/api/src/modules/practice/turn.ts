@@ -1,6 +1,8 @@
 import { masked, type TurnInput } from '@caresim/contracts';
 import {
   ENGINE_VERSION,
+  findEmergency,
+  findNamed,
   groupOf,
   keepProven,
   MOST_TURNS,
@@ -9,9 +11,10 @@ import {
   type TurnEvent,
   type TurnResult,
 } from '@caresim/engine';
-import type { Filter } from 'mongodb';
+import type { ClientSession, Filter } from 'mongodb';
 import { now } from '../../clock.ts';
 import type { AttemptDoc, TurnDoc, VersionDoc } from '../../data/collections.ts';
+import { createMessages } from '../../data/messages.ts';
 import { scoped, together } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
 import { attemptsSavedAsActive, attemptsThatAre } from '../../data/time.ts';
@@ -21,9 +24,12 @@ import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { newToken } from '../../keyed.ts';
 import { CLOSING, deviceMoved, isActiveDevice, isClaimed, isOpen, notClaimed } from './attempts.ts';
-import type { Minds } from './minds.ts';
+import type { Minds, Moment } from './minds.ts';
+import { neutralFor } from './neutral.ts';
+import { speakerOf } from './patient.ts';
 import type { PracticeParts } from './service.ts';
-import { cueOf, endedAs, fallbackLines, liveTurn } from './view.ts';
+import { ABUSE, abusiveIn, EMERGENCY, isTrainerTold, stopMessage, stopOf } from './stop.ts';
+import { cueOf, endedAs, fallbackLines, liveTurn, openingOf } from './view.ts';
 
 // Saving a turn safely: design, section 9.1. The eight steps below are its eight steps, in the same order. An AI call
 // takes seconds, and a database transaction must not stay open that long. So a turn is claimed, worked on, then saved.
@@ -33,19 +39,23 @@ const SECOND = 1000;
 const CLAIM = 60 * SECOND;
 /** "All AI work in a turn has 45 seconds in total, less than the claim." */
 const AI_WORK = 45 * SECOND;
+/** Of it, what the Listener has to leave for the reply. It may need all its tries, and he has still to answer. */
+const FOR_REPLY = 12 * SECOND;
 /** "Limited to one change every 3 seconds" (SDD 9.4), for movements sent without words. */
 const BETWEEN_MOVES = 3 * SECOND;
+const NAMING = 'named_hidden_fact';
 /** Each time, somebody else was faster or has just finished. More than this cannot happen by chance. */
 const MOST_TRIES = 5;
 
-export type TurnTimes = { readonly claim: number; readonly ai: number };
-export const TURN_TIMES: TurnTimes = { claim: CLAIM, ai: AI_WORK };
+export type TurnTimes = { readonly claim: number; readonly ai: number; readonly reply: number };
+export const TURN_TIMES: TurnTimes = { claim: CLAIM, ai: AI_WORK, reply: FOR_REPLY };
 
 type Cue = ReturnType<typeof cueOf>;
 export type TurnReply = {
   readonly turn: ReturnType<typeof liveTurn>;
   readonly ended: NonNullable<ReturnType<typeof endedAs>> | null;
   readonly closed: boolean;
+  readonly safetyStop?: Awaited<ReturnType<typeof stopMessage>>;
 };
 /** What the browser hears while the turn is worked on (API 5.1). `routes` makes a stream of it. */
 export type TurnListener = {
@@ -64,9 +74,15 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
   const turns = scoped(db, 'turns');
   const versions = scoped(db, 'scenarioVersions');
   const photos = scoped(db, 'photos');
+  const memberships = scoped(db, 'memberships');
+  const centres = scoped(db, 'centres');
+  const batches = scoped(db, 'batches');
+  const messages = createMessages(db);
 
   /** The same words and movements. An ID that comes back with others is not the same turn. */
-  const isSame = (turn: TurnDoc, asked: TurnInput) => JSON.stringify(givenIn(turn)) === JSON.stringify(givenIn(asked));
+  const isSame = (turn: TurnDoc, asked: TurnInput) =>
+    // What was said in an emergency is not there to compare. The ID alone says that it is the same turn.
+    turn.stop === 'emergency' || JSON.stringify(givenIn(turn)) === JSON.stringify(givenIn(asked));
 
   /** Step 1: "Check the session, permission and mode." The router has checked the first two. */
   async function check(caller: Session, id: string, device: Device | undefined): Promise<AttemptDoc> {
@@ -131,38 +147,111 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
       .catch(() => undefined);
   }
 
+  /** What an AI needs to know of the visit so far, and which names it may not read (SDD 18). */
+  async function momentOf(caller: Session, { content }: VersionDoc, doc: Claimed): Promise<Moment> {
+    const scope = scopes.centre(caller);
+    const [saved, people, centre] = await Promise.all([
+      turns.list(await scopes.attempt(caller, doc._id), { attemptId: doc._id }),
+      memberships.list(scope, { $or: [{ userId: doc.traineeId }, { roles: { $in: ['trainer', 'manager'] } }] }),
+      centres.find(scope, { _id: doc.centreId }),
+    ]);
+    const first = speakerOf(content, []);
+    const lines = [
+      { by: first, text: openingOf(content, doc.language) },
+      ...saved
+        .toSorted((a, b) => a.n - b.n)
+        .flatMap(({ text, reply }) => [
+          ...(text === undefined ? [] : [{ text }]),
+          ...(reply ? [{ by: reply.by ?? first, text: reply.text }] : []),
+        ]),
+    ];
+    const neutral = neutralFor({
+      ...{ names: people.map(({ name }) => name), whole: people.map(({ login }) => login), centre: centre?.name },
+      ...{ content, told: doc.state.facts },
+    });
+    return { content, before: doc.state, lines, neutral };
+  }
+
+  /**
+   * Our own code finds the naming of a secret, and only while he still keeps it (SDD 6). A trainee who has the name of
+   * somebody in it, and only says who they are, has guessed nothing.
+   */
+  async function namedIn(
+    content: VersionDoc['content'],
+    { state, language }: Claimed,
+    text: string,
+    moment: () => Promise<Moment>,
+  ): Promise<TurnEvent[]> {
+    if (!content.events.some(({ id }) => id === NAMING)) return [];
+    const found = findNamed(content, text, language).filter(({ fact }) => !state.facts.includes(fact));
+    if (found.length === 0) return [];
+    const without = findNamed(content, (await moment()).neutral.hide(text), language);
+    return found
+      .filter(({ fact }) => without.some((one) => one.fact === fact))
+      .map(({ fact, at }) => ({ event: NAMING, from: 'system', fact, at }));
+  }
+
   /** Step 4: "Listener, quote check, rules engine." */
-  async function play({ content }: VersionDoc, doc: Claimed, asked: TurnInput, signal: AbortSignal): Promise<Played> {
+  async function play(
+    { content }: VersionDoc,
+    doc: Claimed,
+    asked: TurnInput,
+    moment: () => Promise<Moment>,
+    signal: AbortSignal,
+  ): Promise<Played> {
     const { text, body = [] } = asked;
+    // Before anything else, and without any AI: whoever is in danger must not wait for one.
+    if (text !== undefined && findEmergency(text) !== undefined) return emergency(content, doc.state);
     const moved: TurnEvent[] = body.map(({ event, source }) => ({ event, from: 'body', source }));
-    const listening = { text: text ?? '', language: doc.language, events: content.events.map(({ id }) => id) };
+    const events = [...content.events.map(({ id }) => id), EMERGENCY, ABUSE];
+    const listening = { text: text ?? '', language: doc.language, events, moment };
     const heard =
       text === undefined
         ? []
         : await inTime(minds.listen(listening, signal), signal).catch(() => {
             throw new ApiError('AI_BUSY');
           });
+    const proven = keepProven(listening.text, heard);
+    if (proven.some((one) => one.event === EMERGENCY && one.from === 'words' && one.certainty === 'clear'))
+      return emergency(content, doc.state);
+    const named = await namedIn(content, doc, listening.text, moment);
     // Only here do an AI's words become events, and only with their proof (INV-03).
-    const result = playTurn(content, doc.state, [...moved, ...keepProven(listening.text, heard)]);
-    if (!result.ok) throw new Error(`The rules do not settle: ${result.fault.rules.join(', ')}`);
-    return result;
+    const result = playTurn(content, doc.state, [...moved, ...proven, ...named]);
+    return settled(result);
   }
+  /** Nothing else of the turn counts, and no quote is kept. */
+  const emergency = (content: VersionDoc['content'], state: State): Played =>
+    settled(playTurn(content, state, [{ event: EMERGENCY, from: 'system' }]));
+
+  /** Only read if this turn has abuse in it. */
+  const abusiveBefore = async (caller: Session, { _id }: Claimed, { events }: Played): Promise<number> =>
+    events.some(({ event }) => event === ABUSE)
+      ? abusiveIn(await turns.list(await scopes.attempt(caller, _id), { attemptId: _id }))
+      : 0;
 
   /** Step 6: "Patient, reply check." If it fails, a prepared line of this moment, another one each turn. */
   async function answer(
     { content }: VersionDoc,
     { language, n }: Claimed,
-    { state, events }: Played,
+    text: string,
+    { state, events, ran }: Played,
     closing: boolean,
+    moment: () => Promise<Moment>,
     signal: AbortSignal,
   ): Promise<NonNullable<TurnDoc['reply']>> {
     const seen = events.flatMap(({ event, applied }) => (applied ? [event] : []));
+    const speaker = speakerOf(
+      content,
+      ran.map(({ rule }) => rule),
+    );
+    const by = (id: string) => (content.characters.length > 1 ? { by: id } : {});
     try {
-      const said = minds.reply({ language, stage: state.stage, events: seen, closing }, signal);
-      return { text: await inTime(said, signal), language, prepared: false };
+      const said = minds.reply({ language, text, state, speaker, events: seen, closing, moment }, signal);
+      return { text: await inTime(said, signal), language, prepared: false, ...by(speaker) };
     } catch {
       const lines = fallbackLines(content, state, language);
-      return { text: lines[n % lines.length] ?? '', language, prepared: true };
+      // The prepared lines are those of the first person in the scene.
+      return { text: lines[n % lines.length] ?? '', language, prepared: true, ...by(speakerOf(content, [])) };
     }
   }
 
@@ -183,27 +272,43 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
           ...{ n, state: turn.state, garland: [...doc.garland, turn.flower], lastTurnAt: time, updatedAt: time },
           ...(turn.text === undefined ? {} : { spokenTurns: doc.spokenTurns + 1 }),
           ...(turn.body === undefined ? {} : { lastMovedAt: time }),
-          ...(turn.closes ? { status: 'completed' as const } : {}),
+          ...(turn.closes ? { status: turn.stop ? ('stopped' as const) : ('completed' as const) } : {}),
           ...(endedAs ? { endedAs } : {}),
         },
         { session, without: turn.closes ? CLOSING : ['claim'] },
       );
       if (!saved) throw new ApiError('TURN_LOST');
       const given = { _id: newId(), attemptId: doc._id, turnId: doc.claim.turnId, n };
-      return (await turns.create(scope, given, { ...turn, at: time }, { session })).doc;
+      const { doc: added } = await turns.create(scope, given, { ...turn, at: time }, { session });
+      if (isTrainerTold(doc.kind, turn.stop)) await tellTrainers(caller, doc, session);
+      return added;
     }).catch((error: { code?: unknown }) => {
       // The same ID was saved meanwhile, sent with another number. The database allows it once (SDD 16.2).
       throw error.code === 11000 ? new ApiError('TURN_LOST') : error;
     });
   }
 
+  /** That the visit stopped, and no word of why (SDD 18). In the same transaction, so nobody hears of it twice. */
+  async function tellTrainers(caller: Session, doc: AttemptDoc, session: ClientSession): Promise<void> {
+    const [batch, trainee] = await Promise.all([
+      batches.find(await scopes.batch(caller), { _id: doc.batchId ?? '' }, { session }),
+      memberships.find(scopes.centre(caller), { userId: doc.traineeId }, { session }),
+    ]);
+    const values = { name: trainee?.name ?? '', title: doc.title.en ?? '' };
+    const link = `/assignments/${doc.assignmentId ?? ''}`;
+    await messages.send(caller, batch?.trainerIds ?? [], { kind: 'visit_stopped', values, link }, { session });
+  }
+
   /** Step 8: "Send the reply." Only what is saved is ever sent (INV-08), so this takes a saved turn and nothing else. */
-  const send = ({ content }: VersionDoc, { language }: AttemptDoc, turn: TurnDoc, to: TurnListener): void =>
+  async function send({ content }: VersionDoc, doc: AttemptDoc, turn: TurnDoc, to: TurnListener): Promise<void> {
+    const { language } = doc;
     to.reply({
       turn: liveTurn(turn, content, language),
       ended: endedAs(content, turn.state) ?? null,
       closed: turn.closes,
+      ...(turn.stop ? { safetyStop: await stopMessage(doc, turn.stop) } : {}),
     });
+  }
 
   return {
     async take(
@@ -220,7 +325,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
       const again = (saved: TurnDoc) => {
         to.accepted(saved.turnId);
         to.cue(cueOf(version.content, saved.state, before.language));
-        send(version, before, saved, to);
+        return send(version, before, saved, to);
       };
       if (await savedTurn(caller, id, asked.turnId)) {
         const saved = await whyNot(caller, id, device, asked);
@@ -235,24 +340,35 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
       }
       to.accepted(asked.turnId);
       const signal = AbortSignal.timeout(times.ai);
+      const listening = AbortSignal.timeout(times.ai > times.reply ? times.ai - times.reply : times.ai / 2);
+      const claimed = doc;
+      let read: Promise<Moment> | undefined;
+      const moment = () => {
+        read ??= momentOf(caller, version, claimed);
+        return read;
+      };
       let turn: TurnDoc;
       try {
-        const played = await play(version, doc, asked, signal); // 4
+        const played = await play(version, doc, asked, moment, listening); // 4
         const { state } = played;
         const cue = cueOf(version.content, state, doc.language);
         to.cue(cue); // 5
         const isLast = asked.text !== undefined && doc.spokenTurns + 1 >= MOST_TURNS;
-        const ends = state.ending !== undefined || isLast;
-        const reply = asked.text === undefined ? undefined : await answer(version, doc, played, ends, signal); // 6
+        const stop = stopOf(played.events, await abusiveBefore(caller, claimed, played));
+        const ends = state.ending !== undefined || isLast || stop !== undefined;
+        const { text } = asked;
+        const reply =
+          text === undefined || stop ? undefined : await answer(version, doc, text, played, ends, moment, signal); // 6
         const found = {
           ...{ events: played.events, ran: played.ran.map(({ rule, event }) => ({ rule, event })), state },
           ...{ engine: ENGINE_VERSION, flower: flowerOf(version, doc.state, played), cue: cue.cue, closes: ends },
+          ...(stop ? { stop } : {}),
         };
         turn = await save(
           caller,
           doc,
-          { ...givenIn(asked), ...found, ...(reply ? { reply } : {}) },
-          endedAs(version.content, state),
+          { ...(stop === 'emergency' ? {} : givenIn(asked)), ...found, ...(reply ? { reply } : {}) },
+          stop ? undefined : endedAs(version.content, state),
         ); // 7
       } catch (error) {
         const freed = release(caller, doc);
@@ -260,7 +376,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
         if (toApiError(error).code !== 'DB_UNAVAILABLE') await freed;
         throw error;
       }
-      send(version, doc, turn, to); // 8
+      await send(version, doc, turn, to); // 8
     },
 
     /** For a page whose stream broke off (API 9.2). "Not found" means: send the same turn again. */
@@ -273,6 +389,11 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
     },
   };
 }
+function settled(result: TurnResult): Played {
+  if (!result.ok) throw new Error(`The rules do not settle: ${result.fault.rules.join(', ')}`);
+  return result;
+}
+
 /** Long enough since the last movement. */
 const hasStoodStill = (): Filter<AttemptDoc> => ({
   $or: [{ lastMovedAt: { $exists: false } }, { lastMovedAt: { $lte: new Date(now().getTime() - BETWEEN_MOVES) } }],

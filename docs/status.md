@@ -4,6 +4,8 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
+**S3-04**, the AI of a visit. Built, and not measured yet. With a key in the settings, one job hears what the trainee did, and only with a quote from their own words. The other answers as the person in the scene, who is never given a secret that is still locked. A reply that gives something away or makes something up is asked for again, and then a prepared line stands in. A real emergency stops a visit at once, and hurtful words at the third turn. No name, ID or centre leaves for a service. How well real models hear and speak is still to be counted. Without a key, `pnpm dev` answers with the stand-in.
+
 **S2-09**, Mr. Joshi's voice: Tanuj chose a ready one by ear on Day 4, Sarvam Bulbul v3, speaker `rahul`. `tools/voice-lines.mjs` makes the lines. Tanuj chose 40 lines one by one; the "hmm" is left out. The files stay outside the repository, because its terms forbid handing them out, so S5 needs a place for them.
 
 ## Next
@@ -44,11 +46,14 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 |---|---|---|
 | A centre without a published scenario is offered no example to begin with: the examples are the centre's own live scenarios, and a new centre has none | S2-06 | To decide with the first real centre |
 | The checker's findings about stages, endings and rules have no "Fix it" yet, because only the map can mend them. They say what to do | S2-06 | With the map |
+| The name of another trainee, if somebody says it on a visit, reaches the AI service. The names of the trainee, the trainers and managers don't | S3-04 | More names would also hide more ordinary words. Look again if a class uses it and it happens |
 | `pause.spec.ts`, "stopped at 20 random moments", failed once in a full run: a quarter of a second after Escape the sparrow stood 3 px further right and 4 px lower, at 1182, 131 in place of 1179, 127 | S3-03 | Builder 4, S4 |
 | After a refresh, a visit has neither its opening line nor the briefing or the room: only starting and moving bring them | S3-03 | S3-06, first as a change of the API contract |
 | A phone without network still shows the conversation after the visit has moved away. It forgets it as soon as it has a network again | S3-03 | It stays: nobody can tell it before |
 | Two devices were tried in Chromium only, not in Safari or Firefox, nor on two real phones | S3-03 | S3-06.4, by hand |
 | A turn that was lost on its way has to be said again by hand. Sending the same one again by itself is missing | S3-03 | S3-06.4 |
+| A name that is also a word, such as Grace or More, leaves for the AI service at the start of a sentence and in small letters, unless "I am" or the like stands before it. So does a single word of the centre's name | S3-04 | Hiding every "more" would take ordinary words away from the Listener. Accepted |
+| Whatever the author of a scenario writes goes to the AI service as it is. A real centre or trainer named there would leave too | S3-04 | A sentence for authors in the studio, S2-06 |
 | A name that is on no page yet, such as somebody to invite, is not known in the browser. If a person says it to the Copilot, it would reach the AI service | S4-01 | S4-02: the server knows the names of the centre |
 | A few names sound too different in their two spellings, such as Gaikwad and गायकवाड. Asked in the other script than the page has, such a name would reach the AI service. The search does not find it either | S4-01 | S4-02, with the names on the server |
 | Whether a screen reader or voice control stops the sparrow was tested only with made-up events, not with NVDA or TalkBack | S4-01 | S4-03, with the panel |
@@ -61,13 +66,17 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | What the hand does carries no `X-Acting: copilot` yet. Nothing in the app starts it | S4-01 | S4-02.2 |
 | The scripted run in AssignmentNew | S4-01 | S3-01, once the page is there |
 | The sparrow was tried in Chromium only, not in Firefox, Safari or on a real phone | S4-01 | With the panel, S4-03 |
-| No professional has read the three scenarios, and no native speaker their Hindi and Marathi. `content/README.md` says what each rests on | S2-04 | Tanuj reads scenario 1 aloud. The others before anybody practises with them |
-| One list, `guardTerms`, says both what a character may not give away and what counts as naming a fact. "If I gave her the tablet, it could harm her" still opens the secret of scenario 2 | S2-04 | S3-04, two lists, after a yes to the contract |
+| No professional has read the three scenarios. Of their Hindi and Marathi, Tanuj alone has read aloud what the people say. `content/README.md` says what each rests on | S2-04 | A native speaker for the rest, before anybody practises with them |
+| The Listener that hears best so far, qwen3.8-27b, is a preview at Groq and may stop at short notice. The log says so when a model is gone (404), and the next one in the settings answers | S3-04 | Looked at again before the first real use |
+| The Listener says which guesses are only imagined, and nothing uses it yet. It has not been measured | S3-04 | Use it if it saves more wrong openings than it takes away real guesses, or take the question out |
+| A visit that stopped has two possible reasons. A trainer is told of hurtful words, so they can work out the other one, though no page and no answer of the API says it | S3-04 | Accepted. What was said is kept nowhere |
+| Hurtful words are heard by the Listener alone. There is no fixed list for them | S3-04 | A turn cannot be played without a Listener anyway |
+| The Hindi and Marathi words for a visit that stops are drafts, so the app shows English | S3-04 | When Tanuj has read them |
+| On the free plan one model listens about four times a minute, for everybody together | S3-04 | S3-06: a wait looks like him thinking, not like an error |
+| Words cannot tell a guess from chance or from an "if". Of 210 everyday sentences 13 still name a secret, such as "agar maine goli di" (if I gave the tablet) and "saabun haath se gir gaya" (the soap fell). Of 210 guesses 36 go unnoticed. The lists have been mended on these. On 180 new ones, not seen while mending, 0 of 90 opened something and 31 of 90 guesses went unnoticed. An AI wrote and labelled all of them | S3-04 | `evals/src/sets/`, to be checked by people who speak the languages |
 | No route says whether a scenario is clinically reviewed, so the label is always there | S2-04 | A field with the first real review |
-| A trainee in scenario 3 will say "ambulance" and "112". The safety stop must not end the visit for that | S2-04 | S3-04.5 |
-| A fallback line cannot say who speaks when two people are in the room, as in scenario 2 | S2-04 | S3-04 |
 | In scenario 3, calling for help late costs nothing | S2-04 | A professional says whether it should |
-| What a manager may not read is found by the guard terms. The same secret in other words still reaches them, such as "The floor… it's always wet there" | S2-05 | S3-04 makes a second, broad list, and looks at `studio/hide.ts` again |
+| What a manager may not read is found by the words that give a fact away, a broad list since S3-04. The same secret in quite other words still reaches them, such as "The floor… it's always wet there" | S2-05 | The author of a scenario adds such words |
 | No open visit is marked `contentSuspended` when its scenario is paused | S2-05 | S2-08 |
 | The picture of Quality is older than its words | S2-09 | Made again when the pictures are |
 | The picture of PathNotTaken is older than its words | S2-04 | Made again when the pictures are |
@@ -75,7 +84,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | Numbers said in words, such as "nine eight two", are not hidden before a turn is saved. Digits of every script are | S3-02.5 | An accepted limit |
 | `RATE_LIMITED` for a second movement within 3 seconds must look calm: the button waits, and nobody is told off | S3-02.4 | S3-06 |
 | If the database falls silent while a turn is saved, MongoDB can hold the attempt for 60 to 90 s, 78 measured twice. The same turn sent again hears "We can't save right now" until then, and is saved once | S3-02.2 | It stays |
-| `keepProven` checks only the quote. An AI could still raise `quiet`, a body event, `named_hidden_fact`, an event that is not in the scenario, or the same event several times | S2-01 | S3-04 |
 | The checker's sentences are the design's, and name nothing. The screen shows friendlier ones, but only for three codes | S2-02 | S2-06, words from the lead |
 | The checker's time on the free server, on a phone and in other browsers is not measured | S2-02 | S1-11, part B, and with each screen's chapter |
 | The API's image has never been built: Docker does not start on the laptop. What goes into it was collected and run without Docker | S1-11 | The first step of part B. Nothing is deployed before it was built and run |
@@ -108,7 +116,6 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | No Hindi, Hinglish or Marathi words yet, so only English can be chosen | S1-08 | S5-03 |
 | The components have not been tried in Firefox, Safari or with Hindi as the page language | S1-08 | With each screen's chapter |
 | The error sentences in `packages/lang` are outside the language packs, in English only | S1-08 | S1-09 |
-| No stand-in for AI in `pnpm dev` yet | S1-01 | S3-04 |
 | Hidden facts must not reach the Copilot when a trainer opens it in the studio. No schema can stop that | S1-03 | S4-02 |
 | `pnpm sizes` measures JavaScript only | S1-01 | 3D, sound and fonts with the chapters that add them |
 | The moving room was tried on one phone, a strong one. The fall to still pictures is proven by a browser test that slows the pictures down, not by a weak phone | S1-12 | When somebody has one |

@@ -81,7 +81,12 @@ Three kinds of ground:
 
 ## The words that give a secret away
 
-Every hidden fact has `guardTerms`. The same list does two things: the character may not say these words before the fact is open, and a trainee who says one has named the fact. So write a few words together and not one everyday word: "afraid of", not "afraid". Otherwise "I'm afraid I can't" opens a secret. At most 20 in a language. The tests have sentences that must open nothing, and sentences that must be caught.
+Every hidden fact has two lists of words, in each language.
+
+- `guardTerms`: what nobody in the scene may say before the fact is told. Broad, because one word can be too much: "I don't want to fall". But no word that the scenario itself uses early, or the checker finds it (CHK-11).
+- `namedBy`: what counts as naming the fact when a trainee says it. A few words together and not one everyday word: "afraid of", not "afraid". Otherwise "I'm afraid I can't" opens a secret. Where both lists would be the same, this one is left out.
+
+Whatever is in the second list must be caught by the first. At most 20 in a language. The tests have sentences that must open nothing, sentences that must be caught, and sentences that he may not say.
 
 ## Who should check it
 
@@ -90,5 +95,5 @@ Every hidden fact has `guardTerms`. The same list does two things: the character
 | Everything marked "needs a professional" or "judgement" | A nurse or doctor who works with older people at home, in India |
 | Scenario 1 also | Somebody who works with people with dementia |
 | Whether the visits feel like the work | A home-care trainer, and carers themselves |
-| Mr. Joshi's lines | Tanuj, as in `docs/04c-patient-voice.md`, section 4.3. After that, other native speakers |
+| What the people in all three scenarios say, in Hindi and Marathi | Tanuj, one reader, has read it aloud on Day 4, and changed the first line of Mrs. Fernandes. Not checked by other native speakers |
 | All other Hindi and Marathi. It is a first draft that no native speaker has read | A native speaker of each |

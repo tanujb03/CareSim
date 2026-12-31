@@ -12,8 +12,9 @@ const read = (name: string): ScenarioContent => {
   const file = new URL(`../../../../content/scenarios/${name}.json`, import.meta.url);
   return Schema.parse(JSON.parse(readFileSync(file, 'utf8')).content);
 };
-/** Scenarios 1 and 3, as they are in the folder "content". */
+/** The scenarios, as they are in the folder "content". */
 export const BATH = read('bath');
+export const TABLET = read('tablet');
 export const FLOOR = read('floor');
 
 const put = async <D extends { _id: string }>(db: Db, name: string, doc: D): Promise<D> => {

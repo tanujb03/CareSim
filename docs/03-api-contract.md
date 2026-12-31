@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.13, locked** |
+| Version | **1.15, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 129 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -29,6 +29,8 @@
 | 1.11 | Day 3 | Section 3: Version has `note`, `pausedBecause` and `findingsAre`, all optional. Both screens show what the author told the reviewer and why a scenario was paused, and nothing could. A page must not read "nothing found" at once as "checked" | Agreed by the lead |
 | 1.12 | Day 4 | Section 3: Assignment has `scenarioId`, optional, for a trainer or manager only. A draft could not say which languages are ready. Section 4.5: update, open and reopen can answer `LANGUAGE_NOT_READY`, because a language can be switched off while a draft waits | Agreed by the lead |
 | 1.13 | Day 3 | Sections 4.6 and 7.2: `attempts.move` can answer `DEVICE_MOVED`; `DEVICE_MOVED` says when. Two devices can ask at once; the screen Elsewhere shows the time. Section 3: AttemptView elsewhere has `sameBrowser`, when the visit was last held by this same sign-in. The page can then say Carry on | Agreed by the lead |
+| 1.14 | Day 4 | Section 4.4: a fact in a scenario may have `namedBy`, optional, beside `guardTerms`. One list could not both keep a secret and notice that a trainee has named it | The lead and the coordinator, while Tanuj asked to go on without them |
+| 1.15 | Day 4 | Section 4.4: a rule in a scenario may have `answeredBy`, optional. Two people are in the room, and the scenario decides who answers, not an AI. `reply` in TurnView has `by`, optional, because the page could not say who spoke. Section 5.1: `safetyStop` has a `kind`, because the two lead to different pages. TurnView has `wordsNotKept`: what somebody says in a real emergency is not kept, and only the trainee sees that there was one | Agreed by the lead |
 
 ---
 
@@ -134,7 +136,7 @@ Only the fields that matter to a caller. Exact limits live in the Zod schemas.
 | **AttemptView** | `id`, `kind`, `mode`, `status`, `n`, `language`, `mood`: 1 to 5, `cue`, `nudge`, `spokenTurns`, `turns` (TurnView), `endedAs`. **On any other device only:** `id`, `title`, `startedAt`, `elsewhere`: true, and `sameBrowser`: true if the visit was last held by this same sign-in |
 | **AttemptSummary** | `id`, `kind`, `title`, `status`, `started`, `garland`: list of bloom, half, droop or knot; `reviewed`, `shared` |
 | **TurnInput** | `turnId`, `n`: the last turn number seen, `text`: up to 2,000 characters, `heard`: speech before correction, `input`: text or voice, `body`: up to 3 of `event`, `source`; `voice`: `ms`, `pauses`, `wordsPerMinute`, `overlaps`. **`text`, `body` or both, never neither** |
-| **TurnView** | `turnId`, `n`, `at`, `text`, `body`, `cue`, `reply` (`text`, `language`, `audioUrl`), `hint`, `nudge` (`afterMs`, `cue`, `description`): what his body does if nothing is said for a while. After the attempt also `events`, `moodChange`, `because` |
+| **TurnView** | `turnId`, `n`, `at`, `text`, `wordsNotKept`: yes, if it sounded like a real emergency, and for the trainee alone, `body`, `cue`, `reply` (`text`, `language`, `audioUrl`, `by`: the character who says it, only when the scenario has more than one), `hint`, `nudge` (`afterMs`, `cue`, `description`): what his body does if nothing is said for a while. After the attempt also `events`, `moodChange`, `because` |
 | **Debrief** | `status`: preparing, ready or partial; `version`, `selfRating`, `wentWell`, `points` (up to 3: `id`, `turn`, `quote`, `why`, `better`), `safety`, `criteria` (design section 11.2, with `aiResult` when a trainer changed it), `missedSomething`: yes or no, `pathNotTaken` (up to 2, or `nothingBetter`), `tips`, `disagreements`, `reviewed`, `trainerNotes` |
 | **QueueItem** | `attemptId`, trainee, scenario, `flags`: safety, disagreement or uncertain; `scoresFirst`, `waitingSince` |
 | **Evidence** | Everything in Debrief, all TurnView fields, `factsNeverFound`: for the trainer only, never a trainee or an assessor; `overrides` (AI result, trainer result, `reason`, who, when), `comments`, `signalCount`, `versions`: scenario, engine, prompts and models |
@@ -230,7 +232,7 @@ Official criteria are never edited or generated here.
 
 ### 4.4 Scenario studio
 
-`:n` is the version number. Content follows section 6 of the design document. One more condition, `names` with the ID of a hidden fact. True only for the event `named_hidden_fact` about that fact.
+`:n` is the version number. Content follows section 6 of the design document. One more condition, `names` with the ID of a hidden fact. True only for the event `named_hidden_fact` about that fact. A fact may have `namedBy`: the words in each language that count as naming it. Without it, `guardTerms` counts for that too. A rule may have `answeredBy`, the ID of the character who answers when it has run.
 
 | Route | Who | Send | Get back | Errors | Marks |
 |---|---|---|---|---|---|
@@ -412,7 +414,7 @@ Three routes answer with server-sent events: `attempts.turn`, `copilot.start` an
 |---|---|---|
 | 1 | `accepted` | `turnId` |
 | 2 | `cue` | `cue`, `description` in words, `mood`: 1 to 5 |
-| 3 | `reply` | TurnView with the new `n`; `ended`: empty, or the ending's kind; `closed`: yes, if the visit is over with this turn; `safetyStop` with its message, if one happened |
+| 3 | `reply` | TurnView with the new `n`; `ended`: empty, or the ending's kind; `closed`: yes, if the visit is over with this turn; `safetyStop` with its `kind`, emergency or abuse, and its `message`, if one happened |
 | 4 | `audio` | `url`, if voice is on. It may be missing; the text is never delayed for it |
 
 `audio` is the one event that may follow `reply`. The page waits for it at most 3 seconds, then uses the device's voice.

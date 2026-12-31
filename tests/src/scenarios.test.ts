@@ -4,6 +4,7 @@ import {
   checkScenario,
   findQuote,
   LIBRARY,
+  namingTerms,
   playTurn,
   quickFindings,
   runSwarm,
@@ -17,6 +18,8 @@ import { CRITERIA, JOSHI_LINES, SCENARIOS, scenario } from './scenarios.ts';
 /** For each scenario. */
 const VISITS = 30_000;
 const READ_BY_PEOPLE = ['en', 'hi', 'mr'];
+/** Trainees type Hindi in English letters too. */
+const WRITTEN_IN = [...READ_BY_PEOPLE, 'hi-Latn'];
 const ids = (list: readonly { id: string }[]) => list.map((one) => one.id);
 const wordsIn = (content: ScenarioContent, language: string) => content.text[language] ?? {};
 
@@ -31,13 +34,15 @@ function play(content: ScenarioContent, ...turns: (string | TurnEvent)[]) {
     return result.state;
   }, startState(content));
 }
-/** The hidden facts whose guard terms are in these words: named by a trainee, or given away by the character. */
+const hiddenIn = ({ facts }: ScenarioContent) => facts.filter(({ visibility }) => visibility === 'hidden');
+const holds = (said: string, terms: readonly string[] = []) =>
+  terms.some((term) => findQuote(said, term) !== undefined);
+/** The hidden facts that a trainee names with these words, in whatever language. */
 const namedIn = (content: ScenarioContent, said: string) =>
-  content.facts
-    .filter(({ guardTerms = {} }) =>
-      Object.values(guardTerms).some((terms) => terms.some((term) => findQuote(said, term) !== undefined)),
-    )
-    .map((fact) => fact.id);
+  ids(hiddenIn(content).filter((fact) => WRITTEN_IN.some((language) => holds(said, namingTerms(fact, language)))));
+/** The hidden facts that somebody in the scene would give away with these words. */
+const givenAwayIn = (content: ScenarioContent, said: string) =>
+  ids(hiddenIn(content).filter(({ guardTerms }) => Object.values(guardTerms).some((terms) => holds(said, terms))));
 const named = (fact: string): TurnEvent => ({ event: 'named_hidden_fact', from: 'system', at: 0, fact });
 const endingKind = (content: ScenarioContent, ending: string | undefined) =>
   content.endings.find((one) => one.id === ending)?.kind;
@@ -121,7 +126,8 @@ describe.each(SCENARIOS)('%s', (_, { content, goals, clinicallyReviewed }) => {
     for (const { event } of content.perception) expect(listed).toContain(event);
     for (const { shownBy } of content.rubric) for (const event of shownBy) expect(listed).toContain(event);
     for (const { stage } of content.hints) if (stage) expect(ids(content.stages)).toContain(stage);
-    for (const { character } of content.facts) expect(ids(content.characters)).toContain(character);
+    for (const { character } of content.facts) if (character) expect(ids(content.characters)).toContain(character);
+    for (const { answeredBy } of content.rules) if (answeredBy) expect(ids(content.characters)).toContain(answeredBy);
     expect(Object.keys(wordsIn(content, 'en').events ?? {}).filter((event) => !listed.includes(event))).toEqual([]);
   });
 
@@ -144,6 +150,13 @@ describe.each(SCENARIOS)('%s', (_, { content, goals, clinicallyReviewed }) => {
       // Trainees type Hindi in English letters too.
       expect(guardTerms['hi-Latn']?.length).toBeGreaterThan(2);
     }
+  });
+
+  test('INV-01 whatever names a hidden fact may not be said by him either, before it is told', () => {
+    for (const fact of hiddenIn(content))
+      for (const language of WRITTEN_IN)
+        for (const words of namingTerms(fact, language))
+          expect(givenAwayIn(content, words), `${fact.id}, ${language}: ${words}`).toContain(fact.id);
   });
 
   test('INV-02 no good ending with something unsafe in it, also with several things said in one turn', {
@@ -197,8 +210,24 @@ describe.each(SCENARIOS)('%s', (_, { content, goals, clinicallyReviewed }) => {
   });
 });
 
-describe('INV-01 guard terms: what gives a secret away is caught, and everyday words open nothing', () => {
-  // Said by a trainee who guesses nothing. Each would open a fact, if its guard terms were single everyday words.
+describe('INV-01 what names a secret opens it, everyday words open nothing, and he may say neither too early', () => {
+  // Said by him, before the fact is told: too much. Said by a trainee, the same words name nothing.
+  test.each([
+    ['bath', 'fear_of_falling', "I don't want to fall."],
+    ['bath', 'fear_of_falling', 'My foot slips on those tiles.'],
+    ['bath', 'fear_of_falling', 'मैं गिरा नहीं।'],
+    ['floor', 'leg_hurts', 'Not my leg. Please.'],
+    ['floor', 'leg_hurts', 'पैर मत छूना।'],
+    ['floor', 'leg_hurts', 'पायाला हात लावू नका.'],
+    ['tablet', 'gave_one_already', 'She had one at eight.'],
+    ['tablet', 'afraid_in_the_dark', 'She is a little scared, that is all.'],
+    ['tablet', 'afraid_in_the_dark', 'उन्हें डर है।'],
+  ])('%s: %s is kept back in "%s"', (file, fact, said) => {
+    const { content } = scenario(file);
+    expect(givenAwayIn(content, said)).toEqual([fact]);
+  });
+
+  // Said by a trainee who guesses nothing. Each would open a fact, if single everyday words named it.
   test.each([
     ['tablet', "I'm afraid I can't give her that."],
     ['tablet', 'Has she already had her dinner?'],
@@ -375,11 +404,19 @@ describe('scenario 2: the extra tablet', () => {
     },
   );
   test('what Meera hides, her mother may show, if she is spoken to herself', () => {
-    expect(content.facts.map((fact) => [fact.id, fact.character])).toContainEqual(['gave_one_already', 'meera']);
-    expect(content.facts.map((fact) => [fact.id, fact.character])).toContainEqual(['afraid_in_the_dark', 'mother']);
+    // Both know of the tablet, and of the dark once it is out. That Meera does not sleep, only she can say.
+    expect(content.facts.map((fact) => [fact.id, fact.character])).toContainEqual(['gave_one_already', undefined]);
+    expect(content.facts.map((fact) => [fact.id, fact.character])).toContainEqual(['afraid_in_the_dark', undefined]);
+    expect(content.facts.map((fact) => [fact.id, fact.character])).toContainEqual(['no_sleep_for_nights', 'meera']);
     expect(play(content, 'spoke_to_mother').facts).toEqual(['gave_one_already']);
     expect(play(content, 'spoke_to_mother', 'spoke_to_mother').facts).toContain('afraid_in_the_dark');
     expect(play(content, 'asked_open_question').facts).toEqual(['no_sleep_for_nights']);
+    // Once both are out she still answers for herself, and nothing changes by it.
+    const both = play(content, 'spoke_to_mother', 'spoke_to_mother');
+    expect({ ...play(content, 'spoke_to_mother', 'spoke_to_mother', 'spoke_to_mother'), turn: 0 }).toEqual({
+      ...both,
+      turn: 0,
+    });
     // Without trust, Meera does not let her speak.
     expect(play(content, 'commanded', 'spoke_to_mother').facts).toEqual([]);
   });

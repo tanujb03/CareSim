@@ -12,6 +12,7 @@ import { type State, startState } from '@caresim/engine';
 import type { z } from 'zod';
 import type { AttemptDoc, TurnDoc } from '../../data/collections.ts';
 import { ApiError } from '../../http/errors.ts';
+import { EMERGENCY } from './stop.ts';
 import { maySee, maySeeLockedFacts, type Viewer } from './who-sees.ts';
 
 /** A line in the language of the visit. In a draft it may still be missing there, and then the English one is shown. */
@@ -61,6 +62,9 @@ export const endedAs = ({ endings }: ScenarioContent, { ending }: State): z.infe
 export const fallbackLines = ({ text }: ScenarioContent, { stage }: State, language: string): readonly string[] =>
   text[language]?.stages?.[stage]?.fallback ?? text.en?.stages?.[stage]?.fallback ?? [];
 
+/** Without what is only for us: that a line was a prepared one. */
+const replyOf = ({ text, language, by }: NonNullable<TurnDoc['reply']>) => ({ text, language, ...(by ? { by } : {}) });
+
 /**
  * A saved turn for one viewer (API 6). During a visit that is nothing about events, scores or reasons. `before`: the
  * state the turn began with. `unlocked`: the facts he has told by the end of the visit.
@@ -78,16 +82,21 @@ export function turnFor(
   // sentence of every rule that ran for it. Those rules carry only the event, so all of them go if one guess has to.
   const isGuess = (event: (typeof events)[number]) =>
     !maySeeLockedFacts(viewer) && event.from === 'system' && event.fact !== undefined && !unlocked.includes(event.fact);
-  const guesses = new Set(events.filter(isGuess).map(({ event }) => event));
-  const shown = events.filter((event) => !isGuess(event));
-  const because = [...new Set(ran.flatMap(({ rule, event }) => (guesses.has(event) ? [] : [rule])))]
+  // Why a visit stopped at an emergency is the trainee's own affair, perhaps about their health (SDD 18). Everybody else
+  // sees only that it stopped, also if a rule of the scenario ran for it.
+  const isOwn = viewer === 'traineeDuring' || viewer === 'traineeAfter';
+  const isHidden = (event: (typeof events)[number]) => isGuess(event) || (!isOwn && event.event === EMERGENCY);
+  const hidden = new Set(events.filter(isHidden).map(({ event }) => event));
+  const shown = events.filter((event) => !isHidden(event));
+  const because = [...new Set(ran.flatMap(({ rule, event }) => (hidden.has(event) ? [] : [rule])))]
     .map((rule) => lineIn(content, language, (words) => words.because?.[rule]))
     .filter((line) => line !== '');
   return {
     ...{ turnId: turn.turnId, n: turn.n, at: turn.at.toISOString(), cue: turn.cue },
     ...(turn.text === undefined ? {} : { text: turn.text }),
+    ...(turn.stop === 'emergency' && isOwn ? { wordsNotKept: true as const } : {}),
     ...(turn.body === undefined ? {} : { body: turn.body }),
-    ...(turn.reply ? { reply: { text: turn.reply.text, language: turn.reply.language } } : {}),
+    ...(turn.reply ? { reply: replyOf(turn.reply) } : {}),
     ...nudgeOf(content, turn.state, language),
     ...(maySee(viewer, 'events')
       ? {
@@ -150,6 +159,10 @@ export function attemptFor(
   };
 }
 
+/** His first line, with which the door opens. It is said, though no turn holds it. */
+export const openingOf = (content: ScenarioContent, language: string): string =>
+  lineIn(content, language, ({ stages }) => stages?.[content.stages[0]?.id ?? '']?.fallback?.[0]);
+
 /** What the page needs to open the door: the room, who is in it, his first line, and what was said until now. */
 export function startView(
   doc: AttemptDoc,
@@ -159,15 +172,11 @@ export function startView(
 ): AttemptStart {
   const { language } = doc;
   const view = attemptFor('traineeDuring', doc, content, turns);
-  const [first] = content.stages;
   return {
     ...view,
     ...{ deviceKey, deviceNo: doc.device.no },
     briefing: lineIn(content, language, (words) => words.briefing),
-    opening: {
-      text: lineIn(content, language, (words) => first && words.stages?.[first.id]?.fallback?.[0]),
-      cue: view.cue,
-    },
+    opening: { text: openingOf(content, language), cue: view.cue },
     scene: { room: content.meta.setting ?? '', figures: content.characters.flatMap(({ figure }) => figure ?? []) },
   };
 }

@@ -105,11 +105,12 @@ export function changesBetween(
     if ('end' in one) return fillIn(ofRule.end, { name: quoted(nameOf('endings', one.end)) });
     return fillIn(ofRule.flag, { name: flags[one.flag] });
   };
-  const sentenceOf = ({ on, when = [], do: effects, once, priority }: Rule): string =>
+  const sentenceOf = ({ on, when = [], do: effects, once, priority, answeredBy }: Rule): string =>
     [
       on === 'auto' ? ofRule.always : fillIn(ofRule.when, { event: quoted(nameOf('events', on)) }),
       when.length === 0 ? '' : fillIn(ofRule.if, { conditions: listed(when.map(condition)) }),
       fillIn(ofRule.does, { effects: listed(effects.map(effect)) }),
+      answeredBy ? fillIn(ofRule.answered, { name: quoted(nameOf('characters', answeredBy)) }) : '',
       once ? ofRule.once : '',
       priority ? fillIn(ofRule.priority, { n: priority }) : '',
     ].join('');

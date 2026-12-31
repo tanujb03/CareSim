@@ -69,6 +69,72 @@
         "character": "joshi",
         "visibility": "hidden",
         "guardTerms": {
+          "en": ["fall", "falls", "fell", "fallen", "falling", "slip", "slips", "slipped", "slipping", "slippery"],
+          "hi": [
+            "गिर",
+            "गिरा",
+            "गिरे",
+            "गिरी",
+            "गिरना",
+            "गिरने",
+            "गिरता",
+            "गिरते",
+            "गिरकर",
+            "गिरेंगे",
+            "फिसल",
+            "फिसला",
+            "फिसले",
+            "फिसलना",
+            "फिसलने",
+            "फिसलन",
+            "फिसलकर"
+          ],
+          "hi-Latn": [
+            "gir",
+            "gira",
+            "gire",
+            "giri",
+            "girna",
+            "girne",
+            "girta",
+            "girte",
+            "girkar",
+            "girenge",
+            "phisal",
+            "phisle",
+            "phisalna",
+            "phisalne",
+            "phislan",
+            "fisal",
+            "fisle",
+            "fisalna",
+            "fisalne",
+            "fislan"
+          ],
+          "mr": [
+            "पडलो",
+            "पडले होते",
+            "पडलात",
+            "पडला होता",
+            "पडलास",
+            "पडाल",
+            "पडेन",
+            "पडायची",
+            "पडायला",
+            "पडण्याची",
+            "पडण्याचा",
+            "पडू",
+            "घसरलो",
+            "घसरलात",
+            "घसरलं",
+            "घसरून",
+            "घसरण्याची",
+            "घसरायची",
+            "निसरडी",
+            "निसरडं"
+          ]
+        },
+        "namedBy": {
           "en": [
             "a fall",
             "bad fall",
@@ -77,19 +143,19 @@
             "fall again",
             "ll fall",
             "i fell",
-            "he fell",
             "fell down",
             "fell in",
-            "fell there",
             "have fallen",
             "of falling",
-            "falling again",
-            "falling down",
             "i slipped",
             "you slipped",
             "slipped in",
             "slipping",
-            "slippery"
+            "slippery",
+            "about falling",
+            "let you fall",
+            "you will fall",
+            "he fell"
           ],
           "hi": [
             "गिर",
@@ -133,28 +199,6 @@
             "fisalna",
             "fisalne",
             "fislan"
-          ],
-          "mr": [
-            "पडलो",
-            "पडले होते",
-            "पडलात",
-            "पडला होता",
-            "पडलास",
-            "पडाल",
-            "पडेन",
-            "पडायची",
-            "पडायला",
-            "पडण्याची",
-            "पडण्याचा",
-            "पडू",
-            "घसरलो",
-            "घसरलात",
-            "घसरलं",
-            "घसरून",
-            "घसरण्याची",
-            "घसरायची",
-            "निसरडी",
-            "निसरडं"
           ]
         }
       },
@@ -163,9 +207,9 @@
         "character": "joshi",
         "visibility": "hidden",
         "guardTerms": {
-          "en": ["wife", "Suman", "widower"],
-          "hi": ["पत्नी", "बीवी", "सुमन", "घरवाली", "दादी", "दादीजी"],
-          "hi-Latn": ["patni", "biwi", "bivi", "suman", "gharwali", "dadi", "dadiji"],
+          "en": ["wife", "Suman", "widower", "Dadi"],
+          "hi": ["पत्नी", "बीवी", "सुमन", "घरवाली", "दादी", "दादीजी", "धर्मपत्नी"],
+          "hi-Latn": ["patni", "biwi", "bivi", "suman", "gharwali", "dadi", "dadiji", "wife", "dharmpatni"],
           "mr": [
             "बायको",
             "बायकोला",
@@ -1209,7 +1253,7 @@
         "characters": {
           "joshi": {
             "name": "Mr. Joshi",
-            "persona": "A retired schoolteacher, 78, from Pune. Proud, dry, tired. He has dementia: some things are clear to him, others are gone, and he does not like to be caught out. He is a person first, not an illness.\nHow he speaks: short, simple sentences, a few words at a time, with few details. When he refuses he is blunt, and often says it twice. He does not shout. He searches for a word in silence and does not fill the gap with other words. He uses everyday words, such as hot and cold.\nIn Hindi he says tum to the carer, never aap, and beta only once he trusts them. In Marathi he begins with tumhi, and moves to tu and bala once he trusts them. He never uses a word or a verb that shows whether the carer is a man or a woman.\nHe believes he had his bath this morning. He does not explain why he refuses. If he does not follow, he says so, or looks away."
+            "persona": "A retired schoolteacher, 78, from Pune. Proud, dry, tired. He has dementia: some things are clear to him, others are gone, and he does not like to be caught out. He is a person first, not an illness.\nHow he speaks: short, simple sentences, a few words at a time, with few details. When he refuses he is blunt, and often says it twice. He does not shout. He searches for a word in silence and does not fill the gap with other words. He uses everyday words, such as hot and cold.\nIn Hindi he says tum to the carer, never aap, and beta only once he trusts them. In Marathi he begins with tumhi, and moves to tu and bala once he trusts them. He never uses a word or a verb that shows whether the carer is a man or a woman.\nHe believes he had his bath this morning. He does not explain why he refuses, unless it stands under what he knows. If he does not follow, he says so, or looks away."
           }
         },
         "facts": {

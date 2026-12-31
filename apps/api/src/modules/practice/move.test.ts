@@ -99,6 +99,29 @@ describe('INV-07: moving a visit to another device', () => {
     expect((await saved(id)).n).toBe(2);
   });
 
+  test('a visit that stopped at a real emergency is only "stopped" for every device, and never says why', async () => {
+    const { first, second, another, id, key } = await visiting();
+    const moved = await move(second, id);
+    const turn = { turnId: newId(), n: 0, text: 'Wait. I can’t breathe', input: 'text' };
+    expect((await second.post(`/attempts/${id}/turns`, turn, headersOf(moved.answer))).status).toBe(200);
+    expect(await saved(id)).toMatchObject({ status: 'stopped', n: 1 });
+    const third = await another();
+    const [own, old, stranger, back, list] = [
+      await beat(second, id, moved.answer),
+      await beat(first, id, key),
+      await beat(third, id),
+      await move(first, id),
+      await third.get('/attempts'),
+    ];
+    expect(own.answer).toEqual({ status: 'stopped', n: 1 });
+    for (const refused of [old, stranger]) expect(result(refused)).toEqual([409, 'DEVICE_MOVED']);
+    expect(result(back)).toEqual([409, 'INVALID_STATE']);
+    expect(back.answer.details).toEqual({ status: 'stopped' });
+    expect(list.answer.items).toMatchObject([{ id, status: 'stopped' }]);
+    for (const { answer } of [own, old, stranger, back, list])
+      expect(JSON.stringify(answer)).not.toMatch(/emergency|wordsNotKept|112|breathe/i);
+  });
+
   test('two devices ask together, twenty times: one has it, the other is told', { timeout: 60_000 }, async () => {
     for (let i = 0; i < 20; i++) {
       const { first, second, another, id, key } = await visiting();

@@ -62,9 +62,12 @@ export const TurnView = z.strictObject({
   n: turn,
   at: At,
   text: line.optional(),
+  /** Something was said, and it sounded like a real emergency. So it is missing here, and nobody can read it. */
+  wordsNotKept: z.literal(true).optional(),
   body: z.array(BodyEvent).optional(),
   cue: key,
-  reply: z.strictObject({ text: line, language: Language, audioUrl: line.optional() }).optional(),
+  /** `by`: which person of the scenario says it. Only there when the scenario has more than one. */
+  reply: z.strictObject({ text: line, language: Language, audioUrl: line.optional(), by: key.optional() }).optional(),
   hint: line.optional(),
   nudge: Nudge.optional(),
   // Only after the attempt:

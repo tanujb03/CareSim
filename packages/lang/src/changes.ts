@@ -29,6 +29,8 @@ const ENGLISH = {
     ...{ safetyCritical: 'The mark “about safety”', age: 'The age', languages: 'The languages', voice: 'The voice' },
     ...{ figure: 'The figure', speechStyle: 'The way of speaking', character: 'Who knows it', kind: 'The kind' },
     ...{ visibility: 'Whether it is a secret', guardTerms: 'The words that give it away', start: 'The start' },
+    namedBy: 'The words that count as naming it',
+
     ...{ cue: 'What the body does', nudge: 'What happens when nothing is said', afterMs: 'The wait before that' },
     ...{
       group: 'The group',
@@ -47,6 +49,7 @@ const ENGLISH = {
     if: ', if {conditions}',
     does: ', then {effects}',
     once: ', once only',
+    answered: ', and {name} answers',
     priority: ', with priority {n}',
     ...{ stage: 'the moment is {name}', atLeast: '{name} is {n} or more', atMost: '{name} is {n} or less' },
     ...{ has: '{name} is known', lacks: '{name} is not known yet', names: 'it is about {name}' },

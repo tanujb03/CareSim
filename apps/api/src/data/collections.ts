@@ -142,9 +142,11 @@ export type TurnDoc = OfAttempt &
     flower: Flower;
     /** The visit was over with this turn. */
     closes: boolean;
+    /** The visit stopped by itself (SDD 18). After "emergency" there is no `text`: what was said is not kept. */
+    stop?: 'emergency' | 'abuse';
     cue: string;
     /** `prepared`: one of the scenario's own lines, because no AI could answer. Missing for a turn without words. */
-    reply?: { text: string; language: string; prepared: boolean };
+    reply?: { text: string; language: string; prepared: boolean; by?: string };
   };
 export type AttemptDoc = CentreDoc & {
   traineeId: string;

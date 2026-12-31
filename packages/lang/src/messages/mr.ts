@@ -1023,10 +1023,8 @@ export const mr: Draft = {
       on: null,
     },
   },
-  message: {
-    visit_reviewed: null,
-    visit_ready: null,
-  },
+  message: { visit_reviewed: null, visit_ready: null, visit_stopped: null },
+  stop: { emergency: null, abuse: null, trainerIsTold: null, wordsNotKept: null },
   recorded: { words: null, device: null, typing: null, people: null, photo: null },
   consent: {
     draft: null,

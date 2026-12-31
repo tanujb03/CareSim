@@ -150,6 +150,9 @@ function findLost(content: Content): Finding[] {
     const ids = list.map((one) => one.id);
     places.push(...ids.filter((id, i) => ids.indexOf(id) < i).map((id) => `${part}.${id}`));
   }
+  for (const { id, answeredBy } of content.rules)
+    if (answeredBy !== undefined && !characters.some((one) => one.id === answeredBy))
+      places.push(`rules.${id}, characters.${answeredBy}`);
   return [...new Set(places)].map((place) => finding('CHK-20', place));
 }
 

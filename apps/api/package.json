@@ -3,6 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./practice": {
+      "types": "./dist/modules/practice/measured.d.ts",
+      "default": "./dist/modules/practice/measured.js"
+    }
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "types": "tsc -p tsconfig.json",
@@ -10,6 +16,7 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
+    "@caresim/ai": "workspace:*",
     "@caresim/contracts": "workspace:*",
     "@caresim/engine": "workspace:*",
     "@caresim/lang": "workspace:*",

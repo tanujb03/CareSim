@@ -8,15 +8,15 @@
 // private/, which git ignores.
 // It sends only the lines in docs/concept/voice/lines.csv, never anything of a user.
 // Docs read on 27 December 2026: docs.sarvam.ai/api-reference/text-to-speech/convert and .../commercial-licensing.
-import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { keyFile, readKey } from '../evals/src/keys.ts';
+
+export { readKey };
 
 const ROOT = join(import.meta.dirname, '..');
 const ADDRESS = 'https://api.sarvam.ai/text-to-speech';
-const KEY_FILE = join(homedir(), '.caresim', 'sarvam.txt');
 const VOICE = { model: 'bulbul:v3', speaker: 'rahul', speech_sample_rate: 24_000, output_audio_codec: 'wav' };
 const LANGUAGES = { hi: 'hi-IN', mr: 'mr-IN' };
 /** Rupees for 1,000 characters, pay as you go, before tax. */
@@ -33,24 +33,6 @@ export function readLines(text) {
       [...row.matchAll(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g)].map((m) => m[1].replace(/^"|"$/g, '').replace(/""/g, '"')),
     );
   return rows.map((row) => Object.fromEntries(head.map((name, i) => [name, row[i] ?? ''])));
-}
-
-/**
- * The key, which Windows keeps encrypted for this one account. It is only ever in memory: never on a command line, in a
- * log, in a message or in a file. What PowerShell says about a failure is thrown away, so that it cannot hold a part of it.
- */
-export function readKey(file = KEY_FILE) {
-  if (!existsSync(file)) throw new Error(`There is no key yet. It belongs in ${file}, encrypted by Windows.`);
-  const command =
-    '$ErrorActionPreference = "Stop"; $s = (Get-Content -Raw -LiteralPath $env:CARESIM_KEY_FILE).Trim() | ConvertTo-SecureString; ' +
-    '[Console]::Out.Write([System.Net.NetworkCredential]::new("", $s).Password)';
-  const run = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], {
-    encoding: 'utf8',
-    env: { ...process.env, CARESIM_KEY_FILE: file },
-  });
-  const key = run.stdout?.trim();
-  if (run.status !== 0 || !key) throw new Error('Windows could not open the key. Only the account that saved it can.');
-  return key;
 }
 
 /** Makes what is not there yet. Stops at the first refusal, and never tries again by itself. */
@@ -163,7 +145,14 @@ async function main([step, ...rest]) {
   const most = Number(after('--most') ?? MOST);
   if (!Number.isInteger(most) || most < 1) throw new Error('--most needs a number of characters');
   const folder = join(ROOT, 'private/voice', step);
-  await make({ wanted, folder, most, again: rest.includes('--again'), key: readKey, say: console.log });
+  await make({
+    wanted,
+    folder,
+    most,
+    again: rest.includes('--again'),
+    key: () => readKey(keyFile('sarvam')),
+    say: console.log,
+  });
   if (step === 'try') writeFileSync(join(folder, 'listen.html'), listeningPage(plan(step, lines)));
   console.log(`They are in ${folder}`);
 }
