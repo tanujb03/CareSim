@@ -20,6 +20,7 @@ const ATTEMPT: Attempt = {
 test.each<[string, Partial<Attempt>, string, string | null]>([
   ['the sentence of the ending itself, in the language of the visit', { ending: LINE }, LINE, 'hi'],
   ['also when they finished it, or used every turn', { ending: LINE, spokenTurns: 30 }, LINE, 'hi'],
+  ['the scenario ended it, and its sentence has not come yet', { endedAs: 'poor' }, 'The visit ends here.', null],
   ['they finished it', {}, 'You ended the visit here.', null],
   ['every turn was used', { spokenTurns: 30 }, 'The visit ends here.', null],
   ['given up, or ended by itself', { status: 'abandoned' }, 'The visit ends here.', null],

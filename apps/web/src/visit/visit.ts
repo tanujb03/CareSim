@@ -275,6 +275,7 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
             const spokenTurns = before.spokenTurns + (turn.body ? 0 : 1);
             showSaying(undefined);
             here({ ...before, ...helps, spokenTurns, turns: all, n: turn.n, ...end });
+            if (closed && ended) void hearEnding();
           }
           hear(heard);
         }),
@@ -446,6 +447,15 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     });
     return answer && !('elsewhere' in answer) ? answer : undefined;
   };
+  /** The answer to a turn says that the visit has an ending, and not yet the sentence of it. */
+  const hearEnding = () =>
+    untilDone(
+      () => standing.at === 'here' && standing.attempt.ending === undefined,
+      async () => {
+        await catchUp();
+        return undefined;
+      },
+    );
   const resumed = () =>
     untilDone(
       () => standing.at === 'here',

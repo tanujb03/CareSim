@@ -60,7 +60,8 @@ function tab(answers: Answers, takeTab = browser(), keys: Omit<typeof deviceKeys
         throw new CallFailed('AI_BUSY', 'x');
       }
       const saved = { ...turn, turnId: `${ID.slice(0, -1)}2`, n: 2, ...(typeof how === 'object' ? how : {}) };
-      hear({ event: 'reply', data: { turn: saved, ended: null, closed: how === 'closes' } } as never);
+      const ended = how === 'ends' ? 'good' : null;
+      hear({ event: 'reply', data: { turn: saved, ended, closed: how === 'closes' || how === 'ends' } } as never);
     },
   });
   const close = visit.open();
@@ -309,6 +310,32 @@ describe('an answer that was lost, or came late', () => {
     answer({ status: 'active', n: 1 });
     await vi.advanceTimersByTimeAsync(0);
     expect(visit.now()).toMatchObject({ attempt: { status: 'completed', n: 2 } });
+  });
+
+  test('the sentence of the ending is asked for once the last turn is saved, also when the network goes just then', async () => {
+    const [LINE, over] = ['He agreed.', { ...FULL, n: 2, status: 'completed', endedAs: 'good' }];
+    let isOnline = false;
+    let isSaid = false;
+    const get = () => {
+      if (!isSaid) return FULL;
+      if (!isOnline) throw new CallFailed('UNREACHABLE', 'x');
+      return { ...over, ending: LINE };
+    };
+    const turn = () => {
+      isSaid = true;
+      return 'ends';
+    };
+    const { visit, sent } = await begin({ 'attempts.get': get, 'attempts.turn': turn });
+    await visit.say({ text: 'Goodbye', input: 'text' });
+    expect(visit.now()).toMatchObject({ attempt: { status: 'completed', endedAs: 'good' } });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(visit.now()).not.toHaveProperty('attempt.ending');
+    isOnline = true;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(visit.now()).toMatchObject({ attempt: { status: 'completed', ending: LINE } });
+    const count = sent.length;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent).toHaveLength(count);
   });
 
   test('his body goes back to how it was when a turn is not saved', async () => {

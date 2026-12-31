@@ -15,9 +15,10 @@ export function After({ attempt }: { attempt: Attempt }) {
   const t = useTranslations('after');
   const heading = useFocus();
   const [isReading, setReading] = useState(false);
-  const { ending, status, spokenTurns, language, scene, mood, cue, description } = attempt;
-  // Its own words say how it ended. Without them it ended because somebody ended it, or because every visit has an end.
-  const isTheirs = status !== 'abandoned' && spokenTurns < MOST_TURNS;
+  const { ending, endedAs, status, spokenTurns, language, scene, mood, cue, description } = attempt;
+  // Its own words say how it ended, once they have come. Without an ending of its own it ended because somebody ended
+  // it, or because every visit has an end.
+  const isTheirs = endedAs === undefined && status !== 'abandoned' && spokenTurns < MOST_TURNS;
   return (
     <div className="flex min-h-dvh flex-col">
       <div className="visit-after">
