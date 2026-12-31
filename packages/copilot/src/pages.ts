@@ -45,7 +45,7 @@ export const PAGES = {
 
 /** Pages where it is away. A test fails for a page that is in neither list. */
 export const AWAY = [
-  ...['/', '/sign-in', '/activate', '/me/security', '/centre/people/invite/cards'],
+  ...['/', '/look-around', '/sign-in', '/activate', '/me/security', '/centre/people/invite/cards'],
   ...['/visit/[id]', '/visit/[id]/stop', '/visit/[id]/after', '/visit/[id]/after/path'],
 ] as const;
 

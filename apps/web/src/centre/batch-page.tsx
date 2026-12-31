@@ -8,7 +8,7 @@ import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'rea
 import { useTranslations } from 'use-intl';
 import { call } from '../api/call.ts';
 import { batch, batches, inBatch } from '../api/centre.ts';
-import { of, useMe } from '../api/data.ts';
+import { of, useMay, useMe } from '../api/data.ts';
 import { useLastSeen, useWhen } from '../language/day.ts';
 import { queue, REVIEW, withFrom } from '../review/data.ts';
 import { Gate } from '../shell/gate.tsx';
@@ -35,6 +35,7 @@ type Open = { readonly person: string } | { readonly goal: string };
 export default function BatchPage({ id }: { id: string }) {
   const t = useTranslations('batches');
   const me = useMe();
+  const may = useMay();
   const router = useRouter();
   const query = useQuery(batch(me, id));
   const { data: all = [] } = useQuery(batches(me));
@@ -58,13 +59,15 @@ export default function BatchPage({ id }: { id: string }) {
                     shown={t('change')}
                     href={`/centre/batches?batch=${id}`}
                   />
-                  <Button
-                    control={control('batches.openArchive')}
-                    kind="text"
-                    label={t('archiveOne', { name })}
-                    shown={t('archive')}
-                    onClick={() => setArchiving(true)}
-                  />
+                  {may('batches.archive') && (
+                    <Button
+                      control={control('batches.openArchive')}
+                      kind="text"
+                      label={t('archiveOne', { name })}
+                      shown={t('archive')}
+                      onClick={() => setArchiving(true)}
+                    />
+                  )}
                 </span>
               )}
             </div>
@@ -215,6 +218,7 @@ function People({ id, name, numbers, onOpen }: PeopleProps) {
   const people = useTranslations('people');
   const lastSeen = useLastSeen();
   const query = useQuery(inBatch(useMe(), id));
+  const may = useMay();
   const newCode = useNewCode((person: Person) =>
     document.querySelector<HTMLElement>(`[data-control="batch.newCode.${person.id}"]`),
   );
@@ -247,6 +251,8 @@ function People({ id, name, numbers, onOpen }: PeopleProps) {
       ),
     },
   ];
+  // Nobody of the demo signs in, so there is no code to give.
+  const shown = columns.filter(({ id: column }) => column !== 'code' || may('people.resetSecret'));
   return (
     <section>
       <div role="alert" className="empty:hidden">
@@ -265,7 +271,7 @@ function People({ id, name, numbers, onOpen }: PeopleProps) {
           ) : (
             <Table
               label={t('peopleIn', { name })}
-              columns={columns}
+              columns={shown}
               rows={rows}
               rowId={({ person }) => person.id}
               rowName={({ person }) => person.name}

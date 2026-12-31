@@ -278,6 +278,8 @@ describe('INV-22: two guests at the same time', () => {
     };
     const [pagesBefore, before] = [await seen(), await prepared()];
     expect(pagesBefore.filter((page) => page.includes('"status":200')).length).toBeGreaterThan(20);
+    // Nothing that a guest can open is broken.
+    expect(pagesBefore.filter((page) => /"status":5/.test(page))).toEqual([]);
 
     const { phone: a } = await enter();
     const ok = async (answer: Promise<{ status: number; text: string; answer: ReturnType<typeof JSON.parse> }>) => {
@@ -358,6 +360,17 @@ describe('INV-22: two guests at the same time', () => {
       }
     }
   }, 60_000);
+
+  test('the manager of the demo sees its staff, each with an email that nobody can ever have', async () => {
+    const { phone } = await enter('manager');
+    const { status, answer } = await phone.get('/people?role=trainer&limit=100');
+    expect(status).toBe(200);
+    const emails = answer.items.map(({ email }: { email?: string }) => email);
+    expect(emails.length).toBeGreaterThan(0);
+    for (const email of emails) expect(email).toMatch(/^[a-z.]+@demo\.invalid$/);
+    // It only looks like one: what is saved is no email, so no centre can invite it.
+    expect(await raw('users').countDocuments({ login: /invalid/ })).toBe(0);
+  });
 
   test('INV-22: a guest who does something with a prepared visit has their own copy, and what is prepared for all is read-only', async () => {
     const { phone } = await enter('manager');

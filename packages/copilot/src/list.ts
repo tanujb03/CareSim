@@ -50,6 +50,10 @@ export const CONTROLS = {
   'landing.signIn': { risk: 'safe', closed: true },
   'landing.around': { risk: 'safe', closed: true },
 
+  'guest.goIn': { route: 'me.switch', risk: 'safe', closed: true },
+  'guest.landing': { risk: 'safe', closed: true },
+  'guest.change': { risk: 'safe', closed: true },
+
   'activate.back': { risk: 'safe', closed: true },
   'activate.id': { risk: 'safe', closed: true },
   'activate.shared': { risk: 'safe', closed: true },

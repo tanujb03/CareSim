@@ -122,6 +122,37 @@ export const en = {
     aroundFirst: 'Look around first',
     signIn: 'Sign in',
   },
+  guest: {
+    door: 'A green door, open, with a string of marigolds and warm light inside',
+    title: 'Whose day would you like to see?',
+    who: {
+      trainee: 'A trainee',
+      trainer: 'A trainer',
+      manager: 'A centre manager',
+      reviewer: 'A content reviewer',
+    },
+    does: {
+      trainee: 'Asha visits Mr. Joshi, then sees how it went',
+      trainer: 'Kavita reviews visits, sets work and builds scenarios',
+      manager: 'Sameer runs the centre and watches coverage',
+      reviewer: 'Neha decides whether a scenario is safe to teach',
+    },
+    goIn: 'Go in',
+    madeUp:
+      'These are made-up people in a made-up centre. What you change is seen only by you, and is gone within a day.',
+    full: 'The demo is full until tomorrow',
+    fullToo: 'You can still talk to Mr. Joshi.',
+    toLanding: 'Talk to Mr. Joshi',
+    bar: 'You are looking around',
+    you: 'You are looking around as {name}, {role, select, trainer {a trainer} manager {the centre manager} reviewer {a content reviewer} other {a trainee}}.',
+    own: {
+      trainer: 'Only in this demo can you review your own visits.',
+      reviewer: 'Only in this demo can you approve your own scenario.',
+    },
+    change: 'Be someone else',
+    fromPractise: 'In this demo you go in from Practise.',
+    shared: 'This was prepared for every visitor of the demo, so it can’t be changed. What you make yourself can.',
+  },
   waking: {
     title: 'Mr. Joshi’s house is waking up',
     body: 'About a minute. This happens when nobody has visited for a while.',

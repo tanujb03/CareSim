@@ -30,7 +30,8 @@ export default function Page() {
             hints={t('briefing.hintsOn')}
             readers={t('briefing.onlyYou')}
             recorded={[t('recorded.ownWords')]}
-            what={{ kind: 'free', scenarioId: id }}
+            // A guest's visits are those of the demo, and counted as such (SDD 12.6).
+            what={{ kind: me.kind === 'guest' ? 'demo' : 'free', scenarioId: id }}
             closed={whyClosed}
           />
         );

@@ -1,0 +1,52 @@
+/* The page Guest, from its picture (1280 by 800), and the band on every page of a guest. */
+.guest-page {
+  display: grid;
+  gap: var(--space-6);
+  align-content: center;
+  min-height: 100dvh;
+  padding: var(--space-6) var(--space-4);
+}
+.guest-page > img {
+  width: 40%;
+  height: auto;
+  justify-self: center;
+}
+.guest-who {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.guest-who p,
+.guest-who h1 {
+  max-width: var(--width-text);
+  margin: 0;
+}
+.guest-bar {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-4);
+}
+.guest-bar p {
+  margin: 0;
+  font: var(--text-small);
+}
+/* In one row also on a phone, where the page needs its height. */
+.guest-bar .btn {
+  flex: none;
+}
+@media (min-width: 47.5em) {
+  .guest-page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: var(--space-12);
+    align-items: center;
+    padding: var(--space-12);
+  }
+  .guest-page > img {
+    width: 100%;
+  }
+  .guest-who > .sign {
+    font-size: calc(2 * var(--icon));
+  }
+}

@@ -14,6 +14,7 @@ export default function Page() {
   const { id } = useParams<{ id: string }>();
   const t = useTranslations('briefing');
   const errors = useTranslations('errors');
+  const guest = useTranslations('guest');
   const format = useFormatter();
   const me = useMe();
   const query = useQuery({ ...assignment(me, id), enabled: isTrainee(me) });
@@ -25,13 +26,15 @@ export default function Page() {
         const { languages, limit, attemptsLeft, hints, supervised, status, openAttemptId, paused } = visit;
         const isBegun = openAttemptId !== undefined;
         const why =
-          status === 'closed'
-            ? t('closed')
-            : paused && !isBegun
-              ? errors('SCENARIO_SUSPENDED')
-              : attemptsLeft === 0 && !isBegun
-                ? errors('ATTEMPT_LIMIT')
-                : undefined;
+          me.kind === 'guest'
+            ? guest('fromPractise')
+            : status === 'closed'
+              ? t('closed')
+              : paused && !isBegun
+                ? errors('SCENARIO_SUSPENDED')
+                : attemptsLeft === 0 && !isBegun
+                  ? errors('ATTEMPT_LIMIT')
+                  : undefined;
         return (
           <Briefing
             back="/visits"

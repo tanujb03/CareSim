@@ -21,3 +21,9 @@ export async function winHim(page: Page) {
   await suggest(page, 'Offer to do it together');
   await page.getByRole('heading', { name: 'He told you why' }).waitFor({ timeout: 15_000 });
 }
+/** Looks around as one of the four, from the page that offers them. */
+export async function goInAs(page: Page, who: string) {
+  await page.goto('/look-around');
+  await page.getByRole('button', { name: `Go in: ${who}` }).click();
+  await page.getByRole('complementary', { name: 'You are looking around' }).waitFor();
+}

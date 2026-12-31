@@ -1,6 +1,6 @@
 import { loadMessages } from '@caresim/lang';
 import { expect, type Page } from '@playwright/test';
-import { openLanding, suggest, winHim } from './landing.ts';
+import { goInAs, openLanding, suggest, winHim } from './landing.ts';
 import { type Staff, signIn, someTrainee } from './people.ts';
 import { NEEDS_SCORES, openBatch, openQueue, openReview, REVIEWED, SCORED, STOPPED } from './reviews.ts';
 
@@ -277,6 +277,16 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.goto('/');
       await page.waitForURL('**/visits');
       await page.getByRole('navigation').waitFor();
+    },
+  },
+  '/look-around': {
+    'for somebody new': async (page) => {
+      await page.goto('/look-around');
+      await page.getByRole('heading', { name: 'Whose day would you like to see?' }).waitFor();
+    },
+    'and inside, with the band of a guest': async (page) => {
+      await goInAs(page, 'A trainer');
+      await page.getByRole('link', { name: 'Be someone else' }).waitFor();
     },
   },
   '/visits': {

@@ -71,7 +71,8 @@ function usePlaces(me: Me): Place[] {
     place('batches', GraduationCapIcon, '/centre/batches', '/batches'),
     place('coverage', ListChecksIcon, '/centre/coverage'),
     place('activity', HistoryIcon, '/centre/activity'),
-    place('settings', SettingsIcon, '/centre/settings'),
+    // Everything on that page changes the centre, which a guest shares with all others.
+    ...(me.allowed.includes('centre.update') ? [place('settings', SettingsIcon, '/centre/settings')] : []),
   ];
   const batches = isTrainer(me) ? [place('batches', UsersIcon)] : [];
   const course = isReviewer(me) ? [place('coverage', ListChecksIcon, '/centre/coverage')] : [];

@@ -22,7 +22,10 @@ const CODE = 'DEMO';
 const centreId = idOf(AT, 'centre');
 
 /** With an "@", as every login of staff, but no email that anybody could have. So no centre can ever invite it. */
-const loginHere = (email: string) => email.replace(/@.*/, '@demo');
+const HERE = '@demo';
+const loginHere = (email: string) => email.replace(/@.*/, HERE);
+/** What a page may show of a login. Those of the demo get the ending that is kept free for addresses nobody has. */
+export const emailOf = (login: string): string => (login.endsWith(HERE) ? `${login}.invalid` : login);
 function guestDemo(): Demo {
   const demo = readDemo('shakti');
   return {

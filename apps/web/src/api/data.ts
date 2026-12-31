@@ -1,5 +1,5 @@
 'use client';
-import type { AnswerOf, Me } from '@caresim/contracts';
+import type { AnswerOf, Me, RouteId } from '@caresim/contracts';
 import { QueryClient, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import type { Called } from './addresses.ts';
@@ -51,6 +51,12 @@ export const ALIVE = queryOptions({
   queryKey: ['alive'],
   queryFn: ({ signal }) => call('health.live', {}, { signal }),
 });
+
+/** Whether the server would do this for them. What it never does for a guest is not offered to one (SDD 17.1). */
+export const useMay = (): ((id: RouteId) => boolean) => {
+  const { allowed } = useMe();
+  return (id) => allowed.includes(id);
+};
 
 /** Begins the name of whatever belongs to one person in one centre, so that nobody else is ever shown it. */
 export const of = ({ id, active }: Me) => [id, active?.id ?? 'none'];

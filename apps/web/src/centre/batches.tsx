@@ -9,7 +9,7 @@ import { useTranslations } from 'use-intl';
 import { useAction } from '../api/action.ts';
 import { call } from '../api/call.ts';
 import { BATCHES, batches, COURSES, PEOPLE, trainers } from '../api/centre.ts';
-import { useMe, useSend } from '../api/data.ts';
+import { useMay, useMe, useSend } from '../api/data.ts';
 import { newId } from '../api/new-id.ts';
 import { wrongFields } from '../door/form.ts';
 import { useProblem } from '../language/problems.ts';
@@ -162,6 +162,7 @@ type BatchFormProps = {
 function BatchForm({ id, batch, drafts, onSaid, onArchive, onMade }: BatchFormProps) {
   const t = useTranslations('batches');
   const me = useMe();
+  const may = useMay();
   const data = useQueryClient();
   const send = useSend();
   const problem = useProblem();
@@ -279,7 +280,7 @@ function BatchForm({ id, batch, drafts, onSaid, onArchive, onMade }: BatchFormPr
           label={t('save')}
           onClick={() => void save.run()}
         />
-        {batch && (
+        {batch && may('batches.archive') && (
           <Button
             control={control('batches.openArchive')}
             kind="text"
