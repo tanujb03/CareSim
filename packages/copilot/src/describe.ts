@@ -124,6 +124,13 @@ export const DESCRIBE = {
   'batches.settle': 'Chooses between what two managers saved. Nothing is saved yet.',
 
   'batch.choose': 'Goes to another batch of this person.',
+  'batch.change': 'Leads to the form of this batch: its name, its trainers and its course.',
+  'batch.visits': 'Leads to the visits of this batch that wait, or that are reviewed.',
+  'batch.goal':
+    'Shows whose last visits missed this goal, those that a trainer reviewed and those that only the AI has read.',
+  'batch.person': 'Shows the finished visits of this person, on the right.',
+  'batch.visit': 'Opens this visit.',
+  'batch.close': 'Closes what is open on the right.',
 
   'settings.name': 'The name of the centre.',
   'settings.language': 'Ticks one language of the centre.',
@@ -144,6 +151,7 @@ export const DESCRIBE = {
   'nav.messages': 'Goes to the messages.',
   'nav.people': 'Goes to the people of the centre.',
   'nav.review': 'Goes to the visits that wait for a review.',
+  'nav.try': 'Goes to the scenarios that somebody can try as a trainee would.',
   'nav.assignments': 'Goes to the visits that were set.',
   'nav.batches': 'Goes to the batches.',
   'nav.coverage': 'Goes to what the course asks, and which visits show it.',
@@ -214,6 +222,7 @@ export const DESCRIBE = {
   'decide.readAll': 'Opens the whole version to read.',
   'decide.doubts': 'Opens what the checker found to think about.',
   'decide.tryIn': 'The language in which this version is tried.',
+  'try.language': 'Chooses the language of the visit to try.',
   'decide.decision': 'Whether it is safe to teach, or goes back to its author.',
   'decide.why': 'The reason for the decision. The author reads it.',
   'decide.do': 'Saves the decision. Only a person can press it.',

@@ -1,4 +1,4 @@
-import type { BatchInsight } from '@caresim/contracts';
+import { type BatchInsight, dayInIndia } from '@caresim/contracts';
 import type { Language } from '@caresim/lang';
 import type { Db } from 'mongodb';
 import type { z } from 'zod';
@@ -9,6 +9,7 @@ import { createScopes } from '../../data/scope.ts';
 import type { Session } from '../../http/session.ts';
 import { type Progress, progressOf } from '../assignments/progress.ts';
 import { ownSettings } from '../assignments/settle.ts';
+import { createPeople } from '../review/read.ts';
 import { firstResults, isWaitingForScores, lastChanges, type Result, stepsOf } from '../review/steps.ts';
 
 /** "share" is left out for groups under this (API 3): otherwise it would be about single people. */
@@ -19,7 +20,10 @@ const TELLS: Partial<Record<Result, 'shown' | 'missed'>> = {
   ...{ not_shown: 'missed', not_observed: 'missed' },
 };
 const NAME = { not_started: 'notStarted', open: 'open', done: 'done', late: 'late', reviewed: 'reviewed' } as const;
-type Goal = { missed: { aiOnly: number; reviewed: number }; judgedByTrainer: number };
+type Judged = { tells: 'shown' | 'missed'; isReviewed: boolean; attemptId: string };
+type Goal = { missed: (Judged & { userId: string })[]; judgedByTrainer: number };
+const latest = (visits: readonly AttemptDoc[]): Date | undefined =>
+  visits.map(({ lastTurnAt }) => lastTurnAt).toSorted((a, b) => b.getTime() - a.getTime())[0];
 
 /** Numbers about people and visits (SDD 4.2). What an AI said and what a trainer has confirmed are never one number. */
 export function createInsight({ db }: { readonly db: Db }) {
@@ -27,6 +31,7 @@ export function createInsight({ db }: { readonly db: Db }) {
   const [batches, assignments, attempts] = [scoped(db, 'batches'), scoped(db, 'assignments'), scoped(db, 'attempts')];
   const [debriefs, reviews, versions] = [scoped(db, 'debriefs'), scoped(db, 'reviews'), scoped(db, 'scenarioVersions')];
   const goalWords = createGoalWords(db);
+  const people = createPeople(db);
 
   return {
     /** Of those who are in the batch today, and of what was set for them. Free practice is their own. */
@@ -47,16 +52,32 @@ export function createInsight({ db }: { readonly db: Db }) {
         }
       }
 
-      const results = await resultsIn(visits, members);
+      const finished = await attempts.list(visits, {});
       const goals = new Map<string, Goal>();
-      for (const ofPerson of results.values()) {
-        for (const [goal, { tells, isReviewed }] of ofPerson) {
-          const all = goals.get(goal) ?? { missed: { aiOnly: 0, reviewed: 0 }, judgedByTrainer: 0 };
-          if (isReviewed) all.judgedByTrainer++;
-          if (tells === 'missed') all.missed[isReviewed ? 'reviewed' : 'aiOnly']++;
+      for (const [userId, ofPerson] of await resultsIn(visits, finished, members)) {
+        for (const [goal, one] of ofPerson) {
+          const all = goals.get(goal) ?? { missed: [], judgedByTrainer: 0 };
+          if (one.isReviewed) all.judgedByTrainer++;
+          if (one.tells === 'missed') all.missed.push({ ...one, userId });
           goals.set(goal, all);
         }
       }
+      const refOf = await people(caller, members);
+      const finishedBy = Map.groupBy(finished, ({ traineeId }) => traineeId);
+      const trainees = members.flatMap((userId) => {
+        const trainee = refOf(userId, '');
+        // A login that this centre has no entry for has no name to show.
+        if (trainee.id === '') return [];
+        const last = latest(finishedBy.get(userId) ?? []);
+        const day = last && { lastFinished: dayInIndia(last) };
+        return [{ trainee, finished: finishedBy.get(userId)?.length ?? 0, ...day }];
+      });
+      // A manager sees how a batch does, and no visit of anybody.
+      const isTheirs = caller.roles.includes('trainer') && batch.trainerIds.includes(caller.userId);
+      const visitsOf = ({ missed }: Goal) =>
+        missed.map(({ attemptId, userId, isReviewed }) => ({
+          ...{ attemptId, trainee: refOf(userId, attemptId), reviewed: isReviewed },
+        }));
       const played = [...new Set(tried.map(({ versionId }) => versionId))];
       const words = await goalWords(
         caller,
@@ -64,21 +85,34 @@ export function createInsight({ db }: { readonly db: Db }) {
         language,
       );
       return {
-        ...{ batch: { id: batch._id, name: batch.name }, people: members.length, completion },
+        ...{ batch: { id: batch._id, name: batch.name }, people: members.length, completion, trainees },
+        visits: {
+          waiting: finished.filter(({ status }) => status !== 'reviewed').length,
+          reviewed: finished.filter(({ status }) => status === 'reviewed').length,
+        },
         missed: [...goals]
-          .filter(([goal, { missed }]) => missed.aiOnly + missed.reviewed > 0 && words.has(goal))
-          .toSorted(([, a], [, b]) => b.missed.reviewed + b.missed.aiOnly - (a.missed.reviewed + a.missed.aiOnly))
-          .map(([criterionId, { missed, judgedByTrainer }]) => ({
-            ...{ criterionId, text: words.get(criterionId) ?? '', ...missed },
-            ...(judgedByTrainer < SMALLEST_GROUP ? {} : { share: missed.reviewed / judgedByTrainer }),
-          })),
+          .filter(([goal, { missed }]) => missed.length > 0 && words.has(goal))
+          .toSorted(([, a], [, b]) => b.missed.length - a.missed.length)
+          .map(([criterionId, goal]) => {
+            const reviewed = goal.missed.filter(({ isReviewed }) => isReviewed).length;
+            return {
+              ...{ criterionId, text: words.get(criterionId) ?? '', aiOnly: goal.missed.length - reviewed, reviewed },
+              ...(goal.judgedByTrainer < SMALLEST_GROUP ? {} : { share: reviewed / goal.judgedByTrainer }),
+              ...(isTheirs ? { visits: visitsOf(goal) } : {}),
+            };
+          }),
       };
     },
   };
 
   /** For each person and goal, the latest visit that says something about it. */
-  async function resultsIn(scope: Awaited<ReturnType<typeof scopes.setForBatch>>, members: readonly string[]) {
-    const finished = (await attempts.list(scope, { traineeId: { $in: [...members] } }))
+  async function resultsIn(
+    scope: Awaited<ReturnType<typeof scopes.setForBatch>>,
+    all: readonly AttemptDoc[],
+    members: readonly string[],
+  ) {
+    const finished = all
+      .filter(({ traineeId }) => members.includes(traineeId))
       // What the AI thinks of it is not told yet, and here it would be, in a small group.
       .filter((visit) => !isWaitingForScores(visit))
       .toSorted((a, b) => a.lastTurnAt.getTime() - b.lastTurnAt.getTime());
@@ -86,16 +120,16 @@ export function createInsight({ db }: { readonly db: Db }) {
     const feedback = await debriefs.some(scope, about, ['attemptId', 'byRules', 'byAi', 'disagreements']);
     const docs = new Map(feedback.map((doc) => [doc.attemptId, doc]));
     const steps = Map.groupBy(await reviews.list(scope, about), ({ attemptId }) => attemptId);
-    const people = new Map<string, Map<string, { tells: 'shown' | 'missed'; isReviewed: boolean }>>();
+    const byPerson = new Map<string, Map<string, Judged>>();
     for (const visit of finished) {
-      const ofPerson = people.get(visit.traineeId) ?? new Map();
-      people.set(visit.traineeId, ofPerson);
+      const ofPerson = byPerson.get(visit.traineeId) ?? new Map();
+      byPerson.set(visit.traineeId, ofPerson);
       for (const [goal, result] of resultsOf(visit)) {
         const tells = TELLS[result];
-        if (tells) ofPerson.set(goal, { tells, isReviewed: visit.status === 'reviewed' });
+        if (tells) ofPerson.set(goal, { tells, isReviewed: visit.status === 'reviewed', attemptId: visit._id });
       }
     }
-    return people;
+    return byPerson;
 
     function resultsOf({ _id, status }: AttemptDoc): ReadonlyMap<string, Result> {
       const first = firstResults(docs.get(_id));

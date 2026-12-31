@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.25, locked** |
+| Version | **1.26, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 129 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -41,7 +41,8 @@
 | 1.22 | Day 8 | Section 3. Version: `author`, and `wrote`, only if the caller wrote a part of it. Assignment: `paused`. Debrief, and so Evidence: `contentSuspended`, worked out on reading. Section 4.4: `versions.decide` needs the `rev` that was read, and answers `EDIT_CONFLICT` if the version has changed since. | A reviewer must see who wrote it, and that they may not approve it, before they press. They could approve words that they never saw, if the version was sent back, changed and sent again while their page was open. Nobody could see that a set visit is paused | Agreed by the lead |
 | 1.23 | Day 8 | Section 3, AttemptView: `garland`, one flower for each turn, only once the visit is over | The page after a visit begins with the garland. `moodChange` counts broad steps, so a fall from 5 to 4 would look like no change beside “Trust fell from 5 to 4” | Agreed by the lead |
 | 1.24 | Day 8 | Section 3. Evidence: `rev`, `visit`, `goals`, `scoresNeeded`, `scores`, `perhapsUnsafe`, `trust`, `garland`, `strengths`. `status` and `version` are missing where there is never feedback. An override of a goal that nobody had judged has `notJudged` in place of the first result. Debrief: a result from a trainer has its `reason`. Section 4.8: `review.override` and `review.complete` need the `rev` that was read, and answer `EDIT_CONFLICT` if a part was added since. `review.comment` may answer `INVALID_STATE`. A reason or a note that names a hidden fact the trainee never heard is refused | The page of a review shows whose visit it is, every goal, what was scored first, and something unsafe that was heard only uncertainly, and no answer carried them. Two trainers at once would not have noticed each other. The trainee reads reasons and notes, so one could give a secret away (INV-01) | Agreed by the lead |
-| 1.25 | Day 8 | Section 3. QueueItem: `opened` and `scoresDiffer` | The page that marks several visits says which ones can be marked together, when each was opened, and why the others cannot, before anybody presses. No answer carried that | Proposed to the lead |
+| 1.25 | Day 8 | Section 3. QueueItem: `opened` and `scoresDiffer` | The page that marks several visits says which ones can be marked together, when each was opened, and why the others cannot, before anybody presses. No answer carried that | Agreed by the lead |
+| 1.26 | Day 8 | Section 4.12. insight.batch: `visits`, how many wait and are reviewed. `trainees`: for each person in the batch how many set visits they have finished, and the last day of one. For a trainer of the batch, each goal in `missed` has `visits`: whose, and whether it is reviewed | The page of a batch shows these numbers, and every number there can be explained by opening something. No answer carried them. Free practice, stopped visits and previews are in none of them. A visit that waits for a trainer’s own scores is in no number of `missed` | Agreed by the lead |
 
 ---
 
@@ -367,7 +368,7 @@ AI-only and trainer-reviewed results are always separate fields.
 | Route | Who | Send | Get back | Errors | Marks |
 |---|---|---|---|---|---|
 | **insight.me**<br>`GET /insight/me` | trainee | – | Progress, garland shapes, suggested refreshers | – | – |
-| **insight.batch**<br>`GET /insight/batches/:id` | trainer, manager | – | Completion, criteria often missed. Groups under 5 show no percentages | – | – |
+| **insight.batch**<br>`GET /insight/batches/:id` | trainer, manager | – | Completion, visits that wait and are reviewed, each person's finished visits, criteria often missed. Groups under 5 show no percentages. The visits behind a criterion only for a trainer of the batch | – | – |
 | **insight.centre**<br>`GET /insight/centre` | manager | `from`, `to` | The same for all batches, and trainer workload | – | – |
 | **strengths.get**<br>`GET /people/:id/strengths` | trainee, trainer, manager, assessor, supervisor | – | Trainer-approved strengths and completion only | – | **A** |
 | **shared.list**<br>`GET /shared-with-me` | supervisor | – | List of trainees who shared: `id`, `name`, `until` | – | – |

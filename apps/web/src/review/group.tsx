@@ -77,7 +77,7 @@ function Shown({ all }: { all: Line[] }) {
       <h1 className="title">{t('group', { n: ready.length })}</h1>
       {ready.length > 0 && (
         <>
-          <p>{t('groupSays')}</p>
+          <p>{t('groupSays', { n: ready.length })}</p>
           <Table
             {...table}
             label={t('ready')}

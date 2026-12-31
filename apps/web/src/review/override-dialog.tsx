@@ -32,7 +32,6 @@ export function turnsIn(typed: string): number[] | undefined {
 /** The screen Override. A new result stands beside the first one, with its reason (INV-10, INV-12). */
 export default function OverrideDialog({ id, evidence, goal, onDone, onBehind, onClose }: OverrideDialogProps) {
   const t = useTranslations('review');
-  const general = useTranslations('errors');
   const format = useFormatter();
   const { rev, visit, turns } = evidence;
   const name = firstName(visit.trainee.name);
@@ -106,7 +105,7 @@ export default function OverrideDialog({ id, evidence, goal, onDone, onBehind, o
           rows={3}
           help={t('whyHelp', { name })}
           value={reason}
-          wrong={tried && words.reason === '' ? general('VALIDATION_FAILED') : undefined}
+          wrong={tried && words.reason === '' ? t('noWhy') : undefined}
           onChange={(next) => setReason(next.slice(0, LIMITS.note))}
         />
         <TextField

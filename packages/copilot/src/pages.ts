@@ -19,7 +19,9 @@ export const PAGES = {
   '/assignments/[id]':
     'For trainers. One visit that was set: where everybody is, more time, closing it, opening it again.',
   '/batches': 'For trainers. Leads on to one of their batches.',
-  '/batches/[id]': 'For trainers. The people of one batch.',
+  '/batches/[id]':
+    'For trainers and managers. One batch: how many visits wait and are reviewed, which goals are often missed, and its people.',
+  '/try': 'For trainers and reviewers. Trying a visit as a trainee would. Only the person goes in.',
   '/centre/people': 'For managers. Everybody in the centre, what they do, and moving a trainee to another batch.',
   '/centre/people/invite': 'For managers. Inviting trainees or staff.',
   '/centre/batches': 'For managers. All batches, making one, its trainers and its course.',

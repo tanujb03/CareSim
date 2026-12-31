@@ -48,6 +48,7 @@ function usePlaces(me: Me): Place[] {
     | 'assignments'
     | 'reviews'
     | 'review'
+    | 'try'
     | 'scenarios'
     | 'batches'
     | 'coverage'
@@ -78,8 +79,9 @@ function usePlaces(me: Me): Place[] {
   const studio = isTrainer(me) || isReviewer(me) || isManager(me) ? [place('scenarios', MapIcon)] : [];
   const reviews = isReviewer(me) ? [{ ...place('reviews', InboxIcon), count: forReview }] : [];
   const review = isTrainer(me) ? [{ ...place('review', InboxIcon), count: toReview }] : [];
+  const trying = isTrainer(me) || isReviewer(me) ? [place('try', DoorOpenIcon)] : [];
   const work = [...review, ...reviews, ...visits, ...studio, ...(isManager(me) ? centre : [...batches, ...course])];
-  return [...work, { ...place('messages', BellIcon), count: me.unread }, own];
+  return [...work, ...trying, { ...place('messages', BellIcon), count: me.unread }, own];
 }
 
 /** The wall, and the dado as a bar in reach of the thumb. */

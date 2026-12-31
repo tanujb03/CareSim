@@ -3,6 +3,7 @@ import type { Batch, Person } from '@caresim/contracts';
 import { control } from '@caresim/copilot';
 import { Button, Checkbox, type Column, SelectField, Table, TextField } from '@caresim/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'next/navigation';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useAction } from '../api/action.ts';
@@ -30,7 +31,8 @@ export default function Batches() {
   const t = useTranslations('batches');
   const query = useQuery(batches(useMe()));
   const drafts = useDrafts<Values>();
-  const [chosen, setChosen] = useState<string>();
+  // From the page of a batch, with "Change".
+  const [chosen, setChosen] = useState<string | undefined>(useSearchParams().get('batch') ?? undefined);
   /** The ID of a batch that does not exist yet. It stays until it is saved, so sending twice makes one (API 1). */
   const [fresh, setFresh] = useState<string>();
   const [said, setSaid] = useState('');

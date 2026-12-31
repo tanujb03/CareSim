@@ -1,7 +1,7 @@
 import { loadMessages } from '@caresim/lang';
 import { expect, type Page } from '@playwright/test';
 import { type Staff, signIn, someTrainee } from './people.ts';
-import { NEEDS_SCORES, openQueue, openReview, REVIEWED, SCORED, STOPPED } from './reviews.ts';
+import { NEEDS_SCORES, openBatch, openQueue, openReview, REVIEWED, SCORED, STOPPED } from './reviews.ts';
 
 const { recorded } = await loadMessages('en');
 
@@ -784,6 +784,19 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
         .first()
         .waitFor();
     },
+    'with its numbers': (page) => openBatch(page, 'trainer'),
+    'as a manager': (page) => openBatch(page, 'anyManager'),
+    'with fewer than five people': (page) => openBatch(page, 'trainer', 4),
+    'with whose visits missed a goal': async (page) => {
+      await openBatch(page, 'trainer');
+      await page.getByRole('button', { name: 'Whose visits: Finds out why he refuses' }).click();
+      await page.getByRole('link', { name: 'Open Imran Shaikh’s visit' }).waitFor();
+    },
+    'with one person': async (page) => {
+      await openBatch(page, 'trainer');
+      await page.getByRole('row', { name: /Yesterday/ }).click();
+      await page.getByText('3 finished visits').waitFor();
+    },
     'with a new code': async (page) => {
       await signIn(page, 'trainer');
       await page.goto('/batches');
@@ -907,6 +920,36 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
     'that stopped': async (page) => {
       await openReview(page, STOPPED);
       await page.getByText('This visit stopped before its end.').waitFor();
+    },
+  },
+  '/try': {
+    'as a trainer': async (page) => {
+      await signIn(page, 'trainer');
+      await page.goto('/try');
+      await page
+        .getByRole('button', { name: /^Go in: / })
+        .first()
+        .waitFor();
+    },
+    'in a language that is not ready': async (page) => {
+      await signIn(page, 'trainer');
+      await page.route('**/api/v1/scenarios/*/versions/*', async (route) => {
+        const real = await (await route.fetch()).json();
+        await route.fulfill({ json: { ...real, content: { ...real.content, text: { en: real.content.text.en } } } });
+      });
+      await page.goto('/try');
+      await page.getByLabel('Language of the visit').selectOption('Marathi');
+      await page
+        .getByRole('button', { name: /^Go in: / })
+        .first()
+        .click();
+      await page.getByText(/is not ready in Marathi/).waitFor();
+    },
+    'with nothing in it': async (page) => {
+      await signIn(page, 'anyReviewer');
+      await page.route('**/api/v1/scenarios?**', (route) => route.fulfill({ json: { items: [] } }));
+      await page.goto('/try');
+      await page.getByText('There is no scenario to try yet.').waitFor();
     },
   },
   '/reviews': {

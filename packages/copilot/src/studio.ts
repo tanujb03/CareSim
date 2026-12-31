@@ -44,6 +44,9 @@ export const STUDIO = {
   'decide.doubts': { risk: 'safe' },
   'decide.tryIn': { risk: 'safe' },
   'decide.tryIt': { route: 'attempts.start', risk: 'safe', closed: true },
+  'try.language': { risk: 'safe' },
+  'try.row': { risk: 'safe', closed: true },
+  'try.goIn': { route: 'attempts.start', risk: 'safe', closed: true },
   'decide.decision': { risk: 'safe' },
   'decide.why': { risk: 'change', holds: 'words' },
   // Here a person says what they have read and looked at. Nobody can say that for them.

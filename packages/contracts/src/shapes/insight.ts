@@ -19,9 +19,18 @@ export const BatchInsight = z.strictObject({
   batch: Ref,
   people: count,
   completion: z.strictObject({ notStarted: count, open: count, done: count, late: count, reviewed: count }),
-  /** "share" is left out for groups under 5. */
+  /** The finished visits that were set for it, also those of people who left. "review.queue" lists the same ones. */
+  visits: z.strictObject({ waiting: count, reviewed: count }),
+  /** Whoever is in it today. Only finished visits that were set for the batch: free practice is their own, also how often and when. */
+  trainees: z.array(z.strictObject({ trainee: Ref, finished: count, lastFinished: Day.optional() })),
   missed: z.array(
-    z.strictObject({ criterionId: Id, text: line, ...separate, share: z.number().min(0).max(1).optional() }),
+    z.strictObject({
+      ...{ criterionId: Id, text: line, ...separate },
+      /** Left out for groups under 5. */
+      share: z.number().min(0).max(1).optional(),
+      /** Where the two numbers come from: one visit for each person. Only for a trainer of the batch. */
+      visits: z.array(z.strictObject({ attemptId: Id, trainee: Ref, reviewed: z.boolean() })).optional(),
+    }),
   ),
 });
 export const CentreInsight = z.strictObject({

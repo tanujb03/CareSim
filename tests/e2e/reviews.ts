@@ -119,3 +119,36 @@ export const REVIEWED = {
   reviewed: { by: KAVITA, at: ago(0) },
   strengths: [FOUND?.criterionId],
 };
+
+const missedBy = (n: number, name: string, reviewed: boolean) => ({
+  ...{ attemptId: idOf(n), trainee: { id: idOf(n + 50), name }, reviewed },
+});
+/** The numbers of a batch. Who is in it stays as the API says, with other counts. */
+export async function openBatch(page: Page, who: 'trainer' | 'anyManager', people = 25) {
+  await signIn(page, who);
+  await page.route('**/api/v1/insight/batches/*', async (route) => {
+    const real = await (await route.fetch()).json();
+    const own = [missedBy(1, 'Asha Pawar', true), missedBy(2, 'Imran Shaikh', false), missedBy(4, 'Farhan Ali', false)];
+    const visits = who === 'trainer' ? { visits: own } : {};
+    const missed = [
+      { criterionId: idOf(21), text: 'Finds out why he refuses', reviewed: 11, aiOnly: 3, share: 0.6, ...visits },
+      { criterionId: idOf(22), text: 'Knows when to call for help', reviewed: 7, aiOnly: 2, ...visits },
+      { criterionId: idOf(23), text: 'Asks before acting', reviewed: 3, aiOnly: 2, ...visits },
+    ];
+    const trainees = real.trainees.map((one: object, i: number) => ({
+      ...one,
+      ...(i < 3 ? { finished: 4 - i, lastFinished: ago(24 * i).slice(0, 10) } : {}),
+    }));
+    await route.fulfill({ json: { ...real, people, visits: { waiting: 12, reviewed: 61 }, trainees, missed } });
+  });
+  await page.goto('/batches');
+  if (who === 'anyManager') {
+    const { items } = await (await page.request.get('/api/v1/batches?limit=100')).json();
+    await page.goto(`/batches/${items.find(({ name }: { name: string }) => name === 'Batch 3').id}`);
+  }
+  await page.getByRole('heading', { name: 'Goals often missed' }).waitFor();
+  await page
+    .getByRole('button', { name: /^New sign-in code/ })
+    .first()
+    .waitFor();
+}

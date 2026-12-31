@@ -1,4 +1,4 @@
-import type { BatchInsight } from '@caresim/contracts';
+import { type BatchInsight, dayInIndia } from '@caresim/contracts';
 import { afterAll, beforeEach, expect, test } from 'vitest';
 import type { z } from 'zod';
 import type { AttemptDoc } from '../../data/collections.ts';
@@ -43,7 +43,8 @@ test('what an AI said and what a trainer confirmed are counted apart, and only t
   await one.ready([ASKED], { ...first, lastTurnAt: minutesAgo(1) });
   const wrong = await one.ready([ASKED], second);
   await one.ready([ORDER], third);
-  expect(await missedOf(one)).toEqual({ criterionId: one.GOAL, text: 'Goal 1', aiOnly: 1, reviewed: 0 });
+  const missed = { criterionId: one.GOAL, text: 'Goal 1', aiOnly: 1, reviewed: 0 };
+  expect(await missedOf(one)).toMatchObject(missed);
   // A result that a trainer changes counts once their review is complete.
   await one.override(wrong, { result: 'not_shown' });
   expect(await missedOf(one)).toMatchObject({ aiOnly: 1, reviewed: 0 });
@@ -69,13 +70,67 @@ test('INV-12 a visit that has to be scored first tells nothing here, and free pr
   await one.ready([ORDER], { ...second, kind: 'free', shared: true });
   await one.ready([ORDER], { traineeId: newId() });
   expect((await numbers(one)).missed).toEqual([]);
+  // Neither for the trainer who has to score it nor for a manager, and not one ID of it.
+  for (const by of [one.trainer, one.manager]) expect(JSON.stringify(await numbers(one, by))).not.toContain(id);
   await raw<AttemptDoc>('attempts').updateOne({ _id: id }, { $set: { scoresFirst: 'given' } });
   expect(await missedOf(one)).toMatchObject({ aiOnly: 1 });
 });
 
+test('each number is the length of a list that a trainer can open', async () => {
+  const one = await centre({ trainees: 3 });
+  const [first, second, third] = one.members;
+  const missedIt = await one.ready([ORDER], { traineeId: first?.userId ?? '', lastTurnAt: minutesAgo(3) });
+  const reviewed = await one.ready([ORDER], { traineeId: second?.userId ?? '' });
+  await one.complete(reviewed);
+  // Free practice is theirs: neither how often nor when.
+  await one.ready([HELLO], { traineeId: third?.userId ?? '', kind: 'free' });
+  // Somebody who left still has a visit that waits.
+  await one.ready([HELLO], { traineeId: newId() });
+
+  const { visits, trainees } = await numbers(one);
+  const list = async (query: string) => (await one.queue(`?batchId=${one.batchId}&${query}`)).length;
+  expect(visits).toEqual({ waiting: 2, reviewed: 1 });
+  expect([await list('show=waiting'), await list('show=reviewed')]).toEqual([2, 1]);
+  const nameOf = (i: number) => ({ id: one.members[i]?.membershipId, name: `Asha ${i}` });
+  const today = dayInIndia(new Date());
+  expect(trainees).toEqual([
+    { trainee: nameOf(0), finished: 1, lastFinished: dayInIndia(minutesAgo(3)) },
+    { trainee: nameOf(1), finished: 1, lastFinished: today },
+    { trainee: nameOf(2), finished: 0 },
+  ]);
+  for (const { trainee, finished } of trainees) expect(await list(`show=all&traineeId=${trainee.id}`)).toBe(finished);
+  expect((await missedOf(one))?.visits).toEqual([
+    { attemptId: missedIt, trainee: nameOf(0), reviewed: false },
+    { attemptId: reviewed, trainee: nameOf(1), reviewed: true },
+  ]);
+});
+
+test('a visit that stopped or was given up, and one that only tried a version, count nowhere', async () => {
+  const one = await centre({ trainees: 5 });
+  const nothing = await numbers(one);
+  const [first, second, third, fourth] = one.members.map(({ userId }) => ({ traineeId: userId }));
+  await one.played([ORDER], { ...first, status: 'stopped' });
+  await one.played([ORDER], { ...second, status: 'abandoned' });
+  await one.ready([ORDER], { ...third, kind: 'free', shared: true });
+  await raw<AttemptDoc>('attempts').updateOne(
+    { _id: await one.ready([ORDER], fourth) },
+    { $set: { kind: 'preview' }, $unset: { batchId: '', assignmentId: '' } },
+  );
+  const { completion: _, ...all } = await numbers(one);
+  const { completion: __, ...before } = nothing;
+  expect(all).toEqual(before);
+  expect(all.visits).toEqual({ waiting: 0, reviewed: 0 });
+});
+
 test('INV-09 the trainer of the batch and a manager read them, and no other trainer', async () => {
   const one = await centre();
-  expect(await numbers(one, one.manager)).toEqual(await numbers(one));
+  const visit = await one.ready([ORDER]);
+  const { missed, ...theirs } = await numbers(one);
+  // A manager reads no visit, so there is none to open.
+  const without = missed.map(({ visits: _, ...goal }) => goal);
+  expect(await numbers(one, one.manager)).toEqual({ ...theirs, missed: without });
+  expect(missed[0]?.visits).toHaveLength(1);
+  expect(JSON.stringify(await numbers(one, one.manager))).not.toContain(visit);
   expect(await numbers(one, one.stranger)).toMatchObject({ code: 'NOT_FOUND' });
   // Somebody who trains one batch and is a member of another.
   const both = { ...one.stranger, roles: ['trainer', 'trainee'] as const };

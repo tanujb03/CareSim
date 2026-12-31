@@ -790,3 +790,14 @@ html:has(.foot-bar) {
 .review-scores legend {
   margin-bottom: var(--space-2);
 }
+
+/* The page of a batch. */
+.batch-main {
+  display: grid;
+  gap: var(--space-8);
+}
+@media (max-width: 760px) {
+  .batch-main .on-phone-visit {
+    text-align: left;
+  }
+}

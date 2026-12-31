@@ -36,7 +36,6 @@ export default function CommentDialog({
   onClose,
 }: CommentDialogProps) {
   const t = useTranslations('review');
-  const general = useTranslations('errors');
   const problem = useProblem();
   const send = useSend();
   const data = useQueryClient();
@@ -58,7 +57,7 @@ export default function CommentDialog({
     onClose();
   });
   const refused = useRefused(name)(error);
-  const wrong = refused ?? (tried && words === '' ? general('VALIDATION_FAILED') : undefined);
+  const wrong = refused ?? (tried && words === '' ? t('noComment') : undefined);
   return (
     <OpenDialog
       title={turn === undefined ? t('commentTitleAll') : t('commentTitle', { n: turn })}

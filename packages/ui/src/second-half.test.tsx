@@ -663,7 +663,7 @@ describe('Page pieces', () => {
         <CameraLight />
       </>,
     );
-    expect(screen.getByText('bars.spoken 11 3 25')).toBeTruthy();
+    expect(screen.getByText('bars.of 11 3 25')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('camera.on');
   });
 });
