@@ -94,6 +94,9 @@ describe('nobody approves their own work', () => {
     const prepared = await saveScenario(db, { centreId, authorId: newId(), status: 'in_review' });
     await expect(studio.versions.decide(caller, prepared.scenarioId, 1, decision, audit)).rejects.toThrow('FORBIDDEN');
     await expect(studio.versions.create(caller, prepared.scenarioId, 1, audit)).rejects.toThrow('FORBIDDEN');
+    const { items } = await studio.scenarios.list(caller, { limit: 50 });
+    const mineOf = (id: string) => items.find((one) => one.id === id)?.versions.map((one) => one.mine);
+    expect([mineOf(mine.scenarioId), mineOf(prepared.scenarioId)]).toEqual([[true], [false]]);
     const others = await saveScenario(db, { centreId, authorId: newId(), status: 'in_review', guestVisit: newId() });
     await expect(studio.versions.get(caller, others.scenarioId, 1)).rejects.toThrow('NOT_FOUND');
   });

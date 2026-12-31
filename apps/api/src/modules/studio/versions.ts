@@ -11,6 +11,7 @@ import { ApiError, wrongField } from '../../http/errors.ts';
 import type { AuditOfCall } from '../../http/router.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
+import { createAuthors } from './authors.ts';
 import { changesBetween } from './compare.ts';
 import { contentsWithoutHiddenFacts, givesAway } from './hide.ts';
 import { type Act, LIFE, UNFINISHED, whyNot } from './life.ts';
@@ -55,9 +56,9 @@ export function summaryOf(
 export function createVersions({ client, db, check, endPreviews }: StudioParts) {
   const scopes = createScopes(db);
   const [scenarios, versions] = [scoped(db, 'scenarios'), scoped(db, 'scenarioVersions')];
-  const [memberships, centres] = [scoped(db, 'memberships'), scoped(db, 'centres')];
+  const centres = scoped(db, 'centres');
   const [assignments, goals, frameworks] = [scoped(db, 'assignments'), scoped(db, 'goals'), scoped(db, 'frameworks')];
-  const views = createViews(db);
+  const [views, authorOf] = [createViews(db), createAuthors(db)];
 
   async function find(caller: Session, scenarioId: string, n: number, session?: ClientSession): Promise<Found> {
     const [scope, options] = [scopes.centre(caller), session ? { session } : {}];
@@ -71,15 +72,8 @@ export function createVersions({ client, db, check, endPreviews }: StudioParts) 
   async function mustBeAllowed(caller: Session, act: Act, { scenario, version }: Found, session?: ClientSession) {
     // The prepared demo is read-only for a guest (SDD 17.1).
     if (scenario.guestVisit !== caller.guestVisit) throw new ApiError('FORBIDDEN');
-    const { status, authorId, writerIds } = version;
-    // The draft of somebody who has left would otherwise stay for ever, and block every new one. Nothing else of theirs
-    // needs anybody: a reviewer or a manager can pause it, and a manager can retire it.
-    const works = { userId: authorId, status: 'active', roles: 'trainer' } as const;
-    const isLeft = async () =>
-      status === 'draft' &&
-      !(await memberships.find(scopes.centre(caller), works, session ? { session } : {})) &&
-      !caller.guestVisit;
-    const isAuthor = authorId === caller.userId || (await isLeft());
+    const { status, writerIds } = version;
+    const isAuthor = (await authorOf(caller, [version], session ? { session } : {}))(version);
     // One guest plays every role in turn. Only there may they judge their own (SDD 17.1).
     const hasWritten = caller.guestVisit === undefined && writerIds.includes(caller.userId);
     const why = whyNot(act, status, { roles: caller.roles, isAuthor, hasWritten });

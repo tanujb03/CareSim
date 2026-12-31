@@ -63,6 +63,84 @@ test('two trainers write in one draft, and nothing of either is lost', async ({ 
   await other.close();
 });
 
+test('a link out of the studio waits for the last words, and does not leave a clash behind', async ({
+  page,
+  browser,
+}) => {
+  await copyScenario(page, 'Left too early');
+  const draft = page.url();
+  const ageNow = async () => {
+    const { content } = await (
+      await page.request.get(`/api/v1${new URL(draft).pathname.replace(/\/people$/, '')}`)
+    ).json();
+    return content.characters[0].age;
+  };
+  await page.getByLabel('Age').fill('80');
+  await page.getByRole('link', { name: 'Messages' }).click();
+  await page.waitForURL(/\/messages$/);
+  expect(await ageNow()).toBe(80);
+
+  await page.goto(draft);
+  await expect(page.getByLabel('Age')).toHaveValue('80');
+  const other = await (await browser.newContext()).newPage();
+  await signIn(other, 'both');
+  await other.goto(draft);
+  await other.getByLabel('Age').fill('70');
+  await expect(other.getByText('Saved just now')).toBeVisible();
+  await other.close();
+  await page.getByLabel('Age').fill('81');
+  await page.getByRole('link', { name: 'Messages' }).click();
+  await expect(page.getByRole('heading', { name: /saved this first$/ })).toBeVisible();
+  await expect(page).toHaveURL(draft);
+  // What is written after that is what "Yours" means.
+  await page.getByLabel('Age').fill('82');
+  await page.getByLabel('Yours: 82').click();
+  await page.getByRole('link', { name: 'Messages' }).click();
+  await page.waitForURL(/\/messages$/);
+  expect(await ageNow()).toBe(82);
+});
+
+test('the browser’s "Back" leaves at once, and unsaved words stand there again on return', async ({ page }) => {
+  await copyScenario(page, 'Gone back');
+  const draft = page.url();
+  await page.route('**/api/v1/scenarios/*/versions/1', (route) =>
+    route.request().method() === 'PUT' ? route.abort() : route.continue(),
+  );
+  await page.getByLabel('Age').fill('83');
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Scenarios', level: 1 })).toBeVisible();
+  await page.goForward();
+  await expect(page).toHaveURL(draft);
+  await expect(page.getByLabel('Age')).toHaveValue('83');
+  await expect(page.getByRole('alert').getByText('Not saved yet. Keep this page open.')).toBeVisible();
+  // It was read that nothing can be saved, so a second press of a link goes.
+  await page.getByRole('link', { name: 'Messages' }).click();
+  await page.waitForURL(/\/messages$/);
+});
+
+test('whoever makes version 2 of a colleague’s scenario can send it or throw it away', async ({ page, browser }) => {
+  await signIn(page, 'writer');
+  await page.goto('/scenarios');
+  await page.getByRole('link', { name: 'Open The extra tablet' }).click();
+  await page.getByRole('button', { name: 'Make version 2' }).click();
+  await page.waitForURL(/\/versions\/2\/people$/);
+  await expect(page.getByRole('button', { name: 'Send for review' })).toBeVisible();
+
+  // Whoever began the scenario did not write this one.
+  const colleague = await (await browser.newContext()).newPage();
+  await signIn(colleague, 'trainer');
+  await colleague.goto(page.url());
+  await expect(colleague.getByRole('heading', { name: 'The extra tablet', level: 1 })).toBeVisible();
+  await expect(colleague.getByRole('button', { name: 'Send for review' })).toHaveCount(0);
+  await colleague.close();
+
+  await page.goto('/scenarios');
+  await page.getByRole('button', { name: 'More for The extra tablet' }).click();
+  await page.getByRole('menuitem', { name: 'Throw away the draft' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Throw it away' }).click();
+  await expect(page.getByRole('row', { name: /The extra tablet/ })).not.toContainText('Draft');
+});
+
 test('a new secret shows its lock, what stands for it, and what opens it', async ({ page }) => {
   await copyScenario(page, 'With a new secret');
   await page.getByRole('button', { name: 'Add a fact' }).click();

@@ -15,7 +15,8 @@ import { Clashes } from './clashes.tsx';
 import { scenario, version, versionKey } from './data.ts';
 import type { Edit } from './edits.ts';
 import { approvedIn } from './findings.ts';
-import { canBegin, isAuthor, mayWrite, newestOf, seesSecrets } from './life.ts';
+import { unsavedMarks, useKept, useLeaving } from './leaving.ts';
+import { canBegin, isMine, mayWrite, newestOf, seesSecrets } from './life.ts';
 import { useNewVersion } from './new-version.ts';
 import { createSaver, type Saver, type Saving } from './saver.ts';
 import { SendForReview } from './send.tsx';
@@ -139,7 +140,7 @@ function Open({ me, version: one, scenario: all, children }: OpenProps) {
           </p>
           <DemoLabel />
         </div>
-        <SendForReview me={me} version={one} mayPress={!lockedWhy && isAuthor(all, me)} saver={saver} />
+        <SendForReview me={me} version={one} mayPress={!lockedWhy && isMine(all, n)} saver={saver} />
       </div>
       {lockedWhy && <Locked why={lockedWhy} me={me} scenario={all} n={n} />}
       {!sees && <p className="small soft">{t('hidden')}</p>}
