@@ -115,6 +115,7 @@ const pass = (ms: number) => act(async () => vi.advanceTimersByTimeAsync(ms));
 const field = () => screen.getByLabelText<HTMLInputElement>('What do you say?');
 const type = (value: string) => act(async () => fireEvent.change(field(), { target: { value } }));
 const key = (name: string, on: Element = document.body) => act(async () => fireEvent.keyDown(on, { key: name }));
+const AT = '2026-12-31T10:00:00.000Z';
 const DEMO = 'Demonstration content, not clinically reviewed';
 const WORDS: Said = { text: 'May I sit down?', input: 'text' };
 
@@ -415,6 +416,13 @@ describe('leaving', () => {
     expect([over, went]).toEqual([[], []]);
   });
 
+  /** As the browser marks it when a person presses. */
+  const pressForReal = async (name: string) => {
+    const click = new MouseEvent('click', { bubbles: true });
+    Object.defineProperty(click, 'isTrusted', { value: true });
+    await act(async () => void fireEvent(screen.getByRole('button', { name }), click));
+  };
+
   test('INV-10 whoever goes back while the page still waits for his answer has changed their mind', async () => {
     const asked = vi.fn(() => new Promise(() => {}));
     vi.stubGlobal('fetch', asked);
@@ -429,16 +437,60 @@ describe('leaving', () => {
         vi.mocked(visit.quiet).mockImplementationOnce(() => new Promise((quiet) => (hasAnswered = quiet)));
         await open(GONE);
         await press('Leave the visit');
-        // As the browser marks it when a person presses.
-        const click = new MouseEvent('click', { bubbles: true });
-        Object.defineProperty(click, 'isTrusted', { value: true });
-        await act(async () => void fireEvent(screen.getByRole('button', { name: end }), click));
+        await pressForReal(end);
         expect(asked).not.toHaveBeenCalled();
         if (then) await press(then);
         await act(async () => hasAnswered());
         await act(async () => void (await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(isSent ? 1 : 0))));
         cleanup();
       }
+    }
+  });
+
+  test('INV-10 going back between the press and its code: nothing is ended', async () => {
+    for (const [then, isEnded] of [
+      [undefined, true],
+      ['Go back to him', false],
+      ['Keep my place', false],
+    ] as const) {
+      for (const end of ['Finish now and see how it went', 'Give up this visit']) {
+        vi.mocked(visit.end).mockClear();
+        let giveCode = () => {};
+        const asked = vi.fn(
+          () => new Promise((give) => (giveCode = () => give(Response.json({ code: 'the-code', expiresAt: AT })))),
+        );
+        vi.stubGlobal('fetch', asked);
+        await open(GONE);
+        await press('Leave the visit');
+        await pressForReal(end);
+        await act(async () => void (await vi.waitFor(() => expect(asked).toHaveBeenCalledOnce())));
+        if (then) await press(then);
+        await act(async () => giveCode());
+        await pass(100);
+        expect(vi.mocked(visit.end).mock.calls.length, `${end}, then ${then}`).toBe(isEnded ? 1 : 0);
+        cleanup();
+      }
+    }
+  });
+
+  test('INV-10 while it waits, his answer cannot be saved: the page says what is lost, and they decide again', async () => {
+    const asked = vi.fn(() => new Promise(() => {}));
+    vi.stubGlobal('fetch', asked);
+    for (const end of ['Finish now and see how it went', 'Give up this visit']) {
+      asked.mockClear();
+      vi.mocked(visit.quiet).mockImplementationOnce(() => show({ saying: { said: WORDS, trouble: 'cannotSave' } }));
+      await open(GONE);
+      await show({ saying: { said: WORDS } });
+      await press('Leave the visit');
+      expect(screen.queryByText(/Your last words are not saved yet/)).toBeNull();
+      await pressForReal(end);
+      await pass(100);
+      expect(screen.getByText(/Your last words are not saved yet/)).toBeTruthy();
+      expect(asked).not.toHaveBeenCalled();
+      // Now they know it.
+      await pressForReal(end);
+      await act(async () => void (await vi.waitFor(() => expect(asked).toHaveBeenCalledOnce())));
+      cleanup();
     }
   });
 

@@ -752,16 +752,21 @@ describe('INV-08 what somebody says is never lost, and sent again with the same 
     });
 
     test('real help: going to another page before the server knows it does not end the asking', async () => {
-      const { visit, all, sent, close } = await here({ 'attempts.pause': fails('UNREACHABLE') });
+      const { visit, all, sent, close } = await here({});
+      const asked = () => sent.filter(({ id }) => id === 'attempts.pause');
+      // An end, so that asking without a rest fails here and does not go on for ever.
+      all['attempts.pause'] = () => (asked().length > 20 ? over('stopped')() : fails('UNREACHABLE')());
       const stopped = visit.stopForHelp();
       await vi.advanceTimersByTimeAsync(100);
       close();
+      // Again after 2, 4 and 8 seconds, as on the page of the visit, and not without a rest.
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(asked()).toEqual([1, 2, 3, 4].map(() => ({ id: 'attempts.pause', key: KEY })));
       all['attempts.pause'] = over('stopped');
       await wait(stopped, 10_000);
-      const asked = sent.filter(({ id }) => id === 'attempts.pause');
-      expect(asked).toEqual([1, 2].map(() => ({ id: 'attempts.pause', key: KEY })));
+      expect(asked()).toHaveLength(5);
       await vi.advanceTimersByTimeAsync(60_000);
-      expect(sent.filter(({ id }) => id === 'attempts.pause')).toHaveLength(2);
+      expect(asked()).toHaveLength(5);
     });
 
     test('INV-07 given up while the page still asks what became of the words: they do not come back', async () => {

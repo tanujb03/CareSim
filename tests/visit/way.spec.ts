@@ -57,7 +57,7 @@ test('from the door to the good ending, and home again', async ({ page, browser 
 
   for (const words of ['asked open question', 'acknowledged feeling', 'invited participation']) await say(page, words);
   await page.waitForURL(/\/visit\/[\w-]+\/after$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/./);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('He agreed to bathe, slowly, holding your hand.');
   await expect(page.getByText('Demonstration content, not clinically reviewed')).toBeVisible();
   await press(page, 'Read the conversation');
   await expect(page.getByText('invited participation')).toBeVisible();
@@ -93,7 +93,13 @@ test('practising on one’s own: finishing, giving up, and calling for real help
   await begin();
   await say(page, 'asked open question');
   await press(page, 'Leave the visit');
+  const address = page.url();
   await press(page, 'Give up this visit');
+  await page.waitForURL('**/visits');
+  // Opened again, it does not say that they finished it.
+  await page.goto(address);
+  await expect(page.getByRole('heading', { name: 'The visit ends here.' })).toBeVisible();
+  await page.getByRole('link', { name: 'Go to my visits' }).click();
   await page.waitForURL('**/visits');
 
   await begin();
