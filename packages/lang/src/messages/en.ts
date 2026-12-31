@@ -704,7 +704,7 @@ export const en = {
     },
     aims: {
       list: 'Goals of this scenario',
-      fromCourse: 'From the course: {code}, version {version}',
+      fromCourse: 'From the course: {code}, version {version}, unit {unit}',
       byCentre: 'Added by centre',
       can: '{count, plural, one {# thing can show it} other {# things can show it}}',
       cannot: 'Nothing shows it yet',
@@ -789,6 +789,140 @@ export const en = {
       abusive_language: 'use abusive words',
       asked_for_ai: 'ask about the AI',
       named_hidden_fact: 'name the secret first',
+    },
+    // Several of these are the words of the screen StudioCheck. The others say what each code of design 8 means.
+    checking: {
+      stops: '{count, plural, one {# thing stops} other {# things stop}} this from being published',
+      think: '{count} to think about',
+      fine: 'Nothing is broken. {count, plural, one {# situation} other {# situations}} walked',
+      walked: 'Walked all {count, plural, one {# situation} other {# situations}} this scenario can reach, in {ms} ms.',
+      walking: 'Walking through the scenario…',
+      quick: 'Seen while you write. The full check comes before review.',
+      failed: 'The check could not run. Open this page again.',
+      notForYou: 'Trainers and content reviewers see the check.',
+      fix: 'Fix it',
+      openGoals: 'Open goals',
+      openWords: 'Open words',
+      watch: 'Watch it happen',
+      play: 'Play the {count, plural, one {step} other {# steps}}',
+      stop: 'Stop',
+      step: 'Step {n} of {count}: {event}.',
+      begins: 'It begins in “{name}”.',
+      trust: 'Trust {n} of 10.',
+      send: 'Send for review',
+      sending: 'Sending…',
+      sent: 'Sent. A content reviewer looks at it now.',
+      published: 'It is checked and approved.',
+    },
+    found: {
+      tooComplex: { title: 'Too many situations to walk', text: 'Use a ceiling instead of once.' },
+      neverReached: {
+        title: '“{name}” can never be reached',
+        text: 'No rule leads to this moment. Let one lead there, or take the moment out.',
+      },
+      stuck: {
+        title: 'A visit can get stuck in “{name}”',
+        text: 'From there no ending can be reached. Add a way out.',
+      },
+      neverOpens: {
+        title: 'A secret can never come out: “{name}”',
+        text: 'Nothing a trainee does brings it out. Choose what opens it.',
+      },
+      clash: {
+        title: 'Two rules change the same thing at once',
+        text: '{names}. Give one of them the higher priority.',
+      },
+      neverSettles: {
+        title: 'Some rules never stop starting each other',
+        text: '{names}. Let one of them run only once.',
+      },
+      noGoodWay: {
+        title: 'Good care does not lead to a good ending',
+        text: 'A trainee who makes no mistake must be able to reach one.',
+      },
+      unsafeWins: {
+        title: '“{name}” can be reached after something unsafe',
+        text: 'A visit must not end well after that. Let this ending ask that nothing unsafe has happened.',
+      },
+      noProof: { title: 'Nothing can show the goal “{name}”', text: 'Choose what a trainee would do to show it.' },
+      helpForNothing: {
+        title: 'Calling for help changes nothing',
+        text: 'This scenario is about safety, so a call for help must lead to another moment or to an ending.',
+      },
+      noLine: {
+        title: '{language} is missing a line',
+        text: 'In “{name}”. Write what is said there if the AI can’t answer in time.',
+      },
+      tooEarly: {
+        title: 'These words give a secret away too early',
+        text: '“{name}”, {language}. Write it without the words that give the secret away, or let the secret come out earlier.',
+      },
+      idTellsAll: {
+        title: 'A name behind the scenes gives a secret away',
+        text: '“{name}”. The browser of a trainee can see it. Give it another name.',
+      },
+      neverRuns: {
+        title: 'The rule “{name}” can never run',
+        text: 'What it waits for never happens. Change what it waits for, or take it out.',
+      },
+      farAway: {
+        title: '“{name}” is far away',
+        text: 'It takes {count} good steps to get there. More than 20 is long for one visit.',
+      },
+      mistakePays: {
+        title: 'A mistake makes trust grow',
+        text: 'It does when they {event}. Let that lower trust, or leave trust as it is.',
+      },
+      missingLines: {
+        title: '{language} is missing {count, plural, one {a line} other {# lines}}',
+        text: '{count, plural, one {It is} other {The first is}} “{name}”. {language} stays off until everything is written.',
+      },
+      tooEasy: {
+        title: '“{name}” comes too easily',
+        text: 'Fewer than 2 good steps are enough. Ask for more before it ends well.',
+      },
+      repeatWins: {
+        title: 'A trainee can win by saying the same thing again and again',
+        text: 'If they {event} {count, plural, one {once} other {# times}}, they reach “{name}”.',
+      },
+      repeatTrust: {
+        title: 'A trainee can win by saying the same thing again and again',
+        text: 'If they {event} {count, plural, one {once} other {# times}}, trust is 8 or more. Give it a ceiling.',
+      },
+      mainEnding: {
+        title: 'One ending has to be the main one',
+        text: 'It is where a good visit leads. Now {count, plural, =0 {none is} other {# are}} marked.',
+      },
+      noBetter: {
+        title: 'Nothing better is named for “{event}”',
+        text: 'Say what a trainee should do instead, so that the feedback can tell them.',
+      },
+      lost: {
+        title: 'The rule “{rule}” names something that is not there',
+        text: 'It is called “{name}”. Choose something that is there. The rest is checked after that.',
+      },
+      twice: {
+        title: 'Two things have the same name behind the scenes',
+        text: 'Both are called “{name}”. Give one of them another name. The rest is checked after that.',
+      },
+      endingNeverReached: {
+        title: 'The ending “{name}” can never be reached',
+        text: 'Nothing a trainee does leads there. Add a way, or take the ending out.',
+      },
+      noGuard: {
+        title: 'A secret has no words that give it away',
+        text: '“{name}”, in {language}. Write the words by which the app notices that AI says it too early.',
+      },
+      betterNotHere: {
+        title: 'This scenario does not listen for what is better than “{event}”',
+        text: 'The feedback would advise it, and nobody would hear it. Add it to what the scenario listens for.',
+      },
+      noGoal: { title: 'There is no goal yet', text: 'Add what a trainee should learn here.' },
+      nobody: { title: 'Nobody is in this scenario yet', text: 'Add the person whom the trainee visits.' },
+      fewEndings: { title: 'A visit needs at least 2 endings', text: 'This scenario has {count}.' },
+      noFigure: { title: '{name} has no figure yet', text: 'Choose what this person looks like.' },
+      noCue: { title: 'Nothing shows how “{name}” looks', text: 'Choose what the body does in this moment.' },
+      noRoom: { title: 'The room is not chosen yet', text: 'Choose where the visit takes place.' },
     },
   },
   batches: {

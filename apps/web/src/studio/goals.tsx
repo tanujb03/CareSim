@@ -10,13 +10,15 @@ import {
   Tag,
   TriangleAlertIcon,
 } from '@caresim/ui';
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useDate } from '../language/day.ts';
 import { type Aim, useAims } from './aims.ts';
+import { useAt } from './at.ts';
 import { canAddGoal, canUse, dropGoal, setShown, shownBy } from './edits.ts';
-import { EVENT_WORDS, OPENING } from './events.ts';
+import { OPENING } from './events.ts';
 import { useStudio } from './frame.tsx';
+import { useEventName } from './names.ts';
 
 const GoalDialog = lazy(() => import('./goal-dialog.tsx'));
 const addButton = () => document.querySelector<HTMLElement>('[data-control="studio.goal.add"]');
@@ -26,13 +28,18 @@ export default function Goals() {
   const t = useTranslations('studio.aims');
   const { content, lockedWhy } = useStudio();
   const { of } = useAims();
-  const [chosen, setChosen] = useState(content.criteria[0]?.id);
+  // A finding of the checker leads to one goal, such as "criteria." and its ID.
+  const [, wanted] = useAt().split('.');
+  const [chosen, setChosen] = useState(wanted ?? content.criteria[0]?.id);
   const [isAdding, setAdding] = useState(false);
   const beside = useRef<HTMLHeadingElement>(null);
   const choose = (id: string) => {
     setChosen(id);
     requestAnimationFrame(() => beside.current?.focus());
   };
+  useEffect(() => {
+    if (wanted) beside.current?.focus();
+  }, [wanted]);
   const at = content.criteria.find(({ id }) => id === chosen);
   return (
     <div className="cols-side">
@@ -105,14 +112,15 @@ export default function Goals() {
 function Shows({ id }: { id: string }) {
   const t = useTranslations('studio');
   const { content, change, lockedWhy } = useStudio();
-  const { events, rubric, text } = content;
+  const { events, rubric } = content;
   const shown = shownBy(content, id);
   const row = rubric.find(({ criterionId }) => criterionId === id);
-  const nameOf = (event: string) =>
-    EVENT_WORDS.has(event) ? t(`events.${event}`) : (text.en?.events?.[event]?.name ?? event);
+  const nameOf = useEventName();
   const here = events.filter(({ group }) => group === 'good' || group === 'body').map(({ id: event }) => event);
-  // What is ticked stays where it stands, so nothing jumps under the finger.
-  const listed = [...new Set([...here, ...shown])];
+  // What was ticked when this opened comes first. After that everything stays where it stands, so nothing jumps under
+  // the finger.
+  const [first] = useState(shown);
+  const listed = [...new Set([...first, ...here, ...shown])];
   const left = OPENING.filter((event) => event !== 'named_hidden_fact' && !listed.includes(event));
   const others = left.filter((event) => canUse(content, event));
   return (

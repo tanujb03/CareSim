@@ -41,17 +41,31 @@ export interface MapLine {
   /** The path of the line, in the map's own units. */
   d: string;
   selected?: boolean;
+  /** It leads to where the checker found a fault. */
+  wrong?: boolean;
   /** Shown only while the line is selected. */
   label?: { words: string; left: string; top: string };
 }
 
+export interface MapFrameProps {
+  label: string;
+  lines: MapLine[];
+  /** In the map's own units, for a part of the map beside something else. */
+  height?: number;
+  children: ReactNode;
+}
+
 /** The frame of the scenario map: the lines, and on top of them the stages. */
-export function MapFrame({ label, lines, children }: { label: string; lines: MapLine[]; children: ReactNode }) {
+export function MapFrame({ label, lines, height, children }: MapFrameProps) {
   return (
-    <section className="map" aria-label={label}>
+    <section className="map" aria-label={label} style={height === undefined ? undefined : { height }}>
       <svg className="edges" aria-hidden="true">
         {lines.map((line) => (
-          <path key={line.id} d={line.d} className={line.selected ? 'is-on' : undefined} />
+          <path
+            key={line.id}
+            d={line.d}
+            className={classes(line.selected && 'is-on', line.wrong && 'is-wrong') || undefined}
+          />
         ))}
       </svg>
       {children}
@@ -76,25 +90,25 @@ export interface FindingProps {
   warning?: boolean;
   /** The shortest way to make it happen. */
   steps?: string[];
-  /** Shown only in the details, such as CHK-17. */
-  code: string;
+  /** Shown only in the details, such as CHK-17. Something that is simply not there yet has none. */
+  code?: string;
   control: Control;
   action?: ButtonProps;
+  /** One more thing to do with it, below the steps. */
+  more?: ButtonProps;
 }
 
 /** Something the checker found. */
-export function Finding({ title, children, warning = false, steps, code, control, action }: FindingProps) {
+export function Finding({ title, children, warning = false, steps, code, control, action, more }: FindingProps) {
   const say = useWords();
-  const details = say('finding.details');
-  const registered = useControl(control, { label: details, kind: 'button' });
   return (
     <div className={warning ? 'finding finding--warn' : 'finding'}>
       <TriangleAlertIcon />
       <div>
-        <h4>
+        <h3>
           <span className="vh">{say(warning ? 'finding.warning' : 'finding.error')} </span>
           {title}
-        </h4>
+        </h3>
         <p>{children}</p>
         {steps && (
           <ol className="path">
@@ -106,12 +120,21 @@ export function Finding({ title, children, warning = false, steps, code, control
             ))}
           </ol>
         )}
-        <details>
-          <summary {...registered}>{details}</summary>
-          {code}
-        </details>
+        {more && <Button kind="text" {...more} />}
+        {code && <Details control={control} code={code} />}
       </div>
       {action && <Button kind="paper" {...action} />}
     </div>
+  );
+}
+
+function Details({ control, code }: { control: Control; code: string }) {
+  const label = useWords()('finding.details');
+  const registered = useControl(control, { label, kind: 'button' });
+  return (
+    <details>
+      <summary {...registered}>{label}</summary>
+      {code}
+    </details>
   );
 }

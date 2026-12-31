@@ -21,6 +21,8 @@ export const PAGES = {
     'For trainers, reviewers and managers. All scenarios: drafts, those in review and those published, and making one.',
   '/scenarios/[id]/versions/[n]/people': 'One version of a scenario: who is in it, and what they know.',
   '/scenarios/[id]/versions/[n]/words': 'One version of a scenario: its words in each language.',
+  '/scenarios/[id]/versions/[n]/check':
+    'One version of a scenario: what the checker finds in it, what stops it from being published, and how it happens.',
   '/scenarios/[id]/versions/[n]/goals': 'One version of a scenario: its goals, and what shows each of them.',
   '/centre/settings': 'For managers. The name, the languages and the rules of the centre.',
 } as const satisfies Record<`/${string}`, string>;

@@ -24,21 +24,24 @@ export const mayWrite = isTrainer;
 /** Those who write or judge see secrets. The API leaves them out for everybody else. */
 export const seesSecrets = (me: Me): boolean => isTrainer(me) || isReviewer(me);
 
+/** Only its author sends a scenario to a reviewer (design 5.1). */
+export const isAuthor = (one: Scenario, me: Me): boolean => isTrainer(me) && one.author.id === me.active?.id;
+
 export type Act = 'pause' | 'restore' | 'retire' | 'discard';
 /**
  * What is worth offering, by the table of design 5.1. The API decides: only it knows who made which version, so somebody
  * who took over a scenario may be offered less here than they may do.
  */
 export function actsOn(one: Scenario, me: Me): { act: Act; n: number }[] {
-  const isAuthor = isTrainer(me) && one.author.id === me.active?.id;
+  const mine = isAuthor(one, me);
   const [open, draft] = [openOf(one), newest(one, 'draft')];
   const offered = (act: Act, entry: Entry | undefined, may: boolean) => (entry && may ? [{ act, n: entry.n }] : []);
   const [live, paused] = [open?.status === 'published', open?.status === 'suspended'];
   return [
-    ...offered('pause', open, live && (isAuthor || isReviewer(me) || isManager(me))),
+    ...offered('pause', open, live && (mine || isReviewer(me) || isManager(me))),
     ...offered('restore', open, paused && isReviewer(me)),
-    ...offered('retire', open, isAuthor || isManager(me)),
-    ...offered('discard', draft, isAuthor),
+    ...offered('retire', open, mine || isManager(me)),
+    ...offered('discard', draft, mine),
   ];
 }
 /** Only one version at a time is unfinished. An approved one can no longer be mended, so another may follow it. */

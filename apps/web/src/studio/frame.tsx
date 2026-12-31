@@ -10,12 +10,15 @@ import { call } from '../api/call.ts';
 import { useMe, useSend } from '../api/data.ts';
 import { useProblem } from '../language/problems.ts';
 import { Gate } from '../shell/gate.tsx';
+import { type Checking, useCheck } from './checking.ts';
 import { Clashes } from './clashes.tsx';
 import { scenario, version, versionKey } from './data.ts';
 import type { Edit } from './edits.ts';
-import { canBegin, mayWrite, newestOf, seesSecrets } from './life.ts';
+import { approvedIn } from './findings.ts';
+import { canBegin, isAuthor, mayWrite, newestOf, seesSecrets } from './life.ts';
 import { useNewVersion } from './new-version.ts';
 import { createSaver, type Saver, type Saving } from './saver.ts';
+import { SendForReview } from './send.tsx';
 
 type Studio = {
   /** As the API has it. What is written stands in `content`. */
@@ -27,6 +30,8 @@ type Studio = {
   lockedWhy: string | undefined;
   /** Secrets are left out for whoever neither writes nor judges. */
   seesSecrets: boolean;
+  /** What the checker says about `content`. It walks in the background while somebody writes. */
+  checking: Checking;
 };
 const StudioContext = createContext<Studio | undefined>(undefined);
 export function useStudio(): Studio {
@@ -42,7 +47,7 @@ export function useNameOf(): (id: string | undefined) => string {
   return (id) => (id && text.en?.characters?.[id]?.name) || t('nameless');
 }
 
-const PARTS = ['people', 'words', 'goals'] as const;
+const PARTS = ['people', 'words', 'goals', 'check'] as const;
 /** "Saved just now" is true for this long. */
 const JUST_NOW = 60_000;
 
@@ -115,21 +120,26 @@ function Open({ me, version: one, scenario: all, children }: OpenProps) {
   // A version that cannot be changed here is shown as the API has it now.
   const content = lockedWhy ? one.content : saving.content;
   const sees = seesSecrets(me);
+  // Without the secrets it would find faults that are not there.
+  const checking = useCheck(content, approvedIn(one.languages), sees);
   const studio = useMemo(
-    () => ({ version: one, content, change: saver.change, lockedWhy, seesSecrets: sees }),
-    [one, content, saver, lockedWhy, sees],
+    () => ({ version: one, content, change: saver.change, lockedWhy, seesSecrets: sees, checking }),
+    [one, content, saver, lockedWhy, sees, checking],
   );
   return (
     <StudioContext value={studio}>
       <p className="crumb">
         <Button control={control('studio.back')} kind="text" label={t('title')} href="/scenarios" />
       </p>
-      <div>
-        <h1 className="title wrap-anywhere">{content.text.en?.title ?? all.title.en}</h1>
-        <p className="small soft">
-          {t('version', { n, status: statusWord })} <SavedWords saving={saving} />
-        </p>
-        <DemoLabel />
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="flex-1">
+          <h1 className="title wrap-anywhere">{content.text.en?.title ?? all.title.en}</h1>
+          <p className="small soft">
+            {t('version', { n, status: statusWord })} <SavedWords saving={saving} />
+          </p>
+          <DemoLabel />
+        </div>
+        <SendForReview me={me} version={one} mayPress={!lockedWhy && isAuthor(all, me)} saver={saver} />
       </div>
       {lockedWhy && <Locked why={lockedWhy} me={me} scenario={all} n={n} />}
       {!sees && <p className="small soft">{t('hidden')}</p>}
@@ -137,7 +147,7 @@ function Open({ me, version: one, scenario: all, children }: OpenProps) {
       {saving.clash && <Clashes saving={saving} onChoose={saver.choose} />}
       <TabLinks
         label={t('parts')}
-        links={PARTS.map((part) => {
+        links={PARTS.filter((part) => sees || part !== 'check').map((part) => {
           const href = `/scenarios/${one.scenarioId}/versions/${n}/${part}`;
           return { control: control('studio.part', part), label: t(part), href, here: pathname === href };
         })}

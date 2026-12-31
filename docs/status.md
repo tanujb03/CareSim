@@ -42,6 +42,8 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
+| A centre without a published scenario is offered no example to begin with: the examples are the centre's own live scenarios, and a new centre has none | S2-06 | To decide with the first real centre |
+| The checker's findings about stages, endings and rules have no "Fix it" yet, because only the map can mend them. They say what to do | S2-06 | With the map |
 | `pause.spec.ts`, "stopped at 20 random moments", failed once in a full run: a quarter of a second after Escape the sparrow stood 3 px further right and 4 px lower, at 1182, 131 in place of 1179, 127 | S3-03 | Builder 4, S4 |
 | After a refresh, a visit has neither its opening line nor the briefing or the room: only starting and moving bring them | S3-03 | S3-06, first as a change of the API contract |
 | A phone without network still shows the conversation after the visit has moved away. It forgets it as soon as it has a network again | S3-03 | It stays: nobody can tell it before |

@@ -30,7 +30,7 @@ export async function menuOf(page: Page, name: string, what: string) {
 }
 
 /** A copy of Mr. Joshi's visit, open as a draft on its first page. The three scenarios themselves stay as they are. */
-export async function copyScenario(page: Page, name: string, who: Staff = 'trainer') {
+export async function copyScenario(page: Page, name: string, who: Staff = 'writer') {
   await signIn(page, who);
   await page.goto('/scenarios');
   await page.getByRole('button', { name: 'New scenario' }).click();
@@ -41,6 +41,15 @@ export async function copyScenario(page: Page, name: string, who: Staff = 'train
   await box.getByRole('button', { name: 'Make the draft' }).click();
   await page.waitForURL(/\/scenarios\/[0-9a-f-]{36}\/versions\/1\/people$/);
   await page.getByRole('heading', { name, level: 1 }).waitFor();
+}
+
+/** Nothing shows the goal that is open on the page "Goals" any more. */
+export async function untickAll(page: Page) {
+  const ticked = page
+    .getByRole('group', { name: 'A trainee shows this when they…' })
+    .getByRole('checkbox', { checked: true });
+  await ticked.first().waitFor();
+  while ((await ticked.count()) > 0) await ticked.first().uncheck();
 }
 
 /** Opens the box for something in the menu of a scenario. */
@@ -501,7 +510,7 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       // Several tests open this, and each needs a draft with a name of its own.
       const name = `A draft to throw away ${Date.now()}`;
       await copyScenario(page, name);
-      await askAbout(page, 'trainer', name, 'Throw away the draft');
+      await askAbout(page, 'writer', name, 'Throw away the draft');
     },
   },
   '/scenarios/[id]/versions/[n]/people': {
@@ -552,6 +561,21 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.getByRole('link', { name: 'Goals', exact: true }).click();
       await page.getByRole('button', { name: 'Add a goal' }).click();
       await page.getByRole('dialog', { name: 'Add a goal' }).waitFor();
+    },
+  },
+  '/scenarios/[id]/versions/[n]/check': {
+    'nothing broken': async (page) => {
+      await copyScenario(page, 'A draft to check');
+      await page.getByRole('link', { name: 'Check', exact: true }).click();
+      await page.getByText('Nothing is broken.').waitFor();
+    },
+    'with something to mend': async (page) => {
+      await copyScenario(page, 'A draft with a fault');
+      await page.getByRole('link', { name: 'Goals', exact: true }).click();
+      await untickAll(page);
+      await page.getByRole('link', { name: 'Check', exact: true }).click();
+      await page.getByText('1 thing stops this from being published').waitFor();
+      await page.getByText('Walked all').waitFor();
     },
   },
 };

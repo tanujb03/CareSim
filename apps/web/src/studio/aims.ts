@@ -9,8 +9,10 @@ export type Aim = {
   id: string;
   text: string;
   /** Only for the words of a course. */
-  course?: Pick<Framework, 'code' | 'version' | 'sourceUrl' | 'checkedOn'>;
+  course?: Pick<Framework, 'code' | 'version' | 'sourceUrl' | 'checkedOn'> & { unit: string };
 };
+/** The title of a unit begins with its code, as in "HSS/N6006: Provide…". */
+const codeOf = (title: string) => title.split(':', 1)[0] ?? title;
 export const aimOf = ({ id, text }: Goal): Aim => ({ id, text: text.en ?? Object.values(text)[0] ?? '' });
 
 /** Every goal that a scenario here may have: the centre's own, and those of the courses, each with where it is from. */
@@ -20,7 +22,9 @@ export function useAims() {
   const { data: courses = [] } = useQuery(COURSES);
   const all = useQueries({ queries: courses.map(({ id }) => course(id)) }).flatMap(({ data }) => data ?? []);
   const official = all.flatMap((one): Aim[] =>
-    one.units.flatMap(({ criteria }) => criteria.map(({ id, text }) => ({ id, text, course: one }))),
+    one.units.flatMap(({ title, criteria }) =>
+      criteria.map(({ id, text }) => ({ id, text, course: { ...one, unit: codeOf(title) } })),
+    ),
   );
   const known = new Map([...own.map(aimOf), ...official].map((one) => [one.id, one]));
   return {

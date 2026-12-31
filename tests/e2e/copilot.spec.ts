@@ -85,7 +85,7 @@ function privateIn(): RegExp[] {
   const folder = new URL('../../content/demo/', import.meta.url);
   type Demo = Record<'staff' | 'trainees' | 'batches', { name: string }[]> & { centre: { name: string; code: string } };
   const all: Demo[] = readdirSync(folder).map((file) => JSON.parse(readFileSync(new URL(file, folder), 'utf8')));
-  // Those that start-api.mjs adds. "Manager 3" and its like are no names.
+  // Those that start-api.mjs adds. "Manager 3", "Writer 3" and their like are no names.
   const added = readFileSync(new URL('../start-api.mjs', import.meta.url), 'utf8');
   const more = [...added.matchAll(/\['?(?:[\w@.]+', ')?([A-Z][a-z]+ [A-Z][a-z]+)', \[/g)].map(([, name]) => name ?? '');
   expect(more.length).toBeGreaterThan(15);

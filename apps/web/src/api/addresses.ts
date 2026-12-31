@@ -48,6 +48,7 @@ export const ADDRESSES = {
   'versions.create': ['POST', '/api/v1/scenarios/:id/versions'],
   'versions.get': ['GET', '/api/v1/scenarios/:id/versions/:n'],
   'versions.save': ['PUT', '/api/v1/scenarios/:id/versions/:n'],
+  'versions.submit': ['POST', '/api/v1/scenarios/:id/versions/:n/submit'],
   'versions.suspend': ['POST', '/api/v1/scenarios/:id/versions/:n/suspend'],
   'versions.restore': ['POST', '/api/v1/scenarios/:id/versions/:n/restore'],
   'versions.retire': ['POST', '/api/v1/scenarios/:id/versions/:n/retire'],

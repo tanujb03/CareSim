@@ -5,6 +5,7 @@ import { Button, Checkbox, EyeIcon, LockIcon, SelectField, Tag, TextField } from
 import { useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { inOrder, offeredTo, useLanguageName } from '../centre/languages.ts';
+import { useAt, useGoTo } from './at.ts';
 import {
   addFact,
   addPerson,
@@ -26,12 +27,26 @@ const OLDEST = 120;
 
 const undoButton = () => document.querySelector<HTMLElement>('[data-control="studio.fact.undo"]');
 
+/** The fields of a fact that a finding can mean, the best one first. */
+function fieldsOf(id: string | undefined, field: string | undefined, language: string | undefined): string[] {
+  if (id === undefined) return [];
+  if (field === 'opens') return [`studio.fact.opens.${id}.new`, `studio.fact.addWay.${id}`, `studio.fact.row.${id}`];
+  if (field === 'guardTerms') return [`studio.fact.gives.${id}.${language}`];
+  return [`studio.fact.${field === 'tell' ? 'tell' : 'wording'}.${id}`];
+}
+
 /** The screen StudioPeople: who is in it, what they know, and beside it one fact. */
 export default function People() {
   const t = useTranslations('studio');
   const { content, change, lockedWhy } = useStudio();
   const { characters, facts } = content;
-  const [chosen, setChosen] = useState(() => facts.find(({ visibility }) => visibility === 'hidden')?.id);
+  // A finding of the checker leads to one place, such as "facts.why.tell" or "characters.joshi.persona".
+  const [part, wanted, field, language] = useAt().split('.');
+  const [chosen, setChosen] = useState(
+    () => (part === 'facts' ? wanted : undefined) ?? facts.find(({ visibility }) => visibility === 'hidden')?.id,
+  );
+  const placeOf = characters.findIndex(({ id }) => id === wanted) + 1;
+  useGoTo(...(part === 'characters' ? [`studio.person.${field}.${placeOf}`] : fieldsOf(wanted, field, language)));
   const beside = useRef<HTMLHeadingElement>(null);
   const choose = (id: string) => {
     setChosen(id);

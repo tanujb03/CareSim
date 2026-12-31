@@ -317,6 +317,9 @@
   .map .edges .is-on {
     stroke: var(--bucket);
   }
+  .map .edges .is-wrong {
+    stroke: var(--kumkum);
+  }
   .map-label {
     position: absolute;
     font: var(--text-tab-bar);
@@ -336,11 +339,11 @@
     font: var(--text-work);
     max-width: var(--finding-width);
   }
-  .finding :is(h4, p) {
+  .finding :is(h3, p) {
     margin: 0;
     font: inherit;
   }
-  .finding h4 {
+  .finding h3 {
     font-weight: 650;
   }
   .finding p {

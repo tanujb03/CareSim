@@ -39,6 +39,12 @@ export const STUDIO = {
 
   'studio.back': { risk: 'safe' },
   'studio.part': { risk: 'safe' },
+  'studio.send': { route: 'versions.submit', risk: 'change' },
+  // What the checker finds can name a secret, so the page shows the Copilot none of it. Its buttons say only where they lead.
+  'studio.finding': { risk: 'safe' },
+  'studio.finding.fix': { risk: 'safe' },
+  'studio.finding.watch': { risk: 'safe' },
+  'studio.play': { risk: 'safe' },
   'studio.newVersion': { route: 'versions.create', risk: 'change' },
   // What two people wrote can hold a secret.
   'studio.settle': { route: 'versions.save', risk: 'change', closed: true },

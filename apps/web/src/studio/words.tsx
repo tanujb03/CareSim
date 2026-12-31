@@ -16,29 +16,15 @@ import {
 import { useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { inOrder, useLanguageName } from '../centre/languages.ts';
+import { useAt, useGoTo } from './at.ts';
 import { set, write } from './edits.ts';
-import { EVENT_WORDS } from './events.ts';
+import { groupAt } from './findings.ts';
 import { useStudio } from './frame.tsx';
 import { GROUPS, type Group, isMissing, type Line, languagesOf, linesOf, wordsAt } from './lines.ts';
+import { useLineName } from './names.ts';
 
 const ownName = (code: string) => Object.entries(OWN_NAMES).find(([known]) => known === code)?.[1] ?? code;
 const idOf = ({ path }: Line) => path.join('.');
-
-function useLineName(): (line: Line) => string {
-  const t = useTranslations('studio');
-  const { text } = useStudio().content;
-  const event = (id: string) => (EVENT_WORDS.has(id) ? t(`events.${id}`) : (text.en?.events?.[id]?.name ?? id));
-  return ({ says }) => {
-    if (says.is === 'preparedOne') return says.name;
-    if ('name' in says) return t(`lines.${says.is}`, { name: says.name });
-    if (says.is === 'event') return t('lines.event', { name: event(says.event) });
-    if ('event' in says) {
-      const words = t(`lines.${says.is}`, { event: event(says.event) });
-      return says.n ? `${words} (${says.n})` : words;
-    }
-    return says.is === 'hint' ? t('lines.hint', { n: says.n }) : t(`lines.${says.is}`);
-  };
-}
 
 /** The screen StudioWords: the same line in every language side by side, and beside them the one that is written. */
 export default function Words() {
@@ -46,8 +32,12 @@ export default function Words() {
   const { content } = useStudio();
   const nameOf = useLineName();
   const named = useLanguageName();
-  const [group, setGroup] = useState<Group>('prepared');
-  const [chosen, setChosen] = useState<{ line: string; language: string }>();
+  // A finding of the checker leads to one line in one language, such as "text.mr.stages.open.fallback".
+  const [, code = '', ...path] = useAt().split('.');
+  const from = groupAt(content, path.join('.'));
+  const [group, setGroup] = useState<Group>(from ?? 'prepared');
+  const [chosen, setChosen] = useState(from && { line: path.join('.'), language: code });
+  useGoTo(from && `studio.words.line.${code}.${path.join('.')}`);
   const beside = useRef<HTMLHeadingElement>(null);
   const languages = inOrder(languagesOf(content));
   const lines = linesOf(content, group);

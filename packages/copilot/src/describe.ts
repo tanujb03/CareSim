@@ -166,6 +166,11 @@ export const DESCRIBE = {
 
   'studio.back': 'Goes back to the scenarios.',
   'studio.part': 'Shows another part of this scenario.',
+  'studio.send': 'Sends this version to a content reviewer. Nobody can change it until it comes back.',
+  'studio.finding': 'Shows the code of this finding.',
+  'studio.finding.fix': 'Goes to the place that mends this finding.',
+  'studio.finding.watch': 'Shows beside it how this finding happens.',
+  'studio.play': 'Plays the steps to the fault, one after the other.',
   'studio.newVersion': 'Makes a new draft with the contents of this version.',
   'studio.addPerson': 'Adds a person to this scenario.',
   'studio.person.name': 'The name of this person. Saves by itself.',

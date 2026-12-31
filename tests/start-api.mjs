@@ -76,6 +76,8 @@ const staff = [
   ['hari@example.org', 'Hari Gokhale', ['reviewer']],
   // One for each worker of the tests that do not care which manager it is.
   ...Array.from({ length: 16 }, (_, n) => [`manager${n}@example.org`, `Manager ${n}`, ['manager']]),
+  // The same for those who write scenarios: a page of the studio reads a lot at once.
+  ...Array.from({ length: 8 }, (_, n) => [`writer${n}@example.org`, `Writer ${n}`, ['trainer']]),
 ];
 /** Two digits at the end of an ID. */
 const nth = (n) => String(40 + n).padStart(2, '0');
