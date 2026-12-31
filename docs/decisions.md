@@ -4,6 +4,8 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-472 | 8 | `pnpm phone` opens the app of `pnpm dev` to a phone in the same Wi-Fi, over https, with a certificate made anew at each start and never saved. Only a call from its own page counts as one from the app's address | A tunnel through somebody's server; a setting that weakens the cookies; mkcert | A phone keeps a sign-in only over https. Nothing leaves the Wi-Fi, no program is installed and no key lies on the disk. The phone warns once |
+| B-471 | 8 | `pnpm seed` also adds the three scenarios of `content`, published, to the first demo centre, only on a local database | Leaving them out, as before | A trainer had nothing to set and no example to begin with |
 | B-470 | 8 | A link between two parts of the studio waits up to a second for a save that is under way, and then goes in any case | Going at once | When a server was restarted or a connection breaks, Next.js opens the address as a new page. That cut the save off, and the last words were gone |
 | B-469 | 8 | "Paused" sets the time of the sparrow's movement as well, so it stops where it is | CSS alone | The browser pauses only with its next picture. Until then the bird flew on, by up to 27 px on a slow machine |
 | B-468 | 8 | A trainee reads each result that their trainer changed: the goal, the new result, the reason, and the first result. No other goal is on that page | Only the trainer's note | The trainer is told "will read this, beside the AI's result", and the trainee read neither (INV-12) |

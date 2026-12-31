@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node tools/dev.mjs",
     "seed": "turbo run build --filter=\"./packages/*\" --output-logs=errors-only && node apps/api/src/seed.ts",
+    "phone": "node tools/phone.mjs",
     "operator": "turbo run build --filter=\"./packages/*\" --output-logs=errors-only && node apps/api/src/operator.ts",
     "check": "node tools/check.mjs",
     "test": "node tools/test.mjs",
