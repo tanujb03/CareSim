@@ -512,6 +512,84 @@ html:has(.foot-bar) {
   height: 48dvh;
   overflow: hidden;
 }
+/* How it went. On a phone everything stands in one column; on a laptop the path not taken stands beside the rest. */
+.feedback,
+.feedback-part,
+.feedback-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+}
+.feedback {
+  padding: var(--space-6) var(--space-4) var(--space-12);
+}
+.feedback :is(h1, .body, .list) {
+  max-width: var(--width-text);
+}
+.feedback .reviewed,
+.feedback-part > .title {
+  margin: 0;
+}
+.feedback > .reviewed {
+  color: var(--ink-soft);
+}
+.feedback-garland {
+  margin-inline: calc(-1 * var(--space-4));
+  min-width: 0;
+}
+/* Eight turns nearly fit on a phone. A flower keeps the 44 px that a finger needs. */
+.feedback-garland .garland {
+  zoom: 0.88;
+}
+.feedback-garland .garland .n {
+  font-size: 1rem;
+}
+.feedback-cols {
+  gap: var(--space-8);
+}
+.feedback .path-not-taken .body + .label {
+  margin-top: var(--space-4);
+}
+.feedback-moment {
+  display: grid;
+  gap: var(--space-6);
+  max-width: var(--width-text);
+}
+.feedback-moment:empty {
+  display: none;
+}
+.feedback .list .flower {
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+  margin: 0;
+}
+.feedback-pale {
+  display: none;
+}
+@media (min-width: 60em) {
+  .feedback {
+    padding: var(--space-8) var(--space-12) var(--space-12);
+  }
+  .feedback-garland {
+    margin-inline: calc(-1 * var(--space-8)) 0;
+  }
+  .feedback-garland .garland {
+    zoom: 1.45;
+  }
+  .feedback-cols {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-12);
+    max-width: calc(2 * var(--width-text));
+  }
+  .feedback-pale {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+}
 /* Five answers in one row, each a circle above its word. */
 .how-it-went {
   display: grid;

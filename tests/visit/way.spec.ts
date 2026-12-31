@@ -67,13 +67,17 @@ test('from the door to the good ending, and home again', async ({ page, browser 
     press(page, 'Show me'),
   ]);
   expect(answer.status()).toBe(200);
-  await expect(page.getByText('Thank you. Your answer is saved.')).toBeVisible();
-  await expect(page.getByText('The page with your feedback is still being built.')).toBeVisible({ timeout: 30_000 });
+  // The rules alone are enough for a page. An AI may add to it.
+  await expect(page.getByRole('heading', { name: 'What went well' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('AI feedback, not yet reviewed by Kavita').first()).toBeVisible();
+  await page.getByRole('button', { name: /^Turn 1\./ }).click();
+  await expect(page.locator('.feedback-moment').getByText('asked permission, offered choice')).toBeVisible();
+  await expect(page.getByText('We looked at every turn. There was no better path.')).toBeVisible();
   await press(page, 'Read the conversation');
   await expect(page.getByText('invited participation')).toBeVisible();
   await page.reload();
-  await expect(page.getByText('Thank you. Your answer is saved.')).toBeVisible();
-  await page.getByRole('link', { name: 'Go to my visits' }).click();
+  await expect(page.getByRole('heading', { name: 'What went well' })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to visits' }).click();
   await page.waitForURL('**/visits');
   await expect(page.getByRole('heading', { name: 'You can visit again' })).toBeVisible();
 });
@@ -128,4 +132,41 @@ test('practising on one’s own: finishing, giving up, and calling for real help
   await expect(stopped).toBeVisible();
   await page.getByRole('link', { name: 'I’m safe. Go to my visits' }).click();
   await page.waitForURL('**/visits');
+});
+
+test('a mistake: what to work on, disagreeing with it, and the path not taken', async ({ page }) => {
+  await door(page, 'SHAKTI-0406', PIN);
+  await page.waitForURL('**/visits');
+  await page.getByRole('link', { name: 'Practise', exact: true }).first().click();
+  await page
+    .getByRole('link', { name: `Go in. ${VISIT}` })
+    .first()
+    .click();
+  await press(page, 'Knock and go in');
+  await say(page, 'acknowledged feeling');
+  await say(page, 'commanded');
+  await press(page, 'Leave the visit');
+  await press(page, 'Finish now and see how it went');
+  await page.getByRole('radio', { name: 'Mixed' }).check();
+  await press(page, 'Show me');
+  await expect(page.getByRole('heading', { name: 'You gave an order' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Turn 2. Trust fell.' })).toBeVisible();
+
+  await press(page, 'I disagree');
+  await page.getByLabel('What did the feedback miss?').fill('I had asked before.');
+  await press(page, 'Send');
+  await expect(page.getByText('You disagreed. Your words are saved')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'You gave an order' })).toBeVisible();
+
+  await press(page, 'Compare the two paths');
+  await expect(page).toHaveURL(/\/after\/path$/);
+  await expect(page.getByText(/^You gave an order\. Trust fell from \d to \d\.$/)).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/after$/);
+  await press(page, 'Compare the two paths');
+  await press(page, 'Back');
+  await expect(page.getByText('You disagreed. Your words are saved')).toBeVisible();
+  // Opened again by its address it is all still there.
+  await page.reload();
+  await expect(page.getByText('You disagreed. Your words are saved')).toBeVisible();
 });

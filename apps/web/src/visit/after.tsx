@@ -5,11 +5,12 @@ import { MOST_TURNS } from '@caresim/engine';
 import { Room, warmthOf } from '@caresim/scene';
 import { Button, DemoLabel, Waiting } from '@caresim/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useMe } from '../api/data.ts';
 import { useProblem } from '../language/problems.ts';
 import { FootBar } from '../shell/foot-bar.tsx';
+import { Waking } from '../shell/waking.tsx';
 import { feedback, feedbackKey, isPreparing } from './feedback.ts';
 import { HowItWent } from './how-it-went.tsx';
 import { useFocus } from './moments.ts';
@@ -18,9 +19,12 @@ import { whoOf } from './scene.ts';
 import type { Attempt } from './visit.ts';
 import { useWayOut } from './way-out.ts';
 
+// By itself: only this page needs it, and the visit is already big.
+const Feedback = lazy(() => import('./feedback-page.tsx'));
+
 /**
  * How the visit ended, how the trainee thinks it went, and the way on (screen VisitEnd). Nothing of the feedback is sent
- * before they have said so. The page with the feedback itself comes with S3-09.
+ * before they have said so. Once it is there, the page with it takes the place of this one.
  */
 export function After({ attempt }: { attempt: Attempt }) {
   const t = useTranslations('after');
@@ -41,6 +45,13 @@ export function After({ attempt }: { attempt: Attempt }) {
   const isReady = given !== undefined && !isPreparing(given) && !given.nothingSaid;
   // First what they think. Where nothing is asked, or it cannot be known, nobody has to wait for it.
   const mayRead = given !== undefined || status === 'abandoned' || (answer === undefined && error !== null);
+  // Whoever is reading the conversation is not interrupted. They are told, and go on when they like.
+  if (given && isReady && !isReading)
+    return (
+      <Suspense fallback={<Waking />}>
+        <Feedback attempt={attempt} feedback={given} />
+      </Suspense>
+    );
   const isCounted = attempt.kind === 'assigned' && attempt.mode === 'independent';
   return (
     <div className="flex min-h-dvh flex-col">
@@ -79,11 +90,16 @@ export function After({ attempt }: { attempt: Attempt }) {
         <div className="grid max-w-[var(--width-text)] gap-4" role="status">
           {given?.selfRating && <p className="body">{t('saved')}</p>}
           {isPreparing(answer) && <Waiting what={t('reading')} howLong={t('howLong')} />}
-          {isReady && <p className="body">{t('notBuilt')}</p>}
+          {isReady && <p className="body">{t('ready')}</p>}
           {given?.nothingSaid && <p className="body">{t('nothingSaid')}</p>}
           {isCounted && !usesTry(attempt) && <p className="body">{t('noTry')}</p>}
           {error && answer === undefined && <p className="body">{problem(error)}</p>}
         </div>
+        {isReady && (
+          <div className="max-w-[var(--width-text)]">
+            <Button control={control('after.ready')} label={t('show')} onClick={() => setReading(false)} />
+          </div>
+        )}
         {mayRead && (
           <div className="max-w-[var(--width-text)]">
             <Button

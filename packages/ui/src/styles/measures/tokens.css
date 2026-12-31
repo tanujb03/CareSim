@@ -103,6 +103,7 @@
   --flower-knot: 36px;
   --garland-ends: 30px;
   --flower-time: 100ms;
+  --part-time: 700ms;
 
   /* Paper pieces and the door */
   --point-width: 620px;

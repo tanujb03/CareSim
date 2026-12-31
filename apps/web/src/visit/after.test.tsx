@@ -11,6 +11,7 @@ import type { Attempt } from './visit.ts';
 
 const { call, send } = vi.hoisted(() => ({ call: vi.fn(), send: vi.fn() }));
 vi.mock('@caresim/scene', () => ({ Room: () => null, warmthOf: (mood: number) => mood }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/visit/a/after' }));
 vi.mock('../api/call.ts', async (original) => ({ ...(await original<object>()), call }));
 vi.mock('../api/data.ts', async (original) => ({ ...(await original<object>()), useSend: () => send }));
 beforeEach(() => {
@@ -42,7 +43,11 @@ async function show(more: Partial<Attempt> = {}) {
     </QueryClientProvider>,
   );
 }
-const READY = { status: 'partial', selfRating: { answer: 4 }, points: [] };
+const READY = {
+  ...{ status: 'partial', version: 1, selfRating: { answer: 4 }, missedSomething: false },
+  ...{ points: [], wentWell: [], safety: [], criteria: [], tips: [], disagreements: [], trainerNotes: [] },
+};
+const RULES = /what the scenario’s own rules found/;
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const reads = () => screen.queryByRole('button', { name: 'Read the conversation' });
 const MISSING = 'Something is missing or not filled in right. Look at the marked places.';
@@ -76,12 +81,11 @@ test('it asks first how it went, with no answer given for them', async () => {
   expect(screen.queryByText(MISSING)).toBeNull();
   fireEvent.change(screen.getByRole('textbox'), { target: { value: '  I waited. ' } });
   press('Show me');
-  await screen.findByText('Thank you. Your answer is saved.');
+  await screen.findByText(RULES);
   expect(send).toHaveBeenCalledWith('debrief.selfRate', {
     params: { id: 'a' },
     body: { answer: 4, note: 'I waited.' },
   });
-  expect(screen.getByText(/still being built/)).toBeTruthy();
   expect(screen.queryByRole('radio')).toBeNull();
   expect(reads()).toBeTruthy();
   expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
@@ -99,7 +103,7 @@ test('an answer that did not arrive stays on the page, and one that was given be
   send.mockRejectedValueOnce(refused('INVALID_STATE'));
   call.mockResolvedValue(READY);
   press('Show me');
-  await screen.findByText('Thank you. Your answer is saved.');
+  await screen.findByText(RULES);
   expect(screen.queryByRole('radio')).toBeNull();
 });
 
@@ -110,7 +114,7 @@ test('while the feedback is prepared a lamp says so, and it asks every 2 seconds
   await act(() => vi.advanceTimersByTimeAsync(2000));
   expect(screen.getByText('Reading your visit.')).toBeTruthy();
   expect(reads()).toBeTruthy();
-  expect(screen.queryByText(/still being built/)).toBeNull();
+  expect(screen.queryByText(RULES)).toBeNull();
   await act(() => vi.advanceTimersByTimeAsync(28_000));
   await screen.findByText('Reading your visit. About 20 seconds.');
   const soon = call.mock.calls.length;
@@ -119,8 +123,19 @@ test('while the feedback is prepared a lamp says so, and it asks every 2 seconds
   expect(call.mock.calls.length - soon).toBeLessThanOrEqual(5);
   call.mockResolvedValue(READY);
   await act(() => vi.advanceTimersByTimeAsync(10_000));
-  await waitFor(() => expect(screen.queryByText(/still being built/)).toBeTruthy());
+  await waitFor(() => expect(screen.queryByText(RULES)).toBeTruthy());
   expect(screen.queryByText(/Reading your visit/)).toBeNull();
+  // An AI may add to it, so it goes on looking.
+  const partial = call.mock.calls.length;
+  await act(() => vi.advanceTimersByTimeAsync(10_000));
+  expect(call.mock.calls.length).toBeGreaterThan(partial);
+  call.mockResolvedValue({ ...READY, status: 'ready' });
+  await act(() => vi.advanceTimersByTimeAsync(10_000));
+  await waitFor(() => expect(screen.queryByText(RULES)).toBeNull());
+  const asked = () => call.mock.calls.filter(([route]) => route === 'debrief.get').length;
+  const ready = asked();
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  expect(asked()).toBe(ready);
 });
 
 test('nobody said a word: nothing is asked, and only where tries count does it say that none was used', async () => {
@@ -154,4 +169,18 @@ test('without a connection it says so, and the conversation can be read', async 
   await show();
   await waitFor(() => expect(screen.getAllByRole('status').some((one) => one.textContent !== '')).toBe(true));
   expect(reads()).toBeTruthy();
+});
+
+test('whoever is reading the conversation is told that the feedback is there, and is not interrupted', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  call.mockResolvedValue({ ...READY, status: 'preparing' });
+  await show();
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  press('Read the conversation');
+  call.mockResolvedValue(READY);
+  await act(() => vi.advanceTimersByTimeAsync(2000));
+  await screen.findByText('Your feedback is ready.');
+  expect(screen.getByText('No bath.')).toBeTruthy();
+  press('Show me');
+  await screen.findByText(RULES);
 });

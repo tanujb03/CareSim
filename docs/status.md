@@ -4,6 +4,8 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
+**S3-09**, how it went, waits for the lead. After a visit and one's own answer, the garland stands there, one flower for each turn. Touched, it shows that moment. Below it: what went well, what was not safe, one thing at a time to work on, and the path not taken, all of it marked as not yet reviewed. A trainee can say that they see it differently; the point stays, with a note. A page of its own lays the two paths side by side, with the numbers of the scenario's own rules. With the rules alone the page is complete enough to read, and more may follow. API contract 1.23, screens 1.16.
+
 **S3-04**, the AI of a visit. With a key in the settings, one job hears what the trainee did, and only with a quote from their own words. The other answers as the person in the scene, who is never given a secret that is still locked. A reply that gives something away or makes something up is asked for again, and then a prepared line stands in. A real emergency stops a visit at once, and hurtful words at the third turn. No name, ID or centre leaves for a service. Without a key, `pnpm dev` answers with the stand-in. Measured on 31 December with made-up lines: both models hear about equally well, 28 and 29 of 32 unsafe acts. qwen3.8-27b listens, so that the two share the day's free calls. The aim of 95% is not reached. gpt-oss-120b speaks English, Hindi and Hinglish. In Marathi prepared sentences speak. What comes out on a turn is now really told, or a prepared sentence tells it.
 
 **S2-09**, Mr. Joshi's voice: Tanuj chose a ready one by ear on Day 4, Sarvam Bulbul v3, speaker `rahul`. `tools/voice-lines.mjs` makes the lines. Tanuj chose 40 lines one by one; the "hmm" is left out. The files stay outside the repository, because its terms forbid handing them out, so S5 needs a place for them.
@@ -49,6 +51,9 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
+| Feedback that was opened cannot be read without internet yet | S3-09 | S6-05 |
+| "Go back to that moment", "See it through his eyes", tips on the voice and "What was noted on this visit" are not on the page yet | S3-09 | S5-06, S6-01, S5-05 |
+| The pictures of DebriefLaptop and Disagree are older than their words | S3-09 | Made again when the pictures are |
 | The studio has no field for `said`, the sentence that tells a secret when no AI can, and no warning if it is missing. The three scenarios have it | S3-04 | With the next work on the studio |
 | The Hindi and Marathi of those sentences has not been read by a person yet | S3-04 | Tanuj reads it with the other texts |
 | 28 of 32 unsafe acts are heard, 88%. The aim is 95% | S3-04 | More lines and a better request, before anybody relies on it |

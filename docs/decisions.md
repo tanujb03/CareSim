@@ -4,6 +4,16 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-429 | 8 | `garland` is missing for a trainer from every visit that stopped | Leaving it out only after an emergency | The last flower, or its absence, would hint at the reason, and that is the trainee's own affair (design 18) |
+| B-428 | 8 | A visit that only tries a version has no "I disagree" | Sending it to nobody | Whoever tries it is its judge themselves |
+| B-427 | 8 | A flower on the page of a phone is 44 px wide, so eight turns nearly fit. More scroll sideways, to the turn that is meant | 38 px as in the picture | The garland's own rule, and a finger |
+| B-426 | 8 | Flowers on the path not taken are pictures with a name, not buttons | Buttons | There is nothing to open for a turn that never was |
+| B-425 | 8 | Who has checked it stands below the garland and on each point | Only one of them, as each picture has it | It must never be out of sight (design 11.3) |
+| B-424 | 8 | A point without a proven line shows what to do in plain letters, and nothing if its heading says it already | An empty "Try" | Paper letters are only for something to say |
+| B-423 | 8 | With feedback by the rules alone, an open page looks for more every 10 seconds, 40 times | Asking until it is there | On a day without AI calls it would never end |
+| B-422 | 8 | While somebody reads the conversation, the feedback waits behind "Show me" | Changing the page under them | Nobody loses their place |
+| B-421 | 8 | Pressing a flower also turns to the point about that turn. "Next point" goes round | Two separate places | Touch a flower, see that moment, and what there is to say about it |
+| B-420 | 8 | A page with feedback marks the turn of the first point, and nothing is open until somebody presses a flower | That turn open from the start | The picture marks turn 5 and shows no line. A page that opens with a transcript hides the feedback |
 | B-419 | 8 | On a screen narrower than 280 px, a phone at twice its size, every part of a row in a list has a line of its own | Two columns | Each had room for one letter |
 | B-418 | 8 | A visit that only tried a version is no "best ending" in the list for practising | Counting it | It is counted nowhere (design 5.1) |
 | B-417 | 8 | In the list for practising, the door of a paused scenario stays open for whoever is inside a visit with it. It leads back to that visit | A field of its own for the open visit | The contract has none, and without a door nobody could finish what they may finish |

@@ -77,6 +77,7 @@ export const ADDRESSES = {
   'attempts.move': ['POST', '/api/v1/attempts/:id/device'],
   'debrief.get': ['GET', '/api/v1/attempts/:id/debrief'],
   'debrief.selfRate': ['PUT', '/api/v1/attempts/:id/self-rating'],
+  'debrief.disagree': ['POST', '/api/v1/attempts/:id/disagreements'],
   'health.live': ['GET', '/health'],
 } as const satisfies Addresses;
 

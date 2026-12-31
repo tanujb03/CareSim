@@ -41,7 +41,7 @@ describe('Garland', () => {
   test('each flower is a button with its turn and what happened, and the open one says so', async () => {
     const onOpen = vi.fn();
     const { controls, container } = show(
-      <Garland flowers={flowers} control={control('turn')} label="Your conversation" open={2} onOpen={onOpen} />,
+      <Garland flowers={flowers} label="Your conversation" open={2} press={{ control: control('turn'), onOpen }} />,
     );
     const list = screen.getByRole('list', { name: 'Your conversation' });
     const names = within(list)
@@ -55,34 +55,32 @@ describe('Garland', () => {
     await userEvent.tab();
     await userEvent.keyboard('{Enter}');
     expect(onOpen).toHaveBeenCalledWith(1);
+    // The arrow keys go along it, and stop at its ends.
+    await userEvent.keyboard('{ArrowLeft}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}');
+    expect(focused()).toBe('garland.knot 4');
+    await userEvent.keyboard('{ArrowLeft}{Enter}');
+    expect(onOpen).toHaveBeenLastCalledWith(3);
   });
 
   test('the thread draws itself only when asked', () => {
-    const garland = (drawing: boolean) => (
-      <Garland flowers={flowers} control={control('t')} label="G" onOpen={() => {}} drawing={drawing} />
-    );
+    const garland = (drawing: boolean) => <Garland flowers={flowers} label="G" drawing={drawing} />;
     expect(show(garland(true)).container.querySelectorAll('.is-drawing')).toHaveLength(1);
     expect(show(garland(false)).container.querySelectorAll('.is-drawing')).toHaveLength(0);
   });
 
-  test('the path not taken is pale and has its own name', async () => {
-    const onOpen = vi.fn();
+  test('the path not taken is pale and has its own name, and its flowers are only looked at', () => {
     show(
       <PathNotTaken
-        yours={['half', 'droop']}
-        better={['half', 'bloom']}
-        betterLabel="If you had asked permission"
-        sentence="Trust fell from 4 to 2."
+        yours={{ label: 'What happened', flowers: ['half', 'droop'], children: 'Trust fell.' }}
+        better={{ label: 'What could have', flowers: ['half', 'bloom'], children: 'It would have risen.' }}
         turn={2}
-        controls={{ yours: control('yours'), better: control('better') }}
-        onOpen={onOpen}
       />,
     );
-    const pale = screen.getByRole('list', { name: 'If you had asked permission' });
+    const pale = screen.getByRole('list', { name: 'What could have' });
     expect(pale.closest('.garland--pale')).toBeTruthy();
-    expect(screen.getByRole('list', { name: 'path.yours' }).closest('.garland--pale')).toBeNull();
-    await userEvent.click(within(pale).getByRole('button', { name: 'garland.bloom 2' }));
-    expect(onOpen).toHaveBeenCalledWith('better', 2);
+    expect(screen.getByRole('list', { name: 'What happened' }).closest('.garland--pale')).toBeNull();
+    expect(within(pale).getByRole('img', { name: 'garland.bloom 2' })).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
     show(<NoBetterPath />);
     expect(screen.getByText('path.none')).toBeTruthy();
   });
@@ -132,11 +130,10 @@ describe('DebriefPoint', () => {
     <DebriefPoint
       title="You gave an order"
       said={{ words: 'Uthiye.', lang: 'hi-Latn' }}
-      better={{ words: 'Kya hum chalein?', lang: 'hi-Latn' }}
+      better={{ words: 'Kya hum chalein?', lang: 'hi-Latn', isLine: true }}
       why="His hands closed on the towel."
-      controls={{ again: control('again'), disagree: control('disagree') }}
-      onAgain={() => {}}
-      onDisagree={() => {}}
+      again={{ control: control('again'), onPress: () => {} }}
+      disagree={{ control: control('disagree'), onPress: () => {} }}
       {...(reviewed && { reviewed })}
     />
   );

@@ -135,13 +135,62 @@ async function openVisit(
 }
 /** After it, on the address that it goes to by itself. */
 const ENDING = 'He agrees to a towel bath in his room.';
-const RATED = { status: 'partial', version: 1, selfRating: { answer: 3 } };
+const RATED = {
+  ...{ status: 'partial', version: 1, selfRating: { answer: 3 }, missedSomething: false },
+  ...{ wentWell: [], points: [], safety: [], criteria: [], tips: [], disagreements: [], trainerNotes: [] },
+};
+const SHAPES = ['half', 'bloom', 'droop', 'half', 'droop', 'bloom', 'bloom', 'knot'] as const;
+const ORDER = {
+  ...{ id: VISIT, turn: 5, title: 'You gave an order', quote: 'Get up. It is time to bathe.' },
+  ...{ why: 'An order leaves little room to say yes.', instead: 'ask before acting' },
+};
+/** A visit with so many turns, and everything that can stand in the feedback. */
+export const visitOf = (turns: number) => ({
+  ...{ ending: ENDING, n: turns, spokenTurns: turns, kind: 'assigned', trainers: ['Kavita'] },
+  garland: Array.from({ length: turns }, (_, i) => SHAPES[i % SHAPES.length]),
+  turns: Array.from({ length: turns }, (_, i) => ({
+    ...{ turnId: `${VISIT.slice(0, -2)}${i + 10}`, n: i + 1, at: STARTED, text: `What I said, ${i + 1}.`, cue: 'wary' },
+    ...{
+      reply: { text: 'Not today.', language: 'en' },
+      events: i === 1 ? [] : [{ event: 'greeted', certainty: 'clear' }],
+    },
+  })),
+});
+export const FEEDBACK = {
+  ...RATED,
+  ...{ missedSomething: true, contentSuspended: true },
+  wentWell: [
+    { turn: 2, text: 'You came down to eye level.' },
+    { turn: 6, text: 'You asked an open question.', quote: 'What worries you?' },
+  ],
+  points: [
+    { ...ORDER, better: 'Grandfather, shall we go for a bath in a little while?' },
+    { ...ORDER, id: VISIT.replace('01', '02'), turn: 3, title: 'You hurried', quote: 'Quick, quick.' },
+  ],
+  safety: [{ turn: 8, quote: 'I am holding your arm now.', text: 'Nobody may be held or moved against their will.' }],
+  pathNotTaken: {
+    moments: [
+      {
+        ...{ turn: 5, didText: 'You gave an order', betterText: 'If you had asked permission' },
+        ...{ trustBefore: 4, trustAfter: 2, trustCould: 5, stepsAfter: 5, stepsCould: 4 },
+      },
+    ],
+  },
+};
+/** How it went, with all of it. */
+export const openFeedback = (page: Page, turns = 8, more: object = {}) =>
+  openAfter(page, visitOf(turns), { ...FEEDBACK, ...more }, 'Back to visits');
 /** `answer`: what the feedback says. Without one, how it went is still to be asked. */
-async function openAfter(page: Page, more: object = {}, answer: object = { selfRatingNeeded: true }) {
+async function openAfter(
+  page: Page,
+  more: object = {},
+  answer: object = { selfRatingNeeded: true },
+  home = 'Go to my visits',
+) {
   await page.route('**/api/v1/attempts/*/debrief', (route) => route.fulfill({ json: answer }));
   await openVisit(page, { ...HERE, status: 'completed', ...more });
   await page.waitForURL('**/after');
-  await page.getByRole('link', { name: 'Go to my visits' }).waitFor();
+  await page.getByRole('link', { name: home }).waitFor();
 }
 
 const day = (from: number) => new Date(Date.now() + from * 86_400_000 + 19_800_000).toISOString().slice(0, 10);
@@ -290,6 +339,18 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.getByRole('heading', { name: 'Mr. Joshi, 78' }).waitFor();
     },
   },
+  '/visit/[id]/after/path': {
+    'one moment': async (page) => {
+      await openFeedback(page);
+      await page.getByRole('button', { name: 'Compare the two paths' }).click();
+      await page.getByRole('heading', { name: 'If you had asked permission' }).waitFor();
+    },
+    'no better path': async (page) => {
+      await openFeedback(page, 5, { pathNotTaken: { nothingBetter: true } });
+      await page.goto(`/visit/${VISIT}/after/path`);
+      await page.getByText('There was no better path.').waitFor();
+    },
+  },
   '/visit/[id]/after': {
     'with the ending of the scenario': async (page) => {
       await openAfter(page, { ending: ENDING, mood: 4, cue: 'looks_up' });
@@ -309,8 +370,19 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await openAfter(page, more, { status: 'ready', version: 1, nothingSaid: true });
       await page.getByText('It did not use up a try.').waitFor();
     },
+    'how it went': async (page) => {
+      await openFeedback(page, 12);
+      await page.getByRole('button', { name: 'Turn 2. Trust rose.' }).click();
+      await page.getByText('What I said, 2.').waitFor();
+    },
+    'disagreeing with a point': async (page) => {
+      await openFeedback(page);
+      await page.getByRole('button', { name: 'I disagree' }).click();
+      await page.getByRole('button', { name: 'Send to Kavita' }).click();
+      await page.getByRole('dialog').getByRole('alert').waitFor();
+    },
     'reading what was said': async (page) => {
-      await openAfter(page, {}, RATED);
+      await openAfter(page, {}, { ...RATED, status: 'preparing' });
       await page.getByText('Thank you. Your answer is saved.').waitFor();
       await page.getByRole('button', { name: 'Read the conversation' }).click();
       await page.getByText('May I come in?').waitFor();

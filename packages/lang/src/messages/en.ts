@@ -1395,12 +1395,68 @@ export const en = {
     reading: 'Reading your visit.',
     howLong: 'About 20 seconds.',
     saved: 'Thank you. Your answer is saved.',
-    // Until the page Debrief is built (S3-09).
-    notBuilt: 'The page with your feedback is still being built. You can read the conversation now.',
+    ready: 'Your feedback is ready.',
     nothingSaid: 'Nothing was said on this visit, so there is nothing to look at yet.',
     noTry: 'It did not use up a try.',
     read: 'Read the conversation',
     home: 'Go to my visits',
+  },
+  // How it went, with the feedback (screens Debrief, Disagree and PathNotTaken).
+  feedback: {
+    back: 'Back to visits',
+    turns: '{name}, {n, plural, one {# turn} other {# turns}}',
+    turn: 'Turn {n}',
+    notReviewed: 'AI feedback, not yet reviewed by {names}',
+    // On free practice nobody trains them, and nobody reads it unless it is shared.
+    nobody: 'AI feedback. No person has reviewed it',
+    reviewed: 'Reviewed by {name}',
+    paused: 'This scenario is paused now. Your feedback stays.',
+    partial: 'This is what the scenario’s own rules found. The rest is still being read, and may come later.',
+    // It never says what, and not that a line was right (INV-01).
+    missedInTurn:
+      'There was something on this visit that you did not find out, so we can’t tell you everything about this turn.',
+    missed: 'There was something on this visit that you did not find out.',
+    notKept: 'These words were not kept.',
+    moves: {
+      came_to_level: 'You came down to eye level.',
+      moved_closer: 'You moved closer.',
+      gave_space: 'You gave more room.',
+      moved_away: 'You stepped away.',
+    },
+    well: 'What went well',
+    unsafe: 'This was not safe',
+    next: 'Work on this next',
+    count: '{n} of {all} points',
+    nextPoint: 'Next point',
+    path: 'The path not taken',
+    compare: 'Compare the two paths',
+    disagreed: 'You disagreed. {names} will answer',
+    disagreedAlone: 'You disagreed. Your words are saved',
+  },
+  disagree: {
+    title: 'You see it differently',
+    about: 'About: <b>{title}</b>, turn {turn}',
+    why: 'What did the feedback miss?',
+    reads: '{names} reads this first in the review',
+    readsIfShared: 'A trainer reads this only if you share the visit',
+    send: 'Send to {names}',
+    sendAlone: 'Send',
+    keep: 'Never mind',
+  },
+  path: {
+    back: 'Back',
+    title: 'The path not taken',
+    happened: 'What happened',
+    could: 'What could have',
+    trust:
+      '{how, select, fell {Trust fell from {from} to <b>{to}</b>.} rose {Trust rose from {from} to <b>{to}</b>.} other {Trust stayed at <b>{to}</b>.}}',
+    trustCould:
+      '{as, select, it {It} other {Trust}} would have {how, select, fell {fallen only to <b>{to}</b>} rose {risen to <b>{to}</b>} other {stayed at <b>{to}</b>}}.',
+    // They count good steps, not turns (design 12.4).
+    nearer: 'Good care was then {could, plural, one {# good step} other {# good steps}} away, not {after, number}.',
+    onlyThen:
+      'Good care would then have been {could, plural, one {# good step} other {# good steps}} away. After what happened, it could no longer be reached on this visit.',
+    source: 'Calculated from the scenario’s own rules. Not a guess, and not AI.',
   },
   // What is recorded on a visit that was set. The trainer and the trainee read the same (design 5.4, 13).
   recorded: {

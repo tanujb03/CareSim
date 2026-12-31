@@ -24,8 +24,8 @@ const measures = [...read('styles/measures/tokens.css').matchAll(/(--[\w-]+):\s*
   ([, name = '', value = '']) => ({ name, value: plain(value) }),
 );
 
-// Given in words, not in CSS: "about 100ms a flower" (Garland), and the 30px line of Hindi and Marathi (part 1, Type).
-const IN_WORDS = new Set(['--flower-time', '--text-body-tall']);
+// Given in words, not in CSS: "about 100ms a flower" (Garland), 0.7 s (the screen PathNotTaken), and the 30px line of Hindi and Marathi (part 1, Type).
+const IN_WORDS = new Set(['--flower-time', '--part-time', '--text-body-tall']);
 
 test('every component size is one the design uses', () => {
   const strange = measures.filter(({ name, value }) => {
@@ -44,7 +44,7 @@ test('every component size is used, and every name used exists', () => {
   const known = new Set([...all.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
   const used = new Set([...all.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]));
   // Set by a component while it runs.
-  const running = new Set(['--turns', '--radix-popover-content-available-height']);
+  const running = new Set(['--turns', '--apart', '--radix-popover-content-available-height']);
   expect([...used].filter((n) => !known.has(n) && !running.has(n ?? ''))).toEqual([]);
   expect(measures.map((m) => m.name).filter((n) => !used.has(n))).toEqual([]);
 });

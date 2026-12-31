@@ -100,6 +100,18 @@ export const CONTROLS = {
   'after.show': { route: 'debrief.selfRate', risk: 'safe', closed: true },
   'after.read': { risk: 'safe', closed: true },
   'after.home': { risk: 'safe', closed: true },
+  'after.ready': { risk: 'safe', closed: true },
+
+  'feedback.back': { risk: 'safe', closed: true },
+  'feedback.flower': { risk: 'safe', closed: true },
+  'feedback.next': { risk: 'safe', closed: true },
+  'feedback.compare': { risk: 'safe', closed: true },
+  'feedback.disagree': { risk: 'safe', closed: true },
+  // The words must be the trainee's own.
+  'disagree.why': { route: 'debrief.disagree', risk: 'change', closed: true },
+  'disagree.send': { route: 'debrief.disagree', risk: 'safe', closed: true },
+  'disagree.keep': { risk: 'safe', closed: true },
+  'path.back': { risk: 'safe', closed: true },
 
   'messages.back': { risk: 'safe' },
   'messages.readAll': { route: 'notifications.read', risk: 'change' },

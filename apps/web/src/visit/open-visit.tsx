@@ -11,7 +11,7 @@ import { isOver } from './visit.ts';
 import { VisitFrame } from './visit-frame.tsx';
 
 /**
- * Everything of a visit in one piece, with its three addresses: while it goes on, once it is over, and once it has
+ * Everything of a visit in one piece, with its addresses: while it goes on, once it is over, and once it has
  * stopped. Going from one to the other loads nothing, so it works without a network too.
  */
 export default function OpenVisit({ id }: { id: string }) {
@@ -35,7 +35,9 @@ export default function OpenVisit({ id }: { id: string }) {
   const needsHelp = path === `${address}/stop` && (isAsked || !over || attempt.status === 'stopped');
   const isStopped = needsHelp || attempt?.status === 'stopped';
   const isAfter = over && !isStopped && (!wasOpen || isDone);
-  const is = isStopped ? `${address}/stop` : isAfter ? `${address}/after` : address;
+  // The path not taken lies under the page after the visit. That page knows whether there is one.
+  const afterwards = path === `${address}/after/path` ? path : `${address}/after`;
+  const is = isStopped ? `${address}/stop` : isAfter ? afterwards : address;
   const isKnown = attempt !== undefined || isStopped;
   useEffect(() => {
     if (isKnown && path !== is) window.history.replaceState(null, '', is);

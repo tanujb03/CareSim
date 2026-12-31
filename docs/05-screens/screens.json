@@ -1335,13 +1335,21 @@
   ],
   "states": [
    "Safety concern: its own red notice comes first, after “What went well”",
-   "Reviewed: “Reviewed by Kavita”, with her note at the top",
-   "Partly ready (AI unavailable): rule results and the path show; the rest says “still being read”",
-   "Saved for reading without internet"
+   "Reviewed: “Reviewed by Kavita”, with the note at the top",
+   "Partly ready (AI unavailable): rule results and the path show, and “This is what the scenario’s own rules found. The rest is still being read, and may come later.”",
+   "A flower that was pressed opens its turn below the garland: what was said and done, and the answer",
+   "A turn of which nothing can be told: “There was something on this visit that you did not find out, so we can’t tell you everything about this turn.”",
+   "Something hidden was never found: “There was something on this visit that you did not find out.”, once, without a turn",
+   "The scenario is paused: “This scenario is paused now. Your feedback stays.”",
+   "Several trainers: “not yet reviewed by Kavita or Meena”. Free practice: “AI feedback. No person has reviewed it”",
+   "While somebody reads the conversation and the feedback arrives: “Your feedback is ready.” and “Show me”",
+   "Saved for reading without internet: with the chapter that installs the app"
   ],
   "notes": [
    "Order is fixed by design section 11.3.",
-   "At most 3 points, one at a time."
+   "At most 3 points, one at a time.",
+   "The red notice is called “This was not safe”.",
+   "No goals: they are for the trainer’s review."
   ],
   "links": [
    "Disagree",
@@ -1376,7 +1384,10 @@
    }
   ],
   "states": [
-   "Sent: the point shows “You disagreed. Kavita will answer”"
+   "Sent: the point shows “You disagreed. Kavita will answer”",
+   "Several trainers: “Kavita or Meena”",
+   "Free practice: “A trainer reads this only if you share the visit”, “Send”, then “You disagreed. Your words are saved”",
+   "A visit that only tries a version has no “I disagree”"
   ],
   "notes": [
    "The Copilot can never send this; the words must be the trainee’s own."
@@ -1406,7 +1417,11 @@
   ],
   "states": [
    "Nothing better: “We looked at every turn. There was no better path.”",
-   "Two moments at most, never the same advice twice"
+   "Two moments at most, never the same advice twice",
+   "Trust that stayed the same: “Trust stayed at 4.”, “Trust would have stayed at 4.”, “Trust would have fallen only to 3.”",
+   "A moment without a name: “The path not taken”",
+   "The main ending only the other way: “Good care would then have been 4 good steps away. After what happened, it could no longer be reached on this visit.”",
+   "No number for one path, or no difference: the sentence about steps is left out"
   ],
   "notes": [
    "The two threads draw together, then part at the turn that mattered (0.7 s).",
@@ -1956,7 +1971,8 @@
    "Same states as the phone"
   ],
   "notes": [
-   "Left and right arrow keys move along the garland."
+   "Left and right arrow keys move along the garland.",
+   "Same order as on the phone. The path not taken stands beside it."
   ],
   "links": [
    "Disagree",
