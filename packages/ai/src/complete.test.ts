@@ -58,7 +58,8 @@ function setUp(
   });
   const run = (options: Options = MADE_UP) => ai.complete('patient', [{ role: 'user', content: SAID }], SHAPE, options);
   const models = () => sent.map(({ body }) => body['model']);
-  return { run, sent, records, counts, clock, models };
+  const isLow = (words: Options['words']) => ai.isNearlyUsedUp('patient', words);
+  return { run, sent, records, counts, clock, models, isLow };
 }
 test('the first in the chain answers, in the shape that was asked for', async () => {
   const { run, sent, records } = setUp([BIG, SPARE], HELLO);
@@ -193,4 +194,35 @@ test('what is written down holds no words, no key and nothing that a service sai
   expect(records.map((one) => one.outcome)).toEqual([400, 'unreachable', 'answered']);
   const written = JSON.stringify(records);
   for (const secret of [SAID, 'Joshi', 'Come in', 'key-of', 'Bad request']) expect(written).not.toContain(secret);
+});
+
+test('INV-18: several jobs share a budget. Second tries and the next in the chain count too, and then nobody is asked', async () => {
+  const budget = { left: 3 };
+  const { run, sent, counts } = setUp([BIG, SPARE], (_, n) => (n === 2 ? says('not that shape') : HELLO()));
+  expect(await run({ ...MADE_UP, budget })).toMatchObject({ ok: true, by: BIG });
+  expect(await run({ ...MADE_UP, budget })).toMatchObject({ ok: true, by: BIG });
+  expect(budget.left).toBe(0);
+  expect(await run({ ...MADE_UP, budget })).toEqual({ ok: false, why: 'over_budget' });
+  expect([sent.length, counts.get('groq:big')]).toEqual([3, 3]);
+});
+
+test('a budget that ends between two tries ends the job, and a call that was never sent costs nothing', async () => {
+  const one = { left: 1 };
+  const { run, sent } = setUp([BIG, SPARE], () => says('not that shape'));
+  expect(await run({ ...MADE_UP, budget: one })).toEqual({ ok: false, why: 'over_budget' });
+  expect(sent).toHaveLength(1);
+
+  const two = { left: 2 };
+  const nobodyLeft = setUp([BIG], HELLO, { used: { 'groq:big': 100 } });
+  expect(await nobodyLeft.run({ ...MADE_UP, budget: two })).toEqual({ ok: false, why: 'used_up' });
+  expect(two.left).toBe(2);
+});
+
+test('a day is nearly used up only when every model that may be asked is', async () => {
+  const chain = [BIG, SPARE, GOOGLE];
+  const some = setUp(chain, HELLO, { used: { 'groq:big': 90, 'groq:spare': 89 } });
+  expect(await some.isLow('of a person')).toBe(false);
+  // Gemini has calls left, but no words of a person go there.
+  const groq = setUp(chain, HELLO, { used: { 'groq:big': 90, 'groq:spare': 95 } });
+  expect([await groq.isLow('of a person'), await groq.isLow('made up')]).toEqual([true, false]);
 });
