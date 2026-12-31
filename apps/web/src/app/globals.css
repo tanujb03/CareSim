@@ -45,6 +45,12 @@
   padding: var(--space-3) 0;
   border-bottom: var(--rule-1) solid var(--hairline);
 }
+@media (max-width: 240px) {
+  .list > li {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+}
 .visit-siren svg {
   width: var(--space-12);
   height: var(--space-12);

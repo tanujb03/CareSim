@@ -75,7 +75,7 @@ export function Briefing(props: BriefingProps) {
             href={back}
           />
         </div>
-        <article className="paper grid gap-3 p-6">
+        <article className="paper grid gap-3 wrap-anywhere p-6">
           <h1 className="title">{format.list(people.map((one) => t('person', one)))}</h1>
           <p>{briefing}</p>
           {practise.length > 0 && (

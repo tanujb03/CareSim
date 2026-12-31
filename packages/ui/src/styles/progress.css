@@ -166,7 +166,14 @@
     color: inherit;
     text-decoration: none;
   }
+  /* A phone at 200%: the words stand below the door. */
+  @media (max-width: 240px) {
+    .door {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   .door .what {
+    overflow-wrap: anywhere;
     padding-bottom: var(--cue-gap);
     display: grid;
     gap: var(--space-2);
