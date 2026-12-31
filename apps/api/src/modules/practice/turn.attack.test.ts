@@ -208,6 +208,7 @@ test('INV-05 INV-06 INV-07 INV-08 60 visits with everything at once: no gap, no 
     let device: Device = DEVICE;
     const steps = createAttempts(db);
     const told = new Map<string, string>();
+    const hints = new Map<string, string>();
     const sent: Promise<void>[] = [];
     const past: Turn[] = [];
     /** From which turn on each device was the active one. */
@@ -253,8 +254,12 @@ test('INV-05 INV-06 INV-07 INV-08 60 visits with everything at once: no gap, no 
             send(one, turn, how).then(({ code, reply }) => {
               count(code);
               if (!reply) return;
-              const said = JSON.stringify(reply);
-              // Whoever hears of a turn always hears the same.
+              // Whoever hears of a turn always hears the same. Only the hint is of this moment: when the visit has ended
+              // meanwhile, there is nothing left to do, and none is given.
+              const { hint, ...turnTold } = reply.turn;
+              const said = JSON.stringify({ ...reply, turn: turnTold });
+              if (hint !== undefined) expect(hints.get(turn.turnId) ?? hint).toBe(hint);
+              if (hint !== undefined) hints.set(turn.turnId, hint);
               expect(told.get(turn.turnId) ?? said).toBe(said);
               told.set(turn.turnId, said);
             }),

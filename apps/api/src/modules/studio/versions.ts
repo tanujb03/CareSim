@@ -5,6 +5,7 @@ import type { ClientSession } from 'mongodb';
 import type { z } from 'zod';
 import { now } from '../../clock.ts';
 import type { ScenarioDoc, VersionDoc } from '../../data/collections.ts';
+import { createGoalWords } from '../../data/goal-words.ts';
 import { fingerprint, scoped, together } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
 import { ApiError, wrongField } from '../../http/errors.ts';
@@ -57,6 +58,7 @@ export function createVersions({ client, db, check, endPreviews }: StudioParts) 
   const scopes = createScopes(db);
   const [scenarios, versions] = [scoped(db, 'scenarios'), scoped(db, 'scenarioVersions')];
   const centres = scoped(db, 'centres');
+  const goalWords = createGoalWords(db);
   const [assignments, goals, frameworks] = [scoped(db, 'assignments'), scoped(db, 'goals'), scoped(db, 'frameworks')];
   const [views, authorOf] = [createViews(db), createAuthors(db)];
 
@@ -172,21 +174,6 @@ export function createVersions({ client, db, check, endPreviews }: StudioParts) 
     if (lost !== -1) throw wrongField(`content.criteria.${lost}.id`, 'unknown');
   }
 
-  /** As the newer version words them. A published one keeps the words it was published with (API 4.3). */
-  async function wordingOfGoals(caller: Session, both: readonly VersionDoc[]): Promise<Map<string, string>> {
-    const ids = both.flatMap(({ content }) => content.criteria.map(({ id }) => id));
-    const own = await goals.list(scopes.centre(caller), { _id: { $in: ids } });
-    const courses = await frameworks.list(scopes.platform(caller), { 'units.criteria.id': { $in: ids } });
-    const official = courses.flatMap(({ units }) => units.flatMap(({ criteria }) => criteria));
-    return new Map([
-      ...official.map(({ id, text }) => [id, text] as const),
-      ...own.map(({ _id, text }) => [_id, text.en] as const),
-      ...both.flatMap(({ goalWording = {} }) =>
-        Object.entries(goalWording).map(([id, text]) => [id, text.en] as const),
-      ),
-    ]);
-  }
-
   return {
     get: async (caller: Session, id: string, n: number): Promise<Version> =>
       views.version(caller, (await find(caller, id, n)).version),
@@ -198,7 +185,7 @@ export function createVersions({ client, db, check, endPreviews }: StudioParts) 
         ? [older.content, newer.content]
         : contentsWithoutHiddenFacts([older.content, newer.content]);
       if (!before || !after) throw new ApiError('NOT_FOUND');
-      return { items: changesBetween(before, after, await wordingOfGoals(caller, [older, newer]), reader) };
+      return { items: changesBetween(before, after, await goalWords(caller, [older, newer]), reader) };
     },
 
     /** Those that are open to trainees now, and name one of these goals. */

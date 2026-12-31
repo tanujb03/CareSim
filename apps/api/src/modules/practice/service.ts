@@ -14,6 +14,8 @@ export type PracticeParts = {
   readonly identity: Pick<Identity, 'attemptKey' | 'consents' | 'proveSecret'>;
   /** The Listener and the Patient. Missing: the stand-in, until S3-04 builds the real ones. */
   readonly minds?: Minds;
+  /** Feedback is asked for with the last turn. This tells the worker, so that it does not have to look. */
+  readonly wake?: () => void;
 };
 export type Practice = ReturnType<typeof createPractice>;
 
@@ -23,7 +25,7 @@ export function createPractice(parts: PracticeParts) {
   return {
     start: start.start,
     library: createLibrary(parts.db, start),
-    attempts: createAttempts(parts.db),
+    attempts: createAttempts(parts.db, parts.wake),
     move: createMove(parts),
     turn: createTurn({ minds: standIn(), ...parts }),
     sharing: createSharing(parts),

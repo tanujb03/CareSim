@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 05, Screens |
-| Version | **1.12, locked.** Approved by Tanuj. Changes are listed at the end |
+| Version | **1.13, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | Day 0, by Claude |
 | Built from | `../01-product-spec.md`, `../02-system-design.md`, `../03-api-contract.md`, `../04-design-system.md` |
 | Authority | For what is on each screen and its words. For behaviour, `02-system-design.md` wins; for looks, `04-design-system.md` |
@@ -840,10 +840,16 @@
 **States**
 
 - Feedback still preparing: the diya, “Reading your visit. About 20 seconds”, and Read the conversation
-- Ended badly: “He has had enough for today”
+- Ended badly: “He has had enough for today” under the heading. “She” or “They” by figure
 - The heading is the ending’s own wording
 - Without an ending of its own: “You ended the visit here.” when the trainee finished it, and “The visit ends here.” when every turn was used
 - The way home: “Go to my visits”
+- No answer is chosen at first. “Show me” without one marks the five
+- The conversation can be read once the question is answered, or where there is none
+- Answered: “Thank you. Your answer is saved.” Until Debrief is built also “The page with your feedback is still being built. You can read the conversation now.”
+- Nobody said a word: no question. “Nothing was said on this visit, so there is nothing to look at yet.”
+- Where tries are counted and none was used: “It did not use up a try.”
+- Given up: no question and no feedback
 
 **Notes**
 
@@ -2084,3 +2090,4 @@
 | 1.10 | Day 8 | Scenarios: the menu asks why for pausing and starting again. Retiring and throwing away say what happens. StudioCheck: the page has a sentence for every code. They stand in the word pack. The words for no scenarios yet, for a small screen, and under what a person is like | Their routes take no reason. A new centre has no example to begin with. What an author writes goes to the AI service as it is | Agreed by the lead |
 | 1.11 | Day 8 | Practice: “Sound is off”, and “him”, “her” or “them” by figure. PracticeType: the help for each language, and what stands there when somebody types a real number or email. PracticeThinking: what is said when every AI service fails, and when no call is left today | No document had these words. “Practice is busy today” must be true. “Say it to him” is wrong for Meera | Agreed by the lead |
 | 1.12 | Day 8 | Home, Briefing, Practise, PracticeBreak, Emergency, Leave and VisitEnd: the words for each state. Briefing also stands before a visit on one’s own. Leave has “Go back to him”. Left out until something gives it: “Opens after …” and the trainer’s note at a door. The pictures of Home and Leave are older | Building them needed words that were missing. What is recorded must always be read before the start. Whoever pressed the cross by mistake could only leave. Nothing may stand there that is not true | Agreed by the lead |
+| 1.13 | Day 8 | VisitEnd: no answer is chosen at first, and the words after the answer, for a visit without a word, and where no try was used | An answer that nobody gave would say something they do not think. The page with the feedback comes later, and until then the page must say what is true | Agreed by the lead |

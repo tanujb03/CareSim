@@ -133,6 +133,11 @@ describe.each(SCENARIOS)('%s', (_, { content, goals, clinicallyReviewed }) => {
     expect(Object.keys(wordsIn(content, 'en').events ?? {}).filter((event) => !listed.includes(event))).toEqual([]);
   });
 
+  test('in Marathi every moment has at least four prepared lines, because no AI speaks there', () => {
+    const lines = content.stages.map(({ id }) => wordsIn(content, 'mr').stages?.[id]?.fallback ?? []);
+    for (const one of lines) expect(new Set(one).size).toBeGreaterThanOrEqual(4);
+  });
+
   test('INV-01 what he says about a hidden fact would be caught in each language, were it said too early', () => {
     const hidden = content.facts.filter((fact) => fact.visibility === 'hidden');
     for (const { id, guardTerms } of hidden) {

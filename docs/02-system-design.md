@@ -48,7 +48,8 @@
 | 1.20 | Day 4 | 4.1, 18 | Both safety events are listened for on every visit. The third turn with abuse stops it. The words of an emergency are not kept. `evals` may import the practice module | The design said "repeated" and gave no number. An emergency may be about the trainee's own health. What is measured has to be what runs | Agreed by the lead |
 | 1.21 | Day 8 | 9.1, 9.3 | A turn under way is still saved if the same browser opens its closed tab again. Only another device clears the claim | Closing the tab could undo a turn that went badly | Agreed by the lead |
 | 1.22 | Day 8 | 5.3 | A visit also stops when the trainee presses “A real person needs help now”, during a break too | The page after that press says that the visit has stopped and uses no try. A pause alone would not make that true | Agreed by the lead |
-| 1.24 | Day 8 | 6, 10.3 | A hidden fact may have `said`: what is said when it comes out and no reply of an AI can be used. A reply that should tell a fact and does not, or stands in the letters of another language, is not used | A real model said that it had told a fact when it had not, and no stage may hold a line that tells five of the eight secrets | Agreed by the lead |
+| 1.23 | Day 8 | 10.2 | The feedback on a visit takes about 4 calls, at most 6, instead of 1 or 2 | Each better line is heard by the Listener before it is shown (10.3), and a failed one is written once more. All of it is counted | Agreed by the lead, and by Tanuj |
+| 1.24 | Day 8 | 6, 10.1, 10.3 | In a Marathi visit no AI speaks for now. A hidden fact may have `said`: what is said when it comes out and no reply of an AI can be used. A reply that should tell a fact and does not, or stands in the letters of another language, is not used | A real model said that it had told a fact when it had not, and no stage may hold a line that tells five of the eight secrets. In Marathi both models that were tried had wrong words and forms, or never stopped | Agreed by the lead |
 
 ---
 
@@ -612,6 +613,8 @@ Choosing "try again from here" on turn *n* creates a new attempt of kind `branch
 
 The Debrief may see hidden facts, because it runs after the attempt. Any fact the trainee never unlocked is kept out of the text shown to them.
 
+**Marathi, for now.** In a Marathi visit the Patient is not called: a prepared line answers, and `said` tells what comes out. The Listener hears as in any language. This changes when a model speaks Marathi well enough.
+
 ### 10.2 Providers
 
 | Item | Design |
@@ -626,7 +629,7 @@ The Debrief may see hidden facts, because it runs after the attempt. Any fact th
 | Recorded | Job, provider, model, prompt version, time, tokens, retries. Never the text in ordinary logs |
 | Local model | Any server with the common chat format. Used for bulk tests |
 
-**Budget per attempt.** A 10-turn attempt uses about 20 calls, plus 1 or 2 for the debrief. At 100 free calls a day per model, one model covers about 4 attempts. Several models, prepared lines for when the day's calls are used up, and the no-AI demo (section 12.6) are therefore required, not optional.
+**Budget per attempt.** A 10-turn attempt uses about 20 calls, plus about 4 for the debrief, at most 6. At 100 free calls a day per model, one model covers about 4 attempts. Several models, prepared lines for when the day's calls are used up, and the no-AI demo (section 12.6) are therefore required, not optional.
 
 ### 10.3 Checks on AI output
 

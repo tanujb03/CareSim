@@ -59,9 +59,20 @@ test('from the door to the good ending, and home again', async ({ page, browser 
   await page.waitForURL(/\/visit\/[\w-]+\/after$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('He agreed to bathe, slowly, holding your hand.');
   await expect(page.getByText('Demonstration content, not clinically reviewed')).toBeVisible();
+  // First how they think it went. Nothing of the feedback is sent before.
+  await page.getByRole('radio', { name: 'Well', exact: true }).check();
+  await page.getByLabel('What makes you say so?').fill('I asked him first.');
+  const [answer] = await Promise.all([
+    page.waitForResponse((one) => one.url().endsWith('/self-rating')),
+    press(page, 'Show me'),
+  ]);
+  expect(answer.status()).toBe(200);
+  await expect(page.getByText('Thank you. Your answer is saved.')).toBeVisible();
+  await expect(page.getByText('The page with your feedback is still being built.')).toBeVisible({ timeout: 30_000 });
   await press(page, 'Read the conversation');
   await expect(page.getByText('invited participation')).toBeVisible();
   await page.reload();
+  await expect(page.getByText('Thank you. Your answer is saved.')).toBeVisible();
   await page.getByRole('link', { name: 'Go to my visits' }).click();
   await page.waitForURL('**/visits');
   await expect(page.getByRole('heading', { name: 'You can visit again' })).toBeVisible();

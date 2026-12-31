@@ -512,6 +512,44 @@ html:has(.foot-bar) {
   height: 48dvh;
   overflow: hidden;
 }
+/* Five answers in one row, each a circle above its word. */
+.how-it-went {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+  max-width: var(--width-text);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.how-it-went label {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding-block: var(--space-2);
+  font: var(--text-small);
+  text-align: center;
+  cursor: pointer;
+}
+.how-it-went input {
+  appearance: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  margin: 0;
+  background: var(--slate);
+  border: var(--rule-2) solid var(--edge);
+  border-radius: 50%;
+}
+.how-it-went input[aria-invalid] {
+  border-color: var(--kumkum);
+}
+.how-it-went input:checked {
+  background: var(--bucket);
+  border-color: var(--bucket);
+  box-shadow: inset 0 0 0 var(--space-1) var(--slate);
+}
 .visit-veil {
   position: absolute;
   inset: 0;

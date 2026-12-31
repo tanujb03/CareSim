@@ -103,11 +103,20 @@ const attempt = {
   opening: { text: 'कौन है?', cue: 'looks_up' },
   scene: { room: 'bedroom', figures: ['older_man_sweater'], people: [{ id: 'joshi', name: 'जोशी जी' }] },
 };
+const moment = {
+  ...{ turn: 5, did: 'commanded', better: 'asked_permission', didText: 'You gave an order' },
+  ...{ betterText: 'If you had asked permission', trustBefore: 4, trustAfter: 2, trustCould: 5 },
+};
 const debrief = {
   status: 'ready',
   version: 1,
-  wentWell: ['You asked first'],
-  points: [{ id, turn: 5, quote: 'Chaliye', why: 'An order', better: 'क्या हम चलें?' }],
+  wentWell: [{ turn: 2, text: 'You asked first.', quote: 'kya main' }],
+  points: [
+    {
+      ...{ id, turn: 5, title: 'You gave an order', quote: 'Chaliye', why: 'It leaves no choice.' },
+      ...{ instead: 'ask before acting', better: 'क्या हम चलें?' },
+    },
+  ],
   safety: [],
   criteria: [
     {
@@ -120,9 +129,7 @@ const debrief = {
       official: true,
     },
   ],
-  pathNotTaken: {
-    moments: [{ turn: 5, did: 'commanded', better: 'asked_permission', trustBefore: 4, trustAfter: 2, trustCould: 5 }],
-  },
+  pathNotTaken: { moments: [moment] },
   missedSomething: true,
   tips: [],
   disagreements: [{ id, about: { criterionId: id }, note: 'मी आधी विचारलं होतं.' }],
@@ -392,6 +399,26 @@ test('INV-12 the AI result stays beside the trainer’s, and only there', () => 
   const takes = (source: string) =>
     SHAPES.Debrief.safeParse({ ...debrief, criteria: [{ ...criterion, source, aiResult: 'not_shown' }] }).success;
   expect([takes('trainer'), takes('ai'), takes('rule')]).toEqual([true, false, false]);
+});
+
+test('a point may have no better line, because one that does not work is left out', () => {
+  const [{ better: _, ...point }] = debrief.points as [(typeof debrief.points)[0]];
+  expect(SHAPES.Debrief.safeParse({ ...debrief, points: [point] }).success).toBe(true);
+  expect(SHAPES.Debrief.safeParse({ ...debrief, points: [{ ...point, title: undefined }] }).success).toBe(false);
+});
+
+test('a moment says how far the main ending was, or that there was no way to it any more', () => {
+  const takes = (more: object) =>
+    SHAPES.Debrief.safeParse({ ...debrief, pathNotTaken: { moments: [{ ...moment, ...more }] } }).success;
+  expect([takes({ stepsAfter: 6, stepsCould: 3 }), takes({ stepsCould: 3 }), takes({})]).toEqual([true, true, true]);
+  expect([takes({ stepsAfter: 1.5 }), takes({ stepsAfter: -1 }), takes({ stepsAfter: null })]).toEqual([
+    ...[false, false, false],
+  ]);
+});
+
+test('INV-01 a moment needs no ID of an event, because an author’s own could tell a secret', () => {
+  const { did: _, better: __, ...unnamed } = moment;
+  expect(SHAPES.Debrief.safeParse({ ...debrief, pathNotTaken: { moments: [unnamed] } }).success).toBe(true);
 });
 
 test('INV-01 a debrief says that something was missed, never what', () => {

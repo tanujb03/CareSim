@@ -134,7 +134,8 @@ const ITEMS: Readonly<Record<string, (db: Db, centre: Centre) => Promise<Item>>>
     await ITEMS.batches?.(db, centre);
     const { centreId, batchId, people } = centre;
     const version = await saveVersion(db, centreId);
-    const attempt = attemptOf(version, { centreId, batchId, traineeId: people.trainee.userId, kind: 'assigned' });
+    const whose = { centreId, batchId, traineeId: people.trainee.userId, kind: 'assigned' } as const;
+    const attempt = attemptOf(version, { ...whose, spokenTurns: 1 });
     const turn = turnOf(attempt);
     await save(db, 'turns', turn);
     const { params } = await save(db, 'attempts', { ...attempt, status: 'completed', n: 1 });
@@ -187,6 +188,8 @@ const BODIES: { readonly [K in RouteId]?: unknown } = {
   'versions.suspend': { reason: 'A joke at turn 4' },
   'versions.restore': { reason: 'It is none' },
   'attempts.turn': { turnId: newId(), n: 1, text: 'Namaste', input: 'text' },
+  'debrief.selfRate': { answer: 3 },
+  'debrief.disagree': { id: newId(), about: { pointId: newId() }, note: 'He laughed.' },
 };
 
 /** The same for a question in the address. */
@@ -289,6 +292,25 @@ const INSIDE: Inside = {
     const message = { kind: 'visit_ready', values: {}, link: '/', read: false, createdAt: new Date() };
     const { params } = await save(db, 'notifications', { _id: newId(), userId: people.trainee.userId, ...message });
     return { body: { ids: [params.id] } };
+  },
+  // The feedback on a visit, with one point and one goal of that centre.
+  'debrief.disagree': async (db, centre, field) => {
+    const { params = {} } = (await ITEMS.attempts?.(db, centre)) ?? {};
+    const attemptId = params.id ?? '';
+    const [pointId, criterionId] = [newId(), centre.batchId];
+    const point = { id: pointId, turn: 1, quote: 'Namaste', event: 'commanded', rules: [], better: ['offered_choice'] };
+    const goal = { criterionId, result: 'shown', certainty: 'clear', evidence: [] };
+    const criteria = [{ id: criterionId, kind: 'centre' }];
+    await db
+      .collection<Doc>('scenarioVersions')
+      .updateMany({ centreId: centre.centreId }, { $set: { 'content.criteria': criteria } });
+    await save(db, 'debriefs', {
+      ...{ _id: `${attemptId}:1`, centreId: centre.centreId, attemptId, version: 1, disagreements: [] },
+      ...{ selfRating: { answer: 3 } },
+      byRules: { engine: '1', goals: [goal], wentWell: [], points: [point], safety: [], missedSomething: false },
+    });
+    const about = field === 'criterionId' ? { criterionId } : { pointId };
+    return { params, body: { id: newId(), about, note: 'He laughed.' }, by: ['trainee'] };
   },
   // The trainer leaves, and the work goes to a second one.
   'people.remove': async (db, centre) => {

@@ -4,6 +4,8 @@ import { assignmentsRoutes } from './modules/assignments/routes.ts';
 import { createAssignments } from './modules/assignments/service.ts';
 import { centresRoutes } from './modules/centres/routes.ts';
 import { createCentres } from './modules/centres/service.ts';
+import { debriefRoutes } from './modules/debrief/routes.ts';
+import { createDebrief } from './modules/debrief/service.ts';
 import { frameworkRoutes } from './modules/framework/routes.ts';
 import { createFramework } from './modules/framework/service.ts';
 import { identityRoutes } from './modules/identity/routes.ts';
@@ -23,6 +25,8 @@ type Parts = {
   readonly identity: Identity;
   /** The AI jobs of a turn. Missing: the stand-in. */
   readonly minds?: Minds;
+  /** Tells the worker that there is something to do. Missing: it finds it by itself, a little later. */
+  readonly wake?: () => void;
 };
 
 /** Every route that is built. The server and the isolation test both use this list, so neither can miss one. */
@@ -38,6 +42,7 @@ export const createHandlers = (parts: Parts): Handlers => {
     ...studioRoutes(studio),
     ...assignmentsRoutes(createAssignments(parts)),
     ...practiceRoutes(practice),
+    ...debriefRoutes(createDebrief(parts)),
     ...platformRoutes(parts.db),
   };
 };

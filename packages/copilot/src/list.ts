@@ -95,6 +95,9 @@ export const CONTROLS = {
   'leave.finish': { route: 'attempts.finish', path: '/api/v1/attempts/:id/finish', risk: 'critical', closed: true },
   'leave.giveUp': { route: 'attempts.abandon', path: '/api/v1/attempts/:id/abandon', risk: 'critical', closed: true },
 
+  'after.rate': { route: 'debrief.selfRate', risk: 'change', closed: true },
+  'after.why': { route: 'debrief.selfRate', risk: 'change', closed: true },
+  'after.show': { route: 'debrief.selfRate', risk: 'safe', closed: true },
   'after.read': { risk: 'safe', closed: true },
   'after.home': { risk: 'safe', closed: true },
 

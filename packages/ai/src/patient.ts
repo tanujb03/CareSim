@@ -10,7 +10,7 @@ import type { Message } from './providers.ts';
 export const PATIENT_PROMPT = 'patient/2';
 const LINES = 12;
 /** As a model knows them. Hinglish is Hindi as people type it on a phone. */
-const LANGUAGE: Readonly<Record<Language, string>> = {
+export const LANGUAGE: Readonly<Record<Language, string>> = {
   en: 'English',
   hi: 'Hindi, in Devanagari',
   'hi-Latn': 'Hindi, in English letters',

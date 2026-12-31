@@ -1,6 +1,7 @@
 import type { Said, Speaking } from '@caresim/ai';
 import type { ScenarioContent } from '@caresim/contracts';
 import { findWords, type State, wordsOf } from '@caresim/engine';
+import { LABEL } from './neutral.ts';
 import { NO_NAMES, NOT_TO_INVENT, NUMBERS, waysOf } from './reply-words.ts';
 
 // What a reply must pass before anybody sees it (SDD 10.3). The request holds no secret, so nothing here is the only thing
@@ -47,18 +48,21 @@ const tellsAll = (said: readonly string[], { content, speaking: { tells, languag
     return terms.length === 0 || terms.some((term) => findWords(said, wordsOf(term)) !== undefined);
   });
 
-/** What stands for a name on the way to a service (`neutral.ts`). It is in English letters in every language. */
-const LABEL = /Name[A-Z]+/g;
+/** What stands for a name on the way to a service is in English letters in every language. */
 const inOtherLetters = (reply: string, language: string): boolean =>
   language === 'hi' || language === 'mr'
     ? /\p{Script=Latin}/u.test(reply.replace(LABEL, ''))
     : /\p{Script=Devanagari}/u.test(reply);
 
-/** A medicine, a dose, a number or a name that is not in the case. */
-function madeUp(reply: string, said: readonly string[], { speaking }: Checked): boolean {
-  const { name, persona, others, knows, tells, shows, direction, lines, language } = speaking;
+/** Everything that a reply may speak of. */
+function givenTo({ name, persona, others, knows, tells, shows, direction, lines }: Speaking): string {
   const facts = [...knows, ...tells].map(({ fact }) => fact);
-  const given = [name, persona, ...others, ...facts, ...shows, direction, ...lines.map(({ text }) => text)].join('\n');
+  return [name, persona, ...others, ...facts, ...shows, direction, ...lines.map(({ text }) => text)].join('\n');
+}
+
+/** A medicine, a dose, a number or a name that is not in what was given. */
+export function isMadeUp(reply: string, given: string, language: Speaking['language']): boolean {
+  const said = wordsOf(reply);
   const known = wordsOf(given);
   const isKnown = (word: string) => known.includes(word);
 
@@ -97,8 +101,8 @@ export function faultIn({ reply, used }: Said, checked: Checked): Fault | undefi
   if (said.length > MOST_WORDS) return 'too_long';
   if (givesAway(said, checked)) return 'gives_away';
   if (used.some(isKept)) return 'locked_fact';
-  if (inOtherLetters(reply, checked.speaking.language)) return 'wrong_letters';
+  if (inOtherLetters(reply, speaking.language)) return 'wrong_letters';
   if (!tellsAll(said, checked)) return 'not_told';
-  if (madeUp(reply, said, checked)) return 'made_up';
+  if (isMadeUp(reply, givenTo(speaking), speaking.language)) return 'made_up';
   return undefined;
 }

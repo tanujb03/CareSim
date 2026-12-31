@@ -1143,6 +1143,7 @@ export const en = {
         // One step in the log, and how it was is in the state after it.
         move: { moved: 'Moved their visit to another device', reopened: 'Opened their visit again' },
       },
+      debrief: { disagree: 'Disagreed with something in their feedback' },
       batches: { create: 'Made {target}', update: 'Changed {target}', archive: 'Archived {target}' },
       goals: { create: 'Added a goal', update: 'Changed a goal' },
       assignments: {
@@ -1301,6 +1302,20 @@ export const en = {
   after: {
     youEnded: 'You ended the visit here.',
     itEnds: 'The visit ends here.',
+    enough: '{who, select, her {She has} them {They have} other {He has}} had enough for today.',
+    ask: 'Before you see anything: how do you think it went?',
+    askShort: 'How do you think it went?',
+    // From 1 to 5.
+    rating: { r1: 'Badly', r2: 'Not well', r3: 'Mixed', r4: 'Well', r5: 'Very well' },
+    why: 'What makes you say so? You can leave this empty',
+    show: 'Show me',
+    reading: 'Reading your visit.',
+    howLong: 'About 20 seconds.',
+    saved: 'Thank you. Your answer is saved.',
+    // Until the page Debrief is built (S3-09).
+    notBuilt: 'The page with your feedback is still being built. You can read the conversation now.',
+    nothingSaid: 'Nothing was said on this visit, so there is nothing to look at yet.',
+    noTry: 'It did not use up a try.',
     read: 'Read the conversation',
     home: 'Go to my visits',
   },
