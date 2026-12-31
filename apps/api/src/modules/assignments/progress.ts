@@ -1,11 +1,8 @@
-import { dayInIndia } from '@caresim/contracts';
+import { counts, dayInIndia } from '@caresim/contracts';
 import type { AttemptDoc } from '../../data/collections.ts';
 
 export type Progress = 'not_started' | 'open' | 'done' | 'late' | 'reviewed';
 type Tried = Pick<AttemptDoc, '_id' | 'status' | 'spokenTurns' | 'lastTurnAt'>;
-
-/** A safety stop never costs the trainee anything, and nothing counts before its first saved turn (SDD 5.3). */
-export const counts = ({ status, spokenTurns }: Tried): boolean => status !== 'stopped' && spokenTurns > 0;
 
 const FINISHED: readonly AttemptDoc['status'][] = ['completed', 'debriefed', 'reviewed'];
 

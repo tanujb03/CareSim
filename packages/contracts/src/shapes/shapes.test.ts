@@ -243,7 +243,10 @@ const EXAMPLES: Record<keyof typeof SHAPES, [good: object, bad: object]> = {
   ],
   DraftRun: [{ id, status: 'waiting', round: 1, findings: [] }, { round: 5 }],
   LibraryItem: [
-    { scenarioId: id, title: 'स्नान', briefing: 'x', languages: ['hi'], open: true, myBest: 'good' },
+    {
+      ...{ scenarioId: id, title: 'स्नान', briefing: 'x', languages: ['hi'], open: true, myBest: 'good' },
+      ...{ people: [{ name: 'Mr. Joshi', age: 78 }], practise: ['Asks before acting'] },
+    },
     { myBest: 'best' },
   ],
   AssignmentSettings: [assignmentSettings, { limit: 21 }],

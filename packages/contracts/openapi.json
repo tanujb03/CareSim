@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.16",
+    "version": "1.18",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -17532,6 +17532,45 @@
             "items": {
               "type": "string"
             }
+          },
+          "people": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "age": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "name",
+                "age"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "practise": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "trainers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "openAttemptId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
           }
         },
         "required": [
@@ -17589,6 +17628,34 @@
               "poor",
               "safety"
             ]
+          },
+          "people": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "age": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "name",
+                "age"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "practise": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -17596,7 +17663,9 @@
           "title",
           "briefing",
           "languages",
-          "open"
+          "open",
+          "people",
+          "practise"
         ],
         "additionalProperties": false
       },
@@ -17889,6 +17958,15 @@
               "safety"
             ]
           },
+          "ending": {
+            "type": "string"
+          },
+          "trainers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "deviceKey": {
             "type": "string"
           },
@@ -17990,6 +18068,206 @@
       "AttemptView": {
         "anyOf": [
           {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "assigned",
+                  "free",
+                  "branch",
+                  "preview",
+                  "demo"
+                ]
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "guided",
+                  "independent",
+                  "free"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "paused",
+                  "completed",
+                  "debriefed",
+                  "reviewed",
+                  "abandoned",
+                  "stopped"
+                ]
+              },
+              "n": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "language": {
+                "type": "string",
+                "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?$"
+              },
+              "mood": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "cue": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,59}$"
+              },
+              "description": {
+                "type": "string"
+              },
+              "nudge": {
+                "type": "object",
+                "properties": {
+                  "afterMs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "cue": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "afterMs",
+                  "cue",
+                  "description"
+                ],
+                "additionalProperties": false
+              },
+              "hint": {
+                "type": "string"
+              },
+              "spokenTurns": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "briefing": {
+                "type": "string"
+              },
+              "opening": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "cue": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                  },
+                  "audioUrl": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text",
+                  "cue"
+                ],
+                "additionalProperties": false
+              },
+              "scene": {
+                "type": "object",
+                "properties": {
+                  "room": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                  },
+                  "figures": {
+                    "minItems": 1,
+                    "maxItems": 2,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                    }
+                  },
+                  "people": {
+                    "minItems": 1,
+                    "maxItems": 2,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "room",
+                  "figures",
+                  "people"
+                ],
+                "additionalProperties": false
+              },
+              "turns": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TurnView"
+                }
+              },
+              "endedAs": {
+                "type": "string",
+                "enum": [
+                  "good",
+                  "partial",
+                  "poor",
+                  "safety"
+                ]
+              },
+              "ending": {
+                "type": "string"
+              },
+              "trainers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "mode",
+              "status",
+              "n",
+              "language",
+              "mood",
+              "cue",
+              "description",
+              "spokenTurns",
+              "briefing",
+              "opening",
+              "scene",
+              "turns"
+            ],
+            "additionalProperties": false,
             "$ref": "#/components/schemas/FullAttempt"
           },
           {
@@ -18356,6 +18634,15 @@
               "poor",
               "safety"
             ]
+          },
+          "ending": {
+            "type": "string"
+          },
+          "trainers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [

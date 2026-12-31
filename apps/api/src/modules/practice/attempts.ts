@@ -11,7 +11,7 @@ import type { Device } from '../../http/device.ts';
 import { ApiError } from '../../http/errors.ts';
 import type { Session, SignIn } from '../../http/session.ts';
 import { same } from '../../keyed.ts';
-import { createHints } from './hint.ts';
+import { createForTrainee } from './for-trainee.ts';
 import { attemptFor, elsewhere, summaryOf, turnsFor } from './view.ts';
 import type { Viewer } from './who-sees.ts';
 
@@ -52,7 +52,7 @@ export function createAttempts(db: Db) {
   const attempts = scoped(db, 'attempts');
   const versions = scoped(db, 'scenarioVersions');
   const turns = scoped(db, 'turns');
-  const hintFor = createHints(db);
+  const forTrainee = createForTrainee(db);
 
   /** Whose eyes these are, for an attempt that `scopes.attempt` has let through. */
   function viewerOf(caller: Session, doc: AttemptDoc, by: Way): Viewer {
@@ -73,7 +73,7 @@ export function createAttempts(db: Db) {
 
   const shown = async (caller: Session, one: Read): Promise<AttemptView> => {
     const [content, saved] = [await contentOf(caller, one.doc), await turnsOf(one)];
-    return attemptFor(one.viewer, one.doc, content, saved, await hintFor(caller, one.doc, content, saved));
+    return attemptFor(one.viewer, one.doc, content, saved, await forTrainee(caller, one.doc, content, saved));
   };
 
   /**

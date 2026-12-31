@@ -50,12 +50,27 @@ describe('the library', () => {
     await saveVersion(db, centreId, { status: 'draft' });
     await saveVersion(db, newId());
     const { mr, en } = BATH.text;
+    const joshi = (name = '') => ({ people: [{ name, age: 78 }], practise: [] });
     const item = { scenarioId: version.scenarioId, open: true, languages: ['en', 'mr'] };
     expect((await phone.get('/library')).answer).toEqual({
-      items: [{ ...item, title: en?.title, briefing: en?.briefing, contentNote: en?.contentNote }],
+      items: [
+        {
+          ...item,
+          ...joshi(en?.characters?.joshi?.name),
+          title: en?.title,
+          briefing: en?.briefing,
+          contentNote: en?.contentNote,
+        },
+      ],
     });
     expect((await phone.get('/library?language=mr')).answer.items).toEqual([
-      { ...item, title: mr?.title, briefing: mr?.briefing, contentNote: mr?.contentNote },
+      {
+        ...item,
+        ...joshi(mr?.characters?.joshi?.name),
+        title: mr?.title,
+        briefing: mr?.briefing,
+        contentNote: mr?.contentNote,
+      },
     ]);
     expect((await phone.get('/library?language=hi')).answer.items).toEqual([]); // Not approved in it yet.
   });

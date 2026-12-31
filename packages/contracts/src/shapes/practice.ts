@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { LIMITS } from '../limits.ts';
 import { Secret } from './account.ts';
-import { ClassCode } from './assignments.ts';
+import { Ahead, ClassCode } from './assignments.ts';
 import { At, count, EndingKind, Id, key, Language, line, Mode, mood, paging, turn, words } from './common.ts';
 import { SignalKind } from './integrity.ts';
 import { Flag } from './scenario.ts';
@@ -15,6 +15,7 @@ export const LibraryItem = z.strictObject({
   open: z.boolean(),
   whyClosed: line.optional(),
   myBest: EndingKind.optional(),
+  ...Ahead.shape,
 });
 export type LibraryItem = z.infer<typeof LibraryItem>;
 export const ListLibrary = z.strictObject({
@@ -113,6 +114,10 @@ export const FullAttempt = z.strictObject({
   }),
   turns: z.array(TurnView),
   endedAs: EndingKind.optional(),
+  /** How it ended, in the scenario's own words. Only after the visit. */
+  ending: line.optional(),
+  /** For the trainee alone, on a visit that was set: who trains the batch. */
+  trainers: z.array(line).optional(),
 });
 /** All that any other device may see while the attempt is open (INV-07). */
 export const AttemptElsewhere = z.strictObject({
@@ -125,6 +130,9 @@ export const AttemptView = z.union([
   FullAttempt.refine((a) => !isOpen(a.status) || a.turns.every((t) => LiveTurn.safeParse(t).success), {
     error: 'Events and reasons only after the attempt',
     path: ['turns'],
+  }).refine((a) => !isOpen(a.status) || a.ending === undefined, {
+    error: 'How it ended only after the attempt',
+    path: ['ending'],
   }),
   AttemptElsewhere,
 ]);

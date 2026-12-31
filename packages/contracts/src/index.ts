@@ -23,3 +23,4 @@ export * from './shapes/practice.ts';
 export * from './shapes/review.ts';
 export * from './shapes/scenario.ts';
 export * from './shapes/streams.ts';
+export * from './tries.ts';
