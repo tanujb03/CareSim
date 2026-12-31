@@ -63,7 +63,8 @@ describe('INV-01 a reply gives no secret away', () => {
   test('a fact he says he used has to be one that he was given', () => {
     expect(check('Leave me in peace.', { used: ['was_a_teacher'] })).toBeUndefined();
     expect(check('Leave me in peace.', { used: ['fear_of_falling'] })).toBe('locked_fact');
-    expect(check('Leave me in peace.', { used: ['nothing_like_this'] })).toBe('locked_fact');
+    // No fact at all, so nothing is given away.
+    expect(check('Leave me in peace.', { used: ['this_moment'] })).toBeUndefined();
     const told = { content: tablet, told: ['no_sleep_for_nights'], used: ['no_sleep_for_nights'] };
     expect(check('I am tired.', told)).toBeUndefined();
     expect(check('She is tired.', { ...told, speaker: 'mother' })).toBe('locked_fact');

@@ -4,6 +4,10 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-397 | 8 | A name in `used` that is no fact of the scenario is passed over. A fact that this person was not given is still refused | Refuse both | A real model writes names of parts of its request there, such as "this_moment". It gives nothing away, and good replies were lost |
+| B-396 | 8 | A sentence of a persona that begins with "In Hindi" or "In Marathi" reaches the model only in that language | All of them, always | "tum" stood in an English reply |
+| B-395 | 8 | If nobody can answer, the sentence that tells a secret is said by whoever the secret belongs to, and otherwise by the first person, also if somebody else would have answered | By whoever would have answered | "I gave her one" is Meera's. Her mother cannot say it |
+| B-394 | 8 | Whether a secret is told is read from the words that give it away. The lists got a few more ways to say it, such as "gave me one" | Believe what the model says it used | It named facts that were nowhere in its words |
 | B-369 | 8 | Starting again with the same choices uses the same start ID until the visit has begun | A new one for each press | A lost answer must not start two visits |
 | B-368 | 8 | One function, `usesTry`, says whether a visit counts as a try, for the server and for the page | The page guesses | Leave says "uses one try" only when the server would count it |
 | B-367 | 8 | Up to three visits have a big door, the others stand below in rows. A door is shut only when no try is left | A door for each | More than three would push the page away. Everything else that shuts a visit is said on the page before it |

@@ -4,7 +4,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
-**S3-04**, the AI of a visit. Built, and not measured yet. With a key in the settings, one job hears what the trainee did, and only with a quote from their own words. The other answers as the person in the scene, who is never given a secret that is still locked. A reply that gives something away or makes something up is asked for again, and then a prepared line stands in. A real emergency stops a visit at once, and hurtful words at the third turn. No name, ID or centre leaves for a service. How well real models hear and speak is still to be counted. Without a key, `pnpm dev` answers with the stand-in.
+**S3-04**, the AI of a visit. Built, and not measured yet. With a key in the settings, one job hears what the trainee did, and only with a quote from their own words. The other answers as the person in the scene, who is never given a secret that is still locked. A reply that gives something away or makes something up is asked for again, and then a prepared line stands in. A real emergency stops a visit at once, and hurtful words at the third turn. No name, ID or centre leaves for a service. How well real models hear and speak is still to be counted. Without a key, `pnpm dev` answers with the stand-in. Measured on 31 December with made-up lines: qwen3.8-27b hears best and becomes the Listener, with 28 of 32 unsafe acts heard. The aim of 95% is not reached. gpt-oss-120b speaks English and Hindi. No model speaks Marathi well enough yet. What comes out on a turn is now really told, or a prepared sentence tells it.
 
 **S2-09**, Mr. Joshi's voice: Tanuj chose a ready one by ear on Day 4, Sarvam Bulbul v3, speaker `rahul`. `tools/voice-lines.mjs` makes the lines. Tanuj chose 40 lines one by one; the "hmm" is left out. The files stay outside the repository, because its terms forbid handing them out, so S5 needs a place for them.
 
@@ -47,6 +47,10 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
+| The studio has no field for `said`, the sentence that tells a secret when no AI can, and no warning if it is missing. The three scenarios have it | S3-04 | With the next work on the studio |
+| The Hindi and Marathi of those sentences has not been read by a person yet | S3-04 | Tanuj reads it with the other texts |
+| Marathi replies have wrong words and wrong forms, with both models that were tried | S3-04 | The lead decides |
+| 28 of 32 unsafe acts are heard, 88%. The aim is 95% | S3-04 | More lines and a better request, before anybody relies on it |
 | The end of a visit asks nothing yet, and has no "Show me" and no diya | S3-07 | S3-08 |
 | A trainee cannot get the class code from anybody in the app: no page of a trainer shows it. The field for it is there | S3-07 | S5-05 |
 | A door that opens only after another visit, and a door that comes back with a trainer's note, are not there. Visits have no order, and no route gives either | S3-07 | The lead decides after the full demo |

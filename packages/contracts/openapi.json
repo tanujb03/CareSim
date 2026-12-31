@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.19",
+    "version": "1.21",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -17038,6 +17038,11 @@
                         "description": "At most 500 characters, counted as a person sees them"
                       },
                       "tell": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "description": "At most 500 characters, counted as a person sees them"
+                      },
+                      "said": {
                         "type": "string",
                         "pattern": "\\S",
                         "description": "At most 500 characters, counted as a person sees them"

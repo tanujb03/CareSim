@@ -89,11 +89,14 @@ function madeUp(reply: string, said: readonly string[], { speaking }: Checked): 
 /** The first thing that is wrong with a reply. Nothing: it may be shown. */
 export function faultIn({ reply, used }: Said, checked: Checked): Fault | undefined {
   const said = wordsOf(reply);
-  const { knows, tells } = checked.speaking;
+  const { content, speaking } = checked;
+  const given = [...speaking.knows, ...speaking.tells].map(({ id }) => id);
+  // Real models also name parts of the request here, such as "this_moment". That gives nothing away.
+  const isKept = (id: string) => content.facts.some((fact) => fact.id === id) && !given.includes(id);
   if (said.length === 0) return 'empty';
   if (said.length > MOST_WORDS) return 'too_long';
   if (givesAway(said, checked)) return 'gives_away';
-  if (used.some((id) => ![...knows, ...tells].some((fact) => fact.id === id))) return 'locked_fact';
+  if (used.some(isKept)) return 'locked_fact';
   if (inOtherLetters(reply, checked.speaking.language)) return 'wrong_letters';
   if (!tellsAll(said, checked)) return 'not_told';
   if (madeUp(reply, said, checked)) return 'made_up';
