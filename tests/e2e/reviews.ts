@@ -1,3 +1,4 @@
+import { dayInIndia } from '@caresim/contracts';
 import type { Page } from '@playwright/test';
 import { signIn } from './people.ts';
 
@@ -137,7 +138,7 @@ export async function openBatch(page: Page, who: 'trainer' | 'anyManager', peopl
     ];
     const trainees = real.trainees.map((one: object, i: number) => ({
       ...one,
-      ...(i < 3 ? { finished: 4 - i, lastFinished: ago(24 * i).slice(0, 10) } : {}),
+      ...(i < 3 ? { finished: 4 - i, lastFinished: dayInIndia(new Date(ago(24 * i))) } : {}),
     }));
     await route.fulfill({ json: { ...real, people, visits: { waiting: 12, reviewed: 61 }, trainees, missed } });
   });
