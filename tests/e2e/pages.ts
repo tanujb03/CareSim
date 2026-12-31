@@ -30,13 +30,18 @@ export async function menuOf(page: Page, name: string, what: string) {
 }
 
 /** A copy of Mr. Joshi's visit, open as a draft on its first page. The three scenarios themselves stay as they are. */
-export async function copyScenario(page: Page, name: string, who: Staff = 'writer') {
+export async function copyScenario(
+  page: Page,
+  name: string,
+  who: Staff = 'writer',
+  example = 'Mr. Joshi doesn’t want a bath',
+) {
   await signIn(page, who);
   await page.goto('/scenarios');
   await page.getByRole('button', { name: 'New scenario' }).click();
   const box = page.getByRole('dialog', { name: 'New scenario' });
   await box.getByLabel('Start from an example').check();
-  await box.getByLabel('Which one?').selectOption('Mr. Joshi doesn’t want a bath');
+  await box.getByLabel('Which one?').selectOption(example);
   await box.getByLabel('What is it called?').fill(name);
   await box.getByRole('button', { name: 'Make the draft' }).click();
   await page.waitForURL(/\/scenarios\/[0-9a-f-]{36}\/versions\/1\/people$/);

@@ -3,10 +3,11 @@ import { CopilotScreen } from '@caresim/contracts';
 import { AWAY, isOpen } from '@caresim/copilot/act';
 import { devices, expect, type Page, test } from '@playwright/test';
 import { find, look, setSpeed, take, tell } from './hand.ts';
-import { PAGES } from './pages.ts';
+import { copyScenario, PAGES } from './pages.ts';
 import { PASSWORD, signIn } from './people.ts';
 
 const OK = { ok: true };
+const TABLET = 'The extra tablet';
 const get = async (page: Page, path: string) => (await page.request.get(`/api/v1/${path}`)).json();
 
 test('a scripted run makes a batch and moves a trainee into it, by the control list alone', async ({ page }) => {
@@ -125,6 +126,48 @@ for (const [path, states] of Object.entries(PAGES))
       // It did look: a page without a word would hold no name either.
       expect(seen?.text.length).toBeGreaterThan(10);
     });
+
+/** What the Copilot is given of the page: its text, and the words and values of every control. */
+async function given(page: Page) {
+  const { text = '', controls = [] } = (await look(page)) ?? {};
+  return `${text}\n${JSON.stringify(controls)}`;
+}
+
+test('INV-01: a finding on Check that names a secret never leaves for the Copilot', async ({ page }) => {
+  await copyScenario(page, 'A secret without words', 'writer', TABLET);
+  const secret = 'Meera already gave her mother one sleeping tablet an hour ago.';
+  await page.getByRole('button', { name: secret }).click();
+  await page.getByLabel('Words that give it away, English').fill('');
+  await page.getByRole('link', { name: 'Check', exact: true }).click();
+  await page.getByText('A secret has no words that give it away').first().waitFor();
+  await expect(page.getByRole('main')).toContainText(secret);
+  // Words such as "Meera" and "her" are covered as names in any case. The others would leave.
+  const seen = await given(page);
+  expect(seen).toContain('Send for review');
+  for (const words of ['an hour ago', 'sleeping', 'A secret has no words']) expect(seen).not.toContain(words);
+});
+
+test('INV-01: an author’s own name for what a trainee does never leaves Goals for the Copilot', async ({ page }) => {
+  const own = 'Spoke to her mother';
+  await copyScenario(page, 'A goal of our own', 'writer', TABLET);
+  await page.getByRole('link', { name: 'Goals', exact: true }).click();
+  const goals = page.getByRole('list', { name: 'Goals of this scenario' }).getByRole('button');
+  await goals.nth(4).click();
+  await page.getByRole('checkbox', { name: own }).waitFor();
+  // Its words are names in the scenario, so they would leave as "[name 6] [name 1]". Not even that line is there.
+  const heading = 'A trainee shows this when they…';
+  const draft = await given(page);
+  expect(draft).toContain(`${heading}\ngreet`);
+  expect(draft).not.toContain('showsOwn');
+
+  // In a live version they are lines, not boxes.
+  await page.goto('/scenarios');
+  await page.getByRole('link', { name: `Open ${TABLET}` }).click();
+  await page.getByRole('link', { name: 'Goals', exact: true }).click();
+  await goals.nth(4).click();
+  await page.getByRole('listitem').filter({ hasText: own }).waitFor();
+  expect(await given(page)).toContain(`${heading}\nJudged by`);
+});
 
 test('every built page is on the Copilot’s map, or it is away there', () => {
   const pages = Object.keys(PAGES);
