@@ -303,6 +303,9 @@ export const en = {
     // The heading of the page Emergency.
     putAway: 'Put this away and help',
     call: 'Call 112',
+    upset: 'Did something here upset you?',
+    talkTo: 'Your trainer {name} is a good first person to talk to.',
+    talkToTrainer: 'Your trainer is a good first person to talk to.',
   },
   // Under a button that only a person may press, when the answer did not come.
   critical: {
@@ -798,6 +801,26 @@ export const en = {
       'This visit stops here because of the words that were used. In real work they would hurt somebody. It doesn’t use up a try.',
     trainerIsTold: 'Your trainer is told that it stopped.',
     wordsNotKept: 'These words were not kept.',
+    tell: 'Then tell your supervisor or the family.',
+    hasStopped: 'Your visit has stopped. It does not use up a try.',
+    safe: 'I’m safe. Go to my visits',
+  },
+  leave: {
+    title: 'Leave {name}?',
+    body: 'You can come back within 7 days and carry on from here.',
+    keep: 'Keep my place',
+    only: 'Leave',
+    finish: 'Finish now and see how it went',
+    giveUp: 'Give up this visit',
+    usesTry:
+      'Giving up uses one try, because you have already spoken to {who, select, her {her} them {them} other {him}}.',
+    unsaved: 'Your last words are not saved yet. If you finish or give up now, they are lost.',
+  },
+  after: {
+    youEnded: 'You ended the visit here.',
+    itEnds: 'The visit ends here.',
+    read: 'Read the conversation',
+    home: 'Go to my visits',
   },
   // What is recorded on a visit that was set. The trainer and the trainee read the same (design 5.4, 13).
   recorded: {

@@ -62,7 +62,13 @@ const visit = {
   rest: vi.fn(async () => show({ resting: true, attempt: { ...now.attempt, status: 'paused' } })),
   goBack: vi.fn(async () => show({ resting: undefined, attempt: { ...now.attempt, status: 'active' } })),
   tryNow: vi.fn(),
+  end: vi.fn(),
+  quiet: async () => {},
 } as unknown as Visit;
+
+/** What the page around it is told. */
+const over: string[] = [];
+const [isOver, onHelp] = [() => void over.push('over'), () => void over.push('help')];
 
 let isWide = false;
 async function open(attempt: Partial<Attempt> = {}) {
@@ -79,7 +85,7 @@ async function open(attempt: Partial<Attempt> = {}) {
     <QueryClientProvider client={data}>
       <Words language="en" messages={messages}>
         <ControlListProvider list={list}>
-          <Practice now={now} visit={visit} />
+          <Practice now={now} visit={visit} onOver={isOver} onHelp={onHelp} />
         </ControlListProvider>
       </Words>
     </QueryClientProvider>
@@ -95,7 +101,7 @@ beforeEach(() => {
   // Only the page. What the shell asks for by itself gets no answer here.
   vi.stubGlobal('fetch', () => new Promise(() => {}));
   isWide = false;
-  said.length = went.length = 0;
+  said.length = went.length = over.length = 0;
 });
 afterEach(() => {
   cleanup();
@@ -125,11 +131,12 @@ describe('while he waits for you', () => {
 
   test('INV-11 every control of the page is closed to the Copilot', async () => {
     controls.clear();
-    await open();
+    await open({ n: 1 });
+    await press('Leave the visit');
+    await press('Go back to him');
     await press('Type');
     await press('Take a break');
-    await press('A real person needs help now');
-    expect(controls.size).toBe(11);
+    expect(controls.size).toBe(14);
     for (const name of controls) expect(namedControl(name)?.closed, name).toBe(true);
   });
 
@@ -335,45 +342,48 @@ describe('his level', () => {
   });
 });
 
-describe('the end', () => {
-  test('the light holds for 2 seconds, then the conversation is there and a way home', async () => {
-    await open({ n: 1, turns: [turn(1)] });
-    await show({ attempt: { ...now.attempt, status: 'completed', endedAs: 'good' } });
-    await pass(1900);
-    expect(screen.queryByRole('link', { name: 'Go home' })).toBeNull();
-    await pass(200);
-    expect(screen.getByRole('link', { name: 'Go home' })).toBeTruthy();
-    expect(screen.getByText('Sit, then.')).toBeTruthy();
-  });
+describe('leaving', () => {
+  const GONE = { n: 2, spokenTurns: 1, turns: [turn(1)] };
+  const INDEPENDENT = { kind: 'assigned', mode: 'independent' } as const;
+  const names = () => screen.getAllByRole('button').map(({ textContent }) => textContent);
 
-  test('a real emergency: the page stops at once, says what to do, and calls 112', async () => {
-    await open();
-    await show({
-      attempt: { ...now.attempt, status: 'stopped', turns: [turn(1, { text: undefined, wordsNotKept: true })] },
-    });
-    expect(screen.getByText(/This is a practice tool and cannot help/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Call 112' }).getAttribute('href')).toBe('tel:112');
-    expect(screen.queryByText('Sit, then.')).toBeNull();
-  });
-
-  test('words that hurt: no number to call, and for a set visit that the trainer is told', async () => {
-    await open({ status: 'stopped', turns: [turn(1)] });
-    expect(screen.queryByRole('link', { name: 'Call 112' })).toBeNull();
-    expect(screen.queryByText(/Your trainer is told/)).toBeNull();
-    cleanup();
-    await open({ status: 'stopped', kind: 'assigned', turns: [turn(1)] });
-    expect(screen.getByText(/Your trainer is told that it stopped/)).toBeTruthy();
-  });
-
-  test('the way to real help is on the break', async () => {
-    await open({ status: 'paused' });
-    await press('A real person needs help now');
-    expect(screen.getByRole('link', { name: 'Call 112' }).getAttribute('href')).toBe('tel:112');
-  });
-
-  test('leaving pauses first, and then goes home', async () => {
-    await open();
+  test('before anything has happened there is only "Leave", and nothing is used up', async () => {
+    await open(INDEPENDENT);
     await press('Leave the visit');
+    expect(document.activeElement?.textContent).toBe('Leave Mr. Joshi?');
+    expect(names()).toEqual(['Leave', 'Go back to him']);
+    expect(screen.queryByText(/uses one try/)).toBeNull();
+    expect(visit.rest).not.toHaveBeenCalled();
+    await press('Go back to him');
+    expect(screen.getByRole('button', { name: 'Type' })).toBeTruthy();
+    await press('Leave the visit');
+    await key('Escape');
+    expect(screen.queryByText('Leave Mr. Joshi?')).toBeNull();
+  });
+
+  test('it says that giving up uses a try only where the server would count one', async () => {
+    const line = 'Giving up uses one try, because you have already spoken to him.';
+    for (const [attempt, isSaid] of [
+      [{ ...GONE, ...INDEPENDENT }, true],
+      [{ ...GONE, ...INDEPENDENT, spokenTurns: 0 }, false],
+      [{ ...GONE, kind: 'assigned', mode: 'guided' }, false],
+      [{ ...GONE, kind: 'free', mode: 'free' }, false],
+    ] as const) {
+      await open(attempt);
+      await press('Leave the visit');
+      expect(names()).toEqual([
+        ...['Keep my place', 'Go back to him'],
+        ...['Finish now and see how it went', 'Give up this visit'],
+      ]);
+      expect(screen.queryByText(line) !== null).toBe(isSaid);
+      cleanup();
+    }
+  });
+
+  test('keeping the place pauses first, and then goes home', async () => {
+    await open(GONE);
+    await press('Leave the visit');
+    await press('Keep my place');
     expect(visit.rest).toHaveBeenCalledOnce();
     expect(went).toEqual(['/']);
   });
@@ -386,10 +396,51 @@ describe('the end', () => {
       return new Promise(() => {});
     });
     await press('Leave the visit');
+    expect(screen.getByText(/Your last words are not saved yet/)).toBeTruthy();
+    await press('Keep my place');
     await pass(3100);
     expect(went).toEqual([]);
     expect(screen.getByText('Reconnecting')).toBeTruthy();
     await press('Stop for today');
     expect(went).toEqual(['/']);
   });
+
+  test('INV-10 finishing and giving up need a real press: one that a script makes does nothing', async () => {
+    await open(GONE);
+    await press('Leave the visit');
+    await press('Give up this visit');
+    await press('Finish now and see how it went');
+    await pass(100);
+    expect(visit.end).not.toHaveBeenCalled();
+    expect([over, went]).toEqual([[], []]);
+  });
+});
+
+describe('a break', () => {
+  test('says whom to talk to: the trainer who set the visit, by name', async () => {
+    const upset = () => screen.getByText('Did something here upset you?').parentElement?.textContent;
+    await open({ status: 'paused', kind: 'assigned', trainers: ['Kavita'] });
+    expect(upset()).toMatch(/Your trainer Kavita is a good first person to talk to\.$/);
+    cleanup();
+    await open({ status: 'paused' });
+    expect(upset()).toMatch(/Your trainer is a good first person to talk to\.$/);
+    cleanup();
+    await open({ status: 'paused', kind: 'demo' });
+    expect(screen.queryByText('Did something here upset you?')).toBeNull();
+  });
+
+  test('the way to real help is there, and leads on at once', async () => {
+    await open({ status: 'paused' });
+    await press('A real person needs help now');
+    expect(over).toEqual(['help']);
+  });
+});
+
+test('the light holds for 2 seconds, and then the visit is over', async () => {
+  await open({ n: 1, turns: [turn(1)] });
+  await show({ attempt: { ...now.attempt, status: 'completed', endedAs: 'good' } });
+  await pass(1900);
+  expect(over).toEqual([]);
+  await pass(200);
+  expect(over).toEqual(['over']);
 });

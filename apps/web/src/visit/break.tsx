@@ -1,59 +1,63 @@
 'use client';
 import { control } from '@caresim/copilot';
 import { Button, DemoLabel } from '@caresim/ui';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
-import type { whoOf } from './scene.ts';
+import { useFocus } from './moments.ts';
+import { nameOf, whoOf } from './scene.ts';
+import type { Attempt } from './visit.ts';
 
-type BreakProps = {
-  name: string;
-  who: ReturnType<typeof whoOf>;
-  /** Why something that was said is not saved yet. */
-  told: ReactNode;
-  onGoBack: () => void;
-  onStop: () => void;
-};
-
-/** The screen PracticeBreak: never counts down, never asks why. S3-07 adds whom to talk to, and the page Emergency. */
-export function Break({ name, who, told, onGoBack, onStop }: BreakProps) {
-  const t = useTranslations('practice');
-  const heading = useRef<HTMLHeadingElement>(null);
-  const [isReal, setReal] = useState(false);
-  useEffect(() => heading.current?.focus(), []);
+/** Everything he has done stays to be seen. Only what one can do is replaced by this. */
+export function Sheet({ title, children }: { title: string; children: ReactNode }) {
+  const heading = useFocus();
   return (
     <>
       <div className="visit-veil" />
       <section className="visit-sheet">
         <h2 ref={heading} tabIndex={-1} className="title">
-          {t('breakTitle')}
+          {title}
         </h2>
-        <p className="body">{t('breakBody', { name })}</p>
-        {told}
-        <Button control={control('practice.goBack')} label={t('goBack', { who })} onClick={onGoBack} />
-        <Button control={control('practice.stopToday')} kind="paper" label={t('stopToday')} onClick={onStop} />
-        <Button
-          control={control('practice.realPerson')}
-          kind="text"
-          label={t('realPerson')}
-          expanded={isReal}
-          className="visit-real"
-          onClick={() => setReal(!isReal)}
-        />
-        <div role="status">{isReal && <RealEmergency />}</div>
+        {children}
         <DemoLabel />
       </section>
     </>
   );
 }
 
-/** Read and agreed before (design 18). The way out that nobody may lose. */
-export function RealEmergency() {
+type BreakProps = {
+  attempt: Attempt;
+  /** Why something that was said is not saved yet. */
+  told: ReactNode;
+  onGoBack: () => void;
+  onStop: () => void;
+  onHelp: () => void;
+};
+
+/** The screen PracticeBreak: never counts down, never asks why. */
+export function Break({ attempt, told, onGoBack, onStop, onHelp }: BreakProps) {
   const t = useTranslations('practice');
-  const stop = useTranslations('stop');
+  const [trainer] = attempt.trainers ?? [];
+  // Whoever tries a scenario out, or looks at the demo, has no trainer.
+  const hasTrainer = attempt.kind !== 'preview' && attempt.kind !== 'demo';
   return (
-    <div className="grid gap-4">
-      <p className="body">{stop('emergency')}</p>
-      <Button control={control('practice.call')} kind="final" label={t('call')} href="tel:112" />
-    </div>
+    <Sheet title={t('breakTitle')}>
+      <p className="body">{t('breakBody', { name: nameOf(attempt) })}</p>
+      {told}
+      <Button control={control('practice.goBack')} label={t('goBack', { who: whoOf(attempt) })} onClick={onGoBack} />
+      <Button control={control('practice.stopToday')} kind="paper" label={t('stopToday')} onClick={onStop} />
+      <hr className="visit-line" />
+      {hasTrainer && (
+        <p className="body">
+          <b>{t('upset')}</b> {trainer === undefined ? t('talkToTrainer') : t('talkTo', { name: trainer })}
+        </p>
+      )}
+      <Button
+        control={control('practice.realPerson')}
+        kind="text"
+        label={t('realPerson')}
+        className="visit-real"
+        onClick={onHelp}
+      />
+    </Sheet>
   );
 }

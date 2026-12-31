@@ -3,23 +3,24 @@ import type { Me } from '@caresim/contracts';
 import { loadMessages } from '@caresim/lang';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ME } from '../api/data.ts';
 import { Words } from '../language/words.tsx';
-import type { Standing } from './visit.ts';
+import type { Standing, Visit } from './visit.ts';
 import { VisitFrame } from './visit-frame.tsx';
 
 const now = vi.hoisted(() => ({ standing: { at: 'opening' } as Standing, show: (_: Standing) => {} }));
-vi.mock('./use-visit.ts', async () => {
-  const { useState } = await import('react');
-  return {
-    useVisit: () => {
-      const [standing, show] = useState(now.standing);
-      now.show = show;
-      return { standing, visit: { move: async () => {}, tryAgain: () => {} } };
-    },
-  };
-});
+const visit = { move: async () => {}, tryAgain: () => {} } as unknown as Visit;
+function Framed() {
+  const [standing, show] = useState(now.standing);
+  now.show = show;
+  return (
+    <VisitFrame standing={standing} visit={visit}>
+      {() => <input aria-label="What you say" />}
+    </VisitFrame>
+  );
+}
 afterEach(cleanup);
 
 const attempt = { n: 1, turns: [], language: 'en', status: 'active' };
@@ -35,7 +36,7 @@ beforeEach(async () => {
   render(
     <QueryClientProvider client={data}>
       <Words language="en" messages={await loadMessages('en')}>
-        <VisitFrame id="1">{() => <input aria-label="What you say" />}</VisitFrame>
+        <Framed />
       </Words>
     </QueryClientProvider>,
   );

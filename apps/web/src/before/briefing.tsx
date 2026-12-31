@@ -24,6 +24,8 @@ import { FootBar } from '../shell/foot-bar.tsx';
 import { deviceKeys } from '../visit/device-keys.ts';
 
 type Asked = NonNullable<RequestOf<'attempts.start'>['body']>;
+/** As API 4.5 gives it. */
+const CODE_LENGTH = 6;
 type BriefingProps = {
   back: string;
   people: readonly { name: string; age: number }[];
@@ -91,7 +93,7 @@ export function Briefing(props: BriefingProps) {
           <li>
             <LanguagesIcon />
             <span className="flex-1">{t('speaks', { name, language: nameOf(language) })}</span>
-            {languages.length > 1 && (
+            {languages.length > 1 && closed === undefined && (
               <Button
                 control={control('briefing.change')}
                 kind="text"
@@ -131,6 +133,8 @@ export function Briefing(props: BriefingProps) {
         </section>
         {needsCode && (
           <TextField
+            autoComplete="off"
+            digits={CODE_LENGTH}
             control={control('briefing.code')}
             label={t('code')}
             help={t('codeHelp')}

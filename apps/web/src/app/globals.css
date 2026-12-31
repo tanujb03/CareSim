@@ -410,8 +410,41 @@ html:has(.foot-bar) {
 .visit[data-cramped] .visit-sheet textarea {
   height: calc(2lh + var(--space-6));
 }
-.visit-real {
+.visit-real,
+.visit-siren {
   color: var(--kumkum);
+}
+.visit-line {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: var(--rule-1) solid var(--hairline);
+}
+/* A laptop may not be able to call: there the number is large words, and no button. */
+.visit-siren svg {
+  width: var(--space-12);
+  height: var(--space-12);
+}
+.visit-call .btn {
+  min-height: calc(1.5 * var(--target));
+  font-size: 1.5rem;
+}
+.visit-call-large {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .visit-call {
+    display: none;
+  }
+  .visit-call-large {
+    display: block;
+  }
+}
+/* How he is when they part. */
+.visit-after {
+  position: relative;
+  height: 48dvh;
+  overflow: hidden;
 }
 .visit-veil {
   position: absolute;

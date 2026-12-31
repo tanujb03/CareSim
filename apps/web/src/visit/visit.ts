@@ -128,12 +128,16 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
     leaveTab = undefined;
     holdsTab = false;
   }
-  /** Stops everything, and lets another tab act. */
-  function stop(): void {
+  /** Whatever is under way counts for nothing any more. */
+  function drop(): void {
     work.abort();
     work = new AbortController();
     next = undefined;
     clearTimeout(timer);
+  }
+  /** Stops everything, and lets another tab act. */
+  function stop(): void {
+    drop();
     giveUpTab();
   }
 
@@ -431,12 +435,12 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
       }
     }
   }
-  const step = async (name: 'attempts.pause' | 'attempts.resume'): Promise<Full | undefined> => {
+  const step = async (name: 'attempts.pause' | 'attempts.resume', emergency = false): Promise<Full | undefined> => {
     let answer: AttemptView | undefined;
     await asActive(async (extra) => {
       answer =
         name === 'attempts.pause'
-          ? await send(name, { params: { id }, body: { break: true } }, extra)
+          ? await send(name, { params: { id }, body: emergency ? { break: false, emergency } : { break: true } }, extra)
           : await send(name, { params: { id } }, extra);
     });
     return answer && !('elsewhere' in answer) ? answer : undefined;
@@ -446,6 +450,13 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
       () => standing.at === 'here',
       () => step('attempts.resume'),
     );
+
+  /** It is over, and nothing is under way any more. What was not saved is not wanted any more either. */
+  function close(attempt: Attempt): void {
+    stop();
+    keys.dropUnsaved(id);
+    show({ at: 'here', attempt });
+  }
 
   /** Asks whether the visit is still here: every 15 seconds, and at once when somebody looks at the page again. */
   function beat(): void {
@@ -577,6 +588,45 @@ export function createVisit({ id, send, follow, keys, takeTab }: Parts) {
       );
       await pausing;
     },
+    /**
+     * "A real person needs help now". Nothing is waited for, and it is asked again until the server has stopped the visit.
+     * The page with the number to call does not wait for this.
+     */
+    async stopForHelp(): Promise<void> {
+      if (standing.at !== 'here' || isOver(standing.attempt)) return;
+      // From here on nothing is said for them, and no pause is asked for.
+      drop();
+      show({ at: 'here', attempt: standing.attempt });
+      await untilDone(
+        () => standing.at === 'here' && !isOver(standing.attempt),
+        () => step('attempts.pause', true),
+      );
+      if (standing.at === 'here' && isOver(standing.attempt)) close(standing.attempt);
+    },
+
+    /** Finishing or giving up, with the code of a person's own press. */
+    async end(route: 'attempts.finish' | 'attempts.abandon', confirm: string): Promise<AttemptView | undefined> {
+      const mine = work;
+      let answer: AttemptView | undefined;
+      await asActive(async (extra) => {
+        answer = await send(route, { params: { id } }, { ...extra, confirm });
+      });
+      if (!mine.signal.aborted && answer && !('elsewhere' in answer)) close(answer);
+      return answer;
+    },
+    /** Asks the server whether the visit is over. Throws when that cannot be known now. */
+    async askIfOver(): Promise<boolean> {
+      await catchUp();
+      if (standing.at !== 'here' || !isOver(standing.attempt)) return false;
+      close(standing.attempt);
+      return true;
+    },
+    /** He is not answering any more, or something is in his way. */
+    async quiet(): Promise<void> {
+      const isBusy = () => standing.at === 'here' && standing.saying !== undefined && !standing.saying.trouble;
+      while (isBusy()) await waitFor(LOOK_AGAIN / 4, { signal: work.signal });
+    },
+
     /** Back to him, at once as well. */
     async goBack(): Promise<void> {
       if (standing.at !== 'here') return;

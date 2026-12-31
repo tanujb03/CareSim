@@ -53,6 +53,8 @@ export const ADDRESSES = {
   'attempts.savedTurn': ['GET', '/api/v1/attempts/:id/turns/:turnId'],
   'attempts.pause': ['POST', '/api/v1/attempts/:id/pause'],
   'attempts.resume': ['POST', '/api/v1/attempts/:id/resume'],
+  'attempts.finish': ['POST', '/api/v1/attempts/:id/finish'],
+  'attempts.abandon': ['POST', '/api/v1/attempts/:id/abandon'],
   'attempts.heartbeat': ['POST', '/api/v1/attempts/:id/heartbeat'],
   'attempts.move': ['POST', '/api/v1/attempts/:id/device'],
   'health.live': ['GET', '/health'],

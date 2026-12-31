@@ -89,6 +89,14 @@ export const CONTROLS = {
   'practice.call': { risk: 'safe', closed: true },
   'practice.home': { risk: 'safe', closed: true },
 
+  'leave.keep': { route: 'attempts.pause', risk: 'safe', closed: true },
+  'leave.goBack': { risk: 'safe', closed: true },
+  'leave.finish': { route: 'attempts.finish', path: '/api/v1/attempts/:id/finish', risk: 'critical', closed: true },
+  'leave.giveUp': { route: 'attempts.abandon', path: '/api/v1/attempts/:id/abandon', risk: 'critical', closed: true },
+
+  'after.read': { risk: 'safe', closed: true },
+  'after.home': { risk: 'safe', closed: true },
+
   'messages.back': { risk: 'safe' },
   'messages.readAll': { route: 'notifications.read', risk: 'change' },
   'messages.open': { route: 'notifications.read', risk: 'safe', holds: 'words' },

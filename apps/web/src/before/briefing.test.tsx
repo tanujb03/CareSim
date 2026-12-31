@@ -86,8 +86,20 @@ test('one that is open already leads there', async () => {
   await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith('/visit/other'));
 });
 
-test('a closed one says so, and nobody can go in', async () => {
+test('the class code: six digits, also when it is pasted as it is shown', async () => {
+  send.mockResolvedValue({ id: 'visit', deviceKey: 'abc', deviceNo: 1 });
+  await show({ needsCode: true });
+  const field = screen.getByLabelText<HTMLInputElement>('Class code');
+  expect(field.inputMode).toBe('numeric');
+  fireEvent.change(field, { target: { value: '482 9157' } });
+  expect(field.value).toBe('482915');
+  goIn();
+  await waitFor(() => expect(bodies()[0]?.classCode).toBe('482915'));
+});
+
+test('a closed one says so, and nobody can go in or choose a language', async () => {
   await show({ closed: 'Your trainer has closed this.' });
+  expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
   expect(screen.getByRole('alert').textContent).toBe('Your trainer has closed this.');
   expect(screen.queryByRole('button', { name: 'Knock and go in' })).toBeNull();
 });

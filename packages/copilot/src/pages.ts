@@ -26,7 +26,7 @@ export const PAGES = {
 /** Pages where it is away. A test fails for a page that is in neither list. */
 export const AWAY = [
   ...['/', '/sign-in', '/activate', '/me/security', '/centre/people/invite/cards'],
-  '/visit/[id]',
+  ...['/visit/[id]', '/visit/[id]/stop', '/visit/[id]/after'],
 ] as const;
 
 const patterns = Object.keys(PAGES).map((page) => new RegExp(`^${page.replaceAll(/\[\w+\]/g, String.raw`[\w-]+`)}$`));

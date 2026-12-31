@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 /** How long until something else happens. */
 export const PATIENCE = {
@@ -80,4 +80,11 @@ export function useTouched(): boolean {
     };
   }, []);
   return touched;
+}
+
+/** The page has changed by itself, and has to be said to somebody who cannot see it. */
+export function useFocus() {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  return heading;
 }

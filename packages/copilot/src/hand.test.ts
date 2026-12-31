@@ -14,7 +14,7 @@ const WITHOUT_PAGE = [
   ...['me.giveConsent', 'me.withdrawConsent', 'me.share', 'me.export', 'me.delete'],
   ...['centres.create', 'centres.managerLink', 'grants.create', 'export.records'],
   ...['versions.decide', 'versions.publish', 'versions.suspend', 'versions.restore', 'versions.retire'],
-  ...['versions.discard', 'attempts.finish', 'attempts.abandon', 'attempts.share', 'attempts.delete'],
+  ...['versions.discard', 'attempts.share', 'attempts.delete'],
   ...['review.override', 'review.complete', 'review.completeGroup'],
 ];
 
