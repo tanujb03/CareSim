@@ -52,6 +52,7 @@ for p in pages:
             w('')
         if q['states']: w('**States**\n'); [w(f'- {x}') for x in q['states']]; w('')
         if q['notes']: w('**Notes**\n'); [w(f'- {x}') for x in q['notes']]; w('')
+        if q.get('after'): w(q['after']+'\n')
 used=sorted({r for n in ORDER for r in S[n]['spec']['data']+[c[2] for c in S[n]['spec']['controls'] if c[2]]})
 w(f'''---
 
@@ -84,6 +85,7 @@ w('''
 | 1.6 | Day 4 | PracticeThinking: over 8 seconds he looks down and stays silent. No sound and no line | No spelling of the “hmm” sounded human to Tanuj | Agreed by the lead |
 | 1.7 | Day 4 | AssignmentNew and CopilotAssign: under “Independent” stands “No hints. You can also set tries, the camera and a class code”. Their pictures are older | On a phone the settings stand below, not on the right | Agreed by the lead |
 | 1.8 | Day 4 | Elsewhere: the words for a second tab, for a tab that was closed, for bringing a visit back, for a password, for a trainer’s try-out, and for the time it started. No reason is chosen at first. The trainer sees a move of any visit they set. Its picture is older | Building it needed words that were missing. A reason that nobody gave would mislead. Design 5.4 records moves in guided visits too | Agreed by the lead |
+| 1.9 | Day 4 | What a trainee reads when abuse stops a visit, after the part Emergency. In a transcript, “These words were not kept” stands in place of the words of a real emergency, for the trainee alone | The sentence for an emergency would be wrong there. A gap without a word looks like a mistake | Agreed by the lead |
 | 1.11 | Day 8 | Practice: “Sound is off”, and “him”, “her” or “them” by figure. PracticeType: the help for each language, and what stands there when somebody types a real number or email. PracticeThinking: what is said when every AI service fails, and when no call is left today | No document had these words. “Practice is busy today” must be true. “Say it to him” is wrong for Meera | Agreed by the lead |
 ''')
 open('../README.md','w').write('\n'.join(o))
