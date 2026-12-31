@@ -4,6 +4,14 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-450 | 8 | In a review every goal has its own "Change", and every turn is shown. J and K work only where nothing else takes the key | One button for all goals, and a part of the turns | The trainer sees which result they change, and nothing unsafe is hidden behind "more" |
+| B-449 | 8 | After a review is finished, the next visit opens by itself and says "Reviewed. Asha has been told." | Back to the list each time | Two presses less for each visit |
+| B-448 | 8 | The page of a batch shows "11 reviewed, 3 by AI only, of 25 people", and "Last finished". Under five people only the counts | One sum, "14 of 25", and "Last practised" | INV-12: the two are never one number. API contract 1.26; free practice is not shown to a trainer |
+| B-447 | 8 | "Try a visit" lists the published version and the next one of each scenario, from the scenarios and their versions, with one language for the page | The library | The library has no drafts, and a trainer tries what is to be published |
+| B-446 | 8 | A trainer's first page is the list of visits that wait. A set visit leads to the review of each person, first to one that waits | The page "Me" | It is what they come for |
+| B-445 | 8 | Whatever a trainer writes in a review, reads about a visit, or has written before stays out of what the Copilot reads. Earlier comments are offered again until they sign out, and are not stored | A list of saved comments in the API | They may name a trainee. The API has no place for them |
+| B-444 | 8 | The words of a goal are kept from the Copilot on the pages of a review and of a batch | Only where a fact is written out | A goal such as "asks about the fall" names a hidden fact (INV-01) |
+| B-443 | 8 | When the answer to marking several visits is lost, the page looks in the list which of them do not wait any more | Reading the first of them | The API decides each by itself, and to read a visit counts as opening it (INV-13) |
 | B-442 | 8 | Marking a visit as reviewed deletes its start photo in the same step | A job later | Design 16.3 keeps it until then, and no longer |
 | B-441 | 8 | The numbers of a batch take the last visit of each person that says something about a goal. `share` is of the reviewed ones, for five people or more | Every visit | Whoever has learnt it since has learnt it |
 | B-440 | 8 | An assessor reads the results that the trainee has read | The trainer's | A true result can tell a fact that was never found, which an assessor does not see (API 6) |
