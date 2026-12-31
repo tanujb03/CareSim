@@ -12,7 +12,7 @@ import { saveAssignment, saveVersion } from '../../test/practice.ts';
 import { testDatabase, testServer } from '../../test/server.ts';
 import { type Minds, standIn } from './minds.ts';
 import { createMove } from './move.ts';
-import { createTurn } from './turn.ts';
+import { createTurn, TURN_TIMES } from './turn.ts';
 
 const database = await testDatabase();
 const { db } = database;
@@ -33,6 +33,9 @@ const change = (id: string, to: Partial<AttemptDoc>) => attempts().updateOne({ _
 const saved = async (id: string) => (await attempts().findOne({ _id: id })) as AttemptDoc;
 const signalsOf = (attemptId: string) => db.collection<SignalDoc>('signals').find({ attemptId }).toArray();
 const recordsOf = (id: string) => db.collection('audit').find({ action: 'attempts.move', 'target.id': id }).toArray();
+
+const turnsOf = async (attemptId: string) =>
+  (await db.collection<TurnDoc>('turns').find({ attemptId }).sort({ n: 1 }).toArray()).map(({ n }) => n);
 
 type Key = { deviceKey: string; deviceNo: number };
 const headersOf = ({ deviceKey, deviceNo }: Key) => ({ 'x-device-key': deviceKey, 'x-device-no': String(deviceNo) });
@@ -63,6 +66,34 @@ async function visiting(set: Partial<AssignmentDoc> = {}, isFree = false) {
   expect(status).toBe(201);
   const key: Key & { id: string } = answer;
   return { ...who, first, second, another, id: key.id, key };
+}
+
+/** The first phone says something, and he is still listening until `go`. */
+async function listening({ userId, centreId, id, key }: Awaited<ReturnType<typeof visiting>>) {
+  const until = Promise.withResolvers<void>();
+  const began = Promise.withResolvers<void>();
+  const minds: Minds = {
+    ...standIn(),
+    listen: async (...asked) => {
+      began.resolve();
+      await until.promise;
+      return standIn().listen(...asked);
+    },
+  };
+  const { take } = createTurn({ ...database, identity, minds });
+  const nobody = { accepted: () => undefined, cue: () => undefined, reply: () => undefined };
+  const turnId = newId();
+  const turn = take(
+    { userId, centreId, roles: ['trainee' as const] },
+    id,
+    { key: key.deviceKey, no: key.deviceNo },
+    { turnId, n: 0, text: 'asked permission', input: 'text' },
+    nobody,
+  );
+  turn.catch(() => undefined);
+  await began.promise;
+  expect((await saved(id)).claim).toBeDefined();
+  return { turn, turnId, go: until.resolve };
 }
 
 describe('INV-07: moving a visit to another device', () => {
@@ -162,39 +193,60 @@ describe('INV-07: moving a visit to another device', () => {
   });
 
   test('a turn that is under way on the old device is never saved, and the new one can say it again', async () => {
-    const { userId, centreId, second, id, key } = await visiting();
-    let go = () => {};
-    let began = () => {};
-    const waits = new Promise<void>((resolve) => {
-      go = resolve;
-    });
-    const listening = new Promise<void>((resolve) => {
-      began = resolve;
-    });
-    const minds: Minds = {
-      ...standIn(),
-      listen: async (...asked) => {
-        began();
-        await waits;
-        return standIn().listen(...asked);
-      },
-    };
-    const { take } = createTurn({ ...database, identity, minds });
-    const nobody = { accepted: () => undefined, cue: () => undefined, reply: () => expect.fail('He answered') };
-    const caller = { userId, centreId, roles: ['trainee' as const] };
-    const turnId = newId();
-    const device = { key: key.deviceKey, no: key.deviceNo };
-    const lost = take(caller, id, device, { turnId, n: 0, text: 'asked permission', input: 'text' }, nobody);
-    await listening;
-    expect((await saved(id)).claim).toBeDefined();
+    const visit = await visiting();
+    const { second, id } = visit;
+    const { turn: lost, turnId, go } = await listening(visit);
     const { answer } = await move(second, id);
     expect((await saved(id)).claim).toBeUndefined();
+    // It could have gone badly, and a move undoes it. So whoever reads Activity sees when it was.
+    expect((await recordsOf(id))[0]?.after).toEqual({ how: 'moved', reason: 'battery', device: 2, duringTurn: true });
     // The new device need not wait for the old one's minute to pass.
     expect(await speak(second, id, answer, 0, turnId)).toBe(200);
     go();
     await expect(lost).rejects.toMatchObject({ code: 'TURN_LOST' });
-    const turns = await db.collection<TurnDoc>('turns').find({ attemptId: id }).toArray();
-    expect(turns.map(({ n }) => n)).toEqual([1]);
+    expect(await turnsOf(id)).toEqual([1]);
+  });
+
+  test('a closed tab undoes nothing: the turn is saved once, and only the new key goes on after it', async () => {
+    const visit = await visiting();
+    const { first, id, key } = visit;
+    const { turn, turnId, go } = await listening(visit);
+    const { answer } = await move(first, id, { reason: 'closed_tab' });
+    expect(answer).toMatchObject({ deviceNo: 2, n: 0 });
+    expect((await saved(id)).claim).toMatchObject({ turnId });
+    // Pressed twice, or the answer was lost: his answer that is on its way is no reason for another key.
+    expect((await move(first, id)).answer.deviceKey).toBe(answer.deviceKey);
+    const say = (as: Key, n: number) =>
+      first.post(`/attempts/${id}/turns`, { turnId: newId(), n, text: 'Hello', input: 'text' }, headersOf(as));
+    expect(result(await say(key, 0))).toEqual([409, 'DEVICE_MOVED']);
+    expect(result(await say(answer, 0))).toEqual([409, 'TURN_IN_PROGRESS']);
+    go();
+    await turn;
+    expect(result(await beat(first, id, key))).toEqual([409, 'DEVICE_MOVED']);
+    expect((await beat(first, id, answer)).answer).toMatchObject({ status: 'active', n: 1 });
+    expect((await first.call('GET', `/attempts/${id}`, undefined, headersOf(answer))).answer.turns).toHaveLength(1);
+    expect((await say(answer, 1)).status).toBe(200);
+    expect(await turnsOf(id)).toEqual([1, 2]);
+    expect((await recordsOf(id)).map(({ after }) => after)).toEqual([
+      { how: 'reopened', reason: 'closed_tab', device: 2 },
+    ]);
+    expect(await signalsOf(id)).toEqual([]);
+  });
+
+  test('if that turn never comes back, the reopened tab waits no longer than its minute', async () => {
+    const visit = await visiting();
+    const { first, id } = visit;
+    const { turn: lost, go } = await listening(visit);
+    const { answer } = await move(first, id, { reason: 'closed_tab' });
+    const until = (await saved(id)).claim?.until.getTime() ?? 0;
+    expect(until - Date.now()).toBeLessThanOrEqual(TURN_TIMES.claim);
+    setNow(new Date(until - 1));
+    expect(await speak(first, id, answer, 0)).toBe(409);
+    setNow(new Date(until));
+    expect(await speak(first, id, answer, 0)).toBe(200);
+    go();
+    await expect(lost).rejects.toMatchObject({ code: 'TURN_LOST' });
+    expect(await turnsOf(id)).toEqual([1]);
   });
 
   test('what any other device is told holds not one word of the visit, nor how far it is', async () => {
@@ -220,7 +272,11 @@ describe('INV-07: moving a visit to another device', () => {
       const { answer, text } = await phone.call('GET', `/attempts/${id}`, undefined, headers);
       const own = phone === first ? { sameBrowser: true } : {};
       expect(answer).toEqual({ id, title: expect.any(String), startedAt: expect.any(String), elsewhere: true, ...own });
-      const raw = text.replaceAll(id, '').replaceAll(doc.centreId, '');
+      // Whose visit it is stands in the title, which may be told.
+      const raw = text
+        .replaceAll(id, '')
+        .replaceAll(doc.centreId, '')
+        .replace(doc.title.en ?? '', '');
       expect([...words].filter((one) => raw.includes(one))).toEqual([]);
     }
     // And once it has moved, the first one hears no more than when. It is not the last browser any more.
@@ -354,12 +410,12 @@ describe('the same request sent twice', () => {
     expect((await move(second, id)).answer.deviceNo).toBe(4);
   });
 
-  test('while its first turn is under way it is a new one too, and that turn is lost', async () => {
+  test('while its own first turn is under way it is a new one too, and that turn is still saved', async () => {
     const { second, id } = await visiting();
     await move(second, id);
-    await change(id, { claim: { token: 'token', turnId: newId(), until: new Date(Date.now() + MINUTE) } });
+    await change(id, { claim: { token: 'token', turnId: newId(), until: new Date(Date.now() + MINUTE), device: 2 } });
     expect((await move(second, id)).answer.deviceNo).toBe(3);
-    expect((await saved(id)).claim).toBeUndefined();
+    expect((await saved(id)).claim).toBeDefined();
   });
 
   test('a turn was saved at the very moment of the move: it goes on after that turn, and is still the same request', async () => {

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.20, locked** |
+| Version | **1.21, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -46,6 +46,7 @@
 | 1.18 | Day 4 | 6, 10.1 | A rule may name who answers when it has run. CHK-20 looks at that name too. The Patient gives no body cue | Two people are in the room, and the scenario decides who answers, not an AI. The cue comes from the stage and is shown before his words | Agreed by the lead |
 | 1.19 | Day 4 | 18 | Which names an AI provider never receives: the trainee's, and those of trainers and managers | It said "no names". A classmate's name that somebody says can't be told from an ordinary word | Agreed by the lead |
 | 1.20 | Day 4 | 4.1, 18 | Both safety events are listened for on every visit. The third turn with abuse stops it. The words of an emergency are not kept. `evals` may import the practice module | The design said "repeated" and gave no number. An emergency may be about the trainee's own health. What is measured has to be what runs | Agreed by the lead |
+| 1.21 | Day 8 | 9.1, 9.3 | A turn under way is still saved if the same browser opens its closed tab again. Only another device clears the claim | Closing the tab could undo a turn that went badly | Agreed by the lead |
 
 ---
 
@@ -542,7 +543,8 @@ All AI work in a turn has 45 seconds in total, less than the claim.
 |---|---|
 | Browser sends the same turn twice | One is saved; the other gets the same answer |
 | Server crashes mid-turn | Claim expires; a retry works |
-| Device moves mid-turn | Moving clears the claim, so the unfinished turn cannot be saved |
+| Another device takes over mid-turn | Moving clears the claim, so the unfinished turn cannot be saved |
+| The tab is closed mid-turn and opened again | The turn is saved once; the new key goes on after it |
 | Two tabs answer together | One claim wins; the other gets a clear error |
 | AI takes longer than the claim, and the browser has already retried | Only one of the two is saved |
 | Two devices press "Continue here" together | One ends with the key; the other gets `DEVICE_MOVED` |
@@ -575,7 +577,7 @@ During an independent attempt, detected events and scores are never sent. A comm
 | Duplicated tab | A copied tab also copies session storage, so the browser's Web Locks feature allows one tab per attempt |
 | Heartbeat | Every 15 seconds. Used for display and time-away records, not to release the key |
 | Guests | Cannot move devices; a new guest visit starts fresh |
-| Moving | "Continue here", then the PIN or password again. The key number rises, any claim is cleared, and the move is recorded with a reason. If it is the same browser reopening a closed tab, it is recorded as `reopened` and is **not** a signal. Phones close tabs by themselves |
+| Moving | "Continue here", then the PIN or password again. The key number rises. When it goes to another device, any claim is cleared, and the move is recorded with a reason. If it is the same browser reopening a closed tab, a turn under way is still saved, it is recorded as `reopened` and is **not** a signal. Phones close tabs by themselves |
 | Old device | Its next request or heartbeat gets `DEVICE_MOVED`, and it clears the conversation from the screen |
 | Any other device | The server returns only the scenario title, start time and "In progress on another device" |
 | Same device, short network drop | Nothing changes. Not a move |

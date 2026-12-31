@@ -280,10 +280,15 @@ describe('when the services run out', () => {
   });
   test('nobody can listen: nothing is saved, and no turn is used', async () => {
     const { say, history, now } = await visit({ limit: 0 });
-    await expect(say(0, 'Namaste.')).rejects.toMatchObject({ code: 'AI_BUSY' });
+    // Said only if it is true: then the page need not hope for the next minute.
+    await expect(say(0, 'Namaste.')).rejects.toMatchObject({ code: 'AI_BUSY', details: { usedUp: true } });
     expect(await history()).toEqual([]);
     expect(await now()).toMatchObject({ n: 0, spokenTurns: 0 });
     expect(await now()).not.toHaveProperty('claim');
+  });
+  test('a service that is only failing is not the same as no call left', async () => {
+    const { say } = await visit({ hears: ['away'] });
+    await expect(say(0, 'Namaste.')).rejects.toMatchObject({ code: 'AI_BUSY', details: undefined });
   });
   test('the Listener takes all of its time and still leaves enough for the reply', async () => {
     const slow = await visit({ wait: 200 });

@@ -1,0 +1,395 @@
+// @vitest-environment happy-dom
+import type { Me } from '@caresim/contracts';
+import { namedControl } from '@caresim/copilot';
+import { loadMessages } from '@caresim/lang';
+import { ControlListProvider } from '@caresim/ui';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { ME } from '../api/data.ts';
+import { Words } from '../language/words.tsx';
+import { Practice } from './practice.tsx';
+import type { Attempt, Here, Said, Visit } from './visit.ts';
+
+const went = vi.hoisted(() => [] as string[]);
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: (to: string) => went.push(to) }) }));
+/** Without the room: whatever is found here is there in plain words (INV-19). What the room is told is kept. */
+const room = vi.hoisted(() => ({ told: {} as { cue?: string; beside?: boolean } }));
+vi.mock('@caresim/scene', () => ({
+  Room: (props: typeof room.told) => {
+    room.told = props;
+    return null;
+  },
+  warmthOf: (mood: number) => mood,
+}));
+
+/** Every control that was on the page. */
+const controls = new Set<string>();
+const list = {
+  register: ({ id }: { id: string }) => {
+    controls.add(id);
+    return () => {};
+  },
+};
+
+const id = (n: number) => `0193f2a0-7777-7abc-8def-01234567890${n}`;
+const ATTEMPT: Attempt = {
+  ...{ id: id(0), kind: 'free', mode: 'guided', status: 'active', n: 0, language: 'en', mood: 2, cue: 'wary' },
+  ...{ description: 'He holds the towel and looks away.', spokenTurns: 0, briefing: 'A bath.', turns: [] },
+  opening: { text: 'No, no. No bath.', cue: 'wary' },
+  scene: { room: 'joshi_room', figures: ['joshi'], people: [{ id: 'joshi', name: 'Mr. Joshi' }] },
+  hint: 'He has not heard why you came.',
+  nudge: { afterMs: 20_000, cue: 'looks_to_window', description: 'He looks at you, then at the window.' },
+};
+const turn = (n: number, more: object = {}): Attempt['turns'][number] => ({
+  ...{ turnId: id(n), n, at: '2026-12-31T10:00:00.000Z', cue: 'looks_up', text: 'May I sit down?' },
+  ...{ reply: { text: 'Sit, then.', language: 'en' }, ...more },
+});
+
+let show: (now: Partial<Here>) => Promise<void>;
+let now: Here;
+const said: Said[] = [];
+/** What becomes of what is said. */
+let end: { saved: () => void };
+const visit = {
+  now: () => now,
+  say: (one: Said) =>
+    new Promise<void>((saved) => {
+      said.push(one);
+      end = { saved };
+    }),
+  dropBack: vi.fn(),
+  rest: vi.fn(async () => show({ resting: true, attempt: { ...now.attempt, status: 'paused' } })),
+  goBack: vi.fn(async () => show({ resting: undefined, attempt: { ...now.attempt, status: 'active' } })),
+  tryNow: vi.fn(),
+} as unknown as Visit;
+
+let isWide = false;
+async function open(attempt: Partial<Attempt> = {}) {
+  now = { at: 'here', attempt: { ...ATTEMPT, ...attempt } };
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    () => ({ matches: isWide, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList,
+  );
+  const data = new QueryClient();
+  const settings = { sound: true, sceneLevel: 'low', language: 'en' };
+  data.setQueryData(ME.queryKey, { id: 'me', settings } as unknown as Me);
+  data.setQueryDefaults(ME.queryKey, { staleTime: Number.POSITIVE_INFINITY });
+  const messages = await loadMessages('en');
+  const page = () => (
+    <QueryClientProvider client={data}>
+      <Words language="en" messages={messages}>
+        <ControlListProvider list={list}>
+          <Practice now={now} visit={visit} />
+        </ControlListProvider>
+      </Words>
+    </QueryClientProvider>
+  );
+  const { rerender } = render(page());
+  show = async (next) => {
+    now = { ...now, ...next };
+    await act(async () => rerender(page()));
+  };
+}
+beforeEach(() => {
+  vi.useFakeTimers();
+  // Only the page. What the shell asks for by itself gets no answer here.
+  vi.stubGlobal('fetch', () => new Promise(() => {}));
+  isWide = false;
+  said.length = went.length = 0;
+});
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const press = (name: string | RegExp) => act(async () => fireEvent.click(screen.getByRole('button', { name })));
+const pass = (ms: number) => act(async () => vi.advanceTimersByTimeAsync(ms));
+const field = () => screen.getByLabelText<HTMLInputElement>('What do you say?');
+const type = (value: string) => act(async () => fireEvent.change(field(), { target: { value } }));
+const key = (name: string, on: Element = document.body) => act(async () => fireEvent.keyDown(on, { key: name }));
+const DEMO = 'Demonstration content, not clinically reviewed';
+const WORDS: Said = { text: 'May I sit down?', input: 'text' };
+
+describe('while he waits for you', () => {
+  test('INV-19 what he says and does is there in plain words, and what he does is read out first', async () => {
+    await open();
+    const cue = screen.getByText('He holds the towel and looks away.');
+    const line = screen.getByText('No, no. No bath.');
+    expect(cue.compareDocumentPosition(line)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(line.closest('[aria-live=polite]')).not.toBeNull();
+    expect(screen.getByText('He has not heard why you came.')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Mr. Joshi');
+  });
+
+  test('INV-11 every control of the page is closed to the Copilot', async () => {
+    controls.clear();
+    await open();
+    await press('Type');
+    await press('Take a break');
+    await press('A real person needs help now');
+    expect(controls.size).toBe(11);
+    for (const name of controls) expect(namedControl(name)?.closed, name).toBe(true);
+  });
+
+  test('INV-20 every view says that nobody has reviewed this', async () => {
+    await open();
+    expect(screen.getByText(DEMO)).toBeTruthy();
+    await show({ saying: { said: WORDS } });
+    expect(screen.getByText(DEMO)).toBeTruthy();
+    await show({ saying: undefined });
+    await press('Type');
+    expect(screen.getByText(DEMO)).toBeTruthy();
+    await press('Take a break');
+    expect(screen.getByText(DEMO)).toBeTruthy();
+    cleanup();
+    await open({ status: 'completed', turns: [turn(1)] });
+    expect(screen.getByText(DEMO)).toBeTruthy();
+  });
+
+  test('two minutes of silence: he moves once, says nothing, and nothing is sent', async () => {
+    await open();
+    await pass(19_000);
+    expect(room.told.cue).toBe('wary');
+    await pass(101_000);
+    expect(room.told.cue).toBe('looks_to_window');
+    expect(screen.getByText('He looks at you, then at the window.')).toBeTruthy();
+    expect(document.querySelectorAll('.line')).toHaveLength(1);
+    expect(screen.getByText('No, no. No bath.')).toBeTruthy();
+    expect(said).toEqual([]);
+  });
+
+  test('somebody who types is not silent', async () => {
+    await open();
+    await press('Type');
+    for (const text of ['M', 'Ma', 'May', 'May I']) {
+      await type(text);
+      await pass(15_000);
+    }
+    expect(room.told.cue).toBe('wary');
+  });
+
+  test('"him", "her" or "them" follows the figure', async () => {
+    isWide = true;
+    const scene = (...figures: string[]) => ({ scene: { ...ATTEMPT.scene, figures } });
+    for (const [figures, who, level] of [
+      [['joshi'], 'him', 'his'],
+      [['fernandes'], 'her', 'her'],
+      [['meera', 'mother'], 'them', 'their'],
+    ] as const) {
+      await open(scene(...figures));
+      expect(screen.getByRole('button', { name: `Say it to ${who}` })).toBeTruthy();
+      expect(screen.getByRole('button', { name: `Come down to ${level} level` })).toBeTruthy();
+      cleanup();
+    }
+  });
+});
+
+describe('saying something', () => {
+  test('on a phone the field opens with the focus, and closes once it is said', async () => {
+    await open();
+    await press('Type');
+    expect(document.activeElement).toBe(field());
+    await type('May I sit down?');
+    await press('Say it to him');
+    expect(said).toEqual([WORDS]);
+    expect(screen.queryByLabelText('What do you say?')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Type' }));
+  });
+
+  test('on a laptop the field stays, and one may write on while he thinks', async () => {
+    isWide = true;
+    await open();
+    await type('May I sit down?');
+    await act(async () => fireEvent.submit(field()));
+    await show({ saying: { said: WORDS } });
+    expect(screen.getByText('May I sit down?')).toBeTruthy();
+    await type('Or shall I');
+    await act(async () => fireEvent.submit(field()));
+    expect(said).toEqual([WORDS]);
+    expect(field().value).toBe('Or shall I');
+  });
+
+  test('INV-08 words that could not be said come back into the field, with the reason and what was typed since', async () => {
+    isWide = true;
+    await open();
+    await type('May I sit down?');
+    await act(async () => fireEvent.submit(field()));
+    expect(field().value).toBe('');
+    await type('Or');
+    await show({ back: { text: 'May I sit down?', error: new Error('no') } });
+    expect(field().value).toBe('May I sit down? Or');
+    expect(screen.getByRole('alert')).toBeTruthy();
+    await type('');
+    expect(visit.dropBack).toHaveBeenCalled();
+  });
+
+  test('INV-08 words kept from before the page was loaded again open the field on a phone, without a fault', async () => {
+    await open();
+    await show({ back: { text: 'May I sit down?' } });
+    expect(field().value).toBe('May I sit down?');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  test('INV-08 his answer is shown only with the turn that is saved, and slides in', async () => {
+    await open();
+    await show({ saying: { said: WORDS } });
+    expect(document.querySelector('.line')).toBeNull();
+    await show({ saying: undefined, attempt: { ...now.attempt, n: 1, turns: [turn(1)] } });
+    expect(document.querySelector('.line--arriving')?.textContent).toContain('Sit, then.');
+  });
+
+  test('what looks like a real number is not sent at first, and is sent at the second press', async () => {
+    isWide = true;
+    await open();
+    await type('Call me on 98200 12345.');
+    await press('Say it to him');
+    expect(said).toEqual([]);
+    expect(screen.getByRole('alert').textContent).toContain('This looks like a real phone number');
+    expect(document.activeElement).toBe(field());
+    // Another number is another question.
+    await type('Call me on 98200 99999.');
+    expect(screen.queryByRole('alert')).toBeNull();
+    await press('Say it to him');
+    expect(said).toEqual([]);
+    await press('Say it to him');
+    expect(said).toEqual([{ text: 'Call me on 98200 99999.', input: 'text' }]);
+  });
+});
+
+describe('waiting for his answer', () => {
+  const told = () => [...document.querySelectorAll('.visit-told')].map(({ textContent }) => textContent).join('');
+  test('he looks down after 8 seconds and says nothing. After 15 the page tells the truth. Never a spinner', async () => {
+    await open();
+    await show({ saying: { said: WORDS } });
+    await pass(7900);
+    expect(room.told.cue).toBe('wary');
+    await pass(200);
+    expect(room.told.cue).toBe('looks_down');
+    expect(screen.getByText('Mr. Joshi looks down.')).toBeTruthy();
+    expect([document.querySelector('.line'), told()]).toEqual([null, '']);
+    await pass(7000);
+    expect(told()).toBe('Taking a moment. Your message is safe.');
+    await pass(60_000);
+    expect(told()).toBe('Taking a moment. Your message is safe.');
+  });
+
+  test('each trouble has its own words, and only services that fail for a minute get "Try again"', async () => {
+    await open();
+    await show({ saying: { said: WORDS, trouble: 'noConnection' } });
+    expect(told()).toBe('Reconnecting');
+    await show({ saying: { said: WORDS, trouble: 'cannotSave' } });
+    expect(told()).toBe('We can’t save right now.');
+    await show({ saying: { said: WORDS, trouble: 'usedUp' } });
+    expect(told()).toBe('Practice is busy today.');
+    await show({ saying: { said: WORDS, trouble: 'aiFails' } });
+    await pass(30_000);
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    await pass(31_000);
+    await press('Try again');
+    expect(visit.tryNow).toHaveBeenCalledOnce();
+  });
+
+  test('a break begins at once, also in the middle of it', async () => {
+    await open();
+    await show({ saying: { said: WORDS, trouble: 'noConnection' } });
+    await press('Break');
+    expect(visit.rest).toHaveBeenCalledOnce();
+    expect(document.activeElement?.textContent).toBe('Take your time');
+    expect(told()).toBe('Reconnecting');
+    await press('Go back to him');
+    expect(screen.getByRole('button', { name: 'Type' })).toBeTruthy();
+  });
+});
+
+describe('his level', () => {
+  test('the button and the arrow down are the same, and one can stand up again', async () => {
+    await open();
+    await press('Come down to his level');
+    expect(said).toEqual([{ body: [{ event: 'came_to_level', source: 'button' }] }]);
+    await show({ saying: { said: said[0] as Said } });
+    expect(room.told.beside).toBe(true);
+    // He is not silent for it: what he said last stays.
+    expect(screen.getByText('No, no. No bath.')).toBeTruthy();
+    const came = turn(1, { text: undefined, reply: undefined, body: said[0]?.body });
+    await show({ saying: undefined, attempt: { ...now.attempt, n: 1, turns: [came] } });
+    await key('ArrowDown');
+    expect(said).toHaveLength(1);
+    await press('Stand up');
+    expect(room.told.beside).toBe(false);
+    await act(async () => end.saved());
+    await key('ArrowDown');
+    expect(said.at(-1)).toEqual({ body: [{ event: 'came_to_level', source: 'key' }] });
+  });
+
+  test('keys do nothing to somebody who is typing', async () => {
+    isWide = true;
+    await open();
+    await type('b');
+    await key('b', field());
+    await key('ArrowDown', field());
+    expect([said, vi.mocked(visit.rest).mock.calls]).toEqual([[], []]);
+    await key('b');
+    expect(visit.rest).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the end', () => {
+  test('the light holds for 2 seconds, then the conversation is there and a way home', async () => {
+    await open({ n: 1, turns: [turn(1)] });
+    await show({ attempt: { ...now.attempt, status: 'completed', endedAs: 'good' } });
+    await pass(1900);
+    expect(screen.queryByRole('link', { name: 'Go home' })).toBeNull();
+    await pass(200);
+    expect(screen.getByRole('link', { name: 'Go home' })).toBeTruthy();
+    expect(screen.getByText('Sit, then.')).toBeTruthy();
+  });
+
+  test('a real emergency: the page stops at once, says what to do, and calls 112', async () => {
+    await open();
+    await show({
+      attempt: { ...now.attempt, status: 'stopped', turns: [turn(1, { text: undefined, wordsNotKept: true })] },
+    });
+    expect(screen.getByText(/This is a practice tool and cannot help/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Call 112' }).getAttribute('href')).toBe('tel:112');
+    expect(screen.queryByText('Sit, then.')).toBeNull();
+  });
+
+  test('words that hurt: no number to call, and for a set visit that the trainer is told', async () => {
+    await open({ status: 'stopped', turns: [turn(1)] });
+    expect(screen.queryByRole('link', { name: 'Call 112' })).toBeNull();
+    expect(screen.queryByText(/Your trainer is told/)).toBeNull();
+    cleanup();
+    await open({ status: 'stopped', kind: 'assigned', turns: [turn(1)] });
+    expect(screen.getByText(/Your trainer is told that it stopped/)).toBeTruthy();
+  });
+
+  test('the way to real help is on the break', async () => {
+    await open({ status: 'paused' });
+    await press('A real person needs help now');
+    expect(screen.getByRole('link', { name: 'Call 112' }).getAttribute('href')).toBe('tel:112');
+  });
+
+  test('leaving pauses first, and then goes home', async () => {
+    await open();
+    await press('Leave the visit');
+    expect(visit.rest).toHaveBeenCalledOnce();
+    expect(went).toEqual(['/']);
+  });
+
+  test('without a network the first press stays with what is not saved, and the second one goes', async () => {
+    await open();
+    await show({ saying: { said: WORDS, trouble: 'noConnection' } });
+    vi.mocked(visit.rest).mockImplementationOnce(async () => {
+      await show({ resting: true });
+      return new Promise(() => {});
+    });
+    await press('Leave the visit');
+    await pass(3100);
+    expect(went).toEqual([]);
+    expect(screen.getByText('Reconnecting')).toBeTruthy();
+    await press('Stop for today');
+    expect(went).toEqual(['/']);
+  });
+});

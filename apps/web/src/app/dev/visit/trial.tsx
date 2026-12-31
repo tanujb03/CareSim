@@ -1,4 +1,5 @@
 'use client';
+import { LANGUAGES } from '@caresim/lang';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { useSend } from '../../../api/data.ts';
@@ -6,7 +7,7 @@ import { newId } from '../../../api/new-id.ts';
 import { SignedIn } from '../../../shell/signed-in.tsx';
 import { deviceKeys } from '../../../visit/device-keys.ts';
 import { Said } from '../../../visit/said.tsx';
-import type { Attempt, Visit } from '../../../visit/visit.ts';
+import type { Here, Visit } from '../../../visit/visit.ts';
 import { VisitFrame } from '../../../visit/visit-frame.tsx';
 
 export function VisitTrial() {
@@ -15,11 +16,7 @@ export function VisitTrial() {
     <SignedIn>
       {() => (
         <main className="wall flex min-h-dvh flex-col">
-          {id ? (
-            <VisitFrame id={id}>{(attempt, visit) => <Talk attempt={attempt} visit={visit} />}</VisitFrame>
-          ) : (
-            <Begin />
-          )}
+          {id ? <VisitFrame id={id}>{(now, visit) => <Talk now={now} visit={visit} />}</VisitFrame> : <Begin />}
         </main>
       )}
     </SignedIn>
@@ -29,12 +26,14 @@ export function VisitTrial() {
 function Begin() {
   const send = useSend();
   const router = useRouter();
+  const asked = useSearchParams().get('language');
+  const language = LANGUAGES.find((one) => one === asked) ?? 'en';
   const [scenarioId, setScenario] = useState('');
   const [problem, setProblem] = useState('');
   const begin = async (event: FormEvent) => {
     event.preventDefault();
     try {
-      const started = await send('attempts.start', { body: { id: newId(), kind: 'free', language: 'en', scenarioId } });
+      const started = await send('attempts.start', { body: { id: newId(), kind: 'free', language, scenarioId } });
       deviceKeys.keep(started.id, started);
       router.replace(`/dev/visit?id=${started.id}`);
     } catch (error) {
@@ -54,7 +53,7 @@ function Begin() {
   );
 }
 
-function Talk({ attempt, visit }: { attempt: Attempt; visit: Visit }) {
+function Talk({ now: { attempt, saying }, visit }: { now: Here; visit: Visit }) {
   const [text, setText] = useState('');
   const [state, setState] = useState('quiet');
   const say = async (event: FormEvent) => {
@@ -71,7 +70,7 @@ function Talk({ attempt, visit }: { attempt: Attempt; visit: Visit }) {
   return (
     <>
       <p className="px-4 pt-6">
-        Turn {attempt.n}, {attempt.status}. <output>{state}</output>
+        Turn {attempt.n}, {attempt.status}. <output>{saying?.trouble ?? state}</output>
       </p>
       <Said attempt={attempt} />
       <form className="grid justify-items-start gap-4 px-4" onSubmit={say}>

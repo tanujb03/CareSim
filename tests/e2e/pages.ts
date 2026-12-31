@@ -65,7 +65,10 @@ const VISIT = '0193f2a0-7777-7abc-8def-012345678901';
 const STARTED = '2026-12-24T10:40:00.000Z';
 const ELSEWHERE = { id: VISIT, title: 'The bath', startedAt: STARTED, elsewhere: true };
 const HERE = {
-  ...{ id: VISIT, kind: 'free', mode: 'free', status: 'active', n: 1, language: 'en', mood: 2, cue: 'wary' },
+  ...{ id: VISIT, kind: 'free', mode: 'guided', status: 'active', n: 1, language: 'en', mood: 2, cue: 'wary' },
+  ...{ description: 'He holds the towel and looks away.', briefing: 'A bath.', hint: 'Say why you came.' },
+  opening: { text: 'No, no. No bath.', cue: 'wary' },
+  scene: { room: 'joshi_room', figures: ['joshi'], people: [{ id: 'joshi', name: 'Mr. Joshi' }] },
   ...{ spokenTurns: 1, turns: [{ turnId: VISIT, n: 1, at: STARTED, text: 'May I come in?', cue: 'wary' }] },
 };
 /** A visit with an answer of our own. The real ones are in ../visit. */
@@ -131,19 +134,53 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
     },
     'on this device': async (page) => {
       await openVisit(page, HERE);
-      await page.getByText('May I come in?').waitFor();
+      await page.getByText('Say why you came.').waitFor();
+    },
+    'typing what looks like a real number': async (page) => {
+      await openVisit(page, HERE);
+      const open = page.getByRole('button', { name: 'Type' });
+      // On a laptop the field is there already.
+      await page.getByRole('button', { name: 'Leave the visit' }).waitFor();
+      if (await open.isVisible()) await open.click();
+      await page.getByLabel('What do you say?').fill('Call 98200 12345.');
+      await page.getByRole('button', { name: 'Say it to him' }).click();
+      await page.getByText('This looks like a real phone number').waitFor();
+    },
+    'without a connection, in the middle of a turn': async (page) => {
+      await page.route('**/api/v1/attempts/*/turns', (route) => route.abort());
+      await openVisit(page, HERE);
+      await page.getByRole('button', { name: 'Come down to his level' }).waitFor();
+      const open = page.getByRole('button', { name: 'Type' });
+      if (await open.isVisible()) await open.click();
+      await page.getByLabel('What do you say?').fill('May I sit down?');
+      await page.getByRole('button', { name: 'Say it to him' }).click();
+      await page.getByText('Reconnecting').waitFor();
+    },
+    'on a break, with the way to real help': async (page) => {
+      await openVisit(page, { ...HERE, status: 'paused' });
+      await page.getByRole('button', { name: 'A real person needs help now' }).click();
+      await page.getByRole('link', { name: 'Call 112' }).waitFor();
+    },
+    'at its end': async (page) => {
+      await openVisit(page, { ...HERE, status: 'completed' });
+      await page.getByRole('link', { name: 'Go home' }).waitFor();
+    },
+    'stopped for a real emergency': async (page) => {
+      const stopped = { ...HERE.turns[0], text: undefined, wordsNotKept: true };
+      await openVisit(page, { ...HERE, status: 'stopped', turns: [stopped] });
+      await page.getByRole('link', { name: 'Call 112' }).waitFor();
     },
     'after it moved away': async (page) => {
       const moved = { code: 'DEVICE_MOVED', message: '', retry: 'no', requestId: 'x', details: { at: STARTED } };
       await page.route('**/api/v1/attempts/*/heartbeat', (route) => route.fulfill({ status: 409, json: moved }));
       await openVisit(page, HERE);
-      await page.getByText('May I come in?').waitFor();
+      await page.getByText('Say why you came.').waitFor();
       await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
       await page.getByRole('heading', { name: /^This visit moved to another device at / }).waitFor();
     },
     'in another tab': async (page) => {
       await openVisit(page, HERE);
-      await page.getByText('May I come in?').waitFor();
+      await page.getByText('Say why you came.').waitFor();
       const first = await page.context().newPage();
       await first.goto('/sign-in');
       // The other tab takes the visit as soon as this one lets go of it.

@@ -24,7 +24,8 @@ import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { newToken } from '../../keyed.ts';
 import { CLOSING, deviceMoved, isActiveDevice, isClaimed, isOpen, notClaimed } from './attempts.ts';
-import type { Minds, Moment } from './minds.ts';
+import { createHints } from './hint.ts';
+import { type Minds, type Moment, NoCallLeft } from './minds.ts';
 import { neutralFor } from './neutral.ts';
 import { speakerOf } from './patient.ts';
 import type { PracticeParts } from './service.ts';
@@ -78,6 +79,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
   const centres = scoped(db, 'centres');
   const batches = scoped(db, 'batches');
   const messages = createMessages(db);
+  const hintFor = createHints(db);
 
   /** The same words and movements. An ID that comes back with others is not the same turn. */
   const isSame = (turn: TurnDoc, asked: TurnInput) =>
@@ -106,7 +108,8 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
         ...(asked.text === undefined ? [hasStoodStill()] : []),
       ],
     };
-    const mine = { token: newToken(), turnId: asked.turnId, until: new Date(now().getTime() + times.claim) };
+    const until = new Date(now().getTime() + times.claim);
+    const mine = { token: newToken(), turnId: asked.turnId, until, device: device.no };
     const doc = await attempts.noteIf(scopes.self(caller), _id, ask, { claim: mine });
     return doc && { ...doc, claim: mine };
   }
@@ -208,8 +211,8 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
     const heard =
       text === undefined
         ? []
-        : await inTime(minds.listen(listening, signal), signal).catch(() => {
-            throw new ApiError('AI_BUSY');
+        : await inTime(minds.listen(listening, signal), signal).catch((error) => {
+            throw new ApiError('AI_BUSY', error instanceof NoCallLeft ? { details: { usedUp: true } } : {});
           });
     const proven = keepProven(listening.text, heard);
     if (proven.some((one) => one.event === EMERGENCY && one.from === 'words' && one.certainty === 'clear'))
@@ -257,7 +260,8 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
 
   /**
    * Step 7: "Save in a transaction: add the turn, update the attempt. Succeeds only if the claim token still matches."
-   * Moving, giving up and a pause take the claim away, so nothing unfinished is saved after them.
+   * Another device, giving up and a pause take the claim away, so nothing unfinished is saved after them. A tab that
+   * was closed and opened again leaves it: closing it is no way to undo what went badly.
    */
   async function save(caller: Session, doc: Claimed, turn: NewTurn, endedAs: AttemptDoc['endedAs']): Promise<TurnDoc> {
     const time = now();
@@ -299,11 +303,26 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
     await messages.send(caller, batch?.trainerIds ?? [], { kind: 'visit_stopped', values, link }, { session });
   }
 
+  /** A saved turn as the page shows it, with the hint that follows it. After the last turn there is nothing left to do. */
+  async function toldTo(caller: Session, content: VersionDoc['content'], doc: AttemptDoc, turn: TurnDoc) {
+    const shown = liveTurn(turn, content, doc.language);
+    if (turn.closes) return shown;
+    const all = await turns.list(await scopes.attempt(caller, doc._id), { attemptId: doc._id });
+    const soFar = all.filter(({ n }) => n <= turn.n);
+    const hint = await hintFor(caller, doc, content, soFar);
+    return { ...shown, ...(hint === undefined ? {} : { hint }) };
+  }
+
   /** Step 8: "Send the reply." Only what is saved is ever sent (INV-08), so this takes a saved turn and nothing else. */
-  async function send({ content }: VersionDoc, doc: AttemptDoc, turn: TurnDoc, to: TurnListener): Promise<void> {
-    const { language } = doc;
+  async function send(
+    caller: Session,
+    { content }: VersionDoc,
+    doc: AttemptDoc,
+    turn: TurnDoc,
+    to: TurnListener,
+  ): Promise<void> {
     to.reply({
-      turn: liveTurn(turn, content, language),
+      turn: await toldTo(caller, content, doc, turn),
       ended: endedAs(content, turn.state) ?? null,
       closed: turn.closes,
       ...(turn.stop ? { safetyStop: await stopMessage(doc, turn.stop) } : {}),
@@ -325,7 +344,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
       const again = (saved: TurnDoc) => {
         to.accepted(saved.turnId);
         to.cue(cueOf(version.content, saved.state, before.language));
-        return send(version, before, saved, to);
+        return send(caller, version, before, saved, to);
       };
       if (await savedTurn(caller, id, asked.turnId)) {
         const saved = await whyNot(caller, id, device, asked);
@@ -376,7 +395,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
         if (toApiError(error).code !== 'DB_UNAVAILABLE') await freed;
         throw error;
       }
-      await send(version, doc, turn, to); // 8
+      await send(caller, version, doc, turn, to); // 8
     },
 
     /** For a page whose stream broke off (API 9.2). "Not found" means: send the same turn again. */
@@ -385,7 +404,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
       if (!isActiveDevice(doc, device)) throw deviceMoved(doc);
       const turn = await savedTurn(caller, id, turnId);
       if (!turn) throw new ApiError(isClaimed(doc) && doc.claim?.turnId === turnId ? 'TURN_IN_PROGRESS' : 'NOT_FOUND');
-      return liveTurn(turn, (await versions.get(scopes.centre(caller), doc.versionId)).content, doc.language);
+      return toldTo(caller, (await versions.get(scopes.centre(caller), doc.versionId)).content, doc, turn);
     },
   };
 }

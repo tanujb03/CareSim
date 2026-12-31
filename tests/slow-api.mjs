@@ -8,7 +8,7 @@ import { createHandlers } from '../apps/api/dist/handlers.js';
 import { createLimiter, memoryCounts, savedCounts } from '../apps/api/dist/http/limits.js';
 import { createLog } from '../apps/api/dist/http/log.js';
 import { createIdentity } from '../apps/api/dist/modules/identity/service.js';
-import { standIn } from '../apps/api/dist/modules/practice/minds.js';
+import { NoCallLeft, standIn } from '../apps/api/dist/modules/practice/minds.js';
 import { readSettings } from '../apps/api/dist/settings.js';
 
 const settings = readSettings(process.env);
@@ -17,7 +17,28 @@ const db = client.db(settings.MONGODB_DB);
 const { SESSION_SECRET: session, CSRF_SECRET: csrf, FINGERPRINT_SECRET: fingerprint } = settings;
 const counts = { short: memoryCounts(), long: savedCounts(system(db, 'limits')) };
 const identity = createIdentity({ client, db, keys: { session, csrf, fingerprint }, counts });
-const minds = standIn({ delay: Number(process.env.STAND_IN_DELAY) });
+const minds = slower(standIn({ delay: Number(process.env.STAND_IN_DELAY) }));
+
+/**
+ * "think 12" in what is said: he takes 12 seconds longer to understand it. "nobody there": every service fails.
+ * "none left": no call is left on this day, and the next day begins 15 seconds later.
+ */
+function slower(quick) {
+  let nextDay;
+  return {
+    ...quick,
+    async listen(heard, signal) {
+      const [, seconds] = /think (\d+)/.exec(heard.text) ?? [];
+      if (seconds) await new Promise((later) => setTimeout(later, Number(seconds) * 1000));
+      if (heard.text.includes('nobody there')) throw new Error('Nobody could listen');
+      if (heard.text.includes('none left')) {
+        nextDay ??= Date.now() + 15_000;
+        if (Date.now() < nextDay) throw new NoCallLeft();
+      }
+      return quick.listen(heard, signal);
+    },
+  };
+}
 
 createApp({
   handlers: createHandlers({ client, db, identity, minds }),

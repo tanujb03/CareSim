@@ -62,6 +62,22 @@ export const CONTROLS = {
   'elsewhere.secret': { risk: 'safe', closed: true },
   'elsewhere.move': { route: 'attempts.move', risk: 'safe', closed: true },
 
+  // Nothing of a visit is shown to the Copilot, and on an independent one it is not there at all.
+  'practice.leave': { risk: 'safe', closed: true },
+  'practice.sound': { route: 'me.update', risk: 'safe', closed: true },
+  'practice.comeDown': { route: 'attempts.turn', risk: 'safe', closed: true },
+  'practice.standUp': { risk: 'safe', closed: true },
+  'practice.type': { risk: 'safe', closed: true },
+  'practice.words': { risk: 'safe', closed: true, holds: 'words' },
+  'practice.say': { route: 'attempts.turn', risk: 'safe', closed: true },
+  'practice.break': { route: 'attempts.pause', risk: 'safe', closed: true },
+  'practice.goBack': { route: 'attempts.resume', risk: 'safe', closed: true },
+  'practice.stopToday': { risk: 'safe', closed: true },
+  'practice.again': { route: 'attempts.turn', risk: 'safe', closed: true },
+  'practice.realPerson': { risk: 'safe', closed: true },
+  'practice.call': { risk: 'safe', closed: true },
+  'practice.home': { risk: 'safe', closed: true },
+
   'messages.back': { risk: 'safe' },
   'messages.readAll': { route: 'notifications.read', risk: 'change' },
   'messages.open': { route: 'notifications.read', risk: 'safe', holds: 'words' },

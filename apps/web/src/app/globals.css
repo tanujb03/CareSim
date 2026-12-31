@@ -302,3 +302,241 @@ html:has(.foot-bar) {
   border: var(--rule-2) solid var(--edge);
   border-radius: var(--radius-field);
 }
+
+/*
+ * A visit, from docs/05-screens/html/screens.css and the pictures of Practice (390 by 844) and PracticeLaptop (1280 by
+ * 800). The parts of the height are measured there: his room ends at 520 of 844, and his strip lies over that edge.
+ */
+.visit {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color: var(--ink);
+}
+.visit-room {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 61.6dvh;
+  overflow: hidden;
+  transition: translate var(--time-open) var(--ease-rest);
+}
+.visit-top {
+  position: absolute;
+  z-index: 2;
+  inset: var(--space-4) var(--space-4) auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: space-between;
+  pointer-events: none;
+}
+.visit-top > *,
+.visit-top-right > * {
+  pointer-events: auto;
+}
+.visit-top-right {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.visit-top .btn {
+  background-color: var(--wall-soft);
+}
+/* Whatever is long grows upwards and covers a little more of his room, never of the bar. */
+.visit-words {
+  position: absolute;
+  inset: auto 0 var(--dado-phone);
+  display: flex;
+  flex-direction: column;
+}
+/* A very long line is read by scrolling in its strip, so that his name, the buttons and the bar stay where they are. */
+.visit-below {
+  flex: none;
+}
+.visit-strip,
+.visit-strip > .line {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.visit-strip .spoken {
+  overflow: auto;
+}
+.visit[data-view="talking"] .visit-words {
+  max-height: calc(100% - var(--dado-phone) - var(--target) - var(--space-12));
+}
+.visit[data-view="typing"] .visit-strip .spoken {
+  max-height: 5lh;
+}
+.visit[data-cramped] .visit-strip .spoken {
+  max-height: 3lh;
+}
+.visit-below {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-height: calc(38.4dvh - var(--dado-phone));
+  padding: var(--space-6) var(--space-4) var(--space-3);
+  background: inherit;
+}
+.visit[data-view="talking"] .visit-below {
+  background: var(--wall);
+}
+.visit-strip:not(:empty) {
+  order: -1;
+}
+.visit-strip > .line {
+  z-index: 1;
+  margin: 0 var(--space-4) calc(-1 * var(--space-8));
+}
+.visit-words:has(.line) .visit-below {
+  padding-top: var(--space-12);
+}
+.visit-below .mine {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.visit-hint {
+  display: flex;
+  gap: var(--space-2);
+}
+.visit-told:not(:has(button)) > p:empty {
+  display: none;
+}
+.visit-told {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  align-items: center;
+}
+.visit-bar {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-evenly;
+  height: var(--dado-phone);
+  padding: 0 var(--space-4);
+}
+
+/* Typing on a phone: his words stand on his room, right above what one types, also above the keyboard. */
+.visit-sheet {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 0;
+  display: grid;
+  gap: var(--space-3);
+  max-height: 100%;
+  overflow: auto;
+  padding: var(--space-6) var(--space-4);
+  background: var(--slate);
+  border-top: var(--rule-4) solid var(--wall-line);
+}
+.visit-sheet .field {
+  max-width: none;
+}
+.visit[data-view="typing"] {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.visit[data-view="typing"] :is(.visit-words, .visit-sheet) {
+  position: relative;
+  inset: auto;
+}
+/* On a small phone the lower end of the sheet has to be scrolled to, and never his name and words. */
+.visit[data-view="typing"] .visit-words {
+  flex: none;
+  padding-top: var(--space-6);
+}
+.visit[data-view="typing"] .visit-below {
+  display: contents;
+}
+.visit[data-view="typing"] .visit-strip > .line {
+  margin-bottom: var(--space-8);
+}
+.visit[data-cramped] .visit-room {
+  translate: 0 -24%;
+}
+.visit[data-cramped] .visit-strip > .line {
+  margin-bottom: var(--space-3);
+}
+.visit[data-cramped] .visit-sheet {
+  padding-block: var(--space-3);
+}
+.visit[data-cramped] .visit-sheet textarea {
+  height: calc(2lh + var(--space-6));
+}
+.visit-real {
+  color: var(--kumkum);
+}
+.visit-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--wall-soft);
+  opacity: 0.6;
+}
+
+/* On a laptop he is seen whole. The strip lies beside him, never over his face or hands. */
+.visit[data-view="wide"] .visit-room {
+  height: auto;
+  bottom: var(--talk-bar-wide);
+}
+.visit[data-view="wide"] .visit-words {
+  inset: calc(var(--target) + var(--space-8)) var(--space-4) calc(var(--talk-bar-wide) + var(--space-3)) 55%;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+/* It begins below his face. What is long pushes it up. */
+.visit[data-view="wide"] .visit-words::before {
+  content: "";
+  order: -2;
+  flex: 0 1000 38%;
+}
+.visit[data-view="wide"] .visit-below {
+  min-height: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--wall-soft);
+  border-radius: var(--radius-field);
+}
+.visit[data-view="wide"] .visit-strip > .line {
+  margin: 0;
+}
+.visit[data-view="wide"] .visit-sheet {
+  inset: auto auto 0 50%;
+  width: min(100%, var(--width-text));
+  translate: -50%;
+}
+.visit-bar--wide {
+  align-items: flex-end;
+  height: auto;
+  min-height: var(--talk-bar-wide);
+  padding: var(--space-3) var(--space-12);
+}
+.visit-bar--wide .field {
+  flex: 1;
+  max-width: none;
+}
+.visit-bar--wide .field input {
+  color: var(--on-dado);
+  background: var(--dado-deep);
+  border-color: var(--on-dado-soft);
+}
+.visit-bar--wide .field .wrong {
+  color: var(--on-dado);
+}
+
+/* A low window, or letters twice as big: one thing below the other, and the page scrolls. */
+@media (max-height: 560px) and (max-width: 759px) {
+  .visit[data-view="talking"] {
+    overflow: auto;
+  }
+  .visit[data-view="talking"] :is(.visit-room, .visit-words, .visit-bar) {
+    position: relative;
+    inset: auto;
+    max-height: none;
+  }
+}

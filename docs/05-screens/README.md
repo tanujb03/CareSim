@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 05, Screens |
-| Version | **1.10, locked.** Approved by Tanuj. Changes are listed at the end |
+| Version | **1.11, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | Day 0, by Claude |
 | Built from | `../01-product-spec.md`, `../02-system-design.md`, `../03-api-contract.md`, `../04-design-system.md` |
 | Authority | For what is on each screen and its words. For behaviour, `02-system-design.md` wins; for looks, `04-design-system.md` |
@@ -563,6 +563,8 @@
 - He says it again: press his paper strip
 - He looks at you when you say nothing for a while (nudge)
 - Low level: still pictures, cross-faded
+- Sound off: the button says “Sound is off”, with the crossed-out loudspeaker
+- For Mr. Joshi the buttons and lines say “him”, for Meera, her mother and Mrs. Fernandes “her”, for two people in the room “them”. It follows the figure
 
 **Notes**
 
@@ -627,6 +629,8 @@
 - Over 8 s: he looks down and stays silent. No sound and no line
 - Connection lost: asks for the saved turn; if it was never saved, sends it again with the same ID
 - AI busy: a prepared line is used and the turn still counts
+- Every AI service fails: “Taking a moment. Your message is safe.” stays, and after a minute there is “Try again”
+- No AI call is left today: “Practice is busy today.”, at once
 
 **Notes**
 
@@ -685,6 +689,8 @@
 **States**
 
 - Pasted text is recorded in independent visits only, and the trainee was told
+- The help follows the language of the visit. Hindi: “Hindi, English letters, or both”. Marathi: “Marathi, English letters, or both”. English: none
+- The words hold what looks like a phone number, an ID number or an email. Nothing is sent, and under the field stands: “This looks like a real phone number, ID number or email. Please take it out. If you leave it in, it is hidden before anything is saved.” The next press sends
 
 **Notes**
 
@@ -2051,3 +2057,4 @@
 | 1.8 | Day 4 | Elsewhere: the words for a second tab, for a tab that was closed, for bringing a visit back, for a password, for a trainer’s try-out, and for the time it started. No reason is chosen at first. The trainer sees a move of any visit they set. Its picture is older | Building it needed words that were missing. A reason that nobody gave would mislead. Design 5.4 records moves in guided visits too | Agreed by the lead |
 | 1.9 | Day 4 | What a trainee reads when abuse stops a visit, after the part Emergency. In a transcript, “These words were not kept” stands in place of the words of a real emergency, for the trainee alone | The sentence for an emergency would be wrong there. A gap without a word looks like a mistake | Agreed by the lead |
 | 1.10 | Day 8 | Scenarios: the menu asks why for pausing and starting again. Retiring and throwing away say what happens. StudioCheck: the page has a sentence for every code. They stand in the word pack. The words for no scenarios yet, for a small screen, and under what a person is like | Their routes take no reason. A new centre has no example to begin with. What an author writes goes to the AI service as it is | Agreed by the lead |
+| 1.11 | Day 8 | Practice: “Sound is off”, and “him”, “her” or “them” by figure. PracticeType: the help for each language, and what stands there when somebody types a real number or email. PracticeThinking: what is said when every AI service fails, and when no call is left today | No document had these words. “Practice is busy today” must be true. “Say it to him” is wrong for Meera | Agreed by the lead |
