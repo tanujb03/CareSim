@@ -2,7 +2,7 @@ import type { RouteId } from '@caresim/contracts';
 import { ROUTE_IDS, ROUTES } from '@caresim/contracts';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { Doc } from '../../data/demo.ts';
-import { addGuestCentre, GUEST_SCENARIO, guestPerson } from '../../data/guest-centre.ts';
+import { addGuestCentre, forgetGuest, GUEST_SCENARIO, guestPerson } from '../../data/guest-centre.ts';
 import { COLLECTION_NAMES, migrate } from '../../data/migrations.ts';
 import { system } from '../../data/repository.ts';
 import { createLog } from '../../http/log.ts';
@@ -10,7 +10,7 @@ import { newId } from '../../ids.ts';
 import { newPhone, PASSWORD, type Phone, signInServer } from '../../test/people.ts';
 import { testDatabase } from '../../test/server.ts';
 import { createDemo } from '../platform/demo.ts';
-import { guestEndWork } from '../platform/guest-end.ts';
+import { endGuestsAgain, guestEndWork } from '../platform/guest-end.ts';
 import { createJobs } from '../platform/jobs.ts';
 
 const { db, client, close } = await testDatabase();
@@ -374,6 +374,50 @@ describe('INV-22: two guests at the same time', () => {
   });
 });
 
+describe('INV-22: the same moment, the same person, two guests', () => {
+  test('INV-22: two guests who try the same version each have a visit of their own', async () => {
+    const [one, two] = [(await enter('trainer')).phone, (await enter('trainer')).phone];
+    const { id: versionId } = (await one.get(`/scenarios/${GUEST_SCENARIO.scenarioId}/versions/1`)).answer;
+    const begin = async (phone: Phone) => {
+      const id = newId();
+      const { status, answer } = await phone.post('/attempts', { id, kind: 'preview', versionId, language: 'en' });
+      return { asked: id, status, id: answer.id };
+    };
+    const [first, second] = await Promise.all([begin(one), begin(two)]);
+    expect([first.status, second.status]).toEqual([201, 201]);
+    expect([first.id, second.id]).toEqual([first.asked, second.asked]);
+    // The second has not ended the first.
+    for (const _id of [first.id, second.id]) expect((await raw('attempts').findOne({ _id }))?.status).toBe('active');
+  });
+
+  test('a guest for six minutes: nobody of the demo centre was seen', async () => {
+    const { phone } = await enter();
+    const { membershipId } = guestPerson('trainee');
+    const before = await raw('memberships').findOne({ _id: membershipId });
+    const visit = await visitOf(phone);
+    const seenAt = async () => (await system(db, 'sessions').findOne({ _id: visit }))?.lastSeenAt.getTime() ?? 0;
+    const first = await seenAt();
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 6 * 60_000 });
+    expect((await phone.get('/me')).status).toBe(200);
+    expect(await seenAt()).toBeGreaterThan(first);
+    expect(await raw('memberships').findOne({ _id: membershipId })).toEqual(before);
+  });
+});
+
+test('the AI looks at the visit of a guest only when that guest opens the feedback, and once', async () => {
+  const { phone } = await enter();
+  const { id } = await visits(phone);
+  const asked = () => system(db, 'jobs').countDocuments({ kind: 'debrief.ai', 'payload.attemptId': id });
+  await jobs.runDue();
+  // The part by the rules is there, and no call was spent on it.
+  expect(await raw('debriefs').findOne({ attemptId: id })).toHaveProperty('byRules');
+  expect(await asked()).toBe(0);
+  await phone.get(`/attempts/${id}/debrief`);
+  expect(await asked()).toBe(1);
+  await phone.get(`/attempts/${id}/debrief`);
+  expect(await asked()).toBe(1);
+});
+
 describe('the end of a guest', () => {
   const holds = async (guestVisit: string) => {
     const all = await Promise.all(COLLECTION_NAMES.map((name) => raw(name).find({ guestVisit }).toArray()));
@@ -403,4 +447,30 @@ describe('the end of a guest', () => {
     expect(await holds(stays)).toBe(hers);
     expect(await raw('memberships').countDocuments()).toBe(all);
   });
+
+  test('a deletion that failed five times is done after the next start', async () => {
+    const { phone } = await enter('trainer');
+    const gone = await visitOf(phone);
+    const _id = `guest.end:${gone}`;
+    await system(db, 'jobs').updateOne({ _id }, { $set: { status: 'failed', tries: 5 } });
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 3 * 3_600_000 });
+    await jobs.runDue();
+    expect(await holds(gone)).toBeGreaterThan(0);
+    await endGuestsAgain(db);
+    await jobs.runDue();
+    expect(await holds(gone)).toBe(0);
+    expect(await system(db, 'jobs').findOne({ _id })).toBeNull();
+  });
+
+  test.each([undefined, null, '', { $exists: true }])(
+    'without the ID of a guest nothing is deleted: %j',
+    async (whom) => {
+      const count = async () => Promise.all(COLLECTION_NAMES.map((name) => raw(name).countDocuments()));
+      const before = await count();
+      await client.withSession(async (session) => {
+        await expect(forgetGuest(db, whom, 'guest.end:', session)).rejects.toThrow('Which guest?');
+      });
+      expect(await count()).toEqual(before);
+    },
+  );
 });
