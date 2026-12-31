@@ -578,4 +578,12 @@ html:has(.foot-bar) {
     inset: auto;
     max-height: none;
   }
+  /* A break is one press away, however large the letters are. */
+  .visit[data-view="talking"] .visit-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    height: auto;
+    padding: var(--space-2);
+  }
 }
