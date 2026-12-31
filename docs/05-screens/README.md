@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 05, Screens |
-| Version | **1.14, locked.** Approved by Tanuj. Changes are listed at the end |
+| Version | **1.15, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | Day 0, by Claude |
 | Built from | `../01-product-spec.md`, `../02-system-design.md`, `../03-api-contract.md`, `../04-design-system.md` |
 | Authority | For what is on each screen and its words. For behaviour, `02-system-design.md` wins; for looks, `04-design-system.md` |
@@ -437,6 +437,7 @@
 - No try left: a shut door, with “You have used all your visits for this. Ask your trainer if you need another.”
 - Finished, and can be done again: below the doors, under “You can visit again”, one row for each
 - Trainer asks for another try: the door returns with their note
+- Its scenario is paused: a shut door, with “This scenario is paused. No new visits for now.” One that is begun still says Continue
 
 **Notes**
 
@@ -510,6 +511,7 @@
 - Attempt open elsewhere: leads to Elsewhere
 - Closed: “Your trainer has closed this. Ask them if you need it open again.”
 - Suspended: “This scenario is paused. No new visits for now.”
+- Its scenario is paused: the same sentence as on Home, and no “Knock and go in”
 
 **Notes**
 
@@ -1318,6 +1320,7 @@
 **States**
 
 - Empty: the shut book, “Set your first visit”
+- Its scenario is paused: “Paused” beside the name
 
 ## AssignmentNew
 
@@ -1384,11 +1387,15 @@
 
 **States**
 
-- Pressed by the person: “Published”, and the Copilot reports what the server confirmed
+- Pressed by the person: “Version 3 is published. You can set it now.” with “Set a visit”, and the Copilot reports what the server confirmed
+- Approved on another day: “Approved by … on 3 December.” Without a reviewer: “No reviewer was needed.”
+- Any other version: “Version 2 is paused.”, what changed, and no button to publish
 
 **Notes**
 
 - Two locks: the browser refuses critical controls, and the server asks for a confirmation code that only a real press can get.
+- Above the button, with or without the Copilot: “Once it is published, this version can never be changed. To change something, you make a new version.”
+- The list of scenarios opens an approved version here.
 
 ## CopilotBar
 
@@ -1430,6 +1437,7 @@
 
 - No words from unfinished visits are ever shown here
 - Closed: “Open again” replaces “Close it”
+- Its scenario is paused: “Its scenario is paused. Nobody can start it now. People who are inside can finish.”
 
 **Notes**
 
@@ -1618,6 +1626,9 @@
 
 - Nothing wrong: “Nothing is broken. 736 situations walked”, and Send for review becomes the clay button
 - Too large: “Too many situations to walk. Use a ceiling instead of once”
+- “Send for review” opens a box: “Send version 3 for review?”, “Nobody can change it until the reviewer has decided.”, “What should the reviewer look at?”, which may stay empty, “Send it” and “Not now”
+- At the top of a draft that came back: “Neha Joglekar sent this back: “…””. Of a paused version: “Paused: “…””
+- At the top, “Decide on it” for a reviewer while it is in review, and “Go to publishing” for a trainer once it is approved
 
 **Notes**
 
@@ -1680,16 +1691,27 @@
 | Decision | safe | – |
 | Why | safe | – |
 | Languages I have read | safe | – |
+| Before you approve, four boxes | safe | – |
 | Approve version 3 | **critical** | `versions.decide` |
 
 **States**
 
-- Own scenario: “You wrote this, so someone else must decide”
+- Own scenario: “You wrote this, so someone else must decide.”, and no decision
 - Demo account: a line says no real professional reviewed this
+- The first version: “This is the first version. Read all of it.” instead of what changed
+- A decision made before, such as why it was sent back, stands under “Decided before”
+- “Send back to …” asks only why. Approving also needs a language and all four boxes: “Tick each language that you have read.”, “Tick all four, or send it back and say why.”
+- A language with a line missing cannot be ticked: “Something in it is not written yet.”
+- Changed since it was opened: “Version 3 has changed since you opened it. Read it again.”, and everything is empty again
+- After the press: “Version 3 is approved. A trainer can publish it now.” or “Version 3 is a draft again. … can read why.”
 
 **Notes**
 
 - A language is switched on only if the reviewer has read it.
+- The four boxes, under “Before you approve”: “Nobody here is a stereotype of their age, region, gender or religion.”, “We meet the person first, and the illness second.”, “Nobody is made the butt of a joke.”, “Every fact about care has a source that I have looked at.” They are not saved, and are empty on each visit to the page.
+- “Try it” is a visit of kind `preview` with exactly this version, in a language that is chosen beside it. The end of the visit, leaving it and its stop lead “Back to the review”.
+- Each change is one sentence. “Read all of it” leads to the version in the studio, and stands in place of “See the map” until the map is built. The picture is older.
+- `/reviews` is the list behind “Waiting for you”: name and version, who made it, since when, and “Decide”. Empty: “Nothing is waiting for you.” The number in the menu counts the same list. Whoever only reviews begins here.
 
 ## Centre
 
@@ -2054,6 +2076,7 @@
 **Notes**
 
 - Red clay is used only for acts that stop or remove something.
+- It does not say how many people are inside: “People who are inside can finish.”
 
 ---
 
@@ -2092,3 +2115,4 @@
 | 1.12 | Day 8 | Home, Briefing, Practise, PracticeBreak, Emergency, Leave and VisitEnd: the words for each state. Briefing also stands before a visit on one’s own. Leave has “Go back to him”. Left out until something gives it: “Opens after …” and the trainer’s note at a door. The pictures of Home and Leave are older | Building them needed words that were missing. What is recorded must always be read before the start. Whoever pressed the cross by mistake could only leave. Nothing may stand there that is not true | Agreed by the lead |
 | 1.13 | Day 8 | VisitEnd: no answer is chosen at first, and the words after the answer, for a visit without a word, and where no try was used | An answer that nobody gave would say something they do not think. The page with the feedback comes later, and until then the page must say what is true | Agreed by the lead |
 | 1.14 | Day 8 | Emergency: what a trainee reads when abuse stops a visit names the kind of words: “abusive language” | “They would hurt somebody” did not say what was wrong, in none of the three languages. Tanuj chose the words | Agreed by the lead |
+| 1.15 | Day 8 | ContentReview: the four boxes before approving, the words for each state, and the list `/reviews` behind “Waiting for you”. CopilotStops: what is said before publishing, and after. StudioCheck: what the reviewer should look at, and why a version came back or is paused. Home, Briefing, Assignments and AssignmentProgress: a paused scenario. A visit that tries a version leads back to the review. The pictures of ContentReview and CopilotStops are older | Building them needed words that were missing. Nobody should approve what they have not read, or press a button that can only refuse | Agreed by the lead |
