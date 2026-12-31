@@ -1583,7 +1583,7 @@
 **Notes**
 
 - Runs in the browser while you type; the server repeats it before review.
-- Sentences come from finding codes CHK-01 to CHK-23.
+- Sentences come from finding codes CHK-01 to CHK-23. The page has a sentence for every code. They stand in the word pack.
 
 ## StudioSwarm
 
@@ -2048,4 +2048,4 @@
 | 1.7 | Day 4 | AssignmentNew and CopilotAssign: under “Independent” stands “No hints. You can also set tries, the camera and a class code”. Their pictures are older | On a phone the settings stand below, not on the right | Agreed by the lead |
 | 1.8 | Day 4 | Elsewhere: the words for a second tab, for a tab that was closed, for bringing a visit back, for a password, for a trainer’s try-out, and for the time it started. No reason is chosen at first. The trainer sees a move of any visit they set. Its picture is older | Building it needed words that were missing. A reason that nobody gave would mislead. Design 5.4 records moves in guided visits too | Agreed by the lead |
 | 1.9 | Day 4 | What a trainee reads when abuse stops a visit, after the part Emergency. In a transcript, “These words were not kept” stands in place of the words of a real emergency, for the trainee alone | The sentence for an emergency would be wrong there. A gap without a word looks like a mistake | Agreed by the lead |
-| 1.10 | Day 8 | Scenarios: the menu asks why for pausing and starting again. Retiring and throwing away say what happens. | Their routes take no reason | Agreed by the lead |
+| 1.10 | Day 8 | Scenarios: the menu asks why for pausing and starting again. Retiring and throwing away say what happens. StudioCheck: the page has a sentence for every code. They stand in the word pack | Their routes take no reason | Agreed by the lead |

@@ -756,6 +756,7 @@ export const mr: Draft = {
       mistakePays: { title: null, text: null },
       missingLines: { title: null, text: null },
       tooEasy: { title: null, text: null },
+      notApproved: { title: null, text: null },
       repeatWins: { title: null, text: null },
       repeatTrust: { title: null, text: null },
       mainEnding: { title: null, text: null },

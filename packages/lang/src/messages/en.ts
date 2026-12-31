@@ -852,12 +852,12 @@ export const en = {
         text: 'This scenario is about safety, so a call for help must lead to another moment or to an ending.',
       },
       noLine: {
-        title: '{language} is missing a line',
+        title: '{language} {count, plural, one {is} other {are}} missing a line',
         text: 'In “{name}”. Write what is said there if the AI can’t answer in time.',
       },
       tooEarly: {
         title: 'These words give a secret away too early',
-        text: '“{name}”, {language}. Write it without the words that give the secret away, or let the secret come out earlier.',
+        text: '“{name}”, in {language}. Write it without the words that give the secret away, or let the secret come out earlier.',
       },
       idTellsAll: {
         title: 'A name behind the scenes gives a secret away',
@@ -880,6 +880,10 @@ export const en = {
         text: '{count, plural, one {It is} other {The first is}} “{name}”. {language} stays off until everything is written.',
       },
       tooEasy: {
+      notApproved: {
+        title: '{language} is not approved yet',
+        text: 'Off until every line is written and a reviewer has approved it.',
+      },
         title: '“{name}” comes too easily',
         text: 'Fewer than 2 good steps are enough. Ask for more before it ends well.',
       },

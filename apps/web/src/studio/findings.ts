@@ -10,7 +10,7 @@ type Values = { readonly [name: string]: string | number };
 export type Explained = { readonly says: Says; readonly values: Values; readonly fix?: Fix | undefined };
 export type Says =
   | (typeof BY_CODE)[keyof typeof BY_CODE]
-  | ('idTellsAll' | 'missingLines' | 'repeatTrust' | 'twice')
+  | ('idTellsAll' | 'missingLines' | 'notApproved' | 'repeatTrust' | 'twice')
   | ('noGoal' | 'nobody' | 'fewEndings' | 'noFigure' | 'noCue' | 'noRoom');
 /** How the page says what is not written in the scenario itself. */
 export type Named = {
@@ -61,18 +61,35 @@ const lineAt = (content: ScenarioContent, path: string) =>
 export const groupAt = (content: ScenarioContent, path: string): Group | undefined =>
   GROUPS.find((group) => linesOf(content, group).some((line) => line.path.join('.') === path));
 
+/** The same fault in several languages is one thing to mend. "languages": all of them, if the place names one. */
+export type Fault = Finding & { readonly languages: readonly string[] };
+/** The place without its language, and the language: "text.mr.title" or "facts.why.guardTerms.mr". */
+function apart({ code, place }: Finding): [string, string[]] {
+  const [part, language, ...rest] = place.split('.');
+  if (part === 'text' && language && code !== 'CHK-15') return [[code, part, ...rest].join('.'), [language]];
+  const [all, before, of] = /^(.*\.guardTerms)\.(.+)$/.exec(place) ?? [];
+  return all && before && of ? [`${code}.${before}`, [of]] : [`${code}.${place}`, []];
+}
+
 /**
- * What is worth showing. A language that nobody has approved yet is no news while a scenario is written, so it is
- * shown only if something in it is missing.
+ * What is worth showing. While a draft is written, it is no news that nobody has approved a language yet, so then it
+ * is shown only if something in it is missing.
  */
-export const worthShowing = (content: ScenarioContent, findings: readonly Finding[]): Finding[] =>
-  findings.filter(({ code, place }) => {
-    const [, language = ''] = place.split('.');
-    return code !== 'CHK-15' || missingIn(content, language).length > 0;
-  });
+export function worthShowing(content: ScenarioContent, findings: readonly Finding[], isDraft: boolean): Fault[] {
+  const faults = new Map<string, Fault>();
+  for (const one of findings) {
+    const [, of = ''] = one.place.split('.');
+    if (one.code === 'CHK-15' && isDraft && missingIn(content, of).length === 0) continue;
+    const [key, languages] = apart(one);
+    const first = faults.get(key);
+    faults.set(key, first ? { ...first, languages: [...first.languages, ...languages] } : { ...one, languages });
+  }
+  return [...faults.values()];
+}
 
 /** Says one finding in plain words, and where it can be mended. No "fix": only the map can, by its stages and rules. */
-export function explain(content: ScenarioContent, { code, place, path = [] }: Finding, named: Named): Explained {
+export function explain(content: ScenarioContent, fault: Fault, named: Named): Explained {
+  const { code, place, path = [], languages } = fault;
   if (!isKnown(code)) throw new Error(`Nobody has written a sentence for ${code}`);
   const says = BY_CODE[code];
   const { en } = content.text;
@@ -81,6 +98,7 @@ export function explain(content: ScenarioContent, { code, place, path = [] }: Fi
   const stage = (of: string) => en?.stages?.[of]?.name ?? plain(of);
   const ending = (of: string) => en?.endings?.[of]?.name ?? plain(of);
   const fact = (of: string) => en?.facts?.[of]?.fact ?? plain(of);
+  const language = named.list(languages.map(named.language));
   const rules = named.list(places.map(([, rule = '']) => plain(rule)));
 
   switch (says) {
@@ -91,7 +109,7 @@ export function explain(content: ScenarioContent, { code, place, path = [] }: Fi
       return { says, values: { name: fact(id) }, fix: { page: 'people', at: `facts.${id}.opens` } };
     case 'noGuard':
       return {
-        ...{ says, values: { name: fact(id), language: named.language(rest[1] ?? '') } },
+        ...{ says, values: { name: fact(id), language } },
         fix: { page: 'people', at: place },
       };
     case 'clash':
@@ -110,11 +128,13 @@ export function explain(content: ScenarioContent, { code, place, path = [] }: Fi
       return { says, values: { name: id }, fix: { page: 'goals', at: place } };
     case 'noLine':
       return {
-        ...{ says, values: { language: named.language(id), name: stage(rest[1] ?? '') } },
+        ...{ says, values: { language, count: languages.length, name: stage(rest[1] ?? '') } },
         fix: { page: 'words', at: place },
       };
     case 'tooEarly':
-      return part === 'text' ? early(content, place, named) : { says: 'idTellsAll', values: { name: rest[0] ?? id } };
+      return part === 'text'
+        ? early(content, place, language, named)
+        : { says: 'idTellsAll', values: { name: rest[0] ?? id } };
     case 'mistakePays':
     case 'noBetter':
     case 'betterNotHere':
@@ -122,8 +142,11 @@ export function explain(content: ScenarioContent, { code, place, path = [] }: Fi
     case 'missingLines': {
       const missing = missingIn(content, id);
       const [first] = missing;
-      const values = { language: named.language(id), count: missing.length, name: first ? named.line(first) : '' };
-      return { says, values, ...(first ? { fix: { page: 'words', at: `text.${id}.${first.path.join('.')}` } } : {}) };
+      if (!first) return { says: 'notApproved', values: { language: named.language(id) } };
+      return {
+        ...{ says, values: { language: named.language(id), count: missing.length, name: named.line(first) } },
+        fix: { page: 'words', at: `text.${id}.${first.path.join('.')}` },
+      };
     }
     case 'repeatWins': {
       const end = replay(content, path)?.at(-1)?.ending;
@@ -151,12 +174,11 @@ function wayOf({ rules }: ScenarioContent, id: string): Fix | undefined {
 }
 
 /** Words with a secret in them. Most are on the page Words. Two kinds are written beside the people. */
-function early(content: ScenarioContent, place: string, named: Named): Explained {
-  const [, code = '', ...path] = place.split('.');
+function early(content: ScenarioContent, place: string, language: string, named: Named): Explained {
+  const [, , ...path] = place.split('.');
   const [part, id = '', field] = path;
   const { en } = content.text;
   const line = lineAt(content, path.join('.'));
-  const language = named.language(code);
   if (line) {
     return { says: 'tooEarly', values: { name: named.line(line), language }, fix: { page: 'words', at: place } };
   }

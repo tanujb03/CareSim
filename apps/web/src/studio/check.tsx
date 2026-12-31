@@ -51,7 +51,7 @@ export default function Check() {
 
   const items: Item[] = [
     ...gapsIn(content).map((gap, at) => ({ ...gap, id: `gap.${at + 1}`, isWarning: false })),
-    ...worthShowing(content, seen).map((one, at) => ({
+    ...worthShowing(content, seen, version.status === 'draft').map((one, at) => ({
       ...explain(content, one, named),
       ...{ id: `${one.code}.${at + 1}`, code: one.code, isWarning: one.level === 'warning', path: one.path },
     })),

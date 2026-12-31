@@ -21,7 +21,7 @@ const named = {
 function sayAfter(...edits: Edit[]): (Explained & { path?: readonly string[] | undefined })[] {
   const content = ScenarioContent.parse(edits.reduce((now, edit) => edit(now), bath));
   const { findings } = checkScenario(content, ['en']);
-  return worthShowing(content, findings).map((one) => ({ ...explain(content, one, named), path: one.path }));
+  return worthShowing(content, findings, true).map((one) => ({ ...explain(content, one, named), path: one.path }));
 }
 const one = (all: ReturnType<typeof sayAfter>, says: string) => all.filter((it) => it.says === says);
 
@@ -34,7 +34,7 @@ test('every code of the checker has its sentence in the pack', async () => {
   const en = await loadMessages('en');
   for (const code of Object.keys(CHECKS)) {
     const place = code === 'CHK-15' ? 'text.mr' : 'text.en.title';
-    const { says } = explain(bath, { code, level: 'error', place, message: '' }, named);
+    const { says } = explain(bath, { code, level: 'error', place, message: '', languages: ['en'] }, named);
     expect(Object.keys(en.studio.found), code).toContain(says);
   }
 });
@@ -89,6 +89,29 @@ test('INV-01: with two secrets nobody guesses which one was named, so nothing is
   const withFacts = (...facts: typeof bath.facts) => ({ ...bath, facts, rules: [] });
   expect(replay(withFacts(secret, { ...secret, id: 'another' }), ['named_hidden_fact'])).toBeUndefined();
   expect(replay(withFacts(secret), ['named_hidden_fact'])).toHaveLength(2);
+});
+
+test('a secret that is heard too early in three languages is one thing to mend', () => {
+  const [secret] = bath.facts.filter(({ visibility }) => visibility === 'hidden');
+  const content = ['en', 'hi', 'mr'].reduce(
+    (now, code) => set(['text', code, 'briefing'], `… ${secret?.guardTerms[code]?.[0]} …`)(now),
+    bath,
+  );
+  const faults = worthShowing(content, checkScenario(content, ['en']).findings, true);
+  expect(faults.map((it) => explain(content, it, named))).toEqual([
+    {
+      ...{ says: 'tooEarly', values: { name: 'briefing', language: 'en and hi and mr' } },
+      fix: { page: 'words', at: 'text.en.briefing' },
+    },
+  ]);
+});
+
+test('once a scenario is written, a language that nobody approved is news', () => {
+  const { findings } = checkScenario(bath, ['en', 'hi']);
+  expect(worthShowing(bath, findings, true)).toEqual([]);
+  expect(worthShowing(bath, findings, false).map((it) => explain(bath, it, named))).toEqual([
+    { says: 'notApproved', values: { language: 'mr' } },
+  ]);
 });
 
 test('an empty draft says what is still needed', () => {

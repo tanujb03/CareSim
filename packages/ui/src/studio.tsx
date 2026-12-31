@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Button, type ButtonProps } from './button.tsx';
 import { classes } from './classes.ts';
 import { type Control, useControl } from './controls.tsx';
-import { TriangleAlertIcon } from './icons.ts';
+import { InfoIcon, TriangleAlertIcon } from './icons.ts';
 import { useWords } from './words.tsx';
 
 export interface StageNodeProps {
@@ -103,7 +103,8 @@ export function Finding({ title, children, warning = false, steps, code, control
   const say = useWords();
   return (
     <div className={warning ? 'finding finding--warn' : 'finding'}>
-      <TriangleAlertIcon />
+      {/* Two kinds, told apart by more than a colour. */}
+      {warning ? <InfoIcon /> : <TriangleAlertIcon />}
       <div>
         <h3>
           <span className="vh">{say(warning ? 'finding.warning' : 'finding.error')} </span>
