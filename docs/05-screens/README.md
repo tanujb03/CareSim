@@ -508,7 +508,8 @@
 - Supervised: a box “Class code”, with “Six digits. Your trainer shows them in class.”
 - A visit on one’s own, at `/practise/:scenarioId`: “Only you can read this visit, unless you share it yourself”. Of what is recorded only the first sentence, without the trainer
 - Attempt open elsewhere: leads to Elsewhere
-- Closed or suspended: says which, and what to do
+- Closed: “Your trainer has closed this. Ask them if you need it open again.”
+- Suspended: “This scenario is paused. No new visits for now.”
 
 **Notes**
 
