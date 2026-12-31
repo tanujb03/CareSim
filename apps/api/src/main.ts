@@ -10,6 +10,7 @@ import { createHandlers } from './handlers.ts';
 import { createLimiter, memoryCounts, savedCounts } from './http/limits.ts';
 import { createLog } from './http/log.ts';
 import { missingRoutes } from './http/router.ts';
+import { debriefWork } from './modules/debrief/work.ts';
 import { createIdentity } from './modules/identity/service.ts';
 import { createJobs } from './modules/platform/jobs.ts';
 import { aiMinds } from './modules/practice/ai-minds.ts';
@@ -43,10 +44,16 @@ const hasAi = settings.ai.chains.listener.length > 0;
 if (!hasAi) log.server(isDevelopment ? 'No AI in the settings: a stand-in answers' : 'No AI in the settings');
 const ai = startAi({ settings: settings.ai, counts: counts.long, log });
 const minds = aiMinds(ai, (fault) => log.server(`A reply of the AI was not used: ${fault}`));
-const handlers = createHandlers({ client, db, identity, ...(hasAi || !isDevelopment ? { minds } : {}) });
+const handlers = createHandlers({
+  client,
+  db,
+  identity,
+  ...(hasAi || !isDevelopment ? { minds } : {}),
+  wake: () => jobs.wake(),
+});
 
 // Each chapter that has background work adds its kind here.
-const jobs = createJobs({ client, db, kinds: {}, log });
+const jobs = createJobs({ client, db, kinds: debriefWork({ db, ai }), log });
 
 const app = createApp({
   handlers,

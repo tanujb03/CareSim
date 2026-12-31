@@ -6,8 +6,8 @@ import type { Log } from './http/log.ts';
 const HOUR = 60 * 60;
 /** The hour that runs, and the 24 before it. */
 const HOURS = Array.from({ length: 25 }, (_, i) => i);
-/** Both are about what somebody says on a visit. */
-const OF_A_VISIT = ['listener', 'patient'] as const;
+/** All of them are about what somebody says on a visit. */
+const OF_A_VISIT = ['listener', 'patient', 'debrief'] as const;
 
 /** Every call of the last 24 hours counts, hour by hour. So we never count less than the service, wherever its day begins. */
 function dayCount(counts: CountStore): DayCount {
@@ -32,7 +32,7 @@ type Parts = { readonly settings: AiSettings; readonly counts: CountStore; reado
 export function startAi({ settings, counts, log, send }: Parts): Ai {
   if (leftOutForPeople(settings, OF_A_VISIT).length > 0)
     log.server(
-      'A provider in AI_CHAIN_LISTENER or AI_CHAIN_PATIENT is not in AI_FOR_PEOPLE, and gets nothing of a visit',
+      'A provider in AI_CHAIN_LISTENER, AI_CHAIN_PATIENT or AI_CHAIN_DEBRIEF is not in AI_FOR_PEOPLE, and gets nothing of a visit',
     );
   const record: typeof log.asked = (call) => {
     log.asked(call);

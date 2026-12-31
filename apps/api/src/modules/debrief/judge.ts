@@ -1,0 +1,154 @@
+import {
+  type Ai,
+  type Budget,
+  DEBRIEF_PROMPT,
+  type Judging,
+  judge,
+  listen,
+  listeningWords,
+  NOT_HEARD,
+  rewrite,
+  SAFETY,
+} from '@caresim/ai';
+import type { ScenarioContent } from '@caresim/contracts';
+import { findQuote, groupOf, lookBack, startState } from '@caresim/engine';
+import type { AiPart, AttemptDoc, RulesPart, TurnDoc } from '../../data/collections.ts';
+import { newId } from '../../ids.ts';
+import { known, listeningAt } from '../practice/ai-minds.ts';
+import type { Neutral } from '../practice/neutral.ts';
+import { linesOf } from '../practice/said.ts';
+import { lineIn } from '../practice/view.ts';
+import { checkJudged, isGoodLine, MOST_POINTS } from './check-judged.ts';
+
+// The part of the feedback that only an AI can add (SDD 11.1, step 2): the goals that need judgement, up to three points
+// together with those of the rules, and a line for each that would have been better. Nothing it says is believed: see
+// check-judged.ts, and below for the lines. It changes nothing that the rules have found (INV-02, INV-12).
+
+/** "About 4 calls for the debrief, at most 6", with every second try. */
+const MOST_CALLS = 6;
+
+export type Visit = {
+  readonly content: ScenarioContent;
+  readonly attempt: Pick<AttemptDoc, 'language' | 'state'>;
+  /** In their order. */
+  readonly turns: readonly TurnDoc[];
+  readonly byRules: RulesPart;
+  readonly goalWords: ReadonlyMap<string, string>;
+  readonly neutral: Neutral;
+};
+type Wanted = { readonly id: string; readonly turn: number; readonly quote: string; readonly better: string };
+
+/** Throws if no AI has judged. Then it is tried again later, and the part of the rules stands. */
+export async function judgeVisit(ai: Ai, visit: Visit): Promise<AiPart> {
+  const { content, attempt, turns, byRules, goalWords, neutral } = visit;
+  const language = known(attempt.language);
+  const goals = content.rubric.filter(({ judgedBy }) => judgedBy === 'judgement');
+  // Without words there is no line that would have been better: nobody is told what to say while holding somebody.
+  const wanted: Wanted[] = byRules.points.flatMap(({ id, turn, quote, better: [better] = [] }) =>
+    better === undefined || NOT_HEARD.includes(better) ? [] : [{ id, turn, quote, better }],
+  );
+  if (goals.length === 0 && wanted.length === 0) return { goals: [], points: [], lines: {} };
+
+  const budget: Budget = { left: MOST_CALLS };
+  const options = { words: 'of a person', budget } as const;
+  const lines = linesOf(content, attempt.language, turns);
+  const hidden = lines.map(({ by, turn, text }) => ({
+    ...(turn === undefined ? {} : { turn }),
+    text: neutral.hide(text, by ? 'scene' : 'trainee'),
+  }));
+  const usual = await listeningWords(language);
+  const meaning = (id: string) => ({
+    id,
+    means: content.text.en?.events?.[id]?.meaning ?? usual[id]?.means ?? id.replaceAll('_', ' '),
+  });
+  const inGroups = (...groups: readonly string[]) =>
+    content.events.flatMap(({ id }) =>
+      groups.includes(groupOf(content, id) ?? '') && !NOT_HEARD.includes(id) ? [meaning(id)] : [],
+    );
+  const avoid = inGroups('poor', 'unsafe');
+  const seen = lookBack(content, turns).filter(({ certainty, from }) => certainty === 'clear' && from !== 'system');
+
+  const asked: Judging = {
+    ...{ language, lines: hidden, good: inGroups('good'), avoid },
+    scene: lineIn(content, 'en', (words) => words.briefing),
+    goals: goals.map(({ criterionId, shownBy }) => ({
+      ...{ id: criterionId, text: goalWords.get(criterionId) ?? '' },
+      shownBy: shownBy.filter((event) => !NOT_HEARD.includes(event)),
+    })),
+    found: seen.map(({ turn, event, quote }) => ({ turn, event, quote: quote && neutral.hide(quote) })),
+    points: wanted.map(({ id, turn, quote, better }) => ({ id, turn, quote: neutral.hide(quote), instead: better })),
+    room: MOST_POINTS - byRules.points.length,
+  };
+  const first = await judge(ai, asked, options);
+  if (!first.ok) throw new Error(`Nobody could judge: ${first.why}`);
+  const about = { ...visit, seen };
+  let checked = checkJudged(first.data, about);
+  let by = first.by;
+  if (checked.isContradiction) {
+    // "Regenerate once" (SDD 10.3). What is still wrong then is left out.
+    const second = await judge(ai, asked, options);
+    if (second.ok) {
+      checked = checkJudged(second.data, about);
+      by = second.by;
+    }
+  }
+
+  const own = checked.points.map(({ line, ...point }) => ({ ...point, id: newId(), line }));
+  const all = [...wanted.map((one) => ({ ...one, line: checked.lines[one.id] ?? '' })), ...own].slice(0, MOST_POINTS);
+  return {
+    ...{ prompt: DEBRIEF_PROMPT, model: `${by.provider}:${by.model}`, goals: checked.goals },
+    points: own.map(({ id, turn, quote, why, better }) => ({ id, turn, quote, why, better })),
+    lines: await provenLines(all),
+  };
+
+  /** Each line is said to the Listener, as if the trainee had said it then. Only what does what it should is shown. */
+  async function provenLines(points: readonly (Wanted & { line: string })[]): Promise<Record<string, string>> {
+    // Near the end of the day's calls a visit that somebody is on needs them more (SDD 10.2).
+    const isLow =
+      (await ai.isNearlyUsedUp('listener', 'of a person')) || (await ai.isNearlyUsedUp('debrief', 'of a person'));
+    if (isLow || points.length === 0) return {};
+    const works = async (one: Wanted & { line: string }) => ({ ...one, isProven: await isProven(one) });
+    const tried = await Promise.all(points.map(works));
+    const failed = tried.filter((one) => !one.isProven);
+    let again: Awaited<ReturnType<typeof works>>[] = [];
+    // A line that nobody could check any more would be written for nothing.
+    if (failed.length > 0 && budget.left > 1) {
+      const moments = failed.slice(0, budget.left - 1).map((one) => ({
+        ...{ id: one.id, failed: one.line, instead: meaning(one.better) },
+        before: hidden[lines.findIndex(({ turn }) => turn === one.turn) - 1]?.text ?? '',
+        said: neutral.hide(one.quote),
+      }));
+      const anew = await rewrite(ai, { language, avoid, moments }, options);
+      if (anew.ok)
+        again = await Promise.all(
+          failed.flatMap((one) => (anew.data[one.id] ? [works({ ...one, line: anew.data[one.id] ?? '' })] : [])),
+        );
+    }
+    return Object.fromEntries(
+      [...tried, ...again].flatMap(({ id, line, isProven: works }) => (works ? [[id, neutral.show(line).trim()]] : [])),
+    );
+  }
+
+  async function isProven({ turn, better, line }: Wanted & { line: string }): Promise<boolean> {
+    if (!isGoodLine(neutral.show(line), visit)) return false;
+    const before = turns.filter(({ n }) => n < turn).at(-1)?.state ?? startState(content);
+    const earlier = lines.slice(
+      0,
+      lines.findIndex((one) => one.turn === turn),
+    );
+    const moment = { content, before, lines: earlier, neutral };
+    const answer = await listen(ai, listeningAt(moment, line, attempt.language), options);
+    if (!answer.ok) return false;
+    const { events } = answer.data;
+    const isBad = (event: string) =>
+      SAFETY.some((one) => one === event) || ['poor', 'unsafe'].includes(groupOf(content, event) ?? '');
+    return (
+      events.some(
+        ({ event, certainty, quote }) =>
+          event === better && certainty === 'clear' && findQuote(line, quote) !== undefined,
+      ) &&
+      // Also what is only possible: a line that we recommend must leave no doubt.
+      !events.some(({ event }) => isBad(event))
+    );
+  }
+}

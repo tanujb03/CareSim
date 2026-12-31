@@ -11,6 +11,7 @@ import type { Device } from '../../http/device.ts';
 import { ApiError } from '../../http/errors.ts';
 import type { Session, SignIn } from '../../http/session.ts';
 import { same } from '../../keyed.ts';
+import { createAskForDebrief } from '../debrief/ask.ts';
 import { createHints } from './hint.ts';
 import { attemptFor, elsewhere, summaryOf, turnsFor } from './view.ts';
 import type { Viewer } from './who-sees.ts';
@@ -47,18 +48,19 @@ const ABANDON: Step = { from: ['active', 'paused'], to: 'abandoned', turn: 'is d
 /** Each time, somebody else was faster. More than this cannot happen by chance. */
 const MOST_TRIES = 5;
 
-export function createAttempts(db: Db) {
+/** Whose eyes these are, for an attempt that `scopes.attempt` has let through. */
+export function viewerOf(caller: Session, doc: AttemptDoc, by: Way): Viewer {
+  if (doc.traineeId === caller.userId) return isOpen(doc) ? 'traineeDuring' : 'traineeAfter';
+  return by === 'trainer' ? 'trainer' : 'assessor';
+}
+
+export function createAttempts(db: Db, wake?: () => void) {
   const scopes = createScopes(db);
   const attempts = scoped(db, 'attempts');
   const versions = scoped(db, 'scenarioVersions');
   const turns = scoped(db, 'turns');
   const hintFor = createHints(db);
-
-  /** Whose eyes these are, for an attempt that `scopes.attempt` has let through. */
-  function viewerOf(caller: Session, doc: AttemptDoc, by: Way): Viewer {
-    if (doc.traineeId === caller.userId) return isOpen(doc) ? 'traineeDuring' : 'traineeAfter';
-    return by === 'trainer' ? 'trainer' : 'assessor';
-  }
+  const asked = createAskForDebrief(db);
 
   async function read(caller: Session, id: string) {
     const scope = await scopes.attempt(caller, id);
@@ -174,7 +176,12 @@ export function createAttempts(db: Db) {
       return isDone ? shown(caller, await read(caller, id)) : step(caller, id, device, RESUME, { resumedAt: now() });
     },
 
-    finish: (caller: Session, id: string, device: Device | undefined) => step(caller, id, device, FINISH),
+    async finish(caller: Session, id: string, device: Device | undefined): Promise<AttemptView> {
+      // Not one transaction with the step: if the server stops in between, opening the feedback asks for it again.
+      await asked.byRules(await take(caller, id, device, FINISH));
+      wake?.();
+      return shown(caller, await read(caller, id));
+    },
     abandon: (caller: Session, id: string, device: Device | undefined) => step(caller, id, device, ABANDON),
   };
 }
