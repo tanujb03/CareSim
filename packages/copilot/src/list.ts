@@ -237,7 +237,8 @@ export const CONTROLS = {
   'batch.choose': { risk: 'safe' },
   'batch.change': { risk: 'safe' },
   'batch.visits': { risk: 'safe' },
-  'batch.goal': { risk: 'safe' },
+  // The words of a goal may name a hidden fact (INV-01).
+  'batch.goal': { risk: 'safe', holds: 'words' },
   'batch.person': { route: 'people.get', risk: 'safe' },
   'batch.visit': { risk: 'safe' },
   'batch.close': { risk: 'safe' },

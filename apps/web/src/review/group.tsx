@@ -3,16 +3,15 @@ import { type AnswerOf, LIMITS } from '@caresim/contracts';
 import { control } from '@caresim/copilot/review';
 import { Button, type Column, Table } from '@caresim/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
-import { call } from '../api/call.ts';
 import { useCritical } from '../api/critical.ts';
 import { useMe } from '../api/data.ts';
 import { StandingWords } from '../centre/standing.tsx';
 import { useWhen } from '../language/day.ts';
 import { Gate } from '../shell/gate.tsx';
-import { type Line, queue, REVIEW } from './data.ts';
+import { type From, fromOf, type Line, queue, REVIEW, withFrom } from './data.ts';
 import { Why, whyOf } from './queue.tsx';
 
 /** Why a visit needs a look of its own. The API decides again, and never lets one of them through (INV-13). */
@@ -23,14 +22,17 @@ export function whyAlone(line: Line): Parameters<typeof Why>[0]['why'] | undefin
   return line.opened === undefined ? 'notOpened' : undefined;
 }
 
-/** The screen GroupReview. */
+/** The screen GroupReview, for the batch that was chosen in the list. */
 export default function Group() {
-  return <Gate query={useQuery(queue(useMe(), 'waiting'))}>{(all) => <Shown all={all} />}</Gate>;
+  const { batchId } = fromOf(useSearchParams());
+  const from: From = { show: 'waiting', batchId };
+  return <Gate query={useQuery(queue(useMe(), 'waiting', batchId))}>{(all) => <Shown all={all} from={from} />}</Gate>;
 }
 
 type Done = { answer: AnswerOf<'review.completeGroup'> | undefined; lines: readonly Line[] };
-function Shown({ all }: { all: Line[] }) {
+function Shown({ all, from }: { all: Line[]; from: From }) {
   const t = useTranslations('review');
+  const me = useMe();
   const router = useRouter();
   const data = useQueryClient();
   const when = useWhen();
@@ -48,13 +50,16 @@ function Shown({ all }: { all: Line[] }) {
       setDone({ answer, lines: sent.current });
       void data.invalidateQueries({ queryKey: REVIEW });
     },
-    // Whatever of them was marked does not wait any more. All were sent together, so one says it of all.
-    look: async ({ body }) => {
-      const [first = ''] = body.attemptIds;
-      return (await call('review.get', { params: { id: first } })).visit.status === 'reviewed';
+    // Whatever of them was marked does not wait any more. The API decides each one by itself, so each is looked for, and
+    // in the list: to read a visit counts as opening it, and what nobody has seen could then be marked (INV-13).
+    look: async () => {
+      const waiting = await data.fetchQuery({ ...queue(me, 'waiting', from.batchId), staleTime: 0 });
+      const gone = sent.current.filter((line) => !waiting.some(({ attemptId }) => attemptId === line.attemptId));
+      if (gone.length > 0) sent.current = gone;
+      return gone.length > 0;
     },
   });
-  const open = ({ attemptId }: Line) => router.push(`/review/${attemptId}`);
+  const open = ({ attemptId }: Line) => router.push(withFrom(`/review/${attemptId}`, from));
   const names: Column<Line>[] = [
     { id: 'trainee', title: t('trainee'), phone: 'name', cell: ({ trainee }) => trainee.name },
     { id: 'visit', title: t('visit'), phone: 'visit', cell: ({ scenario }) => scenario },
@@ -67,14 +72,14 @@ function Shown({ all }: { all: Line[] }) {
   return (
     <>
       <p className="crumb">
-        <Button control={control('review.back')} kind="text" label={t('title')} href="/review" />
+        <Button control={control('review.back')} kind="text" label={t('title')} href={withFrom('/review', from)} />
       </p>
+      <h1 className="title">{t('group', { n: ready.length })}</h1>
       {done && (
         <div ref={result} tabIndex={-1} role="status">
           <Outcome done={done} />
         </div>
       )}
-      <h1 className="title">{t('group', { n: ready.length })}</h1>
       {ready.length > 0 && (
         <>
           <p>{t('groupSays', { n: ready.length })}</p>

@@ -5,6 +5,7 @@ import { devices, expect, type Page, test } from '@playwright/test';
 import { find, look, setSpeed, take, tell } from './hand.ts';
 import { copyScenario, PAGES } from './pages.ts';
 import { PASSWORD, signIn } from './people.ts';
+import { openBatch, openReview } from './reviews.ts';
 
 const OK = { ok: true };
 const TABLET = 'The extra tablet';
@@ -167,6 +168,33 @@ test('INV-01: an author’s own name for what a trainee does never leaves Goals 
   await goals.nth(4).click();
   await page.getByRole('listitem').filter({ hasText: own }).waitFor();
   expect(await given(page)).toContain(`${heading}\nJudged by`);
+});
+
+test('INV-01: the words of a goal, which may name a secret, never leave a review or a batch for the Copilot', async ({
+  page,
+}) => {
+  const goal = 'Finds out why he refuses';
+  const isKept = async () => {
+    await expect(page.locator('body')).toContainText(goal);
+    const seen = await given(page);
+    expect(seen).toContain('(private)');
+    expect(seen).not.toContain(goal);
+  };
+  await openReview(page);
+  await isKept();
+  await page.getByRole('button', { name: `Change the result of “${goal}”` }).click();
+  await page.getByRole('dialog', { name: goal }).waitFor();
+  expect(await given(page)).not.toContain(goal);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Mark as reviewed' }).click();
+  await page.getByRole('checkbox', { name: goal }).waitFor();
+  await isKept();
+
+  await openBatch(page, 'trainer');
+  await isKept();
+  await page.getByRole('button', { name: `Whose visits: ${goal}` }).click();
+  await page.getByRole('heading', { name: goal }).waitFor();
+  await isKept();
 });
 
 test('every built page is on the Copilot’s map, or it is away there', () => {

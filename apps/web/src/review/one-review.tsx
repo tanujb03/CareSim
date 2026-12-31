@@ -4,7 +4,7 @@ import { control } from '@caresim/copilot/review';
 import { Button, Notice } from '@caresim/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { lazy, type ReactNode, Suspense, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useMe } from '../api/data.ts';
 import { useWhen } from '../language/day.ts';
@@ -65,6 +65,8 @@ function Shown({ id, one }: { id: string; one: Evidence }) {
   const key = String(about?.turn ?? 'all');
   const [change, setChange] = useState<string>();
   const [isEnding, setEnding] = useState(false);
+  const noted = useRef<{ id: string; text: string }>(undefined);
+  const [isScored, setScored] = useState(false);
   const router = useRouter();
   const say = useSay();
   const changing = goalsOf(one).find(({ criterionId }) => criterionId === change);
@@ -141,9 +143,17 @@ function Shown({ id, one }: { id: string; one: Evidence }) {
         />
         <aside className="review-side">
           {scoresNeeded ? (
-            <FirstScores id={id} evidence={one} onSaved={save} onKnown={again} />
+            <FirstScores
+              id={id}
+              evidence={one}
+              onSaved={(saved) => {
+                setScored(true);
+                save(saved);
+              }}
+              onKnown={again}
+            />
           ) : (
-            <Goals evidence={one} act={canChange ? act : undefined} />
+            <Goals evidence={one} act={canChange ? act : undefined} isNew={isScored} />
           )}
           <Rest one={one} />
           <div className="flex flex-wrap gap-3">
@@ -179,6 +189,7 @@ function Shown({ id, one }: { id: string; one: Evidence }) {
             {...{ id, evidence: one }}
             note={texts.end ?? ''}
             onNote={(text) => setTexts({ ...texts, end: text })}
+            noted={noted}
             onDone={onDone}
             onBehind={again}
             onClose={() => setEnding(false)}

@@ -27,7 +27,8 @@ export const REVIEW = {
   'review.commentSend': { route: 'review.comment', risk: 'change' },
   'review.commentKeep': { risk: 'safe' },
   // Each opens a box. Nothing is sent before its own button.
-  'review.change': { risk: 'safe' },
+  // The words of a goal may name what the trainee never found out (INV-01).
+  'review.change': { risk: 'safe', holds: 'words' },
   'review.finish': { risk: 'safe' },
 
   // The trainer's own judgement is the point of it, so all of it is closed.
@@ -40,7 +41,7 @@ export const REVIEW = {
   'override.save': { route: 'review.override', path: '/api/v1/review/attempts/:id/overrides', risk: 'critical' },
   'override.keep': { risk: 'safe' },
 
-  'finish.strength': { risk: 'change' },
+  'finish.strength': { risk: 'change', holds: 'words' },
   'finish.note': { risk: 'change', holds: 'words' },
   'finish.mark': { route: 'review.complete', path: '/api/v1/review/attempts/:id/complete', risk: 'critical' },
   'finish.later': { risk: 'safe' },

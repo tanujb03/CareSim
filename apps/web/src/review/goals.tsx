@@ -1,7 +1,7 @@
 'use client';
 import type { Evidence } from '@caresim/contracts';
 import { CheckIcon, CircleDotIcon, CircleHelpIcon, CircleIcon, Tag } from '@caresim/ui';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { useFormatter, useTranslations } from 'use-intl';
 import { firstName, type Goal, goalsOf } from './data.ts';
 
@@ -28,14 +28,26 @@ export function ResultTag({ result }: { result: Result | undefined }) {
   return <Tag icon={ICONS[result]}>{t(`result.${result}`)}</Tag>;
 }
 
+type GoalsProps = {
+  evidence: Evidence;
+  act?: ((goal: Goal) => ReactNode) | undefined;
+  /** It has just taken the place of the form that had the focus. */
+  isNew?: boolean;
+};
 /** The result of every goal. A trainer's stands beside the first one, and never in its place (INV-12). */
-export function Goals({ evidence, act }: { evidence: Evidence; act?: ((goal: Goal) => ReactNode) | undefined }) {
+export function Goals({ evidence, act, isNew = false }: GoalsProps) {
   const t = useTranslations('review');
   const format = useFormatter();
   const { overrides, disagreements, visit, scores } = evidence;
+  const head = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (isNew) head.current?.focus();
+  }, [isNew]);
   return (
     <section>
-      <h2 className="heading">{t('goals')}</h2>
+      <h2 ref={head} tabIndex={-1} className="heading">
+        {t('goals')}
+      </h2>
       <ul className="list">
         {goalsOf(evidence).map((goal) => {
           const { criterionId, text, official, now } = goal;
@@ -57,7 +69,7 @@ export function Goals({ evidence, act }: { evidence: Evidence; act?: ((goal: Goa
               </div>
               <div className="review-goal-line">
                 <span>
-                  <b>{text}</b>
+                  <b data-private="">{text}</b>
                   <span className="small soft block">
                     {t(official ? 'official' : 'centre')}
                     {where && `. ${where}`}

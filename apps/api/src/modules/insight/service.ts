@@ -87,7 +87,9 @@ export function createInsight({ db }: { readonly db: Db }) {
       return {
         ...{ batch: { id: batch._id, name: batch.name }, people: members.length, completion, trainees },
         visits: {
-          waiting: finished.filter(({ status }) => status !== 'reviewed').length,
+          // Nobody reviews a visit of their own, so it does not wait for whoever asks.
+          waiting: finished.filter(({ status, traineeId }) => status !== 'reviewed' && traineeId !== caller.userId)
+            .length,
           reviewed: finished.filter(({ status }) => status === 'reviewed').length,
         },
         missed: [...goals]

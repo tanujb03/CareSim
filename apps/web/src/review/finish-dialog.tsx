@@ -2,7 +2,7 @@
 import { type Evidence, LIMITS } from '@caresim/contracts';
 import { control } from '@caresim/copilot/review';
 import { Button, Checkbox, OpenDialog, TextField } from '@caresim/ui';
-import { useRef, useState } from 'react';
+import { type RefObject, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { call } from '../api/call.ts';
 import { useCritical } from '../api/critical.ts';
@@ -17,6 +17,8 @@ type FinishDialogProps = {
   evidence: Evidence;
   note: string;
   onNote: (note: string) => void;
+  /** The note as it was sent last. The page keeps it, so that the same words stay one note when this box opens again. */
+  noted: RefObject<{ id: string; text: string } | undefined>;
   onDone: () => void;
   onBehind: () => void;
   onClose: () => void;
@@ -24,7 +26,7 @@ type FinishDialogProps = {
 
 /** The screen ReviewDone: what the trainee does well, a note, and the end of the review (INV-10). */
 export default function FinishDialog(props: FinishDialogProps) {
-  const { id, evidence, note, onNote, onDone, onBehind, onClose } = props;
+  const { id, evidence, note, onNote, noted, onDone, onBehind, onClose } = props;
   const t = useTranslations('review');
   const send = useSend();
   const name = firstName(evidence.visit.trainee.name);
@@ -34,7 +36,6 @@ export default function FinishDialog(props: FinishDialogProps) {
   // Somebody may have changed a result since it was ticked.
   const strengths = chosen.filter((one) => shown.some(({ criterionId }) => criterionId === one));
   const words = note.trim();
-  const noted = useRef<{ id: string; text: string }>(undefined);
   const { press, standing, busy } = useCritical('review.complete', {
     done: onDone,
     look: async () => (await call('review.get', { params: { id } })).visit.status === 'reviewed',
@@ -69,25 +70,23 @@ export default function FinishDialog(props: FinishDialogProps) {
       }
     >
       <div className="grid gap-4">
-        {shown.map(({ criterionId, text }) => {
-          const isOn = strengths.includes(criterionId);
-          return (
-            <Checkbox
-              key={criterionId}
-              control={control('finish.strength', criterionId)}
-              label={text}
-              on={isOn}
-              // The fourth would take the place of none.
-              onChange={(on) =>
-                setChosen(
-                  on
-                    ? [...strengths, criterionId].slice(0, LIMITS.strengths)
-                    : strengths.filter((one) => one !== criterionId),
-                )
-              }
-            />
-          );
-        })}
+        <div data-private="" className="grid gap-4 empty:hidden">
+          {shown.map(({ criterionId, text }) => {
+            const isOn = strengths.includes(criterionId);
+            return (
+              <Checkbox
+                key={criterionId}
+                control={control('finish.strength', criterionId)}
+                label={text}
+                on={isOn}
+                disabledWhy={!isOn && strengths.length === LIMITS.strengths ? t('wellSays', { name }) : undefined}
+                onChange={(on) =>
+                  setChosen(on ? [...strengths, criterionId] : strengths.filter((one) => one !== criterionId))
+                }
+              />
+            );
+          })}
+        </div>
         <div data-private="">
           <TextField
             control={control('finish.note')}

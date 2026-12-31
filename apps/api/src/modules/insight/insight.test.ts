@@ -105,6 +105,13 @@ test('each number is the length of a list that a trainer can open', async () => 
   ]);
 });
 
+test('a visit of the trainer’s own, from before they trained the batch, waits for others and not for them', async () => {
+  const one = await centre();
+  await one.ready([HELLO], { traineeId: one.trainer.userId });
+  expect((await numbers(one)).visits.waiting).toBe((await one.queue(`?batchId=${one.batchId}&show=waiting`)).length);
+  expect((await numbers(one, one.manager)).visits.waiting).toBe(1);
+});
+
 test('a visit that stopped or was given up, and one that only tried a version, count nowhere', async () => {
   const one = await centre({ trainees: 5 });
   const nothing = await numbers(one);

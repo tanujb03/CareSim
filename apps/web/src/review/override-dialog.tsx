@@ -65,7 +65,7 @@ export default function OverrideDialog({ id, evidence, goal, onDone, onBehind, o
   };
   return (
     <OpenDialog
-      title={text}
+      title={<span data-private="">{text}</span>}
       says={
         <>
           {ai === undefined ? t('aiNone') : t.rich('aiResult', { ...bold, result: t(`whole.${ai}`) })}{' '}

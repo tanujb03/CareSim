@@ -281,7 +281,7 @@ function People({ id, name, numbers, onOpen }: PeopleProps) {
 }
 
 /** The right side. The focus goes there, and back when it is closed. */
-function Side({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+function Side({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
   const t = useTranslations('batches');
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => head.current?.focus(), []);
@@ -326,7 +326,7 @@ function OneGoal({ goal, onClose }: { goal: Missed; onClose: () => void }) {
       </section>
     );
   return (
-    <Side title={text} onClose={onClose}>
+    <Side title={<span data-private="">{text}</span>} onClose={onClose}>
       <p>{t('goalSays')}</p>
       {part(t('missedReviewed', { n: reviewed }), true, reviewed)}
       {part(t('missedAi', { n: aiOnly }), false, aiOnly)}

@@ -137,11 +137,13 @@ function Lines({ all, from }: { all: Line[]; from: From }) {
     { id: 'trainee', title: t('trainee'), phone: 'name', cell: ({ trainee }) => trainee.name },
     { id: 'visit', title: t('visit'), phone: 'visit', cell: ({ scenario }) => scenario },
     { id: 'why', title: t('because'), phone: 'reason', cell: (line) => <Why why={whyOf(line)} /> },
-    {
+  ];
+  // Nobody waits for what is reviewed.
+  if (from.show !== 'reviewed')
+    columns.push({
       ...{ id: 'since', title: t('since'), phone: 'time', number: true },
       cell: ({ isReviewed, waitingSince }) => (isReviewed ? null : waited(waitingSince)),
-    },
-  ];
+    });
   return (
     <div className="grid gap-6 pt-4">
       <Table
@@ -162,7 +164,12 @@ function Lines({ all, from }: { all: Line[]; from: From }) {
           href={pageOf(one)}
         />
         {from.show === 'waiting' && (
-          <Button control={control('queue.several')} kind="paper" label={t('several')} href="/review/group" />
+          <Button
+            control={control('queue.several')}
+            kind="paper"
+            label={t('several')}
+            href={withFrom('/review/group', from)}
+          />
         )}
       </div>
       {from.show !== 'reviewed' && <p className="small soft">{t('order')}</p>}

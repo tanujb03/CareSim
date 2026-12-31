@@ -116,6 +116,40 @@ test('INV-13 a visit that somebody opened a moment ago is not marked, and the pa
   expect(screen.getByText('Not marked: Kiran Jadhav, A bath. Safety concern.')).toBeTruthy();
 });
 
+test('INV-13 when the answer is lost, only what does not wait any more counts as marked, and nothing is opened', async () => {
+  waiting = [READY, item('c', 'Meera Rao', { opened: AT })];
+  send.mockImplementation(async (route: string) => {
+    if (route === 'me.confirm') return { code: 'c' };
+    waiting = [item('c', 'Meera Rao', { opened: AT, flags: ['safety'] })];
+    throw new CallFailed('INTERNAL', 'r');
+  });
+  await show(<Group />);
+  await pressForReal('Mark 2 as reviewed');
+  expect(await screen.findByText('1 visit is marked as reviewed.')).toBeTruthy();
+  // To read a visit counts as opening it.
+  expect(call.mock.calls.filter(([route]) => route !== 'review.queue')).toEqual([]);
+});
+
+test('a note that was sent stays one note when the end is refused and the box is opened again', async () => {
+  send.mockImplementation(async (route: string) => {
+    if (route === 'me.confirm') return { code: 'c' };
+    if (route === 'review.comment') return now;
+    throw new CallFailed('EDIT_CONFLICT', 'r');
+  });
+  await show(<OneReview id="a" />);
+  for (const time of [1, 2]) {
+    await press('Mark as reviewed');
+    const box = await screen.findByRole('dialog');
+    if (time === 1) fireEvent.change(within(box).getByRole('textbox'), { target: { value: 'Well done.' } });
+    await pressForReal('Mark as reviewed', box);
+    await waitFor(() => expect(sentTo('review.complete')).toHaveLength(time));
+    fireEvent.click(await within(box).findByRole('button', { name: 'Not yet' }));
+  }
+  const [first, second] = sentTo('review.comment').map(([, { body }]) => body);
+  expect(first).toMatchObject({ text: 'Well done.' });
+  expect(second).toEqual(first);
+});
+
 test('INV-10 ending a review and changing a result need a press of a real person', async () => {
   await show(<OneReview id="a" />);
   await press('Mark as reviewed');
@@ -191,6 +225,8 @@ test('before the scores are in, the page asks for them and offers no other end',
   fireEvent.click(screen.getByRole('radio', { name: 'Can’t tell' }));
   await press('Save and show the AI’s view');
   await button('Mark as reviewed');
+  // The form that had the focus is gone.
+  expect(document.activeElement?.textContent).toBe('Goals');
   const results = [{ criterionId: 'g1', result: 'not_enough_evidence' }];
   expect(send).toHaveBeenCalledWith('review.scores', { params: { id: 'a' }, body: { results } });
 });

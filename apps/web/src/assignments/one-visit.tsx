@@ -3,6 +3,7 @@ import { type Assignment, dayInIndia } from '@caresim/contracts';
 import { control } from '@caresim/copilot';
 import { Button, CheckIcon, CircleDotIcon, CircleIcon, type Column, Table, Tag } from '@caresim/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useAction } from '../api/action.ts';
@@ -38,6 +39,7 @@ function Shown({ one }: { one: Assignment }) {
   const send = useSend();
   const problem = useProblem();
   const day = useDueDay();
+  const router = useRouter();
   const { id, status, due, exceptions = [], paused } = one;
   const query = useQuery(progress(me, id));
   const { data: batches = [] } = useQuery(allBatches(me));
@@ -185,7 +187,11 @@ function Shown({ one }: { one: Assignment }) {
                   control={control('assignment.person')}
                   chosen={chosen}
                   onChoose={({ trainee }) => setChosen(trainee.id)}
-                  onOpen={(row) => isOpen && !isDone(row.status) && setAsked({ kind: 'one', trainee: row.trainee })}
+                  onOpen={(row) => {
+                    const visit = toReview(row);
+                    if (visit) router.push(`/review/${visit}`);
+                    else if (isOpen && !isDone(row.status)) setAsked({ kind: 'one', trainee: row.trainee });
+                  }}
                 />
               )}
             </>
