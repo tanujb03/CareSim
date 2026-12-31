@@ -4,6 +4,8 @@ import type { Cookie, Page } from '@playwright/test';
 export const PIN = '482915';
 export const PASSWORD = 'only-on-this-computer';
 const STAFF = {
+  /** A trainee in no batch, so nobody sets them a visit and no message comes. */
+  nobodysTrainee: 'SHAKTI-9151',
   trainer: 'kavita@example.org',
   manager: 'sameer@example.org',
   secondManager: 'ila@example.org',
@@ -32,7 +34,8 @@ export async function signIn(page: Page, who: 'trainee' | Staff, sharedPhone = f
   if (known) return page.context().addCookies(known);
   const origin = `http://localhost:${process.env.TEST_PORT ?? 3100}`;
   const trainee = who === 'trainee';
-  const data = { login: trainee ? someTrainee() : STAFF[who], secret: trainee ? PIN : PASSWORD, sharedPhone };
+  const secret = trainee || who === 'nobodysTrainee' ? PIN : PASSWORD;
+  const data = { login: trainee ? someTrainee() : STAFF[who], secret, sharedPhone };
   const res = await page.request.post(`${origin}/api/v1/auth/sign-in`, { data, headers: { origin } });
   if (!res.ok()) throw new Error(`Not signed in: ${res.status()} ${await res.text()}`);
   // There are only a few staff, so their sign-in is used again.

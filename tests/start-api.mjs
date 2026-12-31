@@ -122,14 +122,21 @@ const trainees = [
   ['Prakash Dalvi', []],
   // For the test that counts messages. In no batch, because the tests that set a visit send one to everybody in theirs.
   ['Sarita Naik', []],
+  // For the list of messages with nothing in it.
+  ['Rohini Kadam', []],
 ];
-// Of these only Sarita Naik signs in, so only she has a PIN.
+// Of these only the last two sign in, so only they have a PIN.
 const pinHash = await hashSecret('482915');
 for (const [n, [name, places]] of trainees.entries()) {
   const [userId, login] = [`0193f2a0-1111-7abc-8def-0123456795${nth(n)}`, `SHAKTI-91${nth(n)}`];
   await db
     .collection('users')
-    .insertOne({ _id: userId, login, name, secretHash: login === 'SHAKTI-9150' ? pinHash : secretHash });
+    .insertOne({
+      _id: userId,
+      login,
+      name,
+      secretHash: ['SHAKTI-9150', 'SHAKTI-9151'].includes(login) ? pinHash : secretHash,
+    });
   await db.collection('memberships').insertOne({
     ...{ _id: `0193f2a0-3333-7abc-8def-0123456795${nth(n)}`, userId, centreId: centre._id, login, name },
     ...{ nameKey: nameKey(name), rev: 0, roles: ['trainee'], status: 'active' },

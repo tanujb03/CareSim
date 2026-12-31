@@ -465,7 +465,7 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
   },
   '/messages': {
     'with nothing in it': async (page) => {
-      await signIn(page, 'trainee');
+      await signIn(page, 'nobodysTrainee');
       await page.goto('/messages');
       await page.getByText('Nothing new').waitFor();
     },
