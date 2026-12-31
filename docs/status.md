@@ -16,6 +16,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Chapter | What works |
 |---|---|
+| S2-06 | The studio, as forms. A trainer makes a scenario from an example or from nothing, writes its people, secrets, words and goals, and everything saves by itself. Two trainers can write in one draft, and are asked only when both changed the same thing. The checker walks the scenario while they write, says in plain sentences what stops it from being published, and leads to the field that mends it. They send it for review, and pause, retire or throw away a version. Coverage shows all 130 criteria of the course with the visits that can show them, and the centre's own goals. API contract 1.17, screens 1.10. The map is S2-07 |
 | S3-03 | One active device. With the PIN again, a trainee brings a visit to another phone, and the first one forgets every word of it at once. Any other device sees only that the visit is open somewhere else, and since when. A copied tab cannot act, and goes on by itself when the first is closed. A closed tab in the same browser is no signal; a real move in a set visit is one, with the reason. `/visit/...` shows this screen; what is said there stands in plain text until S3-06. `/dev/visit` tries a visit, in development only, and `pnpm --filter @caresim/tests run visit` plays it on two phones |
 | S3-02 | Saving a turn, whatever happens. By calling the API, a trainee starts a visit, speaks, moves, and hears him answer in a stream; pauses, finishes, gives up; shares or deletes free practice. Each turn is saved once, whatever fails on the way. A stand-in takes the place of the AI until S3-04. No screens yet |
 | S4-01 | The sparrow can use the page: it finds controls by the control list alone, flies there, presses, types, chooses and picks days, and waits until the page is at rest. Any mouse move, key or touch stops it at once, and it never types over a person's words. It lands at critical buttons, looks down and asks the person to press. What an AI service will be shown of a page holds no names, IDs or addresses. Nothing in the app starts it yet: the panel is S4-03 |
@@ -44,6 +45,10 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
+| "Draft one with the Copilot", "Try it", "Swarm" and "Suggest one" stand in the pictures of the studio and are not there yet | S2-06 | With the chapters that build what they open |
+| Coverage says "HSS/Q6002, version 2.0" and not "Home Health Aide", because the API has no name for a course | S2-06 | With the next change of that part of the contract |
+| A goal of the centre can be changed, not put away. The API can do it, the picture has no button for it | S2-06 | If a centre asks for it |
+| Fields that cannot be changed look the same as others. A sentence above them says why | S2-06 | With the next look at the forms |
 | A centre without a published scenario is offered no example to begin with: the examples are the centre's own live scenarios, and a new centre has none | S2-06 | To decide with the first real centre |
 | The checker's findings about stages, endings and rules have no "Fix it" yet, because only the map can mend them. They say what to do | S2-06 | With the map |
 | The name of another trainee, if somebody says it on a visit, reaches the AI service. The names of the trainee, the trainers and managers don't | S3-04 | More names would also hide more ordinary words. Look again if a class uses it and it happens |
@@ -53,13 +58,11 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | Two devices were tried in Chromium only, not in Safari or Firefox, nor on two real phones | S3-03 | S3-06.4, by hand |
 | A turn that was lost on its way has to be said again by hand. Sending the same one again by itself is missing | S3-03 | S3-06.4 |
 | A name that is also a word, such as Grace or More, leaves for the AI service at the start of a sentence and in small letters, unless "I am" or the like stands before it. So does a single word of the centre's name | S3-04 | Hiding every "more" would take ordinary words away from the Listener. Accepted |
-| Whatever the author of a scenario writes goes to the AI service as it is. A real centre or trainer named there would leave too | S3-04 | A sentence for authors in the studio, S2-06 |
 | A name that is on no page yet, such as somebody to invite, is not known in the browser. If a person says it to the Copilot, it would reach the AI service | S4-01 | S4-02: the server knows the names of the centre |
 | A few names sound too different in their two spellings, such as Gaikwad and गायकवाड. Asked in the other script than the page has, such a name would reach the AI service. The search does not find it either | S4-01 | S4-02, with the names on the server |
 | Whether a screen reader or voice control stops the sparrow was tested only with made-up events, not with NVDA or TalkBack | S4-01 | S4-03, with the panel |
 | A manager, or the Copilot for them, can shorten "Keep visits for" without the press that critical acts need. Nothing removes a visit yet | S4-01 | S6-05: fewer months become a critical act of their own, with the number of visits that go |
 | The marigold ring on a critical button has a contrast of 1.8:1 by day. The words "Please press this yourself" carry the meaning, and the sparrow stands there | S4-01 | With the accessibility work before going live, S6-07: perhaps a thin dark edge |
-| Sign-in loads 178.1 of 180 KB at first. The whole control list is in it, though the pages before signing in need about 13 of its controls | S4-01 | The next chapter that needs room there: a small list for those pages, and the rest behind the door |
 | On a phone at 200% zoom a long question fills the window. "Please press this yourself" then lies on some of its words until the person scrolls, and the sparrow is left out | S4-01 | S4-03: the panel can say it |
 | Messages are shown to the Copilot as "(private)", so it cannot tell one from another | S4-01 | The API could send the parts of a message apart |
 | The choices of a select reach the Copilot only in the page's text | S4-01 | S4-02, with a proposal for the contract |

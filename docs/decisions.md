@@ -4,6 +4,25 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-358 | 8 | A word of an author's own for what a trainee does is kept from the Copilot, on Goals too | Trusting the checker | The checker (CHK-11) finds a secret in such a name only after it is written |
+| B-357 | 8 | New people, facts and ways get a number left to chance, such as `fact_48213` | The next free number | Two trainers who add something at the same moment both got `fact_1`, and two secrets became one |
+| B-356 | 8 | A link out of the studio waits until everything is saved. In a clash the page stays and shows it. If saving fails, a second press goes. The browser's own "Back" cannot wait, so what is unsaved stays in memory until they return | Saving in the background after leaving | The last words could meet somebody else's on a page that nobody sees any more |
+| B-355 | 8 | One function in the API decides who counts as the author of a version, for the list (`mine`) and for the refusal | Comparing with the scenario's author on the page | Whoever made version 2 of a colleague's scenario could neither send it nor throw it away |
+| B-354 | 8 | Coverage stands in a group of pages of its own in the code, and shows the unit's code under each criterion | Inside the manager's part | Trainers and reviewers may read it. The numbers PC1, PC2 begin again in each unit |
+| B-353 | 8 | A fault that stands in several languages is one finding, with the languages named. The link leads to the first | One for each language | A trainer mends one line, not three. Agreed by the lead |
+| B-352 | 8 | A missing language is said in a draft only when a line is missing, otherwise always | Always | In a draft no language is approved yet, so it would stand there from the first minute to the last |
+| B-351 | 8 | The checker runs in the background 0.4 seconds after the last letter | At every letter, or by a button | The page never stops while somebody types, and nobody has to remember it |
+| B-350 | 8 | A finding leads to its field with `?at=` in the address | A memory shared by the pages | The link still works after a refresh, and holds IDs only, never words |
+| B-349 | 8 | "Watch it happen" plays one secret's way. If a way names more than one secret, it is told in steps only | Playing it with a guess | The replay cannot know which secret was named |
+| B-348 | 8 | Goals: a new goal is judged by rules. Which one the AI judges is decided with a reviewer | A choice on the page | The design leaves few to the AI, and an author cannot see what it costs |
+| B-347 | 8 | A scenario listens for 30 events. When it is full, no other is offered, and the page says so | An error when saving | The author would lose the thread. The limit is the contract's |
+| B-346 | 8 | Texts that only the AI or the staff read, such as a persona, are not on the page Words | Showing them with empty columns | They exist in English only |
+| B-345 | 8 | Choosing a figure sets its voice too | Two choices | The contract has both, and every figure has one voice |
+| B-344 | 8 | Controls about a person are named by the person's place, not by an ID | The ID | An ID such as `joshi` is a name, and names of controls reach the Copilot |
+| B-343 | 8 | The studio's controls and their sentences load with the studio | One list for the whole app | Signing in needs none of them, and that page has a size limit |
+| B-342 | 8 | "Undo" and two people in one draft use the same merging: what only one changed is kept, what both changed is asked | The last one wins | Nothing anybody wrote goes silently |
+| B-341 | 8 | The examples for a new scenario are the centre's own live scenarios | A shared collection | There is none yet. A new centre has no examples, and the page says how to begin |
+| B-340 | 8 | In the browser tests each worker signs in as a trainer of its own | One trainer for all | One person may read 300 times a minute, and together they read more |
 | B-331 | 4 | A word of the centre's name, and a name that is also an ordinary word, is hidden where a name would stand: with a capital inside a sentence, or after "I am", "from" and the like | Every use of the word; only the whole name of the centre | "I am Asha from Shakti" named the centre. "Grace" or "more" must stay a word elsewhere |
 | B-330 | 4 | The first line of a visit, with which he opens the door, is given to both AI jobs as the oldest line, though no turn holds it | Saving it as a turn | Without it he does not know that he has just said no, and says it again. A turn would count and be replayed |
 | B-329 | 4 | The words of an emergency are looked for in every language on every visit, by a fixed list in the engine. It holds only what people say of themselves, or that this is no practice | Only the visit's language; single words such as "ambulance" | In fear people speak their own language. In the third scenario "ambulance" is the right care |
