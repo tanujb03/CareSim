@@ -13,6 +13,8 @@ export const PATIENCE = {
   lightHolds: 2000,
   /** Whoever leaves waits no longer than this for the server to know. */
   toLeave: 3000,
+  /** So often we look whether it is still quiet. */
+  looksAgain: 1000,
 } as const;
 
 /** How many of these times have passed since `since` became what it is. Without it: none. */
@@ -29,7 +31,8 @@ export function usePassed(since: unknown, times: readonly number[]): number {
   return since !== undefined && passed.since === since ? passed.count : 0;
 }
 
-const WIDE = '(min-width: 760px) and (min-aspect-ratio: 1/1)';
+/** 47.5 times the letter size of the browser: 760 px, and more for whoever has made the letters bigger. */
+const WIDE = '(min-width: 47.5em) and (min-aspect-ratio: 1/1)';
 const listen = (onChange: () => void) => {
   const query = window.matchMedia(WIDE);
   query.addEventListener('change', onChange);

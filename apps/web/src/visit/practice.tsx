@@ -247,7 +247,7 @@ function useNudge({ attempt: { n, nudge }, saying }: Here, draft: string, off: b
     const timer = setInterval(() => {
       if (typed.current !== last || document.hidden) [last, since] = [typed.current, Date.now()];
       else if (Date.now() - since >= nudge.afterMs) setMoved(n);
-    }, 1000);
+    }, PATIENCE.looksAgain);
     return () => clearInterval(timer);
   }, [isQuiet, nudge, n, moved]);
   return moved === n && !saying ? nudge : undefined;

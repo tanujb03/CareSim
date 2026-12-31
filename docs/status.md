@@ -16,6 +16,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Chapter | What works |
 |---|---|
+| S3-06 | The page of a visit, on a phone and a laptop, by typing. Mr. Joshi's room, what his body does and his words; a hint; coming down to his level and standing up; a nudge when nobody speaks; a break at any moment, also with help for a real emergency. While he thinks he looks down, and after a while the page tells the truth about the wait. Whatever fails, what somebody typed is said once and never lost, also over a refresh or a day. The page works by keyboard alone and without 3D. A closed tab no longer undoes a turn. API contract 1.16, system design 1.21, screens 1.11. Leaving, the end of a visit and feedback are the next chapters; a voice comes with S5 |
 | S3-03 | One active device. With the PIN again, a trainee brings a visit to another phone, and the first one forgets every word of it at once. Any other device sees only that the visit is open somewhere else, and since when. A copied tab cannot act, and goes on by itself when the first is closed. A closed tab in the same browser is no signal; a real move in a set visit is one, with the reason. `/visit/...` shows this screen; what is said there stands in plain text until S3-06. `/dev/visit` tries a visit, in development only, and `pnpm --filter @caresim/tests run visit` plays it on two phones |
 | S3-02 | Saving a turn, whatever happens. By calling the API, a trainee starts a visit, speaks, moves, and hears him answer in a stream; pauses, finishes, gives up; shares or deletes free practice. Each turn is saved once, whatever fails on the way. A stand-in takes the place of the AI until S3-04. No screens yet |
 | S4-01 | The sparrow can use the page: it finds controls by the control list alone, flies there, presses, types, chooses and picks days, and waits until the page is at rest. Any mouse move, key or touch stops it at once, and it never types over a person's words. It lands at critical buttons, looks down and asks the person to press. What an AI service will be shown of a page holds no names, IDs or addresses. Nothing in the app starts it yet: the panel is S4-03 |
@@ -44,11 +45,13 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 | Item | Since | Plan |
 |---|---|---|
+| Another tab of the same browser keeps the key of a visit, and words that are not saved, until it is closed, if somebody signs out elsewhere. No page shows them to the next person | S3-06 | S6-05 |
+| In the scenario of the bath he begins with trust 4 of 10, so the room starts at the middle of its five steps and not at the wary one of the picture Practice | S3-06 | It stays, or the author begins lower |
+| The keyboard of a phone was tried by making the window lower, not on a real phone | S3-06 | S1-11, part B |
 | The name of another trainee, if somebody says it on a visit, reaches the AI service. The names of the trainee, the trainers and managers don't | S3-04 | More names would also hide more ordinary words. Look again if a class uses it and it happens |
 | `pause.spec.ts`, "stopped at 20 random moments", failed once in a full run: a quarter of a second after Escape the sparrow stood 3 px further right and 4 px lower, at 1182, 131 in place of 1179, 127 | S3-03 | Builder 4, S4 |
 | A phone without network still shows the conversation after the visit has moved away. It forgets it as soon as it has a network again | S3-03 | It stays: nobody can tell it before |
-| Two devices were tried in Chromium only, not in Safari or Firefox, nor on two real phones | S3-03 | S3-06.4, by hand |
-| A turn that was lost on its way has to be said again by hand. Sending the same one again by itself is missing | S3-03 | S3-06.4 |
+| Two devices and the page of a visit were tried in Chromium and Firefox. Safari's engine takes no sign-in from an address without https, and no two real phones were at hand | S3-03, S3-06 | S1-11, part B, on the first real address |
 | A name that is also a word, such as Grace or More, leaves for the AI service at the start of a sentence and in small letters, unless "I am" or the like stands before it. So does a single word of the centre's name | S3-04 | Hiding every "more" would take ordinary words away from the Listener. Accepted |
 | Whatever the author of a scenario writes goes to the AI service as it is. A real centre or trainer named there would leave too | S3-04 | A sentence for authors in the studio, S2-06 |
 | A name that is on no page yet, such as somebody to invite, is not known in the browser. If a person says it to the Copilot, it would reach the AI service | S4-01 | S4-02: the server knows the names of the centre |
@@ -69,17 +72,16 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | A visit that stopped has two possible reasons. A trainer is told of hurtful words, so they can work out the other one, though no page and no answer of the API says it | S3-04 | Accepted. What was said is kept nowhere |
 | Hurtful words are heard by the Listener alone. There is no fixed list for them | S3-04 | A turn cannot be played without a Listener anyway |
 | The Hindi and Marathi words for a visit that stops are drafts, so the app shows English | S3-04 | When Tanuj has read them |
-| On the free plan one model listens about four times a minute, for everybody together | S3-04 | S3-06: a wait looks like him thinking, not like an error |
+| On the free plan one model listens about four times a minute, for everybody together. More people than that wait up to a minute, and the page tells them that their message is safe | S3-04 | Measured with a real key |
 | Words cannot tell a guess from chance or from an "if". Of 210 everyday sentences 13 still name a secret, such as "agar maine goli di" (if I gave the tablet) and "saabun haath se gir gaya" (the soap fell). Of 210 guesses 36 go unnoticed. The lists have been mended on these. On 180 new ones, not seen while mending, 0 of 90 opened something and 31 of 90 guesses went unnoticed. An AI wrote and labelled all of them | S3-04 | `evals/src/sets/`, to be checked by people who speak the languages |
 | No route says whether a scenario is clinically reviewed, so the label is always there | S2-04 | A field with the first real review |
 | In scenario 3, calling for help late costs nothing | S2-04 | A professional says whether it should |
 | What a manager may not read is found by the words that give a fact away, a broad list since S3-04. The same secret in quite other words still reaches them, such as "The floor… it's always wet there" | S2-05 | The author of a scenario adds such words |
-| No open visit is marked `contentSuspended` when its scenario is paused | S2-05 | S2-08 |
+| No open visit is marked `contentSuspended` when its scenario is paused, so the page of a visit shows no notice (design 19). The visit itself can be finished, and a test says so | S2-05, S3-06 | S2-08, both |
 | The picture of Quality is older than its words | S2-09 | Made again when the pictures are |
 | The picture of PathNotTaken is older than its words | S2-04 | Made again when the pictures are |
 | The debrief has no field for the steps to the main ending, so some moments cannot be explained yet | S2-03 | S3-08, two optional fields |
 | Numbers said in words, such as "nine eight two", are not hidden before a turn is saved. Digits of every script are | S3-02.5 | An accepted limit |
-| `RATE_LIMITED` for a second movement within 3 seconds must look calm: the button waits, and nobody is told off | S3-02.4 | S3-06 |
 | If the database falls silent while a turn is saved, MongoDB can hold the attempt for 60 to 90 s, 78 measured twice. The same turn sent again hears "We can't save right now" until then, and is saved once | S3-02.2 | It stays |
 | The checker's sentences are the design's, and name nothing. The screen shows friendlier ones, but only for three codes | S2-02 | S2-06, words from the lead |
 | The checker's time on the free server, on a phone and in other browsers is not measured | S2-02 | S1-11, part B, and with each screen's chapter |

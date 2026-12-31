@@ -537,6 +537,12 @@ describe('the same turn again', () => {
     expect((await now()).status).toBe('active');
   });
 
+  test('Scenario suspended mid-attempt: whoever is in the middle of it may finish', async () => {
+    const { send } = await visit({}, { status: 'suspended' });
+    expect((await send({ n: 0, ...words('One') })).code).toBe('ok');
+    expect((await send({ n: 1, ...words('Two') })).code).toBe('ok');
+  });
+
   test('an idle visit is paused, and says so. After resuming, the same turn goes through', async () => {
     const start = Date.now();
     setNow(new Date(start));
