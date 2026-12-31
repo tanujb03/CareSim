@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.17, locked** |
+| Version | **1.20, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 129 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -34,6 +34,7 @@
 | 1.16 | Day 8 | AttemptView also has `briefing`, `opening` and `scene`, which only AttemptStart had. New in it: `description`, what his body does in words; `hint`; and in `scene` the `people` with their names | After a refresh the room was empty. The page could not say what his body does before the first turn, who speaks, or give the first hint | Agreed by the lead |
 | 1.16 | Day 8 | `AI_BUSY` of attempts.turn may have `details.usedUp` | “Practice is busy today” must be true. A service that only fails may be back in a minute | Agreed by the lead |
 | 1.17 | Day 8 | Section 3, Scenario: each of `versions` has `mine`: true if the caller is a trainer and counts as the author of this version. They made it, or it is a draft and its author no longer works here | Only its author may send or throw away a version. The page knew the author of the scenario only, so whoever made version 2 of a colleague’s scenario could do neither | Agreed by the lead |
+| 1.20 | Day 8 | Section 3, Debrief: a point has `title`, and `instead`, what to do in its place. Its `better` may be missing. What went well has its turn and its quote. A moment of `pathNotTaken` has its words, and how far the main ending was. `did` and `better` there only for events of the library. `nothingSaid`. Section 4.7: `debrief.selfRate` counts once, and a grant alone does not open the feedback | The screens show a heading and the line that caused it, and nothing carried them. A better line that does not work is left out (design 10.3). The ID of an author's own event can tell a hidden fact (INV-01) | Agreed by the lead, and by Tanuj |
 
 ---
 
@@ -140,7 +141,7 @@ Only the fields that matter to a caller. Exact limits live in the Zod schemas.
 | **AttemptSummary** | `id`, `kind`, `title`, `status`, `started`, `garland`: list of bloom, half, droop or knot; `reviewed`, `shared` |
 | **TurnInput** | `turnId`, `n`: the last turn number seen, `text`: up to 2,000 characters, `heard`: speech before correction, `input`: text or voice, `body`: up to 3 of `event`, `source`; `voice`: `ms`, `pauses`, `wordsPerMinute`, `overlaps`. **`text`, `body` or both, never neither** |
 | **TurnView** | `turnId`, `n`, `at`, `text`, `wordsNotKept`: yes, if it sounded like a real emergency, and for the trainee alone, `body`, `cue`, `reply` (`text`, `language`, `audioUrl`, `by`: the character who says it, only when the scenario has more than one), `hint`, `nudge` (`afterMs`, `cue`, `description`): what his body does if nothing is said for a while. After the attempt also `events`, `moodChange`, `because` |
-| **Debrief** | `status`: preparing, ready or partial; `version`, `selfRating`, `wentWell`, `points` (up to 3: `id`, `turn`, `quote`, `why`, `better`), `safety`, `criteria` (design section 11.2, with `aiResult` when a trainer changed it), `missedSomething`: yes or no, `pathNotTaken` (up to 2, or `nothingBetter`), `tips`, `disagreements`, `reviewed`, `trainerNotes` |
+| **Debrief** | `status`: preparing, ready or partial; `version`, `selfRating`, `nothingSaid`: only if nobody said a word, `wentWell` (up to 3: `turn`, `text`, `quote` if it was said), `points` (up to 3: `id`, `turn`, `title`, `quote`, `why`, `instead`: what to do in its place, `better`: a line to say, only if it is proven to work), `safety` (`turn`, `text`, `quote`), `criteria` (design section 11.2, with `aiResult` when a trainer changed it), `missedSomething`: yes or no, `pathNotTaken` (up to 2 moments, or `nothingBetter`. A moment: `turn`, `didText`, `betterText`, `trustBefore`, `trustAfter`, `trustCould`, `stepsAfter` and `stepsCould`: the good steps to the main ending, left out if there is no way to it. `did` and `better` are the IDs, only for events of the library), `tips`, `disagreements`, `reviewed`, `trainerNotes` |
 | **QueueItem** | `attemptId`, trainee, scenario, `flags`: safety, disagreement or uncertain; `scoresFirst`, `waitingSince` |
 | **Evidence** | Everything in Debrief, all TurnView fields, `factsNeverFound`: for the trainer only, never a trainee or an assessor; `overrides` (AI result, trainer result, `reason`, who, when), `comments`, `signalCount`, `versions`: scenario, engine, prompts and models |
 | **Signal** | `id`, `kind`: device_move, pasted, away, long_reply, speech_changed, similar_answers, nobody_visible or several_people; `count`, `ms`, `turn`, `note` |
@@ -306,8 +307,8 @@ Routes marked **D** need the device headers from section 2.3. A trainee's own at
 
 | Route | Who | Send | Get back | Errors | Marks |
 |---|---|---|---|---|---|
-| **debrief.get**<br>`GET /attempts/:id/debrief` | trainee, trainer, reviewer | – | Debrief. Until the self-rating is given, only `selfRatingNeeded` | `INVALID_STATE` | – |
-| **debrief.selfRate**<br>`PUT /attempts/:id/self-rating` | trainee | `answer`: 1 to 5, `note` | Debrief | `INVALID_STATE` | **N** |
+| **debrief.get**<br>`GET /attempts/:id/debrief` | trainee, trainer, reviewer | – | Debrief. Until the self-rating is given, only `selfRatingNeeded`. A grant alone does not open it: an assessor reads the evidence | `INVALID_STATE` | – |
+| **debrief.selfRate**<br>`PUT /attempts/:id/self-rating` | trainee | `answer`: 1 to 5, `note` | Debrief. Counts once: the same again changes nothing, another one is `INVALID_STATE` | `INVALID_STATE` | **N** |
 | **debrief.disagree**<br>`POST /attempts/:id/disagreements` | trainee | `id`, `about`: a criterion or point, `note` | Debrief | `INVALID_STATE` | **N** **A** |
 
 ### 4.8 Trainer review and evidence

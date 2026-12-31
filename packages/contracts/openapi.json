@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.17",
+    "version": "1.20",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -18520,10 +18520,33 @@
             ],
             "additionalProperties": false
           },
+          "nothingSaid": {
+            "type": "boolean",
+            "const": true
+          },
           "wentWell": {
+            "maxItems": 3,
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "object",
+              "properties": {
+                "turn": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "text": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "turn",
+                "text"
+              ],
+              "additionalProperties": false
             }
           },
           "points": {
@@ -18542,10 +18565,16 @@
                   "minimum": 1,
                   "maximum": 9007199254740991
                 },
+                "title": {
+                  "type": "string"
+                },
                 "quote": {
                   "type": "string"
                 },
                 "why": {
+                  "type": "string"
+                },
+                "instead": {
                   "type": "string"
                 },
                 "better": {
@@ -18555,9 +18584,9 @@
               "required": [
                 "id",
                 "turn",
+                "title",
                 "quote",
-                "why",
-                "better"
+                "why"
               ],
               "additionalProperties": false
             }
@@ -18633,8 +18662,7 @@
                       }
                     },
                     "required": [
-                      "turn",
-                      "quote"
+                      "turn"
                     ],
                     "additionalProperties": false
                   }
@@ -18715,15 +18743,30 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 10
+                        },
+                        "didText": {
+                          "type": "string"
+                        },
+                        "betterText": {
+                          "type": "string"
+                        },
+                        "stepsAfter": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "stepsCould": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "turn",
-                        "did",
-                        "better",
                         "trustBefore",
                         "trustAfter",
-                        "trustCould"
+                        "trustCould",
+                        "didText"
                       ],
                       "additionalProperties": false
                     }
@@ -18977,10 +19020,33 @@
             ],
             "additionalProperties": false
           },
+          "nothingSaid": {
+            "type": "boolean",
+            "const": true
+          },
           "wentWell": {
+            "maxItems": 3,
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "object",
+              "properties": {
+                "turn": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "text": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "turn",
+                "text"
+              ],
+              "additionalProperties": false
             }
           },
           "points": {
@@ -18999,10 +19065,16 @@
                   "minimum": 1,
                   "maximum": 9007199254740991
                 },
+                "title": {
+                  "type": "string"
+                },
                 "quote": {
                   "type": "string"
                 },
                 "why": {
+                  "type": "string"
+                },
+                "instead": {
                   "type": "string"
                 },
                 "better": {
@@ -19012,9 +19084,9 @@
               "required": [
                 "id",
                 "turn",
+                "title",
                 "quote",
-                "why",
-                "better"
+                "why"
               ],
               "additionalProperties": false
             }
@@ -19090,8 +19162,7 @@
                       }
                     },
                     "required": [
-                      "turn",
-                      "quote"
+                      "turn"
                     ],
                     "additionalProperties": false
                   }
@@ -19172,15 +19243,30 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 10
+                        },
+                        "didText": {
+                          "type": "string"
+                        },
+                        "betterText": {
+                          "type": "string"
+                        },
+                        "stepsAfter": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "stepsCould": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "turn",
-                        "did",
-                        "better",
                         "trustBefore",
                         "trustAfter",
-                        "trustCould"
+                        "trustCould",
+                        "didText"
                       ],
                       "additionalProperties": false
                     }
