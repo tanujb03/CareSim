@@ -10,6 +10,7 @@ import { allBatches } from '../api/centre.ts';
 import { useMe, useSend } from '../api/data.ts';
 import { useDueDay } from '../language/day.ts';
 import { useProblem } from '../language/problems.ts';
+import { queue } from '../review/data.ts';
 import { Gate } from '../shell/gate.tsx';
 import { ASSIGNMENTS, assignment, isDone, progress } from './data.ts';
 import { lineOf } from './values.ts';
@@ -19,12 +20,13 @@ const MoreDialog = lazy(() => import('./more-dialog.tsx'));
 export type Where = {
   trainee: { id: string; name: string };
   status: 'not_started' | 'open' | 'done' | 'late' | 'reviewed';
+  attemptIds: string[];
 };
 /** For everybody, for one person, or a new last day for one that was closed. */
 export type Asked = { kind: 'all' | 'reopen' } | { kind: 'one'; trainee: Where['trainee'] };
 const ICONS = { not_started: CircleIcon, open: CircleDotIcon, done: CheckIcon, late: CheckIcon, reviewed: CheckIcon };
 
-/** The screen AssignmentProgress. S5-05 adds the class code, and S3-10 the way to each review. */
+/** The screen AssignmentProgress. S5-05 adds the class code. */
 export default function OneVisit({ id }: { id: string }) {
   return <Gate query={useQuery(assignment(useMe(), id))}>{(one) => <Shown one={one} />}</Gate>;
 }
@@ -40,6 +42,10 @@ function Shown({ one }: { one: Assignment }) {
   const query = useQuery(progress(me, id));
   const { data: batches = [] } = useQuery(allBatches(me));
   const batch = batches.find((some) => some.id === one.batchId)?.name ?? '';
+  const { data: finished = [] } = useQuery(queue(me, 'all', one.batchId));
+  /** Which finished visit to look at: one that still waits, or else any. The list has those that wait first. */
+  const toReview = ({ attemptIds }: Where) =>
+    finished.find(({ attemptId }) => attemptIds.includes(attemptId))?.attemptId;
   const [asked, setAsked] = useState<Asked>();
   // Nobody at first: choosing a person here opens nothing beside the list.
   const [chosen, setChosen] = useState<string | null>(null);
@@ -82,16 +88,32 @@ function Shown({ one }: { one: Assignment }) {
     },
     {
       ...{ id: 'actions', title: t('actions'), quiet: true, phone: 'act' },
-      cell: ({ trainee, status: where }) =>
-        isOpen && !isDone(where) ? (
-          <Button
-            control={control('assignment.giveMore', trainee.id)}
-            kind="text"
-            label={t('giveMoreTo', { name: trainee.name })}
-            shown={t('giveMore')}
-            onClick={() => setAsked({ kind: 'one', trainee })}
-          />
-        ) : null,
+      cell: (row) => {
+        const { trainee, status: where } = row;
+        const visit = toReview(row);
+        return (
+          <span className="flex flex-wrap justify-end gap-3">
+            {visit && (
+              <Button
+                control={control('assignment.review', trainee.id)}
+                kind="text"
+                label={t('reviewOf', { name: trainee.name })}
+                shown={t('review')}
+                href={`/review/${visit}`}
+              />
+            )}
+            {isOpen && !isDone(where) && (
+              <Button
+                control={control('assignment.giveMore', trainee.id)}
+                kind="text"
+                label={t('giveMoreTo', { name: trainee.name })}
+                shown={t('giveMore')}
+                onClick={() => setAsked({ kind: 'one', trainee })}
+              />
+            )}
+          </span>
+        );
+      },
     },
   ];
   return (

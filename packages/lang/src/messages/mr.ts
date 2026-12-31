@@ -529,6 +529,8 @@ export const mr: Draft = {
     moreTime: null,
     giveMore: null,
     giveMoreTo: null,
+    review: null,
+    reviewOf: null,
     close: null,
     reopen: null,
     allUntil: null,

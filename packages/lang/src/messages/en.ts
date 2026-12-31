@@ -552,6 +552,8 @@ export const en = {
     moreTime: 'More time',
     giveMore: 'Give more time',
     giveMoreTo: 'Give more time to {name}',
+    review: 'Review',
+    reviewOf: 'Review {name}’s visit',
     close: 'Close it',
     reopen: 'Open again',
     allUntil: 'Everybody has until {day}.',

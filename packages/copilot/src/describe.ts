@@ -101,6 +101,7 @@ export const DESCRIBE = {
   'assignment.moreTime': 'Asks for a later last day for everybody.',
   'assignment.close': 'Closes the visit. Nobody can start it any more.',
   'assignment.reopen': 'Asks for a new last day, to open the visit again.',
+  'assignment.review': 'Opens the finished visit of this person.',
   'assignment.lastDay': 'The new last day. Nothing is saved yet.',
   'assignment.lastDay.calendar.earlier': 'Shows the month before.',
   'assignment.lastDay.calendar.later': 'Shows the month after.',

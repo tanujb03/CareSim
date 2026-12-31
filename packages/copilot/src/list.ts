@@ -211,6 +211,7 @@ export const CONTROLS = {
   'assignment.close': { route: 'assignments.close', risk: 'change' },
   'assignment.reopen': { risk: 'safe' },
   'assignment.giveMore': { risk: 'safe', closed: true },
+  'assignment.review': { route: 'review.get', risk: 'safe' },
   'assignment.lastDay': { risk: 'change' },
   'assignment.lastDay.calendar.earlier': { risk: 'safe' },
   'assignment.lastDay.calendar.later': { risk: 'safe' },
