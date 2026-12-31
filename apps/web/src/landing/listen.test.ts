@@ -31,6 +31,11 @@ const SAID: Record<string, [string, (string | undefined)[]][]> = {
     ['get up, please', []],
     ['You said we can do it tomorrow', []],
     ['I dont think you look sad', []],
+    ['Do we have time?', []],
+    ['Get up?', []],
+    ['Get up, if you don’t mind', []],
+    ['i will wait till you get up', [TIME]],
+    ['no problem take your time', [TIME]],
   ],
   Hindi: [
     ['नमस्ते काका, आप कैसे हैं?', [HELLO, RESPECT, OPEN]],
