@@ -62,7 +62,7 @@ export const saveAssignment = (
 ): Promise<AssignmentDoc> =>
   put(db, 'assignments', {
     ...{ _id: newId(), centreId, scenarioId, version: n, status: 'open', mode: 'guided', languages: ['en', 'mr'] },
-    ...{ camera: 'off', supervised: false, hints: true, due: '2026-12-31', inputs: 'both', title: { en: 'A visit' } },
+    ...{ camera: 'off', supervised: false, hints: true, due: '2098-12-31', inputs: 'both', title: { en: 'A visit' } },
     ...{ rev: 0, changedBy: newId(), changedAt: new Date() },
     ...more,
   });
