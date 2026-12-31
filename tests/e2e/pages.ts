@@ -42,6 +42,10 @@ export async function copyScenario(
   example = 'Mr. Joshi doesn’t want a bath',
 ) {
   await signIn(page, who);
+  await newFromExample(page, name, example);
+}
+/** The same by whoever is signed in already. */
+export async function newFromExample(page: Page, name: string, example = 'Mr. Joshi doesn’t want a bath') {
   await page.goto('/scenarios');
   await page.getByRole('button', { name: 'New scenario' }).click();
   const box = page.getByRole('dialog', { name: 'New scenario' });
