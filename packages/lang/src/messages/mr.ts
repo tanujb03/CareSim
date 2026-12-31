@@ -243,6 +243,7 @@ export const mr: Draft = {
     code: null,
     codeHelp: null,
     goIn: null,
+    closed: null,
   },
   elsewhere: {
     title: null,

@@ -97,6 +97,14 @@ test('the class code: six digits, also when it is pasted as it is shown', async 
   await waitFor(() => expect(bodies()[0]?.classCode).toBe('482915'));
 });
 
+test('closed while the page was open: it says what to do', async () => {
+  send.mockRejectedValue(new CallFailed('ASSIGNMENT_CLOSED', ''));
+  await show();
+  goIn();
+  const words = 'Your trainer has closed this. Ask them if you need it open again.';
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(words));
+});
+
 test('a closed one says so, and nobody can go in or choose a language', async () => {
   await show({ closed: 'Your trainer has closed this.' });
   expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();

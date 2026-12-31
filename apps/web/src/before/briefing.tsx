@@ -37,8 +37,7 @@ type BriefingProps = {
   /** The language of the app: the first choice, if the visit can be done in it. */
   own: string;
   hints: string;
-  /** Who can read it afterwards. */
-  /** Nobody may train the class just now. Then there is nobody to name. */
+  /** Who can read it afterwards. Nobody may train the class just now: then there is nobody to name. */
   readers: string | undefined;
   /** What will be recorded, a sentence each. Always read before the start. */
   recorded: readonly string[];
@@ -62,6 +61,8 @@ export function Briefing(props: BriefingProps) {
   const [classCode, setCode] = useState('');
   const { run, busy, error } = useStart();
   const name = people[0]?.name ?? '';
+  // It may be closed while this page is open.
+  const why = (failed: unknown) => (codeOf(failed) === 'ASSIGNMENT_CLOSED' ? t('closed') : problem(failed));
   const start = () => run({ ...what, language: language as Asked['language'], ...(needsCode ? { classCode } : {}) });
   return (
     <>
@@ -148,7 +149,7 @@ export function Briefing(props: BriefingProps) {
         {contentNote && <p className="small soft">{contentNote}</p>}
         <DemoLabel />
       </div>
-      <FootBar problem={closed ?? (error === undefined ? undefined : problem(error))}>
+      <FootBar problem={closed ?? (error === undefined ? undefined : why(error))}>
         {closed === undefined && (
           <Button
             control={control('briefing.goIn')}

@@ -49,12 +49,12 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 |---|---|---|
 | The end of a visit asks nothing yet, and has no "Show me" and no diya | S3-07 | S3-08 |
 | A trainee cannot get the class code from anybody in the app: no page of a trainer shows it. The field for it is there | S3-07 | S5-05 |
-| A door that opens only after another visit, and a door that comes back with a trainer's note, are not there. Visits have no order, and no route gives either | S3-07 | The lead decides |
+| A door that opens only after another visit, and a door that comes back with a trainer's note, are not there. Visits have no order, and no route gives either | S3-07 | The lead decides after the full demo |
 | "Practice is busy today" is not on Practise. The visit itself says it | S3-07 | It stays, unless a route tells it beforehand |
 | Visits and Practise have no sparrow that rests above the bar, and no Copilot button | S3-07 | S4-03, with the panel |
 | An empty Home says that finished visits hang in Garlands. The bar has no such tab yet | S3-07 | With the page Garlands |
-| Before a set visit whose scenario is paused, the button is there, and the reason comes only after the press. The answer of the API does not say it | S3-07 | The lead decides, with the next change of that part of the contract |
-| "Your trainer has closed this." and "This scenario is paused." do not say what to do next | S3-07 | New words, for the lead |
+| Before a set visit whose scenario is paused, the button is there, and the reason comes only after the press. The answer of the API does not say it | S3-07 | With the next change of that part of the contract |
+| "This scenario is paused. No new visits for now." does not say what to do next | S3-07 | It stays: there is nothing to do but wait |
 | What was said on a stopped visit can be read on no page, and so "These words were not kept." stands nowhere yet | S3-07 | With the pages that show a past visit |
 | A visit that was given up says "The visit ends here." when it is opened again, because it may also have ended by itself after a week | S3-07 | It stays |
 | A goal of the centre that names what a patient hides is left out before the visit. The checker does not tell its author | S3-07 | With the next work on the checker |

@@ -248,6 +248,7 @@ export const en = {
     code: 'Class code',
     codeHelp: 'Six digits. Your trainer shows them in class.',
     goIn: 'Knock and go in',
+    closed: 'Your trainer has closed this. Ask them if you need it open again.',
   },
   // A visit that is on another device, or in another tab (screen "Elsewhere").
   elsewhere: {

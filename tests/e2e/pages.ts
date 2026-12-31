@@ -223,7 +223,7 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
     },
     closed: async (page) => {
       await openBriefing(page, { status: 'closed' });
-      await page.getByText('Your trainer has closed this.').waitFor();
+      await page.getByText('Your trainer has closed this. Ask them if you need it open again.').waitFor();
     },
     'with no try left': async (page) => {
       await openBriefing(page, { ...INDEPENDENT, attemptsLeft: 0 });

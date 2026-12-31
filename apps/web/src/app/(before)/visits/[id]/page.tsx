@@ -37,7 +37,7 @@ export default function Page() {
             readers={trainers.length > 0 ? t('canRead', { names: format.list(trainers) }) : undefined}
             what={{ kind: 'assigned', assignmentId: id }}
             needsCode={supervised}
-            closed={status === 'closed' ? errors('ASSIGNMENT_CLOSED') : isUsedUp ? errors('ATTEMPT_LIMIT') : undefined}
+            closed={status === 'closed' ? t('closed') : isUsedUp ? errors('ATTEMPT_LIMIT') : undefined}
           />
         );
       }}
