@@ -46,6 +46,59 @@ async function openVisit(page: Page, answer: object) {
   await page.goto(`/visit/${VISIT}`);
 }
 
+const day = (from: number) => new Date(Date.now() + from * 86_400_000 + 19_800_000).toISOString().slice(0, 10);
+/** A visit that was set, as a trainee gets it. The titles are those of content/scenarios. */
+export const setFor = (n: number, more: object = {}) => ({
+  ...{ id: `0193f2a0-7777-7abc-8def-0123456790${String(n).padStart(2, '0')}`, rev: 1, status: 'open', version: 1 },
+  ...{ title: 'Mr. Joshi doesn’t want a bath', batchId: VISIT, mode: 'guided', languages: ['en', 'hi', 'mr'] },
+  ...{ inputs: 'both', camera: 'off', supervised: false, hints: true, due: day(3), myStatus: 'not_started' },
+  ...{ people: [{ name: 'Mr. Joshi', age: 78 }], practise: ['Asks before acting', 'Finds out why'] },
+  ...{ trainers: ['Kavita Pawar'], recorded: ['What you write or say, as text', 'When you go on on another device'] },
+  ...more,
+});
+export const INDEPENDENT = { mode: 'independent', hints: false, limit: 3, attemptsLeft: 2 };
+const TABLET = { title: 'The extra tablet', people: [{ name: 'Meera', age: 48 }] };
+/** The page of one's visits, with these. */
+export async function openVisits(page: Page, visits: object[]) {
+  await signIn(page, 'trainee');
+  await page.route('**/api/v1/assignments?**', (route) => route.fulfill({ json: { items: visits } }));
+  await page.goto('/visits');
+}
+/** Before one of them. */
+export async function openBriefing(page: Page, more: object = {}) {
+  const visit = setFor(1, {
+    briefing: 'He lives with his son’s family in Pune.',
+    contentNote: 'Includes: dementia.',
+    ...more,
+  });
+  await signIn(page, 'trainee');
+  await page.route(`**/api/v1/assignments/${visit.id}`, (route) => route.fulfill({ json: visit }));
+  await page.goto(`/visits/${visit.id}`);
+}
+const SET = setFor(1).id;
+const LIBRARY = [
+  {
+    ...{
+      scenarioId: VISIT,
+      title: 'Found on the floor',
+      briefing: 'She lives alone.',
+      open: true,
+      practise: ['Gets help'],
+    },
+    ...{ languages: ['en', 'hi'], people: [{ name: 'Mrs. Fernandes', age: 81 }], contentNote: 'Includes: a fall.' },
+  },
+  {
+    ...{ scenarioId: SET, title: 'Mr. Joshi doesn’t want a bath', briefing: 'He lives in Pune.', open: false },
+    ...{ languages: ['hi', 'mr'], people: [{ name: 'Mr. Joshi', age: 78 }], practise: [] },
+    whyClosed: 'Free practice is closed until your independent visit is done.',
+  },
+];
+export async function openPractise(page: Page, path = '/practise', items: object[] = LIBRARY) {
+  await signIn(page, 'trainee');
+  await page.route('**/api/v1/library?**', (route) => route.fulfill({ json: { items } }));
+  await page.goto(path);
+}
+
 /**
  * How to open every built page, in each of its states that shows other controls. A test fails when a built page is not
  * here, so a new screen cannot be forgotten.
@@ -62,9 +115,24 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
   },
   '/visits': {
     'as a trainee': async (page) => {
-      await signIn(page, 'trainee');
-      await page.goto('/visits');
+      await openVisits(page, []);
       await page.getByRole('heading', { name: 'Nobody is expecting you today' }).waitFor();
+    },
+    'with one begun, one late, one without a try, and one that is done': async (page) => {
+      await openVisits(page, [
+        setFor(1, { ...TABLET, ...INDEPENDENT, due: day(-2) }),
+        setFor(2, { myStatus: 'open', openAttemptId: VISIT }),
+        setFor(3, { title: 'Found on the floor', ...INDEPENDENT, attemptsLeft: 0 }),
+        setFor(4, { title: 'He asks where his wife is', myStatus: 'done' }),
+      ]);
+      await page.getByRole('heading', { name: 'Two people are expecting you' }).waitFor();
+    },
+    'with twelve': async (page) => {
+      await openVisits(
+        page,
+        Array.from({ length: 12 }, (_, n) => setFor(n, { due: day(n) })),
+      );
+      await page.getByRole('heading', { name: '12 people are expecting you' }).waitFor();
     },
     'as a trainer, who may not': async (page) => {
       await signIn(page, 'trainer');
@@ -75,6 +143,41 @@ export const PAGES: Record<string, Record<string, (page: Page) => Promise<void>>
       await page.route('**/api/v1/**', (route) => route.abort());
       await page.goto('/visits');
       await page.getByText('The house has gone quiet').waitFor();
+    },
+  },
+  '/visits/[id]': {
+    guided: async (page) => {
+      await openBriefing(page);
+      await page.getByRole('heading', { name: 'Mr. Joshi, 78' }).waitFor();
+    },
+    'choosing a language': async (page) => {
+      await openBriefing(page);
+      await page.getByRole('button', { name: 'Change' }).click();
+      await page.getByRole('radio', { name: 'Marathi' }).waitFor();
+    },
+    'with the class code': async (page) => {
+      await openBriefing(page, { ...INDEPENDENT, supervised: true });
+      await page.getByLabel('Class code').waitFor();
+    },
+    closed: async (page) => {
+      await openBriefing(page, { status: 'closed' });
+      await page.getByText('Your trainer has closed this.').waitFor();
+    },
+  },
+  '/practise': {
+    'with an open and a shut door': async (page) => {
+      await openPractise(page);
+      await page.getByText('Found on the floor').first().waitFor();
+    },
+    'with nothing': async (page) => {
+      await openPractise(page, '/practise', []);
+      await page.getByText('There is nobody to visit yet').waitFor();
+    },
+  },
+  '/practise/[id]': {
+    open: async (page) => {
+      await openPractise(page, `/practise/${VISIT}`);
+      await page.getByRole('heading', { name: 'Mrs. Fernandes, 81' }).waitFor();
     },
   },
   '/visit/[id]': {

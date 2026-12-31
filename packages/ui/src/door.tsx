@@ -26,7 +26,7 @@ export function Door(props: DoorProps) {
     <div className="door door--shut">
       <span className="clay door-shut" />
       <span className="what">
-        <h3 className="heading">{title}</h3>
+        <h2 className="heading">{title}</h2>
         <p className="body soft">{note}</p>
       </span>
     </div>
@@ -64,7 +64,7 @@ function OpenDoor({ control, title, note, goIn, href, onIn }: DoorProps & { goIn
     <Link {...registered} className={opening ? 'door is-opening' : 'door'} href={href} onClick={enter}>
       <span className="clay swing" />
       <span className="what">
-        <h3 className="heading">{title}</h3>
+        <h2 className="heading">{title}</h2>
         <p className="body">{note}</p>
         <span className="btn">{goIn}</span>
       </span>

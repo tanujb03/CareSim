@@ -56,6 +56,18 @@ export const CONTROLS = {
   'visits.practise': { risk: 'safe' },
 
   'visits.messages': { risk: 'safe' },
+  'visits.goIn': { risk: 'safe' },
+  'visits.continue': { risk: 'safe' },
+  'visits.again': { risk: 'safe' },
+
+  'practise.language': { route: 'library.list', risk: 'safe' },
+  'practise.goIn': { risk: 'safe' },
+
+  'briefing.back': { risk: 'safe' },
+  'briefing.change': { risk: 'safe' },
+  'briefing.language': { risk: 'safe' },
+  'briefing.code': { risk: 'safe', closed: true },
+  'briefing.goIn': { route: 'attempts.start', risk: 'safe', closed: true },
 
   'elsewhere.reason': { risk: 'safe', closed: true },
   'elsewhere.secret': { risk: 'safe', closed: true },
@@ -214,6 +226,7 @@ export const CONTROLS = {
   'activity.showMore': { route: 'audit.list', risk: 'safe' },
 
   'nav.visits': { risk: 'safe' },
+  'nav.practise': { risk: 'safe' },
   'nav.messages': { risk: 'safe' },
   'nav.people': { risk: 'safe' },
   'nav.assignments': { risk: 'safe' },

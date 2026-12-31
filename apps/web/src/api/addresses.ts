@@ -46,6 +46,7 @@ export const ADDRESSES = {
   'versions.get': ['GET', '/api/v1/scenarios/:id/versions/:n'],
   'frameworks.list': ['GET', '/api/v1/frameworks'],
   'audit.list': ['GET', '/api/v1/audit'],
+  'library.list': ['GET', '/api/v1/library'],
   'attempts.start': ['POST', '/api/v1/attempts'],
   'attempts.get': ['GET', '/api/v1/attempts/:id'],
   'attempts.turn': ['POST', '/api/v1/attempts/:id/turns'],

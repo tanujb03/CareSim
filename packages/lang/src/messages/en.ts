@@ -52,6 +52,7 @@ export const en = {
   shell: {
     brand: 'CareSim',
     visits: 'Visits',
+    practise: 'Practise',
     messages: 'Messages',
     me: 'Me',
     people: 'People',
@@ -205,6 +206,45 @@ export const en = {
     none: 'Nobody is expecting you today',
     garlands: 'Your finished visits hang in Garlands',
     onYourOwn: 'You can always practise with someone on your own. Only you will see it.',
+    expecting:
+      '{count, plural, =1 {One person is} =2 {Two people are} =3 {Three people are} =4 {Four people are} =5 {Five people are} =6 {Six people are} =7 {Seven people are} =8 {Eight people are} =9 {Nine people are} =10 {Ten people are} other {# people are}} expecting you',
+    goIn: 'Go in',
+    continue: 'Continue',
+    leftOff: '{name} is waiting where you left off',
+    guided: 'Guided.',
+    independent: 'Independent.',
+    triesLeft: '{count, plural, one {# try} other {# tries}} left.',
+    dueToday: 'Due today.',
+    dueTomorrow: 'Due tomorrow.',
+    due: 'Due {day}.',
+    wasDue: 'Was due {day}. You can still go.',
+    again: 'You can visit again',
+    practise: 'Practise',
+  },
+  practise: {
+    title: 'Who would you like to visit?',
+    onlyYou: 'Only you see these visits. Deleted after 90 days.',
+    language: 'Language',
+    every: 'Every language',
+    notYet: 'Not in {language} yet. In {others}.',
+    nobody: 'There is nobody to visit yet',
+  },
+  briefing: {
+    back: 'Back to the visits',
+    person: '{name}, {age}',
+    today: 'Today, practise:',
+    speaks: '{name} speaks {language}',
+    change: 'Change',
+    which: 'Which language will you speak?',
+    hintsOn: 'Hints are on. Try as often as you like',
+    hintsOff: 'No hints. Try as often as you like',
+    tries: '{limit, plural, one {# try} other {# tries}}, {left} left. No hints',
+    canRead: '{names} can read this visit',
+    onlyYou: 'Only you can read this visit, unless you share it yourself',
+    recorded: 'What is recorded:',
+    code: 'Class code',
+    codeHelp: 'Six digits. Your trainer shows them in class.',
+    goIn: 'Knock and go in',
   },
   // A visit that is on another device, or in another tab (screen "Elsewhere").
   elsewhere: {
@@ -761,6 +801,7 @@ export const en = {
   },
   // What is recorded on a visit that was set. The trainer and the trainee read the same (design 5.4, 13).
   recorded: {
+    ownWords: 'What you write or say, as text, and what is answered. Your voice is not kept',
     words:
       'What you write or say, as text, and what is answered. Your voice is not kept. Your trainer can read the text',
     device: 'When you go on with the visit on another device',
