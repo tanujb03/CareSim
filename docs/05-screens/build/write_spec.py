@@ -8,7 +8,7 @@ w(f'''# CareSim: Screens
 | | |
 |---|---|
 | Document | 05, Screens |
-| Version | **1.12, locked.** Approved by Tanuj. Changes are listed at the end |
+| Version | **1.14, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | Day 0, by Claude |
 | Built from | `../01-product-spec.md`, `../02-system-design.md`, `../03-api-contract.md`, `../04-design-system.md` |
 | Authority | For what is on each screen and its words. For behaviour, `02-system-design.md` wins; for looks, `04-design-system.md` |
@@ -89,6 +89,7 @@ w('''
 | 1.10 | Day 8 | Scenarios: the menu asks why for pausing and starting again. Retiring and throwing away say what happens. StudioCheck: the page has a sentence for every code. They stand in the word pack. The words for no scenarios yet, for a small screen, and under what a person is like | Their routes take no reason. A new centre has no example to begin with. What an author writes goes to the AI service as it is | Agreed by the lead |
 | 1.11 | Day 8 | Practice: “Sound is off”, and “him”, “her” or “them” by figure. PracticeType: the help for each language, and what stands there when somebody types a real number or email. PracticeThinking: what is said when every AI service fails, and when no call is left today | No document had these words. “Practice is busy today” must be true. “Say it to him” is wrong for Meera | Agreed by the lead |
 | 1.12 | Day 8 | Home, Briefing, Practise, PracticeBreak, Emergency, Leave and VisitEnd: the words for each state. Briefing also stands before a visit on one’s own. Leave has “Go back to him”. Left out until something gives it: “Opens after …” and the trainer’s note at a door. The pictures of Home and Leave are older | Building them needed words that were missing. What is recorded must always be read before the start. Whoever pressed the cross by mistake could only leave. Nothing may stand there that is not true | Agreed by the lead |
+| 1.14 | Day 8 | Emergency: what a trainee reads when abuse stops a visit names the kind of words: “abusive language” | “They would hurt somebody” did not say what was wrong, in none of the three languages. Tanuj chose the words | Agreed by the lead |
 ''')
 open('../README.md','w').write('\n'.join(o))
 json.dump([dict(name=n,title=S[n]['title'],group=S[n]['page'][2:],width=S[n]['w'],height=S[n]['h'],url=S[n]['spec']['url'],who=S[n]['spec']['who'],data=S[n]['spec']['data'],controls=[dict(label=l,risk=k,route=r or None) for l,k,r in S[n]['spec']['controls']],states=S[n]['spec']['states'],notes=S[n]['spec']['notes'],links=sorted(set(re.findall(r'href="(\w+)\.dc\.html"',S[n]['html'])))) for n in ORDER],open('../screens.json','w'),indent=1,ensure_ascii=False)

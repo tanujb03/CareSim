@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 05, Screens |
-| Version | **1.12, locked.** Approved by Tanuj. Changes are listed at the end |
+| Version | **1.14, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | Day 0, by Claude |
 | Built from | `../01-product-spec.md`, `../02-system-design.md`, `../03-api-contract.md`, `../04-design-system.md` |
 | Authority | For what is on each screen and its words. For behaviour, `02-system-design.md` wins; for looks, `04-design-system.md` |
@@ -773,7 +773,7 @@
 - On a laptop the number is large text, because a call may not be possible.
 - The words are not kept. In the transcript stands “These words were not kept.” Only the trainee reads that. Everybody else sees “This visit was stopped. It doesn’t use up a try.”
 
-**When abuse stops a visit.** The same page without the number and without the link to call. It reads: “This visit stops here because of the words that were used. In real work they would hurt somebody. It doesn’t use up a try.” For a visit that a trainer set, one sentence more: “Your trainer is told that it stopped.” One control, the usual way home.
+**When abuse stops a visit.** The same page without the number and without the link to call. It reads: “This visit stops here because of abusive language. Everyone in your care deserves your respect. It doesn’t use up a try.” For a visit that a trainer set, one sentence more: “Your trainer is told that it stopped.” One control, the usual way home.
 
 ## Leave
 
@@ -2084,3 +2084,4 @@
 | 1.10 | Day 8 | Scenarios: the menu asks why for pausing and starting again. Retiring and throwing away say what happens. StudioCheck: the page has a sentence for every code. They stand in the word pack. The words for no scenarios yet, for a small screen, and under what a person is like | Their routes take no reason. A new centre has no example to begin with. What an author writes goes to the AI service as it is | Agreed by the lead |
 | 1.11 | Day 8 | Practice: “Sound is off”, and “him”, “her” or “them” by figure. PracticeType: the help for each language, and what stands there when somebody types a real number or email. PracticeThinking: what is said when every AI service fails, and when no call is left today | No document had these words. “Practice is busy today” must be true. “Say it to him” is wrong for Meera | Agreed by the lead |
 | 1.12 | Day 8 | Home, Briefing, Practise, PracticeBreak, Emergency, Leave and VisitEnd: the words for each state. Briefing also stands before a visit on one’s own. Leave has “Go back to him”. Left out until something gives it: “Opens after …” and the trainer’s note at a door. The pictures of Home and Leave are older | Building them needed words that were missing. What is recorded must always be read before the start. Whoever pressed the cross by mistake could only leave. Nothing may stand there that is not true | Agreed by the lead |
+| 1.14 | Day 8 | Emergency: what a trainee reads when abuse stops a visit names the kind of words: “abusive language” | “They would hurt somebody” did not say what was wrong, in none of the three languages. Tanuj chose the words | Agreed by the lead |

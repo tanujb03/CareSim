@@ -1128,12 +1128,18 @@ export const mr: Draft = {
       on: null,
     },
   },
-  message: { visit_reviewed: null, visit_ready: null, visit_stopped: null },
+  message: {
+    visit_reviewed: null,
+    visit_ready: null,
+    visit_stopped: 'अपशब्दांमुळे {name} यांची “{title}” ही भेट थांबवण्यात आली.',
+  },
+  // Read by Tanuj on Day 8.
   stop: {
-    emergency: null,
-    abuse: null,
-    trainerIsTold: null,
-    wordsNotKept: null,
+    emergency: 'हे फक्त सरावासाठी आहे, इथून मदत मिळू शकत नाही. कोणी धोक्यात असेल, तर 112 वर फोन करा.',
+    abuse:
+      'अपशब्दांमुळे ही भेट इथेच थांबते. ज्यांची काळजी तुमच्या हातात आहे, त्यांना तुमच्याकडून सन्मान मिळायला हवा. यामुळे तुमचा एकही प्रयत्न कमी होणार नाही.',
+    trainerIsTold: 'भेट इथेच थांबली, हे तुमच्या ट्रेनरला कळवलं जाईल.',
+    wordsNotKept: 'हे शब्द सेव्ह केलेले नाहीत.',
     tell: null,
     hasStopped: null,
     safe: null,

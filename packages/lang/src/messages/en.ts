@@ -1274,13 +1274,13 @@ export const en = {
   message: {
     visit_reviewed: '{trainer} reviewed your visit',
     visit_ready: 'A new visit is ready',
-    visit_stopped: '{name}’s visit “{title}” was stopped because of hurtful words.',
+    visit_stopped: '{name}’s visit “{title}” was stopped because of abusive language.',
   },
   // Why a visit stopped by itself (design 18). Shown in place of an answer.
   stop: {
     emergency: 'This is a practice tool and cannot help. If someone is in danger, call 112.',
     abuse:
-      'This visit stops here because of the words that were used. In real work they would hurt somebody. It doesn’t use up a try.',
+      'This visit stops here because of abusive language. Everyone in your care deserves your respect. It doesn’t use up a try.',
     trainerIsTold: 'Your trainer is told that it stopped.',
     wordsNotKept: 'These words were not kept.',
     tell: 'Then tell your supervisor or the family.',

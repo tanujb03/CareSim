@@ -89,7 +89,7 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 | No professional has read the three scenarios. Of their Hindi and Marathi, Tanuj alone has read aloud what the people say. `content/README.md` says what each rests on | S2-04 | A native speaker for the rest, before anybody practises with them |
 | The Listener that hears best so far, qwen3.8-27b, is a preview at Groq and may stop at short notice. The log says so when a model is gone (404), and the next one in the settings answers | S3-04 | Looked at again before the first real use |
 | The Listener says which guesses are only imagined, and nothing uses it yet. It has not been measured | S3-04 | Use it if it saves more wrong openings than it takes away real guesses, or take the question out |
-| A visit that stopped has two possible reasons. A trainer is told of hurtful words, so they can work out the other one, though no page and no answer of the API says it | S3-04 | Accepted. What was said is kept nowhere |
+| A visit that stopped has two possible reasons. A trainer is told of abusive language, so they can work out the other one, though no page and no answer of the API says it | S3-04 | Accepted. What was said is kept nowhere |
 | Hurtful words are heard by the Listener alone. There is no fixed list for them | S3-04 | A turn cannot be played without a Listener anyway |
 | The Hindi and Marathi words for a visit that stops are drafts, so the app shows English | S3-04 | When Tanuj has read them |
 | On the free plan one model listens about four times a minute, for everybody together. More people than that wait up to a minute, and the page tells them that their message is safe | S3-04 | Measured with a real key |
