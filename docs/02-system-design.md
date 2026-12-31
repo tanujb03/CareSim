@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.23, locked** |
+| Version | **1.25, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -49,6 +49,7 @@
 | 1.21 | Day 8 | 9.1, 9.3 | A turn under way is still saved if the same browser opens its closed tab again. Only another device clears the claim | Closing the tab could undo a turn that went badly | Agreed by the lead |
 | 1.22 | Day 8 | 5.3 | A visit also stops when the trainee presses “A real person needs help now”, during a break too | The page after that press says that the visit has stopped and uses no try. A pause alone would not make that true | Agreed by the lead |
 | 1.23 | Day 8 | 10.2 | The feedback on a visit takes about 4 calls, at most 6, instead of 1 or 2 | Each better line is heard by the Listener before it is shown (10.3), and a failed one is written once more. All of it is counted | Agreed by the lead, and by Tanuj |
+| 1.25 | Day 8 | 5.1, 19 | Whoever is in a visit when its scenario is paused hears nothing of it until afterwards. The mark is worked out on reading. 1.24 is on another branch | A notice in the middle of a hard talk disturbs, and there is nothing the trainee could do | Agreed by the lead |
 
 ---
 
@@ -302,7 +303,7 @@ Any change not listed is refused with `INVALID_STATE`.
 
 - **Safety-critical** scenarios never use the direct draft → approved path.
 - Editing a published version creates a new draft with the next number.
-- Suspending blocks new attempts. Attempts in progress may finish and are marked `contentSuspended`.
+- Suspending blocks new attempts. Attempts in progress may finish and are marked `contentSuspended`, which is worked out on reading: it says that the scenario is paused now.
 
 ### 5.2 Assignment
 
@@ -1191,7 +1192,7 @@ Y = yes. O = own only. B = own batches. C = with the trainee's consent. T = time
 | 3D fails or is slow | Still pictures | Level lowered and remembered |
 | Camera fails | Buttons still work; supervised session offered | Recorded as "camera unavailable", not a signal |
 | Two people edit one draft | "Changed by (name). Compare." | Second save refused |
-| Scenario suspended mid-attempt | A notice; may finish | Attempt marked |
+| Scenario suspended mid-attempt | Nothing during the visit; may finish. The feedback says so afterwards | Attempt marked |
 | Copilot stuck | "I couldn't find the button. Here is what I finished." | Run ends, steps listed |
 
 **Error format** everywhere: `code`, `message` in the user's language, `retry` yes or no, `requestId`, optional `details`.
