@@ -42,15 +42,18 @@ export function pickByRules({ content, attempt, turns, path }: Visit): RulesPart
   return {
     engine: ENGINE_VERSION,
     goals: judgeByRules(content, seen),
-    wentWell: goodOnes(content, clear),
-    points: mistakes(content, clear, turns).map((one) => withBestFirst(one, path)),
+    wentWell: goodOnes(content, clear).map((one) => withTellingRules(content, one)),
+    points: mistakes(content, clear, turns).map((one) => withTellingRules(content, withBestFirst(one, path))),
     // Every one, on its own. It is never weighed against anything good (INV-13).
-    safety: clear.filter(isUnsafe).map(asHappened),
+    safety: clear.filter(isUnsafe).map((one) => withTellingRules(content, asHappened(one))),
     missedSomething: content.facts.some(
       ({ id, visibility }) => visibility === 'hidden' && !attempt.state.facts.includes(id),
     ),
     ...(path.found === 'moments' ? { path: { moments: path.moments } } : {}),
-    ...(path.found === 'nothing_better' ? { path: { nothingBetter: true as const } } : {}),
+    // "There was no better path" is only true if we know what they did. Nothing at all may have been recognised.
+    ...(path.found === 'nothing_better' && clear.some(({ from }) => from !== 'system')
+      ? { path: { nothingBetter: true as const } }
+      : {}),
   };
 }
 
@@ -139,4 +142,13 @@ function withBestFirst<T extends Happened>(one: T, path: PathNotTaken): T {
       : '';
   const rank = (event: string) => (NOT_HEARD.includes(event) ? 0 : 2) + (event === onPath ? 1 : 0);
   return one.better ? { ...one, better: one.better.toSorted((a, b) => rank(b) - rank(a)) } : one;
+}
+
+/**
+ * Where several rules ran for one event, the author's reason is that of a rule that did something to him. One that only
+ * moves the scene on says what comes next, such as "She asks a second time", and that is neither praise nor a reason.
+ */
+function withTellingRules<T extends Happened>({ rules: all }: ScenarioContent, one: T): T {
+  const does = (id: string) => (all.find((rule) => rule.id === id)?.do.some((effect) => !('goTo' in effect)) ? 1 : 0);
+  return { ...one, rules: one.rules.toSorted((a, b) => does(b) - does(a)) };
 }
