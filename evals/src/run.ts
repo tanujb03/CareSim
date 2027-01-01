@@ -21,7 +21,9 @@ const folder = process.env.EVAL_ANSWERS ?? fileURLToPath(new URL('../../private/
 // headers how many are left may set a higher number for one run. Gemini does not print its number. Both are only a stop
 // for our own mistakes.
 const groq = Number(process.env.EVAL_LIMIT_GROQ ?? 100);
+// A minute has 8,000 tokens, and a call counts with all that its answer may take. The Copilot's may take the most.
+const pace = { groq: job === 'copilot' ? 30_000 : 20_000, gemini: 4500 };
 await JOBS[job as keyof typeof JOBS](
-  createAsk({ folder, limits: { groq, gemini: 200 }, pace: { groq: 20_000, gemini: 4500 } }),
+  createAsk({ folder, limits: { groq, gemini: 200 }, pace }),
   ...process.argv.slice(3),
 );

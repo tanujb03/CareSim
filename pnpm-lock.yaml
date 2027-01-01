@@ -454,6 +454,9 @@ importers:
       '@caresim/engine':
         specifier: workspace:*
         version: link:../packages/engine
+      mongodb-memory-server:
+        specifier: 'catalog:'
+        version: 12.1.0(bare-buffer@3.7.4)
       zod:
         specifier: 'catalog:'
         version: 4.6.7

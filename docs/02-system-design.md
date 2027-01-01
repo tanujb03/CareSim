@@ -223,7 +223,7 @@ Versions were the latest published on 23 December 2026, unless a reason is given
 | `packages/lang` | Language packs, spoken-number rules, respect notes | contracts |
 | `content` | Scenarios, course framework, demo data | – |
 | `art` | Blender scripts and sources | – |
-| `evals` | AI test sets and reports. It may import the practice module of `apps/api`, so that what is measured is what runs | ai, engine, contracts, api/practice |
+| `evals` | AI test sets and reports. It may import the practice module and the Copilot of `apps/api`, so that what is measured is what runs | ai, engine, contracts, api/practice, api/copilot |
 | `tests` | Browser, isolation, two-device and load tests | anything |
 | `docs` | These documents | – |
 

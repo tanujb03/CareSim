@@ -29,8 +29,9 @@ describe.each(CASES)('%s', (folder, allowed, forbidden) => {
   });
 });
 
-test('evals may import the practice module of the API, and nothing else of it', () => {
+test('evals may import the practice module and the Copilot of the API, and nothing else of it', () => {
   expect(why('evals/src/a.ts', "import { x } from '@caresim/api/practice';")).toEqual([]);
+  expect(why('evals/src/a.ts', "import { x } from '@caresim/api/copilot';")).toEqual([]);
   expect(why('evals/src/a.ts', "import { x } from '@caresim/api/identity';")).toHaveLength(1);
   expect(why('packages/ai/src/a.ts', "import { x } from '@caresim/api/practice';")).toHaveLength(1);
 });

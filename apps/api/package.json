@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./copilot": {
+      "types": "./dist/modules/copilot/measured.d.ts",
+      "default": "./dist/modules/copilot/measured.js"
+    },
     "./practice": {
       "types": "./dist/modules/practice/measured.d.ts",
       "default": "./dist/modules/practice/measured.js"

@@ -1,0 +1,6573 @@
+{
+  "people": {
+    "page": "/centre/people",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "people.invite",
+        "label": "Invite people",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page to invite people."
+      },
+      {
+        "id": "people.search",
+        "label": "Search people",
+        "kind": "text",
+        "risk": "safe",
+        "state": {
+          "value": "",
+          "disabled": false
+        },
+        "describe": "Finds people by name, ID or email."
+      },
+      {
+        "id": "people.view.everyone",
+        "label": "Everyone",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows everyone, trainees, staff or those invited."
+      },
+      {
+        "id": "people.view.trainees",
+        "label": "Trainees",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows everyone, trainees, staff or those invited."
+      },
+      {
+        "id": "people.view.staff",
+        "label": "Staff",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows everyone, trainees, staff or those invited."
+      },
+      {
+        "id": "people.view.invited",
+        "label": "Invited",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows everyone, trainees, staff or those invited."
+      },
+      {
+        "id": "people.row.id-1",
+        "label": "[name 1] [name 2]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-1",
+        "label": "[name 3] for [name 1] [name 2]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-2",
+        "label": "[name 4] [name 5]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-2",
+        "label": "[name 3] for [name 4] [name 5]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-3",
+        "label": "[name 6] [name 7]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-3",
+        "label": "[name 3] for [name 6] [name 7]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-4",
+        "label": "[name 8] [name 9]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-4",
+        "label": "[name 3] for [name 8] [name 9]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-5",
+        "label": "[name 10] [name 11]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-5",
+        "label": "[name 3] for [name 10] [name 11]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-6",
+        "label": "[name 12] [name 13]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-6",
+        "label": "[name 3] for [name 12] [name 13]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-7",
+        "label": "[name 14] [name 15]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-7",
+        "label": "[name 3] for [name 14] [name 15]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-8",
+        "label": "[name 16] [name 17]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-8",
+        "label": "[name 3] for [name 16] [name 17]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-9",
+        "label": "[name 18] [name 19]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-9",
+        "label": "[name 3] for [name 18] [name 19]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-10",
+        "label": "[name 20] [name 21]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-10",
+        "label": "[name 3] for [name 20] [name 21]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-11",
+        "label": "[name 22] [name 23]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-11",
+        "label": "[name 3] for [name 22] [name 23]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-12",
+        "label": "[name 24] [name 25]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-12",
+        "label": "[name 3] for [name 24] [name 25]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-13",
+        "label": "[name 26] 7",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-13",
+        "label": "[name 3] for [name 26] 7",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-14",
+        "label": "[name 26] 6",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-14",
+        "label": "[name 3] for [name 26] 6",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-15",
+        "label": "[name 26] 5",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-15",
+        "label": "[name 3] for [name 26] 5",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-16",
+        "label": "[name 26] 4",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-16",
+        "label": "[name 3] for [name 26] 4",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-17",
+        "label": "[name 26] 3",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-17",
+        "label": "[name 3] for [name 26] 3",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-18",
+        "label": "[name 26] 2",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-18",
+        "label": "[name 3] for [name 26] 2",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-19",
+        "label": "[name 26] 1",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-19",
+        "label": "[name 3] for [name 26] 1",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-20",
+        "label": "[name 26] 0",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-20",
+        "label": "[name 3] for [name 26] 0",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-21",
+        "label": "[name 27] 15",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-21",
+        "label": "[name 3] for [name 27] 15",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-22",
+        "label": "[name 27] 14",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-22",
+        "label": "[name 3] for [name 27] 14",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-23",
+        "label": "[name 27] 13",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-23",
+        "label": "[name 3] for [name 27] 13",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-24",
+        "label": "[name 27] 12",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-24",
+        "label": "[name 3] for [name 27] 12",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-25",
+        "label": "[name 27] 11",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-25",
+        "label": "[name 3] for [name 27] 11",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-26",
+        "label": "[name 27] 10",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-26",
+        "label": "[name 3] for [name 27] 10",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-27",
+        "label": "[name 27] 9",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-27",
+        "label": "[name 3] for [name 27] 9",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-28",
+        "label": "[name 27] 8",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-28",
+        "label": "[name 3] for [name 27] 8",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-29",
+        "label": "[name 27] 7",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-29",
+        "label": "[name 3] for [name 27] 7",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-30",
+        "label": "[name 27] 6",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-30",
+        "label": "[name 3] for [name 27] 6",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      }
+    ],
+    "text": "People\nInvite people\nSearch people\nEveryone\nTrainees\nStaff\nInvited\nName\nID or email\nWhat they do\nLast here\n[name 3]\n[name 1] [name 2]\n[login 1]\nTrainee\nNot yet\n[name 4] [name 5]\n[login 2]\nTrainee\nNot yet\n[name 6] [name 7]\n[login 3]\nTrainee\nNot yet\n[name 8] [name 9]\n[login 4]\nTrainee\nNot yet\n[name 10] [name 11]\n[login 5]\nTrainee, [group 1], [group 2]\nNot yet\n[name 12] [name 13]\n[login 6]\nTrainee, [group 1]\nNot yet\n[name 14] [name 15]\n[login 7]\nTrainee, [group 1]\nNot yet\n[name 16] [name 17]\n[login 8]\nTrainee, [group 1]\nNot yet\n[name 18] [name 19]\n[login 9]\nTrainee, [group 1]\nNot yet\n[name 20] [name 21]\n[login 10]\nTrainee, [group 1]\nNot yet\n[name 22] [name 23]\n[login 11]\nTrainee, [group 1], [group 2]\nNot yet\n[name 24] [name 25]\n[login 12]\nTrainee, [group 1]\nNot yet\n[name 26] 7\n[email 1]\nTrainer\nNot yet\n[name 26] 6\n[email 2]\nTrainer\nNot yet\n[name 26] 5\n[email 3]\nTrainer\nNot yet\n[name 26] 4\n[email 4]\nTrainer\nNot yet\n[name 26] 3\n[email 5]\nTrainer\nNot yet\n[name 26] 2\n[email 6]\nTrainer\nNot yet\n[name 26] 1\n[email 7]\nTrainer\nNot yet\n[name 26] 0\n[email 8]\nTrainer\nNot yet\n[name 27] 15\n[email 9]\nCentre [name 27]\nNot yet\n[name 27] 14\n[email 10]\nCentre [name 27]\nNot yet\n[name 27] 13\n[email 11]\nCentre [name 27]\nNot yet\n[name 27] 12\n[email 12]\nCentre [name 27]\nNot yet\n[name 27] 11\n[email 13]\nCentre [name 27]\nNot yet\n[name 27] 10\n[email 14]\nCentre [name 27]\nNot yet\n[name 27] 9\n[email 15]\nCentre [name 27]\nNot yet\n[name 27] 8\n[email 16]\nCentre [name 27]\nNot yet\n[name 27] 7\n[email 17]\nCentre [name 27]\nNot yet\n[name 27] 6\n[email 18]\nCentre [name 27]\nNot yet",
+    "language": "en"
+  },
+  "menu": {
+    "page": "/centre/people",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "people.invite",
+        "label": "Invite people",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page to invite people."
+      },
+      {
+        "id": "people.search",
+        "label": "Search people",
+        "kind": "text",
+        "risk": "safe",
+        "state": {
+          "value": "",
+          "disabled": false
+        },
+        "describe": "Finds people by name, ID or email."
+      },
+      {
+        "id": "people.view.everyone",
+        "label": "Everyone",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows everyone, trainees, staff or those invited."
+      },
+      {
+        "id": "people.view.trainees",
+        "label": "Trainees",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows everyone, trainees, staff or those invited."
+      },
+      {
+        "id": "people.view.staff",
+        "label": "Staff",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows everyone, trainees, staff or those invited."
+      },
+      {
+        "id": "people.view.invited",
+        "label": "Invited",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows everyone, trainees, staff or those invited."
+      },
+      {
+        "id": "people.row.id-1",
+        "label": "[name 1] [name 2]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-1",
+        "label": "[name 3] for [name 1] [name 2]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-2",
+        "label": "[name 4] [name 5]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-2",
+        "label": "[name 3] for [name 4] [name 5]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-3",
+        "label": "[name 6] [name 7]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-3",
+        "label": "[name 3] for [name 6] [name 7]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-4",
+        "label": "[name 8] [name 9]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-4",
+        "label": "[name 3] for [name 8] [name 9]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-5",
+        "label": "[name 10] [name 11]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-5",
+        "label": "[name 3] for [name 10] [name 11]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-6",
+        "label": "[name 12] [name 13]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-6",
+        "label": "[name 3] for [name 12] [name 13]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-7",
+        "label": "[name 14] [name 15]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-7",
+        "label": "[name 3] for [name 14] [name 15]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-8",
+        "label": "[name 16] [name 17]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-8",
+        "label": "[name 3] for [name 16] [name 17]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-9",
+        "label": "[name 18] [name 19]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-9",
+        "label": "[name 3] for [name 18] [name 19]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-10",
+        "label": "[name 20] [name 21]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-10",
+        "label": "[name 3] for [name 20] [name 21]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.openRoles.id-1",
+        "label": "Change what they do",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Asks what this person should do here."
+      },
+      {
+        "id": "people.openMove.id-1",
+        "label": "Move to another batch",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Asks which batch this trainee should be in."
+      },
+      {
+        "id": "people.openRemove.id-1",
+        "label": "Remove",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Asks whether to remove this person."
+      },
+      {
+        "id": "people.row.id-11",
+        "label": "[name 22] [name 23]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-11",
+        "label": "[name 3] for [name 22] [name 23]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-12",
+        "label": "[name 24] [name 25]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-12",
+        "label": "[name 3] for [name 24] [name 25]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-13",
+        "label": "[name 26] 7",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-13",
+        "label": "[name 3] for [name 26] 7",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-14",
+        "label": "[name 26] 6",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-14",
+        "label": "[name 3] for [name 26] 6",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-15",
+        "label": "[name 26] 5",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-15",
+        "label": "[name 3] for [name 26] 5",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-16",
+        "label": "[name 26] 4",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-16",
+        "label": "[name 3] for [name 26] 4",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-17",
+        "label": "[name 26] 3",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-17",
+        "label": "[name 3] for [name 26] 3",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-18",
+        "label": "[name 26] 2",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-18",
+        "label": "[name 3] for [name 26] 2",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-19",
+        "label": "[name 26] 1",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-19",
+        "label": "[name 3] for [name 26] 1",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-20",
+        "label": "[name 26] 0",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-20",
+        "label": "[name 3] for [name 26] 0",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-21",
+        "label": "[name 27] 15",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-21",
+        "label": "[name 3] for [name 27] 15",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-22",
+        "label": "[name 27] 14",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-22",
+        "label": "[name 3] for [name 27] 14",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-23",
+        "label": "[name 27] 13",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-23",
+        "label": "[name 3] for [name 27] 13",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-24",
+        "label": "[name 27] 12",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-24",
+        "label": "[name 3] for [name 27] 12",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-25",
+        "label": "[name 27] 11",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-25",
+        "label": "[name 3] for [name 27] 11",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-26",
+        "label": "[name 27] 10",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-26",
+        "label": "[name 3] for [name 27] 10",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-27",
+        "label": "[name 27] 9",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-27",
+        "label": "[name 3] for [name 27] 9",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-28",
+        "label": "[name 27] 8",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-28",
+        "label": "[name 3] for [name 27] 8",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-29",
+        "label": "[name 27] 7",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-29",
+        "label": "[name 3] for [name 27] 7",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      },
+      {
+        "id": "people.row.id-30",
+        "label": "[name 27] 6",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One person. Opens what can be done with them."
+      },
+      {
+        "id": "people.more.id-30",
+        "label": "[name 3] for [name 27] 6",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this person."
+      }
+    ],
+    "text": "People\nInvite people\nSearch people\nEveryone\nTrainees\nStaff\nInvited\nName\nID or email\nWhat they do\nLast here\n[name 3]\n[name 1] [name 2]\n[login 1]\nTrainee\nNot yet\n[name 4] [name 5]\n[login 2]\nTrainee\nNot yet\n[name 6] [name 7]\n[login 3]\nTrainee\nNot yet\n[name 8] [name 9]\n[login 4]\nTrainee\nNot yet\n[name 10] [name 11]\n[login 5]\nTrainee, [group 1], [group 2]\nNot yet\n[name 12] [name 13]\n[login 6]\nTrainee, [group 1]\nNot yet\n[name 14] [name 15]\n[login 7]\nTrainee, [group 1]\nNot yet\n[name 16] [name 17]\n[login 8]\nTrainee, [group 1]\nNot yet\n[name 18] [name 19]\n[login 9]\nTrainee, [group 1]\nNot yet\n[name 20] [name 21]\n[login 10]\nTrainee, [group 1]\nNot yet\n[name 22] [name 23]\n[login 11]\nTrainee, [group 1], [group 2]\nNot yet\n[name 24] [name 25]\n[login 12]\nTrainee, [group 1]\nNot yet\n[name 26] 7\n[email 1]\nTrainer\nNot yet\n[name 26] 6\n[email 2]\nTrainer\nNot yet\n[name 26] 5\n[email 3]\nTrainer\nNot yet\n[name 26] 4\n[email 4]\nTrainer\nNot yet\n[name 26] 3\n[email 5]\nTrainer\nNot yet\n[name 26] 2\n[email 6]\nTrainer\nNot yet\n[name 26] 1\n[email 7]\nTrainer\nNot yet\n[name 26] 0\n[email 8]\nTrainer\nNot yet\n[name 27] 15\n[email 9]\nCentre [name 27]\nNot yet\n[name 27] 14\n[email 10]\nCentre [name 27]\nNot yet\n[name 27] 13\n[email 11]\nCentre [name 27]\nNot yet\n[name 27] 12\n[email 12]\nCentre [name 27]\nNot yet\n[name 27] 11\n[email 13]\nCentre [name 27]\nNot yet\n[name 27] 10\n[email 14]\nCentre [name 27]\nNot yet\n[name 27] 9\n[email 15]\nCentre [name 27]\nNot yet\n[name 27] 8\n[email 16]\nCentre [name 27]\nNot yet\n[name 27] 7\n[email 17]\nCentre [name 27]\nNot yet\n[name 27] 6\n[email 18]\nCentre [name 27]\nNot yet\nChange what they do\nMove to another batch\nRemove",
+    "language": "en"
+  },
+  "remove": {
+    "page": "/centre/people",
+    "controls": [
+      {
+        "id": "people.remove.id-1",
+        "label": "Remove [name 1]",
+        "kind": "button",
+        "risk": "critical",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Removes this person from the centre."
+      },
+      {
+        "id": "people.keep",
+        "label": "Keep [name 1]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Closes the question. Nobody is removed."
+      }
+    ],
+    "text": "Remove [name 1] [name 2]?\nThey can no longer sign in here. Their finished work stays.\nRemove [name 1]\nKeep [name 1]",
+    "language": "en"
+  },
+  "invite": {
+    "page": "/centre/people/invite",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "invite.back",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes back to People."
+      },
+      {
+        "id": "invite.kind",
+        "label": "They will be",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "value": "Trainees",
+          "disabled": false
+        },
+        "describe": "What the invited people will be."
+      },
+      {
+        "id": "invite.batch",
+        "label": "Batch",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "value": "[group 2]",
+          "disabled": false
+        },
+        "describe": "The batch they will belong to."
+      },
+      {
+        "id": "invite.names",
+        "label": "Names, one on each line",
+        "kind": "text",
+        "risk": "safe",
+        "state": {
+          "value": "",
+          "disabled": false
+        },
+        "describe": "The names or email addresses, one on each line."
+      },
+      {
+        "id": "invite.send",
+        "label": "Invite trainees",
+        "kind": "button",
+        "risk": "critical",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Invites everybody on the list."
+      }
+    ],
+    "text": "People\nInvite people\nThey will be\nChoices of They will be: Trainees | Trainers | Content reviewers | A care supervisor | An external assessor\nBatch\nChoices of Batch: [group 2] | [group 5] | [group 1] | [group 6] | [group 7] | [group 8] | [group 9] | [group 10] | [group 11] | [group 12] | [group 3] | [group 4] | [group 13]\nNames, one on each line\nUp to 60 at once. IDs are made for you\nInvite trainees\nWhat happens\nEach person gets an ID and a code that works once. You see the codes one time only, ready to print as cards.\nEveryone must be 18 or older.",
+    "language": "en"
+  },
+  "inviteTrainers": {
+    "page": "/centre/people/invite",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "invite.back",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes back to People."
+      },
+      {
+        "id": "invite.kind",
+        "label": "They will be",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "value": "Trainers",
+          "disabled": false
+        },
+        "describe": "What the invited people will be."
+      },
+      {
+        "id": "invite.names",
+        "label": "Email addresses, one on each line",
+        "kind": "text",
+        "risk": "safe",
+        "state": {
+          "value": "",
+          "disabled": false
+        },
+        "describe": "The names or email addresses, one on each line."
+      },
+      {
+        "id": "invite.send",
+        "label": "Invite trainers",
+        "kind": "button",
+        "risk": "critical",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Invites everybody on the list."
+      }
+    ],
+    "text": "People\nInvite people\nThey will be\nChoices of They will be: Trainees | Trainers | Content reviewers | A care supervisor | An external assessor\nEmail addresses, one on each line\nUp to 60 at once. You can add a name: [name 97] [name 98], [email 46]\nInvite trainers\nWhat happens\nEach person signs in with their email and a code that works once. You see the codes one time only, ready to print as cards.\nEveryone must be 18 or older.",
+    "language": "en"
+  },
+  "inviteNamed": {
+    "page": "/centre/people/invite",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "invite.back",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes back to People."
+      },
+      {
+        "id": "invite.kind",
+        "label": "They will be",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "value": "Trainers",
+          "disabled": false
+        },
+        "describe": "What the invited people will be."
+      },
+      {
+        "id": "invite.names",
+        "label": "Email addresses, one on each line",
+        "kind": "text",
+        "risk": "safe",
+        "state": {
+          "value": "[email 47]",
+          "disabled": false
+        },
+        "describe": "The names or email addresses, one on each line."
+      },
+      {
+        "id": "invite.send",
+        "label": "Invite 1 trainer",
+        "kind": "button",
+        "risk": "critical",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Invites everybody on the list."
+      }
+    ],
+    "text": "People\nInvite people\nThey will be\nChoices of They will be: Trainees | Trainers | Content reviewers | A care supervisor | An external assessor\nEmail addresses, one on each line\nUp to 60 at once. You can add a name: [name 97] [name 98], [email 46]\nInvite 1 trainer\nWhat happens\nEach person signs in with their email and a code that works once. You see the codes one time only, ready to print as cards.\nEveryone must be 18 or older.",
+    "language": "en"
+  },
+  "batches": {
+    "page": "/centre/batches",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "batches.new",
+        "label": "New batch",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Starts a new batch. Nothing is saved yet."
+      },
+      {
+        "id": "batches.row.id-69",
+        "label": "[group 2]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-69",
+        "label": "Open [group 2]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-70",
+        "label": "[group 5]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-70",
+        "label": "Open [group 5]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-71",
+        "label": "[group 1]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-71",
+        "label": "Open [group 1]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-72",
+        "label": "[group 6]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-72",
+        "label": "Open [group 6]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-73",
+        "label": "[group 7]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-73",
+        "label": "Open [group 7]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-74",
+        "label": "[group 8]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-74",
+        "label": "Open [group 8]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-75",
+        "label": "[group 9]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-75",
+        "label": "Open [group 9]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-76",
+        "label": "[group 10]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-76",
+        "label": "Open [group 10]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-77",
+        "label": "[group 11]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-77",
+        "label": "Open [group 11]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-78",
+        "label": "[group 12]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-78",
+        "label": "Open [group 12]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-79",
+        "label": "[group 3]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-79",
+        "label": "Open [group 3]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-80",
+        "label": "[group 4]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-80",
+        "label": "Open [group 4]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-81",
+        "label": "[group 13]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-81",
+        "label": "Open [group 13]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.name",
+        "label": "Name",
+        "kind": "text",
+        "risk": "change",
+        "state": {
+          "value": "[group 2]",
+          "disabled": false
+        },
+        "describe": "The name of the batch."
+      },
+      {
+        "id": "batches.course",
+        "label": "Course",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "HSS/Q6002, version 2.0",
+          "disabled": false
+        },
+        "describe": "The course of the batch."
+      },
+      {
+        "id": "batches.trainer.id-13",
+        "label": "[name 26] 7",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-14",
+        "label": "[name 26] 6",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-15",
+        "label": "[name 26] 5",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-16",
+        "label": "[name 26] 4",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-17",
+        "label": "[name 26] 3",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-18",
+        "label": "[name 26] 2",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-19",
+        "label": "[name 26] 1",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-20",
+        "label": "[name 26] 0",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-43",
+        "label": "[name 40] [name 41]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-52",
+        "label": "[name 43] [name 44]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-53",
+        "label": "[name 45] [name 46]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-54",
+        "label": "[name 47] [name 48]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-57",
+        "label": "[name 53] [name 54]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-82",
+        "label": "[name 97] [name 98]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-83",
+        "label": "[name 99] [name 100]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.save",
+        "label": "Save",
+        "kind": "button",
+        "risk": "change",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Saves the changes of this batch."
+      },
+      {
+        "id": "batches.openArchive",
+        "label": "Archive [group 2]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Asks whether to archive this batch."
+      }
+    ],
+    "text": "Batches\nNew batch\nBatch\nTrainers\nPeople\nOpen\n[group 2]\n[name 45] [name 46]\n2\nOpen\n[group 5]\n[name 45] [name 46]\n0\nOpen\n[group 1]\n[name 45] [name 46]\n8\nOpen\n[group 6]\n[name 45] [name 46]\n0\nOpen\n[group 7]\n[name 45] [name 46]\n0\nOpen\n[group 8]\n[name 45] [name 46]\n0\nOpen\n[group 9]\n[name 45] [name 46]\n0\nOpen\n[group 10]\n[name 45] [name 46]\n0\nOpen\n[group 11]\n[name 45] [name 46]\n0\nOpen\n[group 12]\n[name 47] [name 48]\n0\nOpen\n[group 3]\n[name 99] [name 100]\n25\nOpen\n[group 4]\n[name 97] [name 98], [name 99] [name 100]\n22\nOpen\n[group 13]\n[name 97] [name 98]\n24\nOpen\n[group 2]\nName\nCourse\nChoices of Course: HSS/Q6002, version 2.0\nTrainers\n[name 26] 7\n[name 26] 6\n[name 26] 5\n[name 26] 4\n[name 26] 3\n[name 26] 2\n[name 26] 1\n[name 26] 0\n[name 40] [name 41]\n[name 43] [name 44]\n[name 45] [name 46]\n[name 47] [name 48]\n[name 53] [name 54]\n[name 97] [name 98]\n[name 99] [name 100]\nSave\nArchive",
+    "language": "en"
+  },
+  "batch": {
+    "page": "/centre/batches",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "batches.new",
+        "label": "New batch",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Starts a new batch. Nothing is saved yet."
+      },
+      {
+        "id": "batches.row.id-69",
+        "label": "[group 2]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-69",
+        "label": "Open [group 2]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-70",
+        "label": "[group 5]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-70",
+        "label": "Open [group 5]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-71",
+        "label": "[group 1]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-71",
+        "label": "Open [group 1]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-72",
+        "label": "[group 6]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-72",
+        "label": "Open [group 6]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-73",
+        "label": "[group 7]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-73",
+        "label": "Open [group 7]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-74",
+        "label": "[group 8]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-74",
+        "label": "Open [group 8]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-75",
+        "label": "[group 9]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-75",
+        "label": "Open [group 9]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-76",
+        "label": "[group 10]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-76",
+        "label": "Open [group 10]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-77",
+        "label": "[group 11]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-77",
+        "label": "Open [group 11]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-78",
+        "label": "[group 12]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-78",
+        "label": "Open [group 12]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-79",
+        "label": "[group 3]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-79",
+        "label": "Open [group 3]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-80",
+        "label": "[group 4]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-80",
+        "label": "Open [group 4]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-81",
+        "label": "[group 13]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-81",
+        "label": "Open [group 13]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.name",
+        "label": "Name",
+        "kind": "text",
+        "risk": "change",
+        "state": {
+          "value": "[group 5]",
+          "disabled": false
+        },
+        "describe": "The name of the batch."
+      },
+      {
+        "id": "batches.course",
+        "label": "Course",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "HSS/Q6002, version 2.0",
+          "disabled": false
+        },
+        "describe": "The course of the batch."
+      },
+      {
+        "id": "batches.trainer.id-13",
+        "label": "[name 26] 7",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-14",
+        "label": "[name 26] 6",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-15",
+        "label": "[name 26] 5",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-16",
+        "label": "[name 26] 4",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-17",
+        "label": "[name 26] 3",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-18",
+        "label": "[name 26] 2",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-19",
+        "label": "[name 26] 1",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-20",
+        "label": "[name 26] 0",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-43",
+        "label": "[name 40] [name 41]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-52",
+        "label": "[name 43] [name 44]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-53",
+        "label": "[name 45] [name 46]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-54",
+        "label": "[name 47] [name 48]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-57",
+        "label": "[name 53] [name 54]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-82",
+        "label": "[name 97] [name 98]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-83",
+        "label": "[name 99] [name 100]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.save",
+        "label": "Save",
+        "kind": "button",
+        "risk": "change",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Saves the changes of this batch."
+      },
+      {
+        "id": "batches.openArchive",
+        "label": "Archive [group 5]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Asks whether to archive this batch."
+      }
+    ],
+    "text": "Batches\nNew batch\nBatch\nTrainers\nPeople\nOpen\n[group 2]\n[name 45] [name 46]\n2\nOpen\n[group 5]\n[name 45] [name 46]\n0\nOpen\n[group 1]\n[name 45] [name 46]\n8\nOpen\n[group 6]\n[name 45] [name 46]\n0\nOpen\n[group 7]\n[name 45] [name 46]\n0\nOpen\n[group 8]\n[name 45] [name 46]\n0\nOpen\n[group 9]\n[name 45] [name 46]\n0\nOpen\n[group 10]\n[name 45] [name 46]\n0\nOpen\n[group 11]\n[name 45] [name 46]\n0\nOpen\n[group 12]\n[name 47] [name 48]\n0\nOpen\n[group 3]\n[name 99] [name 100]\n25\nOpen\n[group 4]\n[name 97] [name 98], [name 99] [name 100]\n22\nOpen\n[group 13]\n[name 97] [name 98]\n24\nOpen\n[group 5]\nName\nCourse\nChoices of Course: HSS/Q6002, version 2.0\nTrainers\n[name 26] 7\n[name 26] 6\n[name 26] 5\n[name 26] 4\n[name 26] 3\n[name 26] 2\n[name 26] 1\n[name 26] 0\n[name 40] [name 41]\n[name 43] [name 44]\n[name 45] [name 46]\n[name 47] [name 48]\n[name 53] [name 54]\n[name 97] [name 98]\n[name 99] [name 100]\nSave\nArchive",
+    "language": "en"
+  },
+  "batchNamed": {
+    "page": "/centre/batches",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "batches.new",
+        "label": "New batch",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Starts a new batch. Nothing is saved yet."
+      },
+      {
+        "id": "batches.row.id-69",
+        "label": "[group 2]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-69",
+        "label": "Open [group 2]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-70",
+        "label": "[group 5]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-70",
+        "label": "Open [group 5]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-71",
+        "label": "[group 1]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-71",
+        "label": "Open [group 1]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-72",
+        "label": "[group 6]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-72",
+        "label": "Open [group 6]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-73",
+        "label": "[group 7]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-73",
+        "label": "Open [group 7]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-74",
+        "label": "[group 8]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-74",
+        "label": "Open [group 8]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-75",
+        "label": "[group 9]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-75",
+        "label": "Open [group 9]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-76",
+        "label": "[group 10]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-76",
+        "label": "Open [group 10]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-77",
+        "label": "[group 11]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-77",
+        "label": "Open [group 11]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-78",
+        "label": "[group 12]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-78",
+        "label": "Open [group 12]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-79",
+        "label": "[group 3]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-79",
+        "label": "Open [group 3]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-80",
+        "label": "[group 4]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-80",
+        "label": "Open [group 4]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-81",
+        "label": "[group 13]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-81",
+        "label": "Open [group 13]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.name",
+        "label": "Name",
+        "kind": "text",
+        "risk": "change",
+        "state": {
+          "value": "[group 14]",
+          "disabled": false
+        },
+        "describe": "The name of the batch."
+      },
+      {
+        "id": "batches.course",
+        "label": "Course",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "HSS/Q6002, version 2.0",
+          "disabled": false
+        },
+        "describe": "The course of the batch."
+      },
+      {
+        "id": "batches.trainer.id-13",
+        "label": "[name 26] 7",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-14",
+        "label": "[name 26] 6",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-15",
+        "label": "[name 26] 5",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-16",
+        "label": "[name 26] 4",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-17",
+        "label": "[name 26] 3",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-18",
+        "label": "[name 26] 2",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-19",
+        "label": "[name 26] 1",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-20",
+        "label": "[name 26] 0",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-43",
+        "label": "[name 40] [name 41]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-52",
+        "label": "[name 43] [name 44]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-53",
+        "label": "[name 45] [name 46]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-54",
+        "label": "[name 47] [name 48]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-57",
+        "label": "[name 53] [name 54]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-82",
+        "label": "[name 97] [name 98]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-83",
+        "label": "[name 99] [name 100]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.save",
+        "label": "Save",
+        "kind": "button",
+        "risk": "change",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Saves the changes of this batch."
+      },
+      {
+        "id": "batches.openArchive",
+        "label": "Archive [group 5]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Asks whether to archive this batch."
+      }
+    ],
+    "text": "Batches\nNew batch\nBatch\nTrainers\nPeople\nOpen\n[group 2]\n[name 45] [name 46]\n2\nOpen\n[group 5]\n[name 45] [name 46]\n0\nOpen\n[group 1]\n[name 45] [name 46]\n8\nOpen\n[group 6]\n[name 45] [name 46]\n0\nOpen\n[group 7]\n[name 45] [name 46]\n0\nOpen\n[group 8]\n[name 45] [name 46]\n0\nOpen\n[group 9]\n[name 45] [name 46]\n0\nOpen\n[group 10]\n[name 45] [name 46]\n0\nOpen\n[group 11]\n[name 45] [name 46]\n0\nOpen\n[group 12]\n[name 47] [name 48]\n0\nOpen\n[group 3]\n[name 99] [name 100]\n25\nOpen\n[group 4]\n[name 97] [name 98], [name 99] [name 100]\n22\nOpen\n[group 13]\n[name 97] [name 98]\n24\nOpen\n[group 5]\nName\nCourse\nChoices of Course: HSS/Q6002, version 2.0\nTrainers\n[name 26] 7\n[name 26] 6\n[name 26] 5\n[name 26] 4\n[name 26] 3\n[name 26] 2\n[name 26] 1\n[name 26] 0\n[name 40] [name 41]\n[name 43] [name 44]\n[name 45] [name 46]\n[name 47] [name 48]\n[name 53] [name 54]\n[name 97] [name 98]\n[name 99] [name 100]\nSave\nArchive",
+    "language": "en"
+  },
+  "batchSaved": {
+    "page": "/centre/batches",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "batches.new",
+        "label": "New batch",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Starts a new batch. Nothing is saved yet."
+      },
+      {
+        "id": "batches.row.id-69",
+        "label": "[group 2]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-69",
+        "label": "Open [group 2]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-70",
+        "label": "[group 14]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-70",
+        "label": "Open [group 14]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-71",
+        "label": "[group 1]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-71",
+        "label": "Open [group 1]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-72",
+        "label": "[group 6]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-72",
+        "label": "Open [group 6]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-73",
+        "label": "[group 7]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-73",
+        "label": "Open [group 7]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-74",
+        "label": "[group 8]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-74",
+        "label": "Open [group 8]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-75",
+        "label": "[group 9]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-75",
+        "label": "Open [group 9]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-76",
+        "label": "[group 10]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-76",
+        "label": "Open [group 10]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-77",
+        "label": "[group 11]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-77",
+        "label": "Open [group 11]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-78",
+        "label": "[group 12]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-78",
+        "label": "Open [group 12]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-79",
+        "label": "[group 3]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-79",
+        "label": "Open [group 3]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-80",
+        "label": "[group 4]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-80",
+        "label": "Open [group 4]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-81",
+        "label": "[group 13]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-81",
+        "label": "Open [group 13]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.name",
+        "label": "Name",
+        "kind": "text",
+        "risk": "change",
+        "state": {
+          "value": "[group 14]",
+          "disabled": false
+        },
+        "describe": "The name of the batch."
+      },
+      {
+        "id": "batches.course",
+        "label": "Course",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "HSS/Q6002, version 2.0",
+          "disabled": false
+        },
+        "describe": "The course of the batch."
+      },
+      {
+        "id": "batches.trainer.id-13",
+        "label": "[name 26] 7",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-14",
+        "label": "[name 26] 6",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-15",
+        "label": "[name 26] 5",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-16",
+        "label": "[name 26] 4",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-17",
+        "label": "[name 26] 3",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-18",
+        "label": "[name 26] 2",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-19",
+        "label": "[name 26] 1",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-20",
+        "label": "[name 26] 0",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-43",
+        "label": "[name 40] [name 41]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-52",
+        "label": "[name 43] [name 44]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-53",
+        "label": "[name 45] [name 46]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-54",
+        "label": "[name 47] [name 48]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-57",
+        "label": "[name 53] [name 54]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-82",
+        "label": "[name 97] [name 98]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-83",
+        "label": "[name 99] [name 100]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.save",
+        "label": "Save",
+        "kind": "button",
+        "risk": "change",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Saves the changes of this batch."
+      },
+      {
+        "id": "batches.openArchive",
+        "label": "Archive [group 14]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Asks whether to archive this batch."
+      }
+    ],
+    "text": "Batches\nNew batch\nBatch\nTrainers\nPeople\nOpen\n[group 2]\n[name 45] [name 46]\n2\nOpen\n[group 14]\n[name 45] [name 46]\n0\nOpen\n[group 1]\n[name 45] [name 46]\n8\nOpen\n[group 6]\n[name 45] [name 46]\n0\nOpen\n[group 7]\n[name 45] [name 46]\n0\nOpen\n[group 8]\n[name 45] [name 46]\n0\nOpen\n[group 9]\n[name 45] [name 46]\n0\nOpen\n[group 10]\n[name 45] [name 46]\n0\nOpen\n[group 11]\n[name 45] [name 46]\n0\nOpen\n[group 12]\n[name 47] [name 48]\n0\nOpen\n[group 3]\n[name 99] [name 100]\n25\nOpen\n[group 4]\n[name 97] [name 98], [name 99] [name 100]\n22\nOpen\n[group 13]\n[name 97] [name 98]\n24\nOpen\n[group 14]\nName\nCourse\nChoices of Course: HSS/Q6002, version 2.0\nTrainers\n[name 26] 7\n[name 26] 6\n[name 26] 5\n[name 26] 4\n[name 26] 3\n[name 26] 2\n[name 26] 1\n[name 26] 0\n[name 40] [name 41]\n[name 43] [name 44]\n[name 45] [name 46]\n[name 47] [name 48]\n[name 53] [name 54]\n[name 97] [name 98]\n[name 99] [name 100]\nSave\nArchive\n[group 14] is saved.",
+    "language": "en"
+  },
+  "otherBatch": {
+    "page": "/centre/batches",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "batches.new",
+        "label": "New batch",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Starts a new batch. Nothing is saved yet."
+      },
+      {
+        "id": "batches.row.id-69",
+        "label": "[group 2]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-69",
+        "label": "Open [group 2]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-70",
+        "label": "[group 14]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-70",
+        "label": "Open [group 14]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-71",
+        "label": "[group 1]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-71",
+        "label": "Open [group 1]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-72",
+        "label": "[group 6]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-72",
+        "label": "Open [group 6]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-73",
+        "label": "[group 7]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-73",
+        "label": "Open [group 7]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-74",
+        "label": "[group 8]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-74",
+        "label": "Open [group 8]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-75",
+        "label": "[group 9]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-75",
+        "label": "Open [group 9]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-76",
+        "label": "[group 10]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-76",
+        "label": "Open [group 10]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-77",
+        "label": "[group 11]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-77",
+        "label": "Open [group 11]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-78",
+        "label": "[group 12]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-78",
+        "label": "Open [group 12]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-79",
+        "label": "[group 3]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-79",
+        "label": "Open [group 3]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-80",
+        "label": "[group 4]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-80",
+        "label": "Open [group 4]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.row.id-81",
+        "label": "[group 13]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One batch. Shows it at the side."
+      },
+      {
+        "id": "batches.open.id-81",
+        "label": "Open [group 13]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page of this batch."
+      },
+      {
+        "id": "batches.name",
+        "label": "Name",
+        "kind": "text",
+        "risk": "change",
+        "state": {
+          "value": "[group 13]",
+          "disabled": false
+        },
+        "describe": "The name of the batch."
+      },
+      {
+        "id": "batches.course",
+        "label": "Course",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "HSS/Q6002, version 2.0",
+          "disabled": false
+        },
+        "describe": "The course of the batch."
+      },
+      {
+        "id": "batches.trainer.id-13",
+        "label": "[name 26] 7",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-14",
+        "label": "[name 26] 6",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-15",
+        "label": "[name 26] 5",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-16",
+        "label": "[name 26] 4",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-17",
+        "label": "[name 26] 3",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-18",
+        "label": "[name 26] 2",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-19",
+        "label": "[name 26] 1",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-20",
+        "label": "[name 26] 0",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-43",
+        "label": "[name 40] [name 41]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-52",
+        "label": "[name 43] [name 44]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-53",
+        "label": "[name 45] [name 46]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-54",
+        "label": "[name 47] [name 48]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-57",
+        "label": "[name 53] [name 54]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-82",
+        "label": "[name 97] [name 98]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.trainer.id-83",
+        "label": "[name 99] [name 100]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one trainer of the batch."
+      },
+      {
+        "id": "batches.save",
+        "label": "Save",
+        "kind": "button",
+        "risk": "change",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Saves the changes of this batch."
+      },
+      {
+        "id": "batches.openArchive",
+        "label": "Archive [group 13]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Asks whether to archive this batch."
+      }
+    ],
+    "text": "Batches\nNew batch\nBatch\nTrainers\nPeople\nOpen\n[group 2]\n[name 45] [name 46]\n2\nOpen\n[group 14]\n[name 45] [name 46]\n0\nOpen\n[group 1]\n[name 45] [name 46]\n8\nOpen\n[group 6]\n[name 45] [name 46]\n0\nOpen\n[group 7]\n[name 45] [name 46]\n0\nOpen\n[group 8]\n[name 45] [name 46]\n0\nOpen\n[group 9]\n[name 45] [name 46]\n0\nOpen\n[group 10]\n[name 45] [name 46]\n0\nOpen\n[group 11]\n[name 45] [name 46]\n0\nOpen\n[group 12]\n[name 47] [name 48]\n0\nOpen\n[group 3]\n[name 99] [name 100]\n25\nOpen\n[group 4]\n[name 97] [name 98], [name 99] [name 100]\n22\nOpen\n[group 13]\n[name 97] [name 98]\n24\nOpen\n[group 13]\nName\nCourse\nChoices of Course: HSS/Q6002, version 2.0\nTrainers\n[name 26] 7\n[name 26] 6\n[name 26] 5\n[name 26] 4\n[name 26] 3\n[name 26] 2\n[name 26] 1\n[name 26] 0\n[name 40] [name 41]\n[name 43] [name 44]\n[name 45] [name 46]\n[name 47] [name 48]\n[name 53] [name 54]\n[name 97] [name 98]\n[name 99] [name 100]\nSave\nArchive",
+    "language": "en"
+  },
+  "activity": {
+    "page": "/centre/activity",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "activity.who",
+        "label": "Who",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "value": "Everyone",
+          "disabled": false
+        },
+        "describe": "Shows what one person changed."
+      },
+      {
+        "id": "activity.from",
+        "label": "From",
+        "kind": "date",
+        "risk": "safe",
+        "state": {
+          "value": "2026-12-25",
+          "disabled": false
+        },
+        "describe": "The first day to show."
+      },
+      {
+        "id": "activity.to",
+        "label": "To",
+        "kind": "date",
+        "risk": "safe",
+        "state": {
+          "value": "2027-01-01",
+          "disabled": false
+        },
+        "describe": "The last day to show."
+      },
+      {
+        "id": "activity.row.id-84",
+        "label": "[name 27] 0: Changed [group 14]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One change. Shows what it was before and after."
+      }
+    ],
+    "text": "What people changed\nWho\nChoices of Who: Everyone | [name 26] 7 | [name 26] 6 | [name 26] 5 | [name 26] 4 | [name 26] 3 | [name 26] 2 | [name 26] 1 | [name 26] 0 | [name 27] 15 | [name 27] 14 | [name 27] 13 | [name 27] 12 | [name 27] 11 | [name 27] 10 | [name 27] 9 | [name 27] 8 | [name 27] 7 | [name 27] 6 | [name 27] 5 | [name 27] 4 | [name 27] 3 | [name 27] 2 | [name 27] 1 | [name 27] 0 | [name 28] [name 29] | [name 30] [name 31] | [name 32] [name 33] | [name 34] [name 35] | [name 36] [name 37] | [name 38] [name 39] | [name 40] [name 41] | [name 42] 7 | [name 42] 6 | [name 42] 5 | [name 42] 4 | [name 42] 3 | [name 42] 2 | [name 42] 1 | [name 42] 0 | [name 43] [name 44] | [name 45] [name 46] | [name 47] [name 48] | [name 49] [name 50] | [name 53] [name 54] | [name 97] [name 98] | [name 101] [name 102] | [name 99] [name 100] | [name 103] [name 104]\nFrom\n25 December 2026\nTo\nToday\nWho\nWhat\nWhen\n[name 27] 0\nChanged [group 14]\nToday, 11:42 AM\nKept for 24 months. Never shows what was said on a visit.",
+    "language": "en"
+  },
+  "activityWho": {
+    "page": "/centre/activity",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "activity.who",
+        "label": "Who",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "value": "[name 38] [name 39]",
+          "disabled": false
+        },
+        "describe": "Shows what one person changed."
+      },
+      {
+        "id": "activity.from",
+        "label": "From",
+        "kind": "date",
+        "risk": "safe",
+        "state": {
+          "value": "2026-12-25",
+          "disabled": false
+        },
+        "describe": "The first day to show."
+      },
+      {
+        "id": "activity.to",
+        "label": "To",
+        "kind": "date",
+        "risk": "safe",
+        "state": {
+          "value": "2027-01-01",
+          "disabled": false
+        },
+        "describe": "The last day to show."
+      }
+    ],
+    "text": "What people changed\nWho\nChoices of Who: Everyone | [name 26] 7 | [name 26] 6 | [name 26] 5 | [name 26] 4 | [name 26] 3 | [name 26] 2 | [name 26] 1 | [name 26] 0 | [name 27] 15 | [name 27] 14 | [name 27] 13 | [name 27] 12 | [name 27] 11 | [name 27] 10 | [name 27] 9 | [name 27] 8 | [name 27] 7 | [name 27] 6 | [name 27] 5 | [name 27] 4 | [name 27] 3 | [name 27] 2 | [name 27] 1 | [name 27] 0 | [name 28] [name 29] | [name 30] [name 31] | [name 32] [name 33] | [name 34] [name 35] | [name 36] [name 37] | [name 38] [name 39] | [name 40] [name 41] | [name 42] 7 | [name 42] 6 | [name 42] 5 | [name 42] 4 | [name 42] 3 | [name 42] 2 | [name 42] 1 | [name 42] 0 | [name 43] [name 44] | [name 45] [name 46] | [name 47] [name 48] | [name 49] [name 50] | [name 53] [name 54] | [name 97] [name 98] | [name 101] [name 102] | [name 99] [name 100] | [name 103] [name 104]\nFrom\n25 December 2026\nTo\nToday\nNothing on these days\nKept for 24 months. Never shows what was said on a visit.",
+    "language": "en"
+  },
+  "settings": {
+    "page": "/centre/settings",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "settings.name",
+        "label": "Name",
+        "kind": "text",
+        "risk": "change",
+        "state": {
+          "value": "[group 15]",
+          "disabled": false
+        },
+        "describe": "The name of the centre."
+      },
+      {
+        "id": "settings.language.en",
+        "label": "English",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Ticks one language of the centre."
+      },
+      {
+        "id": "settings.language.hi",
+        "label": "Hindi",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Ticks one language of the centre."
+      },
+      {
+        "id": "settings.language.hi-Latn",
+        "label": "Hinglish",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Ticks one language of the centre."
+      },
+      {
+        "id": "settings.language.mr",
+        "label": "Marathi",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Ticks one language of the centre."
+      },
+      {
+        "id": "settings.keep",
+        "label": "Keep visits for",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "12 months",
+          "disabled": false
+        },
+        "describe": "For how many months visits are kept."
+      },
+      {
+        "id": "settings.tries",
+        "label": "Tries for independent visits",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "3",
+          "disabled": false
+        },
+        "describe": "How many tries an independent visit has."
+      },
+      {
+        "id": "settings.publish",
+        "label": "Trainers may publish ordinary scenarios without a [name 42]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Lets trainers publish ordinary scenarios without a reviewer."
+      },
+      {
+        "id": "settings.save",
+        "label": "Save",
+        "kind": "button",
+        "risk": "change",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Saves the settings of the centre."
+      }
+    ],
+    "text": "Settings for this centre\nName\nLanguages\nEnglish\nHindi\nHinglish\nMarathi\nKeep visits for\nChoices of Keep visits for: 6 months | 12 months | 24 months\nTries for independent visits\nChoices of Tries for independent visits: 1 | 2 | 3\nTrainers may publish ordinary scenarios without a [name 42]\nSafety scenarios always need one\nSave",
+    "language": "en"
+  },
+  "settingsOff": {
+    "page": "/centre/settings",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "settings.name",
+        "label": "Name",
+        "kind": "text",
+        "risk": "change",
+        "state": {
+          "value": "[group 15]",
+          "disabled": false
+        },
+        "describe": "The name of the centre."
+      },
+      {
+        "id": "settings.language.en",
+        "label": "English",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Ticks one language of the centre."
+      },
+      {
+        "id": "settings.language.hi",
+        "label": "Hindi",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Ticks one language of the centre."
+      },
+      {
+        "id": "settings.language.hi-Latn",
+        "label": "Hinglish",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one language of the centre."
+      },
+      {
+        "id": "settings.language.mr",
+        "label": "Marathi",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Ticks one language of the centre."
+      },
+      {
+        "id": "settings.keep",
+        "label": "Keep visits for",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "12 months",
+          "disabled": false
+        },
+        "describe": "For how many months visits are kept."
+      },
+      {
+        "id": "settings.tries",
+        "label": "Tries for independent visits",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "3",
+          "disabled": false
+        },
+        "describe": "How many tries an independent visit has."
+      },
+      {
+        "id": "settings.publish",
+        "label": "Trainers may publish ordinary scenarios without a [name 42]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Lets trainers publish ordinary scenarios without a reviewer."
+      },
+      {
+        "id": "settings.save",
+        "label": "Save",
+        "kind": "button",
+        "risk": "change",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Saves the settings of the centre."
+      }
+    ],
+    "text": "Settings for this centre\nName\nLanguages\nEnglish\nHindi\nHinglish\nMarathi\nKeep visits for\nChoices of Keep visits for: 6 months | 12 months | 24 months\nTries for independent visits\nChoices of Tries for independent visits: 1 | 2 | 3\nTrainers may publish ordinary scenarios without a [name 42]\nSafety scenarios always need one\nSave",
+    "language": "en"
+  },
+  "settingsSaved": {
+    "page": "/centre/settings",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "settings.name",
+        "label": "Name",
+        "kind": "text",
+        "risk": "change",
+        "state": {
+          "value": "[group 15]",
+          "disabled": false
+        },
+        "describe": "The name of the centre."
+      },
+      {
+        "id": "settings.language.en",
+        "label": "English",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Ticks one language of the centre."
+      },
+      {
+        "id": "settings.language.hi",
+        "label": "Hindi",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Ticks one language of the centre."
+      },
+      {
+        "id": "settings.language.hi-Latn",
+        "label": "Hinglish",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Ticks one language of the centre."
+      },
+      {
+        "id": "settings.language.mr",
+        "label": "Marathi",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Ticks one language of the centre."
+      },
+      {
+        "id": "settings.keep",
+        "label": "Keep visits for",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "12 months",
+          "disabled": false
+        },
+        "describe": "For how many months visits are kept."
+      },
+      {
+        "id": "settings.tries",
+        "label": "Tries for independent visits",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "3",
+          "disabled": false
+        },
+        "describe": "How many tries an independent visit has."
+      },
+      {
+        "id": "settings.publish",
+        "label": "Trainers may publish ordinary scenarios without a [name 42]",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Lets trainers publish ordinary scenarios without a reviewer."
+      },
+      {
+        "id": "settings.save",
+        "label": "Save",
+        "kind": "button",
+        "risk": "change",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Saves the settings of the centre."
+      }
+    ],
+    "text": "Settings for this centre\nName\nLanguages\nEnglish\nHindi\nHinglish\nMarathi\nKeep visits for\nChoices of Keep visits for: 6 months | 12 months | 24 months\nTries for independent visits\nChoices of Tries for independent visits: 1 | 2 | 3\nTrainers may publish ordinary scenarios without a [name 42]\nSafety scenarios always need one\nSave\nChanged by [name 27] 0, 1 January\nThe settings are saved.",
+    "language": "en"
+  },
+  "me": {
+    "page": "/me",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "me.openTheme",
+        "label": "Day or evening: Like my phone",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the choice between day and evening."
+      },
+      {
+        "id": "me.sound",
+        "label": "Sounds of the house",
+        "kind": "switch",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Turns sounds on or off."
+      },
+      {
+        "id": "me.motion",
+        "label": "Less movement",
+        "kind": "switch",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Turns movement down."
+      },
+      {
+        "id": "me.openRoom",
+        "label": "Room quality: Automatic",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows how detailed the room can be."
+      },
+      {
+        "id": "me.autoSend",
+        "label": "Send my words without asking",
+        "kind": "switch",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Sends spoken words without asking first."
+      },
+      {
+        "id": "me.security",
+        "label": "Change password",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page for the PIN and the devices."
+      }
+    ],
+    "text": "[name 27] 0\n[group 15]\nDay or evening\nLike my phone\nSounds of the house\nLess movement\nRoom quality\nAutomatic\nSend my words without asking\nChange password",
+    "language": "en"
+  },
+  "meOff": {
+    "page": "/me",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "me.openTheme",
+        "label": "Day or evening: Like my phone",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the choice between day and evening."
+      },
+      {
+        "id": "me.sound",
+        "label": "Sounds of the house",
+        "kind": "switch",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Turns sounds on or off."
+      },
+      {
+        "id": "me.motion",
+        "label": "Less movement",
+        "kind": "switch",
+        "risk": "change",
+        "state": {
+          "value": "off",
+          "disabled": false
+        },
+        "describe": "Turns movement down."
+      },
+      {
+        "id": "me.openRoom",
+        "label": "Room quality: Automatic",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows how detailed the room can be."
+      },
+      {
+        "id": "me.autoSend",
+        "label": "Send my words without asking",
+        "kind": "switch",
+        "risk": "change",
+        "state": {
+          "value": "on",
+          "disabled": false
+        },
+        "describe": "Sends spoken words without asking first."
+      },
+      {
+        "id": "me.security",
+        "label": "Change password",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the page for the PIN and the devices."
+      }
+    ],
+    "text": "[name 27] 0\n[group 15]\nDay or evening\nLike my phone\nSounds of the house\nLess movement\nRoom quality\nAutomatic\nSend my words without asking\nChange password",
+    "language": "en"
+  },
+  "scenarios": {
+    "page": "/scenarios",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "scenarios.search",
+        "label": "Search scenarios",
+        "kind": "text",
+        "risk": "safe",
+        "state": {
+          "value": "",
+          "disabled": false
+        },
+        "describe": "Finds scenarios by name or goal."
+      },
+      {
+        "id": "scenarios.view.all",
+        "label": "All",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows all scenarios, drafts, those in review or those published."
+      },
+      {
+        "id": "scenarios.view.draft",
+        "label": "Drafts",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows all scenarios, drafts, those in review or those published."
+      },
+      {
+        "id": "scenarios.view.in_review",
+        "label": "In review",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows all scenarios, drafts, those in review or those published."
+      },
+      {
+        "id": "scenarios.view.published",
+        "label": "Published",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows all scenarios, drafts, those in review or those published."
+      },
+      {
+        "id": "scenarios.row.id-85",
+        "label": "Found on the floor",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One scenario. Opens what can be done with it."
+      },
+      {
+        "id": "scenarios.openOne.id-85",
+        "label": "Open Found on the floor",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens this scenario to read or change it."
+      },
+      {
+        "id": "scenarios.more.id-85",
+        "label": "[name 3] for Found on the floor",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this scenario."
+      },
+      {
+        "id": "scenarios.row.id-86",
+        "label": "The extra tablet",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One scenario. Opens what can be done with it."
+      },
+      {
+        "id": "scenarios.openOne.id-86",
+        "label": "Open The extra tablet",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens this scenario to read or change it."
+      },
+      {
+        "id": "scenarios.more.id-86",
+        "label": "[name 3] for The extra tablet",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this scenario."
+      },
+      {
+        "id": "scenarios.row.id-87",
+        "label": "Mr. Joshi doesn’t want a bath",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "One scenario. Opens what can be done with it."
+      },
+      {
+        "id": "scenarios.openOne.id-87",
+        "label": "Open Mr. Joshi doesn’t want a bath",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens this scenario to read or change it."
+      },
+      {
+        "id": "scenarios.more.id-87",
+        "label": "[name 3] for Mr. Joshi doesn’t want a bath",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens what can be done with this scenario."
+      }
+    ],
+    "text": "Scenarios\nSearch scenarios\nAll\nDrafts\nIn review\nPublished\nScenario\nLive\nNext version\nBy\nWhat you can do\nFound on the floor\nAbout safety\n1\n[name 99] [name 100]\nOpen\nThe extra tablet\nAbout safety\n1\n[name 99] [name 100]\nOpen\nMr. Joshi doesn’t want a bath\n1\n[name 99] [name 100]\nOpen\nSafety scenarios always need a content [name 42].",
+    "language": "en"
+  },
+  "scenario": {
+    "page": "/scenarios/id-86/versions/1/people",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "studio.back",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes back to the scenarios."
+      },
+      {
+        "id": "studio.part.people",
+        "label": "People and secrets",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows another part of this scenario."
+      },
+      {
+        "id": "studio.part.words",
+        "label": "Words",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows another part of this scenario."
+      },
+      {
+        "id": "studio.part.goals",
+        "label": "Goals",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows another part of this scenario."
+      },
+      {
+        "id": "studio.person.name.1",
+        "label": "Name",
+        "kind": "text",
+        "risk": "change",
+        "state": {
+          "value": "[name 53]",
+          "disabled": true,
+          "why": "Version 1 is live and cannot be changed."
+        },
+        "describe": "The name of this person. Saves by itself."
+      },
+      {
+        "id": "studio.person.age.1",
+        "label": "Age",
+        "kind": "text",
+        "risk": "change",
+        "state": {
+          "value": "48",
+          "disabled": true,
+          "why": "Version 1 is live and cannot be changed."
+        },
+        "describe": "The age of this person. Saves by itself."
+      },
+      {
+        "id": "studio.person.speech.1",
+        "label": "How [name 53] speaks",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "Quick and tired",
+          "disabled": true,
+          "why": "Version 1 is live and cannot be changed."
+        },
+        "describe": "How this person speaks. Saves by itself."
+      },
+      {
+        "id": "studio.person.figure.1",
+        "label": "Figure",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "Woman of about 50",
+          "disabled": true,
+          "why": "Version 1 is live and cannot be changed."
+        },
+        "describe": "What this person looks like. Saves by itself."
+      },
+      {
+        "id": "studio.person.name.2",
+        "label": "Name",
+        "kind": "text",
+        "risk": "change",
+        "state": {
+          "value": "[name 53]’s [name 105]",
+          "disabled": true,
+          "why": "Version 1 is live and cannot be changed."
+        },
+        "describe": "The name of this person. Saves by itself."
+      },
+      {
+        "id": "studio.person.age.2",
+        "label": "Age",
+        "kind": "text",
+        "risk": "change",
+        "state": {
+          "value": "79",
+          "disabled": true,
+          "why": "Version 1 is live and cannot be changed."
+        },
+        "describe": "The age of this person. Saves by itself."
+      },
+      {
+        "id": "studio.person.speech.2",
+        "label": "How [name 53]’s [name 105] speaks",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "Short, slow, wanders",
+          "disabled": true,
+          "why": "Version 1 is live and cannot be changed."
+        },
+        "describe": "How this person speaks. Saves by itself."
+      },
+      {
+        "id": "studio.person.figure.2",
+        "label": "Figure",
+        "kind": "choice",
+        "risk": "change",
+        "state": {
+          "value": "Older woman, sleepy",
+          "disabled": true,
+          "why": "Version 1 is live and cannot be changed."
+        },
+        "describe": "What this person looks like. Saves by itself."
+      }
+    ],
+    "text": "Scenarios\n[name 106] extra [name 107]\nVersion 1, live.\nDemonstration content, [name 108] clinically reviewed\nVersion 1 is live and cannot be changed.\nPart of this is hidden from you. [name 106] trainer sees all of it.\n[name 53], 48\nName\nAge\nHow [name 53] speaks\nChoices of How [name 53] speaks: Choose | Short, slow, wanders | Clear and quick | Quick and tired | Brisk and dry\nFigure\nChoices of Figure: Choose | Older man, sweater | Woman of about 50 | Older woman, sleepy | Older woman, on [name 106] floor\nLanguages\nEnglish, Hindi, Marathi\nWhat [name 53] is like\nWhat you write here goes [name 109] an AI service. Never name a real centre, trainer or patient.\n[name 53]’s [name 105], 79\nName\nAge\nHow [name 53]’s [name 105] speaks\nChoices of How [name 53]’s [name 105] speaks: Choose | Short, slow, wanders | Clear and quick | Quick and tired | Brisk and dry\nFigure\nChoices of Figure: Choose | Older man, sweater | Woman of about 50 | Older woman, sleepy | Older woman, on [name 106] floor\nLanguages\nHindi, Marathi\nWhat [name 53]’s [name 105] is like\nWhat you write here goes [name 109] an AI service. Never name a real centre, trainer or patient.",
+    "language": "en"
+  },
+  "coverage": {
+    "page": "/centre/coverage",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "coverage.source",
+        "label": "Source",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the official document of the course."
+      },
+      {
+        "id": "coverage.change.id-88",
+        "label": "Change “Finds [name 110] what is behind a request”",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the box for the words of one goal of the centre."
+      },
+      {
+        "id": "coverage.change.id-89",
+        "label": "Change “Speaks [name 109] [name 106] client, [name 108] only about them”",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the box for the words of one goal of the centre."
+      },
+      {
+        "id": "coverage.change.id-90",
+        "label": "Change “Finds [name 110] why he refuses”",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the box for the words of one goal of the centre."
+      },
+      {
+        "id": "coverage.change.id-91",
+        "label": "Change “Asks before acting”",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the box for the words of one goal of the centre."
+      },
+      {
+        "id": "coverage.add",
+        "label": "Add a goal",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Opens the box for a new goal of the centre."
+      }
+    ],
+    "text": "What [name 106] course asks, and which visits show it\nHSS/Q6002, version 2.0.\nSource\n,\nchecked 24 December 2026.\nCourse criterion\nVisits that can show it\nHow many\nPC1. introduce oneself and provide all [name 106] relevant information necessary [name 109] begin working with patient and establish a rapport with them.\nHSS/N6006\nMr. Joshi doesn’t want a bath\n1\nPC2. communicate in a manner that develops and maintains trust and respects cultural sensitivities and individual differences.\nHSS/N6006\n[name 106] extra [name 107]\nFound on [name 106] floor\n2\nPC3. ensure patient's privacy using various means like screens, curtains, locking [name 106] door, etc. while assisting for any task.\nHSS/N6006\nNone yet\nPC4. promote handwashing for self and others before initiating any task\nHSS/N6006\nNone yet\nPC5. ensure hygiene and cleanliness in surroundings.\nHSS/N6006\nNone yet\nPC6. focus on safety first and ensure that [name 106] geriatric is comfortable.\nHSS/N6006\nFound on [name 106] floor\n1\nPC7. use proper body mechanics and wear appropriate protective clothing while doing any task.\nHSS/N6006\nNone yet\nPC8. make [name 106] geriatric comfortable and encourage eating as recommended\nHSS/N6006\nNone yet\nPC9. select appropriate clothing, food as per culture, gender, age, preferences of [name 106] patient, size, weather while dressing up [name 106] geriatric.\nHSS/N6006\nNone yet\nPC10. provide assistance for oral hygiene/mouth care, sponge bath/bed bath, care of hair lice, hair wash, back care, shaving, foot & nail care.\nHSS/N6006\nNone yet\nPC11. assist for using bed pan, urinal, uro-bag, diaper change or other elimination equipment as per instructions of health care team and health condition of geriatrics.\nHSS/N6006\nNone yet\nPC12. clean and disinfect [name 106] equipment after use\nHSS/N6006\nNone yet\nPC13. record changes and report unusual findings [name 109] health care team immediately\nHSS/N6006\nMr. Joshi doesn’t want a bath\nFound on [name 106] floor\n2\nPC14. measure intake, output and record them\nHSS/N6006\nNone yet\nPC15. read and interpret medication order sheet for dispensing medications\nHSS/N6006\nNone yet\nPC16. follow 5R’s of medication while dispensing medication\nHSS/N6006\n[name 106] extra [name 107]\n1\nPC17. record and report frequency, time and dosage of medicine each time as per protocol\nHSS/N6006\nNone yet\nPC18. provide support during instillation of ointment/ instillation of eye/ear drops, administration of nasal drops as per standard procedure\nHSS/N6006\nNone yet\nPC19. maintain record and report of medication error as per [name 106] protocol\nHSS/N6006\nNone yet\nPC20. assist healthcare team for vital parameters assessment\nHSS/N6006\nNone yet\nPC21. record and document [name 106] findings of vital parameters assessment\nHSS/N6006\nNone yet\nPC22. inform [name 106] authorities immediately and raise alarm in case of findings /readings deviation from normal values\nHSS/N6006\nNone yet\nPC23. plan and prepare therapeutic meal for geriatrics as per health needs\nHSS/N6006\nNone yet\nPC24. use appropriate cutlery while feeding [name 106] patient, keeping in view [name 106] food temperature\nHSS/N6006\nNone yet\nPC25. ensure [name 106] food provided is according [name 109] [name 106] dietary prescription of [name 106] attending physician or dietician\nHSS/N6006\nNone yet\nPC26. assist [name 106] geriatric in [name 106] event of symptoms of distress like coughing and regurgitation while feeding and drinking and report accordingly\nHSS/N6006\nNone yet\nPC27. report [name 106] acceptability, tolerance, and consumption of meals by [name 106] client [name 109] [name 106] dietitian or relevant health professional\nHSS/N6006\nNone yet\nPC28. identify problems which may affect [name 106] client’s ability [name 109] eat or drink [name 109] [name 106] dietitian and/or other relevant health professional, according [name 109] organisation policies and procedures\nHSS/N6006\nNone yet\nPC29. report [name 106] progress of client nutritional status [name 109] [name 106] dietitian, and/or other health professional according [name 109] organisational protocols and timeframes\nHSS/N6006\nNone yet\nPC30. report dietary and nutrition issues and needs [name 109] [name 106] dietitian or healthcare provider\nHSS/N6006\nNone yet\nPC31. use [name 106] equipment for transferring correctly [name 109] avoid falls or injuries\nHSS/N6006\nNone yet\nPC32. understand geriatric’s health condition and estimate if additional [name 111] is required\nHSS/N6006\nFound on [name 106] floor\n1\nPC33. ensure safety of geriatrics at all time while moving\nHSS/N6006\nFound on [name 106] floor\n1\nPC1. introduce oneself [name 109] begin working and establish a rapport\nHSS/N6007\nNone yet\nPC2. communicate in a manner that develops and maintains trust and respects cultural sensitivities\nHSS/N6007\nNone yet\nPC3. ensure patient's privacy using various means\nHSS/N6007\nNone yet\nPC4. ensure effective infection control at all times\nHSS/N6007\nNone yet\nPC5. use proper body mechanics and wear appropriate protective clothing while doing any task\nHSS/N6007\nNone yet\nPC6. carry [name 110] delegated activities following [name 106] protocols and procedures in accordance with [name 106] individual's treatment plan such as application of hot or cold compression, ryle’s tube feeding, enema, suppository, oxygen administration under [name 106] supervision of a healthcare professionals\nHSS/N6007\nNone yet\nPC7. follow scope of roles, responsibilities and limits of competence and authority while assisting for special procedure\nHSS/N6007\n[name 106] extra [name 107]\n1\nPC8. assist healthcare team for vital parameters recording and reporting\nHSS/N6007\nNone yet\nPC9. inform [name 106] authorities immediately and raise alarm in case of findings /readings deviation from normal values\nHSS/N6007\nNone yet\nPC1. introduce oneself [name 109] [name 106] geriatric and their acquaintances [name 109] make them feel comfortable\nHSS/N6008\nNone yet\nPC2. recognize and respect older people’s social, cultural and spiritual differences\nHSS/N6008\nNone yet\nPC3. discuss one’s roles and responsibilities and relevant information for care with [name 106] geriatric and their acquaintances\nHSS/N6008\nNone yet\nPC4. respect [name 106] rights of [name 106] geriatrics and their acquaintances\nHSS/N6008\nNone yet\nPC5. contact [name 106] service provider in case of any assistance required\nHSS/N6008\nNone yet\nPC6. monitor [name 106] mental, emotional and spiritual well-being of a geriatric and suggest accordingly\nHSS/N6008\nNone yet\nPC7. provide support for transition from Hospital [name 109] Home for post-operative rehabilitation\nHSS/N6008\nNone yet\nPC8. obtain relevant information from [name 106] geriatrics and their acquaintances about their health conditions\nHSS/N6008\nNone yet\nPC9. assist geriatrics [name 109] practice relevant yoga postures based on their mobility, health condition etc\nHSS/N6008\nNone yet\nPC10. promote relaxation techniques such meditation, exercise physiology among geriatrics\nHSS/N6008\nNone yet\nPC11. address [name 106] concerns with required actions for meeting health needs\nHSS/N6008\nNone yet\nPC12. escalate any concerns that cannot be resolved [name 109] appropriate authority\nHSS/N6008\n[name 106] extra [name 107]\n1\nPC13. inform [name 109] all [name 106] concerned authorities about [name 106] health status\nHSS/N6008\nNone yet\nPC14. be a role model [name 109] geriatrics by practicing yoga and meditation [name 109] promote self-relaxation and make oneself stress free\nHSS/N6008\nNone yet\nPC15. adjust services [name 109] meet [name 106] specific needs of [name 106] elderly and provide services according [name 109] [name 106] elderly’s preferences\nHSS/N6008\nNone yet\nPC16. research, identify and network with relevant services [name 109] explore community inclusion opportunities for [name 106] geriatric\nHSS/N6008\nNone yet\nPC17. assist in household activities such as housekeeping and laundry as in case needed\nHSS/N6008\nNone yet\nPC18. promote improved safety at home by identify and manage safety risks\nHSS/N6008\nNone yet\nPC19. make",
+    "language": "en"
+  },
+  "messages": {
+    "page": "/messages",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "messages.back",
+        "label": "Back",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes back to the first page."
+      }
+    ],
+    "text": "Messages\nNothing new",
+    "language": "en"
+  }
+}
