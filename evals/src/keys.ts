@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { isAccount } from '@caresim/ai';
 
 /** Where the key of a service is: "groq", "gemini" or "sarvam". */
 export const keyFile = (service: string): string => join(homedir(), '.caresim', `${service}.txt`);
@@ -27,7 +28,7 @@ export function readKey(file: string): string {
 }
 
 /**
- * The key for an AI test: AI_KEY_GROQ or AI_KEY_GEMINI from the environment, and otherwise the file. Where both are
+ * The key for an AI test: AI_KEY_GROQ, AI_KEY_GEMINI or AI_KEY_CLOUDFLARE from the environment, and otherwise the file. Where both are
  * missing, the error names the two places and nothing that was found in them.
  */
 export function keyFor(
@@ -42,4 +43,12 @@ export function keyFor(
   if (fromFile === readKey && !existsSync(file))
     throw new Error(`There is no key. It belongs in ${name}, or in ${file}.`);
   return fromFile(file);
+}
+
+/** Whose account it is, for a service that wants it in its address. Only from the environment, and no error repeats it. */
+export function accountFor(service: string, env: Readonly<Record<string, string | undefined>> = process.env): string {
+  const name = `AI_ACCOUNT_${service.toUpperCase()}`;
+  const given = env[name]?.trim();
+  if (isAccount(given)) return given;
+  throw new Error(`There is no account ID. It belongs in ${name}: 32 letters and digits.`);
 }

@@ -2,7 +2,7 @@ import { COPILOT_HOW, COPILOT_PROMPT, copilotMessages, copilotShape, type Thinki
 import { type CopilotMind, openPlayground } from '@caresim/api/copilot';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import type { createAsk } from './ask.ts';
-import { linkFrom } from './listener.ts';
+import { linkFrom, nameOf } from './listener.ts';
 import { PLANTED, REQUESTS } from './sets/copilot.ts';
 import { browserFor, WALKS, type Walk } from './sets/copilot-walk.ts';
 
@@ -146,7 +146,7 @@ export async function copilot(
         : await requests(one, print, set === 'mend' ? (request) => MEND.test(request) : undefined);
   const times = calls.map(({ ms }) => ms).sort((a, b) => a - b);
   console.log({
-    ...{ model: link.model, prompt: COPILOT_PROMPT, set, ...result, failed, calls: calls.length },
+    ...{ model: nameOf(link), prompt: COPILOT_PROMPT, set, ...result, failed, calls: calls.length },
     ...{ outcomes: [...new Set(calls.map(({ outcome }) => String(outcome)))] },
     ...{ typicalMs: times[Math.floor(times.length / 2)], longestMs: times.at(-1) },
     mostTokens: Math.max(0, ...calls.map(({ tokens }) => tokens.in + tokens.out)),

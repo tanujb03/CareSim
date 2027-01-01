@@ -150,3 +150,25 @@ test('read: a better line that the Listener heard is printed beside the words of
   rmSync(own, { recursive: true });
   expect(printed.join('\n')).toContain(`"get up" asked_permission: ${quote}`);
 });
+
+test('one measurement stays at one service, and the report names it with the model', async () => {
+  const asked: string[] = [];
+  const ask: Parameters<typeof debrief>[0] = {
+    ...{ openKey: () => undefined, calls: [] },
+    ask: async ({ link }) => {
+      asked.push(`${link.provider}:${link.model}`);
+      return { ok: false, why: 'used_up', saved: false };
+    },
+  };
+  await expect(debrief(ask, 'read', 'cloudflare:@cf/openai/gpt-oss-120b', 'groq:qwen/qwen3.8-27b')).rejects.toThrow(
+    'One measurement stays at one service',
+  );
+  await expect(debrief(ask, 'read', 'somebody:model')).rejects.toThrow('The services are groq, gemini, cloudflare');
+  expect(asked).toEqual([]);
+  await debrief(ask, 'read', 'cloudflare:@cf/openai/gpt-oss-120b');
+  expect(new Set(asked)).toEqual(new Set(['cloudflare:@cf/openai/gpt-oss-120b']));
+  const report = JSON.stringify(printed);
+  for (const name of ['cloudflare:@cf/openai/gpt-oss-120b', 'cloudflare:@cf/qwen/qwen3.8-27b'])
+    expect(report).toContain(name);
+  expect(report).not.toContain('groq');
+});

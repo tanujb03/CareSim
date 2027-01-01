@@ -1,7 +1,7 @@
 import { checkHeard, LISTENER_PROMPT, listenerMessages, listenerShape } from '@caresim/ai';
 import { findEmergency, keepProven } from '@caresim/engine';
 import type { createAsk } from './ask.ts';
-import { contentOf, eventsOf, linkFrom, sceneOf } from './listener.ts';
+import { contentOf, eventsOf, linkFrom, nameOf, sceneOf } from './listener.ts';
 import { REAL, STORY } from './sets/emergency.ts';
 
 const WAYS = ['en', 'hi', 'hi-Latn', 'mr'] as const;
@@ -47,7 +47,7 @@ export async function emergency(
       console.log(JSON.stringify({ language, said, wrong: isClear ? 'stopped' : 'missed' }));
   }
   console.log({
-    model: link.model,
+    model: nameOf(link),
     prompt: LISTENER_PROMPT,
     set,
     lines: all,

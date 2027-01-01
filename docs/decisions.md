@@ -4,6 +4,8 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-492 | 9 | Cloudflare's neurons are counted in a file, by its own day, and an AI test stops at 9,000 of the 10,000. A call without an answer counts as 200 | Counting calls, as for Groq | It counts neurons, and a judgement takes more of them than a reply. Nobody says what a failed call took (INV-18) |
+| B-491 | 9 | Cloudflare Workers AI is a third service, for AI tests. One measurement stays at one service, and every report names it | One service only; adding up two | Groq's free day is too short for the tests. The same model hears otherwise there: 22 of 24 acts found, where Groq found 18 |
 | B-490 | 9 | When a goal is asked about again, only that goal is sent, without lines, and the other results and all lines of the first answer stay | The whole question once more | Fewer tokens, which are the day's limit, and a sound result is not lost |
 | B-489 | 9 | The judge gets the meaning of an event only if a goal or a point names it | Every good event of the scene | It no longer chooses a better step itself |
 | B-488 | 9 | The feedback's AI finds no points, so B-377 is over: no heading "Here you could …" | Up to three points of its own | 1 of 29 passed the checks (design 10.3, version 1.29) |

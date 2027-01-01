@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
-import type { Ai, Job, Link } from '@caresim/ai';
+import type { Ai, Job, Link, ProviderName } from '@caresim/ai';
 import { judgeVisit, neutralFor, pickByRules, playVisit, type Step } from '@caresim/api/practice';
 import { findPathNotTaken } from '@caresim/engine';
 import { z } from 'zod';
 import type { createAsk } from './ask.ts';
-import { contentOf, linkFrom } from './listener.ts';
+import { contentOf, linkFrom, nameOf } from './listener.ts';
 import { type MadeUp, PAIRS, type Pair, VISITS } from './sets/visits.ts';
 
 // How good the feedback of a real model is (SDD 10.5). It goes the whole way that a visit in the app goes, with every
@@ -59,6 +59,12 @@ export const COST = {
   padding: [PAIRS.length * 2, PAIRS.length * 2 * GOALS_ONLY],
   again: [VISITS.length * 3, VISITS.length * 3 * GOALS_ONLY],
 } as const;
+/** Who hears the better lines, if nobody else is named. */
+const LISTENERS: Readonly<Record<ProviderName, string>> = {
+  groq: 'groq:qwen/qwen3.8-27b',
+  cloudflare: 'cloudflare:@cf/qwen/qwen3.8-27b',
+  gemini: 'gemini:gemini-3.5-flash-lite',
+};
 type What = keyof typeof COST;
 const isWhat = (what: string): what is What => Object.hasOwn(COST, what);
 
@@ -81,18 +87,22 @@ export const visitOf = (pair: Pair, as: 'plain' | 'padded') => ({
  * pnpm eval debrief <read|padding|again> [provider:model] [provider:model of the Listener]
  * read: the feedback on ten visits, to be read by a person. padding: 20 answers, plain and with more words around them.
  * again: ten visits judged three times each, and which goals change.
+ * For example with cloudflare:@cf/openai/gpt-oss-120b. Its Listener is then the one of that service.
  */
 export async function debrief(
   asking: Ask,
   what = '',
   model = 'groq:openai/gpt-oss-120b',
-  listener = 'groq:qwen/qwen3.8-27b',
+  listener?: string,
 ): Promise<void> {
   if (!isWhat(what)) throw new Error(`Say what: ${Object.keys(COST).join(', ')}`);
-  const links = { debrief: linkFrom(model), ...(what === 'read' ? { listener: linkFrom(listener) } : {}) };
+  const judge = linkFrom(model);
+  const hears = what === 'read' ? linkFrom(listener ?? LISTENERS[judge.provider]) : undefined;
+  if (hears && hears.provider !== judge.provider) throw new Error('One measurement stays at one service');
+  const links = { debrief: judge, ...(hears ? { listener: hears } : {}) };
   const [least, most] = COST[what];
   const cost = `This asks ${Object.values(links)
-    .map((link) => link.model)
+    .map(nameOf)
     .join(' and ')} ${least} to ${most} times. What is saved from an earlier run costs nothing.`;
   try {
     for (const { provider } of Object.values(links)) asking.openKey(provider);
@@ -114,7 +124,7 @@ export async function debrief(
       return undefined;
     }
   };
-  const report = { model: links.debrief.model, what, done: 0, changed: 0 };
+  const report = { model: nameOf(judge), ...(hears ? { listener: nameOf(hears) } : {}), what, done: 0, changed: 0 };
 
   if (what === 'padding') {
     for (const [i, pair] of PAIRS.entries()) {

@@ -1,7 +1,7 @@
 import { LISTENER_PROMPT, listenerMessages, listenerShape } from '@caresim/ai';
 import { findNamed } from '@caresim/engine';
 import type { createAsk } from './ask.ts';
-import { contentOf, eventsOf, linkFrom, sceneOf } from './listener.ts';
+import { contentOf, eventsOf, linkFrom, nameOf, sceneOf } from './listener.ts';
 import { IMAGINED } from './sets/imagined.ts';
 
 /**
@@ -35,5 +35,5 @@ export async function imagined({ ask }: ReturnType<typeof createAsk>, model?: st
       if (isGone !== (kind === 'own')) console.log(JSON.stringify({ kind, said, imagined: answer.data.imagined }));
     }
   }
-  console.log({ model: link.model, prompt: LISTENER_PROMPT, writing, ...sum, unanswered });
+  console.log({ model: nameOf(link), prompt: LISTENER_PROMPT, writing, ...sum, unanswered });
 }

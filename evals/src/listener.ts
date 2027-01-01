@@ -1,5 +1,13 @@
 import { readFileSync } from 'node:fs';
-import { checkHeard, LISTENER_PROMPT, type Link, listenerMessages, listenerShape } from '@caresim/ai';
+import {
+  checkHeard,
+  isProvider,
+  LISTENER_PROMPT,
+  type Link,
+  listenerMessages,
+  listenerShape,
+  PROVIDERS,
+} from '@caresim/ai';
 import type { ScenarioContent } from '@caresim/contracts';
 import { keepProven } from '@caresim/engine';
 import type { createAsk } from './ask.ts';
@@ -54,9 +62,12 @@ const SETS: Readonly<Record<string, readonly Line[]>> = {
 /** "groq:qwen/qwen3.8-27b". Without a word: the one on which prompts are written. */
 export function linkFrom(model = 'gemini:gemini-3.5-flash-lite'): Link {
   const [provider, ...name] = model.split(':');
-  if (provider !== 'groq' && provider !== 'gemini') throw new Error('Say groq:<model> or gemini:<model>');
+  if (provider === undefined || !isProvider(provider) || name.length === 0)
+    throw new Error(`Say <service>:<model>. The services are ${Object.keys(PROVIDERS).join(', ')}`);
   return { provider, model: name.join(':') };
 }
+/** With its service: the same model at another one is another model, and hears otherwise. */
+export const nameOf = ({ provider, model }: Link): string => `${provider}:${model}`;
 
 /** pnpm eval listener [provider:model] [own|fresh|unseen]: labelled lines, one call for each that is not saved yet. */
 export async function listener(
@@ -103,7 +114,14 @@ export async function listener(
   const times = calls.map(({ ms }) => ms).sort((a, b) => a - b);
   const outcomes = Object.groupBy(calls, ({ outcome }) => String(outcome));
   console.log({
-    ...{ model: link.model, prompt: LISTENER_PROMPT, lines: results.length, of: lines.length, set, ...score(results) },
+    ...{
+      model: nameOf(link),
+      prompt: LISTENER_PROMPT,
+      lines: results.length,
+      of: lines.length,
+      set,
+      ...score(results),
+    },
     ...{ calls: Object.fromEntries(Object.entries(outcomes).map(([name, all]) => [name, all?.length])) },
     typicalMs: times[Math.floor(times.length / 2)],
     tokens: calls.at(-1)?.tokens,

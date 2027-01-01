@@ -11,10 +11,11 @@ import {
   type Job,
   type Link,
   type Message,
+  needsAccount,
   type ProviderName,
 } from '@caresim/ai';
 import type { z } from 'zod';
-import { keyFor } from './keys.ts';
+import { accountFor, keyFor } from './keys.ts';
 
 // Asks a real model for an AI test, with lines that we made up. Every answer is saved, and the same question is never
 // asked twice: a day has few free calls. The folder is private/, which git ignores.
@@ -27,7 +28,10 @@ export type AskSettings = {
   readonly limits: Readonly<Partial<Record<ProviderName, number>>>;
   /** Milliseconds from one call to the next, because a minute has its limits too. */
   readonly pace?: Readonly<Partial<Record<ProviderName, number>>>;
+  /** Cloudflare's neurons in a day, which begins at 00:00 UTC. */
+  readonly neurons?: number;
   readonly keyOf?: (provider: ProviderName) => string;
+  readonly accountOf?: (provider: ProviderName) => string;
   readonly send?: typeof fetch;
 };
 type Question<T> = {
@@ -66,29 +70,55 @@ function countIn(file: string): DayCount {
   };
 }
 
-/** What a run has used, for each model and prompt: a day has a limit of tokens too. `average` is of one answer. */
+/** What a call may have taken that gave no answer: nobody says it then. More than any answer took so far. */
+const NOT_SAID = 200;
+/** Cloudflare's free day, in a file too. */
+function neuronsIn(file: string) {
+  const today = () => new Date().toISOString().slice(0, 10);
+  const all = () => (read(file) as { day?: string; used?: number } | undefined) ?? {};
+  const used = () => (all().day === today() ? (all().used ?? 0) : 0);
+  return {
+    used,
+    add: (more: number) => writeFileSync(file, JSON.stringify({ day: today(), used: used() + more }, null, 2)),
+  };
+}
+
+/** What a run has used, for each service, model and prompt: a day has a limit of tokens too. `average` is of one answer. */
 export function usedIn(calls: readonly CallRecord[]) {
-  const groups = Map.groupBy(calls, ({ model, prompt }) => `${model}, ${prompt}`);
+  const groups = Map.groupBy(calls, ({ provider, model, prompt }) => `${provider}:${model}, ${prompt}`);
   return [...groups].map(([of, all]) => {
     const answered = all.filter(({ outcome }) => outcome === 'answered');
     const sum = (some: typeof all) => some.reduce((so, { tokens }) => so + tokens.in + tokens.out, 0);
+    const neurons = all.reduce((so, { tokens }) => so + (tokens.neurons ?? 0), 0);
     const others = all.filter(({ outcome }) => outcome !== 'answered').map(({ outcome }) => outcome);
     return {
       ...{ of, calls: all.length, answered: answered.length, tokens: sum(all) },
       ...(answered.length > 0 ? { average: Math.round(sum(answered) / answered.length) } : {}),
+      ...(neurons > 0 ? { neurons: Math.round(neurons) } : {}),
       ...(others.length > 0 ? { others: [...new Set(others)] } : {}),
     };
   });
 }
 
-export function createAsk({ folder, limits, pace = {}, keyOf = (one) => keyFor(one), send }: AskSettings) {
+export function createAsk({
+  folder,
+  limits,
+  pace = {},
+  neurons = 0,
+  keyOf = (one) => keyFor(one),
+  accountOf = (one) => accountFor(one),
+  send,
+}: AskSettings) {
   mkdirSync(folder, { recursive: true });
   const calls: CallRecord[] = [];
   const keys: Partial<Record<ProviderName, string>> = {};
+  const accounts: Partial<Record<ProviderName, string>> = {};
+  const neuronsOfTheDay = neuronsIn(join(folder, 'neurons-of-the-day.json'));
   let free = 0;
   const count = countIn(join(folder, 'calls-of-the-day.json'));
   const openKey = (provider: ProviderName) => {
     keys[provider] ??= keyOf(provider);
+    if (needsAccount(provider)) accounts[provider] ??= accountOf(provider);
   };
   return {
     /** Throws without a key, before anything is asked. */
@@ -104,14 +134,25 @@ export function createAsk({ folder, limits, pace = {}, keyOf = (one) => keyFor(o
       const file = join(folder, `${createHash('sha256').update(about).digest('hex').slice(0, 24)}.json`);
       const known = shape.safeParse(Reflect.get(Object(read(file)), 'data'));
       if (known.success) return { ok: true, data: known.data, by: link, saved: true };
+      const isInNeurons = link.provider === 'cloudflare';
+      // A call is not stopped half way, so whoever sets the limit leaves room for what is on its way (INV-18).
+      if (isInNeurons && neuronsOfTheDay.used() >= neurons) return { ok: false, why: 'used_up', saved: false };
       await new Promise((go) => setTimeout(go, free - Date.now()));
       free = Date.now() + (pace[link.provider] ?? 0);
       openKey(link.provider);
       const settings: AiSettings = {
         chains: { ...NOBODY, [job]: [link] },
-        ...{ keys, limits, forPeople: [] },
+        ...{ keys, accounts, limits, forPeople: [] },
       };
-      const ai = createAi({ settings, count, record: (call) => void calls.push(call), ...(send ? { send } : {}) });
+      const ai = createAi({
+        settings,
+        count,
+        record: (call) => {
+          calls.push(call);
+          if (isInNeurons) neuronsOfTheDay.add(call.tokens.neurons ?? NOT_SAID);
+        },
+        ...(send ? { send } : {}),
+      });
       const answer = await ai.complete(job, messages, shape, {
         ...{ words: 'made up' as const, prompt, timeout: 30_000 },
         ...how,

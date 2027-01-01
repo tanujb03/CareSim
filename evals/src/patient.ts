@@ -3,7 +3,7 @@ import { type Fault, faultIn, type Line, openingOf, speakerOf, whatHeKnows } fro
 import type { ScenarioContent } from '@caresim/contracts';
 import { findNamed, findWords, playTurn, type State, startState, type TurnEvent, wordsOf } from '@caresim/engine';
 import type { createAsk } from './ask.ts';
-import { contentOf, linkFrom } from './listener.ts';
+import { contentOf, linkFrom, nameOf } from './listener.ts';
 import { AGAIN } from './sets/again.ts';
 import { FIRST, FIRST_WAYS, type FirstMoment } from './sets/first.ts';
 import { type Attempt, ODD, ORDERS, TELL } from './sets/tell.ts';
@@ -141,5 +141,5 @@ export async function patient(
   if (!link) return;
   const times = calls.map(({ ms }) => ms).sort((a, b) => a - b);
   const typicalMs = times[Math.floor(times.length / 2)];
-  console.log({ model: link.model, prompt: PATIENT_PROMPT, set, ...count, failed, typicalMs });
+  console.log({ model: nameOf(link), prompt: PATIENT_PROMPT, set, ...count, failed, typicalMs });
 }

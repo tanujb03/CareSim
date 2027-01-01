@@ -1,6 +1,7 @@
 import type { Link } from '@caresim/ai';
 import { z } from 'zod';
 import type { createAsk } from './ask.ts';
+import { nameOf } from './listener.ts';
 
 /** The models that may answer on a visit, and the two on which prompts are written and mended. */
 const MODELS: readonly Link[] = [
@@ -26,7 +27,7 @@ export async function format({ ask, calls }: ReturnType<typeof createAsk>): Prom
     });
     const { ms, tokens, tried, outcome } = calls.at(-1) ?? {};
     console.log(
-      link.model,
+      nameOf(link),
       answer.saved ? 'saved' : { outcome, tried, ms, ...tokens },
       answer.ok ? answer.data : answer.why,
     );
