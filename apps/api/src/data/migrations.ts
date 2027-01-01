@@ -40,7 +40,7 @@ const INDEXES: Readonly<Record<Name, readonly Index[]>> = {
   consents: [[{ userId: 1, purpose: 1 }]],
   confirmations: [[{ expiresAt: 1 }, expires]],
   notifications: [[{ userId: 1, read: 1, createdAt: 1 }]],
-  copilotRuns: [[{ userId: 1, createdAt: 1 }]],
+  copilotRuns: [[{ userId: 1, createdAt: 1 }], [{ deleteBy: 1 }, expires]],
   jobs: [[{ status: 1, runAt: 1 }]],
   usage: [[{ provider: 1, day: 1 }, unique]],
   limits: [[{ until: 1 }, expires]],

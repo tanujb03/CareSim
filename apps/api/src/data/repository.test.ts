@@ -433,7 +433,7 @@ describe('the table of SDD 16.2', () => {
     ...{ 'turn ID': 'turnId', updated: 'updatedAt', created: 'createdAt', person: 'personId', 'run at': 'runAt' },
     ...{ 'login ID': 'login', 'token hash': 'tokenHash' },
   };
-  const EXPIRY: Record<string, string> = { photos: 'deleteBy', limits: 'until' };
+  const EXPIRY: Record<string, string> = { photos: 'deleteBy', copilotRuns: 'deleteBy', limits: 'until' };
   const inWords = (text: string, name: string) => {
     if (text === '–') return [];
     return text.split('; ').map((part) => {

@@ -53,7 +53,7 @@
 | 1.25 | Day 8 | 5.1, 19 | Whoever is in a visit when its scenario is paused hears nothing of it until afterwards. The mark is worked out on reading. | A notice in the middle of a hard talk disturbs, and there is nothing the trainee could do | Agreed by the lead |
 | 1.26 | Day 8 | 11.4, 16.2 | How a review is kept: records that are only ever added. What a trainer sees before scoring first. An index of `reviews` by attempt | Nothing said how two trainers at once are kept apart, or how a hidden result goes together with “safety first” | Agreed by the lead |
 | 1.27 | Day 8 | 12.6, 16.2, 17.1, 22 | Each guest gets copies of prepared work with the first change of role. A guest's trial of a version ends after 6 turns and has a key of its own. The demo's daily limit counts visits, not people | The prepared centre is read-only, so a guest who is a trainer had nothing to do. All guests are the same few people, so their trials got in each other's way. A small limit for the AI closed the whole demo | Agreed by the lead |
-| 1.28 | Day 9 | 14.3, 22 | The model may name several next steps; the server still gives out one at a time and checks each. A daily limit for the Copilot | One call for each step would use up a day in four requests | Agreed by the lead |
+| 1.28 | Day 9 | 4.1, 14.3, 16.2, 16.3, 22 | The model may name several next steps; the server still gives out one at a time and checks each. A daily limit for the Copilot. What it was asked and did is deleted after 7 days. Its AI test may import the Copilot of the API | One call for each step would use up a day in four requests. Nothing said how long a request is kept. What is measured is what runs | Agreed by the lead |
 
 ---
 
@@ -1068,7 +1068,7 @@ Adding a language must not need a code change. English, Hindi, Hinglish and Mara
 | `consents` | Permissions given | user, purpose, wording version, language, given, withdrawn | (user, purpose) |
 | `confirmations` | One-time codes | user, action, target, fingerprint of contents, hash, expiry | automatic expiry |
 | `notifications` | Messages | user, kind, target, read | (user, read, created) |
-| `copilotRuns` | What the Copilot did | user, request, steps, result | (user, created) |
+| `copilotRuns` | What the Copilot did | user, request, steps, result, delete-by date | (user, created); automatic deletion |
 | `jobs` | Background work | kind, payload, run at, tries, lock | (status, run at) |
 | `usage` | AI and speech calls | provider, day, count | unique (provider, day) |
 | `limits` | Counts for the hour and day limits | group, who (keyed hash), count, until | automatic expiry |
@@ -1097,6 +1097,7 @@ A plain unique index on assignment and trainee was tried first. It wrongly block
 | Free practice | 90 days | Deleted, except the garland's shape, which holds no words |
 | Start photos | Until reviewed, at most 30 days | Deleted |
 | Users' voice recordings | Never stored | – |
+| What the Copilot was asked and did | 7 days. What it changed stays in the audit log | Deleted |
 | Demo data | 1 day | Deleted |
 | Audit log | 24 months | Deleted |
 | Deleted account | 30 days to change their mind | Personal details removed; records kept without identity |

@@ -5,6 +5,8 @@ import type { AttemptDoc, ScopedDocs, ScopedName } from './collections.ts';
 const MINUTE = 60_000;
 const PAUSED_AFTER = 30 * MINUTE; // SDD 5.3
 const ABANDONED_AFTER = 7 * 24 * 60 * MINUTE; // SDD 5.3
+/** What somebody asked the Copilot, and what it did. Counted from its beginning. */
+export const COPILOT_RUNS_KEPT = 7 * 24 * 60 * MINUTE; // SDD 16.3
 const before = (ms: number) => new Date(now().getTime() - ms);
 
 /**

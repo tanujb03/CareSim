@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.27",
+    "version": "1.28",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -12944,6 +12944,11 @@
                       "title": "ask",
                       "type": "object",
                       "properties": {
+                        "n": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
                         "question": {
                           "type": "string"
                         },
@@ -12955,6 +12960,7 @@
                         }
                       },
                       "required": [
+                        "n",
                         "question",
                         "options"
                       ],
@@ -12964,6 +12970,11 @@
                       "title": "handover",
                       "type": "object",
                       "properties": {
+                        "n": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
                         "controlId": {
                           "type": "string"
                         },
@@ -12972,6 +12983,7 @@
                         }
                       },
                       "required": [
+                        "n",
                         "controlId",
                         "why"
                       ],
@@ -13386,6 +13398,11 @@
                       "title": "ask",
                       "type": "object",
                       "properties": {
+                        "n": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
                         "question": {
                           "type": "string"
                         },
@@ -13397,6 +13414,7 @@
                         }
                       },
                       "required": [
+                        "n",
                         "question",
                         "options"
                       ],
@@ -13406,6 +13424,11 @@
                       "title": "handover",
                       "type": "object",
                       "properties": {
+                        "n": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
                         "controlId": {
                           "type": "string"
                         },
@@ -13414,6 +13437,7 @@
                         }
                       },
                       "required": [
+                        "n",
                         "controlId",
                         "why"
                       ],

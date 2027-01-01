@@ -15,7 +15,7 @@ import type { AttemptDoc, CopilotRunDoc } from '../../data/collections.ts';
 import { ownMemberships } from '../../data/own-memberships.ts';
 import { scoped } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
-import { attemptsThatAre } from '../../data/time.ts';
+import { attemptsThatAre, COPILOT_RUNS_KEPT } from '../../data/time.ts';
 import { ApiError } from '../../http/errors.ts';
 import { type CountStore, secondsUntil } from '../../http/limits.ts';
 import type { Session } from '../../http/session.ts';
@@ -169,12 +169,13 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
     const steps = [...doc.steps, { n, ...about, result: '', worked: false, failed: false, confirmed: false }];
     return { changes: { n, steps, status: 'working' }, last: { event: 'step', data: { n, ...sent } } };
   }
-  function handOver(screen: CopilotScreen, controlId: string, language: Language): Outcome {
+  function handOver(doc: CopilotRunDoc, screen: CopilotScreen, controlId: string, language: Language): Outcome {
+    const n = doc.n + 1;
     const id = screen.controls.find((one) => one.id === controlId)?.id ?? controlId;
     const why = copilotText('handover', language);
     return {
-      changes: { status: 'waiting_for_person', kept: [] },
-      last: { event: 'handover', data: { controlId: id, why } },
+      changes: { n, status: 'waiting_for_person', kept: [] },
+      last: { event: 'handover', data: { n, controlId: id, why } },
     };
   }
   function end(status: Status, summary: string): Outcome {
@@ -206,9 +207,10 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
     if (next === 'ask') {
       const question = words.trim();
       if (question === '') return with_(await endTruly(caller, doc, 'cannot', language));
+      const n = doc.n + 1;
       return with_({
-        changes: { status: 'asking', asked: question, kept: [] },
-        last: { event: 'ask', data: { question, options: choices } },
+        changes: { n, status: 'asking', asked: question, kept: [] },
+        last: { event: 'ask', data: { n, question, options: choices } },
       });
     }
     const kept = thought.steps
@@ -218,7 +220,7 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
           toDo({ action, controlId: control, ...(value === null ? {} : { value }) }, screen, language),
       );
     const now_ = nextMove({ ...doc, ...counted, kept, startedAt: doc.createdAt }, screen, { ok: true }, now());
-    if (now_.do === 'handover') return with_(handOver(screen, now_.control.id, language));
+    if (now_.do === 'handover') return with_(handOver(doc, screen, now_.control.id, language));
     if (now_.do === 'stop') return with_(await endTruly(caller, { ...doc, kept }, 'stopped', language));
     // It named nothing that the page allows. Counted as a step that did not work, so that it cannot go on for ever.
     if (now_.do === 'think') return calls;
@@ -250,7 +252,7 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
         const sent = sendStep(run, screen, move.step, language);
         return { ...sent, changes: { ...sent.changes, kept: [...move.rest], fails: move.fails, calls: run.calls } };
       }
-      if (move.do === 'handover') return handOver(screen, move.control.id, language);
+      if (move.do === 'handover') return handOver(run, screen, move.control.id, language);
       if (move.do === 'stop') return endTruly(caller, run, 'stopped', language);
       const outcome = await follow(caller, run, screen, move, language);
       if (typeof outcome !== 'number') return outcome;
@@ -314,6 +316,7 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
       const { text: request, hidden } = await hide(caller, asked);
       const scope = scopes.self(caller);
       const claim = claimOf();
+      const begun = now();
       const empty = {
         status: 'working' as const,
         steps: [],
@@ -329,7 +332,8 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
         scope,
         { _id: id, request },
         {
-          ...{ userId: caller.userId, createdAt: now(), page: screen.page, claim, hidden: { ...hidden }, ...empty },
+          ...{ userId: caller.userId, createdAt: begun, page: screen.page, claim, hidden: { ...hidden }, ...empty },
+          deleteBy: new Date(begun.getTime() + COPILOT_RUNS_KEPT),
           ...(caller.centreId === undefined ? {} : { begunIn: caller.centreId }),
         },
       );

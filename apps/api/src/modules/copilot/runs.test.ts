@@ -108,7 +108,7 @@ test('a step naming a control that is not on the screen never reaches the browse
 test('INV-10 a critical control is never a step: the person is asked to press, and nothing is kept behind it', async () => {
   const { start, saved } = person([{ next: 'steps', steps: [press(ARCHIVE.id), press(SAVE.id)] }]);
   expect(await start(FORM)).toEqual([
-    { event: 'handover', data: { controlId: ARCHIVE.id, why: 'Please press this yourself' } },
+    { event: 'handover', data: { n: 1, controlId: ARCHIVE.id, why: 'Please press this yourself' } },
   ]);
   expect(await saved()).toMatchObject({ status: 'waiting_for_person', kept: [], steps: [] });
 });
@@ -151,12 +151,46 @@ test('it asks, waits for the answer, and goes on with it', async () => {
     { next: 'steps', steps: [press('batches.new')] },
   ]);
   expect(await start()).toEqual([
-    { event: 'ask', data: { question: 'Which one?', options: ['[group 1]', '[group 2]'] } },
+    { event: 'ask', data: { n: 1, question: 'Which one?', options: ['[group 1]', '[group 2]'] } },
   ]);
-  expect(await step(0, BATCHES)).toEqual([{ event: 'INVALID_STATE', data: { status: 'asking' } }]);
-  expect(await step(0, BATCHES, OK, '[group 2]')).toMatchObject([{ event: 'step', data: { n: 1 } }]);
+  expect(await step(1, BATCHES)).toEqual([{ event: 'INVALID_STATE', data: { status: 'asking' } }]);
+  expect(await step(1, BATCHES, OK, '[group 2]')).toMatchObject([{ event: 'step', data: { n: 2 } }]);
   expect(asked[1]?.answers).toEqual([{ question: 'Which one?', answer: '[group 2]' }]);
   expect(await saved()).not.toHaveProperty('asked');
+});
+
+test('each question has its own number, so the same answer to a second one is heard as an answer to that one', async () => {
+  const { start, step, asked, saved } = person([
+    { next: 'ask', words: 'Save it?' },
+    { next: 'ask', words: 'And open it?' },
+    { next: 'steps', steps: [press(ARCHIVE.id)] },
+    { next: 'done' },
+  ]);
+  expect(await start()).toMatchObject([{ event: 'ask', data: { n: 1 } }]);
+  expect(await step(1, BATCHES, OK, 'Yes')).toMatchObject([{ event: 'ask', data: { n: 2, question: 'And open it?' } }]);
+  // Sent again, because the answer was lost on its way: it hears the same, and nobody is asked a third time.
+  expect(await step(1, BATCHES, OK, 'Yes')).toMatchObject([{ event: 'ask', data: { n: 2 } }]);
+  expect(asked).toHaveLength(2);
+  expect(await step(2, FORM, OK, 'Yes')).toMatchObject([{ event: 'handover', data: { n: 3 } }]);
+  expect((await saved())?.answers).toEqual([
+    { question: 'Save it?', answer: 'Yes' },
+    { question: 'And open it?', answer: 'Yes' },
+  ]);
+  // The person has pressed it.
+  expect(await step(3, FORM)).toMatchObject([{ event: 'done' }]);
+});
+
+test('a run is deleted 7 days after it began, also one that broke off: that is saved before a model is asked', async () => {
+  setNow(new Date('2027-01-01T10:00:00Z'));
+  let first: CopilotRunDoc | null | undefined;
+  const { start, saved } = person([], {
+    mind: async () => {
+      first = await saved();
+      return { ok: false, why: 'failing' };
+    },
+  });
+  expect(await start()).toMatchObject([{ event: 'AI_BUSY' }]);
+  expect(first).toMatchObject({ status: 'working', deleteBy: new Date('2027-01-08T10:00:00Z') });
 });
 
 test('asked about health it gives no advice, whatever the model wrote', async () => {
@@ -281,9 +315,9 @@ test('a name that is on no page goes to the model as a mark, and to the browser 
   const screen = { ...BATCHES, page: '/centre/people', controls: [search] };
   expect(await start(screen, id, 'Find Rohit')).toMatchObject([{ event: 'step', data: { value: 'Rohit' } }]);
   expect(await step(1, screen)).toEqual([
-    { event: 'ask', data: { question: 'Is it [name 4] or Rohit?', options: ['Rohit'] } },
+    { event: 'ask', data: { n: 2, question: 'Is it [name 4] or Rohit?', options: ['Rohit'] } },
   ]);
-  expect(await step(1, screen, OK, 'Rohit Sane')).toMatchObject([{ event: 'done' }]);
+  expect(await step(2, screen, OK, 'Rohit Sane')).toMatchObject([{ event: 'done' }]);
   const seen = JSON.stringify(asked);
   expect(seen).toContain('Find [person 1]');
   for (const name of ['Rohit', 'Sane']) expect(seen).not.toContain(name);

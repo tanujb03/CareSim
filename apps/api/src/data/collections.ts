@@ -213,6 +213,8 @@ export type AuditDoc = CentreDoc & {
 export type CopilotRunDoc = Doc & {
   userId: string;
   createdAt: Date;
+  /** From the first save on, so that a run that broke off goes too (SDD 16.3). */
+  deleteBy: Date;
   request: string;
   /** What marks such as "[person 1]" stand for: words that this person typed. */
   hidden: Record<string, string>;

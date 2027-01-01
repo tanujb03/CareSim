@@ -32,8 +32,9 @@ export const CopilotEvents = {
     value: line.optional(),
   }),
   audio,
-  ask: z.strictObject({ question: line, options: z.array(line) }),
-  handover: z.strictObject({ controlId: line, why: line }),
+  /** "n" goes on counting in the two events that wait for a person, so that each answer belongs to one question. */
+  ask: z.strictObject({ n: count, question: line, options: z.array(line) }),
+  handover: z.strictObject({ n: count, controlId: line, why: line }),
   done: z.strictObject({ summary: line }),
   error: ErrorAnswer,
 };

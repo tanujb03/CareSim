@@ -2,7 +2,7 @@ import type { Thought } from '@caresim/ai';
 import type { CopilotScreen, StepCopilot } from '@caresim/contracts';
 import type { Db } from 'mongodb';
 import type { z } from 'zod';
-import { setNow } from '../../clock.ts';
+import { now, setNow } from '../../clock.ts';
 import { connectTo } from '../../data/connect.ts';
 import { migrate } from '../../data/migrations.ts';
 import { memoryCounts } from '../../http/limits.ts';
@@ -56,7 +56,7 @@ export async function openPlayground(address: string) {
     const runs = createRuns({ db, identity, mind: listening, counts: memoryCounts() });
     const id = newId();
     // The free calls of a test are far apart, and a run may only take three minutes. So its clock stands still.
-    setNow(new Date());
+    setNow(now());
     try {
       let heard: { event: string; data: Record<string, unknown> } | undefined;
       const tell = (event: string, data: unknown) => {
@@ -66,9 +66,9 @@ export async function openPlayground(address: string) {
       for (let n = 0; ; ) {
         const { event, data } = heard ?? { event: 'nothing', data: {} };
         const text = (name: string) => String(data[name] ?? '');
+        n = Number(data.n ?? n);
         const thought = last === undefined ? {} : { last };
         if (event === 'step') {
-          n = Number(data.n);
           // A kept step goes out without a thought.
           last = undefined;
           const result = browser.take(data as unknown as Sent);
