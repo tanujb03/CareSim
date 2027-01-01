@@ -4,6 +4,9 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-483 | 9 | The Copilot is off while an independent visit is open in any centre of the person, not only in the one they are in | Looking in the centre of the session | INV-11 names no centre |
+| B-482 | 9 | The server never lets the Copilot type into the field for the names of new people. The model is then asked again, and can only ask the person | The sentence in its instructions alone | gpt-oss-20b made up three people and wanted to invite them |
+| B-481 | 9 | A call of the Copilot's model counts for the run before it is made, and a second try counts too. The 5 requests a day are counted for each guest by themselves | Counting when an answer came | A browser that tries again while a service fails would use up everybody's day |
 | B-480 | 9 | The daily limit of the Copilot counts a second try, when the first answer could not be read, as a call too. `AI_BUSY` then also says `usedUp`, as for a visit | Counting requests to the model only once | It is what the service counts |
 | B-479 | 9 | Lines, labels and values of a page with words of a hidden fact become "(private)" on the server before a model reads them, for staff and only on pages that can show a scenario | Trusting the browser alone, which keeps them back already | INV-01 then has a second lock, for a page that forgets to. What staff type into a request themselves is not changed |
 | B-478 | 9 | `AI_LIMIT_COPILOT` may be left out, and is 60 then | A setting that must be there | Without a chain for the Copilot nobody is asked in any case |

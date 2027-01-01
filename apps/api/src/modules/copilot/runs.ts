@@ -12,6 +12,7 @@ import type { Db } from 'mongodb';
 import type { z } from 'zod';
 import { now } from '../../clock.ts';
 import type { AttemptDoc, CopilotRunDoc } from '../../data/collections.ts';
+import { ownMemberships } from '../../data/own-memberships.ts';
 import { scoped } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
 import { attemptsThatAre } from '../../data/time.ts';
@@ -23,7 +24,16 @@ import type { Identity } from '../identity/service.ts';
 import type { CopilotMind } from './mind.ts';
 import { createNames, type Hidden, openAll } from './names.ts';
 import { createSecrets } from './secrets.ts';
-import { CHANGES_WITHOUT_PLAN, changesIn, type Kept, MOST_KEPT, type Move, nextMove, type Result } from './steps.ts';
+import {
+  CHANGES_WITHOUT_PLAN,
+  changesIn,
+  type Kept,
+  LIMITS_OF_A_RUN,
+  MOST_KEPT,
+  type Move,
+  nextMove,
+  type Result,
+} from './steps.ts';
 import { createTruth, type Ending } from './truth.ts';
 
 // A run of the Copilot (SDD 14.3): a request, and what became of it, step by step. The model proposes. What goes out is
@@ -65,6 +75,7 @@ const BECAUSE: Readonly<Record<(Move & { do: 'think' })['because'], string | und
   gone: 'The next control is not on the page any more.',
   off: 'The next control cannot be used now.',
   critical: 'Only a person may press the next control.',
+  theirs: 'The person types the names of new people. Ask them to.',
   not_for_this: 'That cannot be done with the next control.',
 };
 
@@ -81,6 +92,7 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
   const scopes = createScopes(db);
   const runs = scoped(db, 'copilotRuns');
   const attempts = scoped(db, 'attempts');
+  const memberships = ownMemberships(db);
   const { hide } = createNames(db);
   const { keepBack } = createSecrets(db);
   const truth = createTruth(db);
@@ -89,8 +101,10 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
   async function mustBeOn(caller: Session): Promise<void> {
     const open = { $or: [attemptsThatAre('active'), attemptsThatAre('paused')] };
     const mine = { $and: [open, { mode: 'independent' as AttemptDoc['mode'] }] };
-    if (caller.centreId !== undefined && (await attempts.count(scopes.self(caller), mine)) > 0)
-      throw new ApiError('COPILOT_OFF');
+    // In every centre of theirs, not only the one they are in now.
+    const own = (await memberships.of(caller.userId)).map(({ centreId }) => centreId);
+    for (const centreId of new Set([...(caller.centreId === undefined ? [] : [caller.centreId]), ...own]))
+      if ((await attempts.count(scopes.self({ ...caller, centreId }), mine)) > 0) throw new ApiError('COPILOT_OFF');
   }
   /** No help any more today: says when it comes back, and never why. */
   const busyUntil = (until: Date) =>
@@ -99,30 +113,39 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
       details: { usedUp: true, until: until.toISOString() },
     });
 
-  async function mustHaveRequestsLeft({ userId }: Session): Promise<void> {
-    const { count, until } = await counts.add('copilot_requests', userId, DAY);
+  async function mustHaveRequestsLeft({ userId, guestVisit }: Session): Promise<void> {
+    // All guests are the same few people, so each visit of one is counted by itself.
+    const { count, until } = await counts.add('copilot_requests', guestVisit ?? userId, DAY);
     if (count > budget.requests) throw busyUntil(until);
   }
 
+  /** One thought, and how many calls the run has made with it. They are saved first, so a fault gives none of them back. */
   async function think(caller: Session, doc: CopilotRunDoc, screen: CopilotScreen, move: Move & { do: 'think' }) {
     const { count, until } = await counts.add('copilot_calls', 'everybody', DAY);
     if (count > budget.calls) throw busyUntil(until);
+    const save = (calls: number) =>
+      runs.noteIf(scopes.self(caller), doc._id, { 'claim.token': doc.claim?.token ?? '' }, { calls });
+    if (!(await save(doc.calls + 1))) throw new ApiError('INVALID_STATE', { details: { status: 'stopped' } });
     const because = BECAUSE[move.because];
     const done = doc.steps.map(({ did, result }) => `${did}: ${result}`);
     const { request, answers } = doc;
-    const shown = await keepBack(caller, screen);
-    const tries = { left: TRIES };
+    // An answer without the right shape is asked for once more, if neither the run nor the day is at its end.
+    const most = Math.min(TRIES, LIMITS_OF_A_RUN.calls - doc.calls, budget.calls - count + 1);
+    const tries = { left: most };
     const thought = await mind(
-      { request, screen: shown, done, answers, ...(because === undefined ? {} : { because }) },
+      { request, screen, done, answers, ...(because === undefined ? {} : { because }) },
       AbortSignal.timeout(CLAIM_MS),
       tries,
     );
-    // An answer without the right shape was asked for a second time. That was a call too.
-    for (let more = tries.left + 1; more < TRIES; more++) await counts.add('copilot_calls', 'everybody', DAY);
+    const calls = doc.calls + Math.max(1, most - tries.left);
+    if (calls > doc.calls + 1) {
+      await counts.add('copilot_calls', 'everybody', DAY);
+      await save(calls);
+    }
     if (!thought.ok && thought.why === 'used_up') throw new ApiError('AI_BUSY', { details: { usedUp: true } });
     // Nobody is there to ask, or every one of them is failing: it may be better in a minute.
     if (!thought.ok) throw new ApiError('AI_BUSY', { retryAfter: 60 });
-    return thought.data;
+    return { thought: thought.data, calls };
   }
 
   const didText = ({ action, controlId, value = '' }: Kept, screen: CopilotScreen, language: Language) => {
@@ -162,7 +185,7 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
   async function endTruly(caller: Session, doc: CopilotRunDoc, how: Ending, language: Language) {
     const left = [...new Set([...doc.left, ...doc.kept.flatMap(({ to }) => to ?? [])])];
     const summary = await truth.summary(caller, { ...doc, left }, how, language);
-    return end(how === 'finished' ? 'done' : 'stopped', summary);
+    return end(how === 'finished' || how === 'health' ? 'done' : 'stopped', summary);
   }
 
   /** Turns what a model thinks into one answer. Nothing goes out that the page does not allow (INV-10). */
@@ -173,11 +196,11 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
     move: Move & { do: 'think' },
     language: Language,
   ) {
-    const thought = await think(caller, doc, screen, move);
-    const counted = { calls: doc.calls + 1, fails: move.fails, page: screen.page };
+    const { thought, calls } = await think(caller, doc, screen, move);
+    const counted = { calls, fails: move.fails, page: screen.page };
     const with_ = ({ changes, ...rest }: Outcome): Outcome => ({ changes: { ...counted, ...changes }, ...rest });
     const { next, words, choices, plan } = thought;
-    if (next === 'health') return with_(end('done', copilotText('health', language)));
+    if (next === 'health') return with_(await endTruly(caller, doc, 'health', language));
     if (next === 'done') return with_(await endTruly(caller, doc, 'finished', language));
     if (next === 'cannot') return with_(await endTruly(caller, doc, CANNOT[thought.why], language));
     if (next === 'ask') {
@@ -198,7 +221,7 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
     if (now_.do === 'handover') return with_(handOver(screen, now_.control.id, language));
     if (now_.do === 'stop') return with_(await endTruly(caller, { ...doc, kept }, 'stopped', language));
     // It named nothing that the page allows. Counted as a step that did not work, so that it cannot go on for ever.
-    if (now_.do === 'think') return undefined;
+    if (now_.do === 'think') return calls;
     const sent = sendStep({ ...doc, ...counted }, screen, now_.step, language);
     // "For tasks with more than two changes, the Copilot shows a short plan first." We count too, and do not only trust.
     const isLong = Math.max(thought.changes, changesIn(kept, screen.controls)) > CHANGES_WITHOUT_PLAN;
@@ -230,8 +253,8 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
       if (move.do === 'handover') return handOver(screen, move.control.id, language);
       if (move.do === 'stop') return endTruly(caller, run, 'stopped', language);
       const outcome = await follow(caller, run, screen, move, language);
-      if (outcome) return outcome;
-      run = { ...run, calls: run.calls + 1, fails: move.fails, kept: [] };
+      if (typeof outcome !== 'number') return outcome;
+      run = { ...run, calls: outcome, fails: move.fails, kept: [] };
       told = { ok: false, why: 'not_on_page' };
     }
   }
@@ -284,8 +307,10 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
 
   return {
     async start(caller: Session, given: z.infer<typeof StartCopilot>, tell: Tell): Promise<void> {
-      const { id, request: asked, speed: _, ...screen } = given;
+      const { id, request: asked, speed: _, ...seen } = given;
       await mustBeOn(caller);
+      // Kept back before anything is made of it: the words on a control also go into the list of what was done.
+      const screen = await keepBack(caller, seen);
       const { text: request, hidden } = await hide(caller, asked);
       const scope = scopes.self(caller);
       const claim = claimOf();
@@ -325,7 +350,7 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
     },
 
     async step(caller: Session, id: string, given: z.infer<typeof StepCopilot>, tell: Tell): Promise<void> {
-      const { n, result, answer: said, ...screen } = given;
+      const { n, result, answer: said, ...seen } = given;
       await mustBeOn(caller);
       const scope = scopes.self(caller);
       const before = await runs.get(scope, id);
@@ -340,6 +365,7 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
       const doc = await runs.noteIf(scope, id, { $and: [{ n, status: before.status }, free] }, { claim });
       if (!doc) throw refuse('working');
       try {
+        const screen = await keepBack(caller, seen);
         const language = await identity.languageOf(caller);
         const word = result.ok ? 'worked' : result.why === 'page_changed' ? 'changed' : 'failed';
         const saved = (await truth.savedIn(caller, doc)).length;

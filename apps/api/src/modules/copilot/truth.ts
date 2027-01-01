@@ -8,7 +8,7 @@ import type { Session } from '../../http/session.ts';
 // "The result reported is what the server confirmed, not what the model believes" (SDD 14.3). The log of changes knows
 // what was really saved, and which of it came from the Copilot. What a step says of itself is only what was seen.
 
-const CANNOT = ['cannot', 'notOnPage', 'onlyYou', 'notUnderstood', 'notInCareSim'] as const;
+const CANNOT = ['cannot', 'notOnPage', 'onlyYou', 'notUnderstood', 'notInCareSim', 'health'] as const;
 /** "replaced": the person has started another run. The others say why it cannot go on. */
 export type Ending = 'finished' | 'stopped' | 'replaced' | (typeof CANNOT)[number];
 const isCannot = (end: Ending) => CANNOT.some((one) => one === end);

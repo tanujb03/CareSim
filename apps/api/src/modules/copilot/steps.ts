@@ -33,7 +33,7 @@ export type Progress = {
 /** How the last step ended in the browser. Nothing: this is the first look. */
 export type Result = { readonly ok: boolean; readonly why?: string | undefined };
 
-type Refusal = 'gone' | 'off' | 'critical' | 'not_for_this';
+type Refusal = 'gone' | 'off' | 'critical' | 'not_for_this' | 'theirs';
 export type Move =
   | { readonly do: 'step'; readonly step: Kept; readonly rest: readonly Kept[]; readonly fails: number }
   /** A person has to press it. */
@@ -45,6 +45,8 @@ export type Move =
     }
   | { readonly do: 'stop'; readonly because: 'steps' | 'time' | 'calls' | 'fails' };
 
+/** Where new people are named. A model would have to make the names up, or send those that nobody here knows. */
+const NEW_NAMES = 'invite.names';
 const FITS: Readonly<Record<Kept['action'], readonly Control['kind'][]>> = {
   // A choice without a list of its own, such as a tab, is pressed.
   click: ['button', 'link', 'list_item', 'choice', 'switch'],
@@ -60,6 +62,7 @@ export function checkStep(step: Kept, controls: readonly Control[]): 'ok' | Refu
   const [control, twin] = found;
   if (!control || twin) return 'gone';
   if (control.state.disabled) return 'off';
+  if (step.action === 'type' && control.id === NEW_NAMES) return 'theirs';
   if (!FITS[step.action].includes(control.kind)) return 'not_for_this';
   return (step.value === undefined) === (step.action === 'click') ? 'ok' : 'not_for_this';
 }

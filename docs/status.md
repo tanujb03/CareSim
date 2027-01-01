@@ -136,6 +136,9 @@ The targets of the product spec (section 6) and the limits of the design (sectio
 | The marigold ring on a critical button has a contrast of 1.8:1 by day. The words "Please press this yourself" carry the meaning, and the sparrow stands there | S4-01 | With the accessibility work before going live, S6-07: perhaps a thin dark edge |
 | On a phone at 200% zoom a long question fills the window. "Please press this yourself" then lies on some of its words until the person scrolls, and the sparrow is left out | S4-01 | S4-03: the panel can say it |
 | Messages are shown to the Copilot as "(private)", so it cannot tell one from another | S4-01 | The API could send the parts of a message apart |
+| The hand stays "working" between two steps, so the loop's own calls (`copilot.step`, `copilot.stop`) would carry `X-Acting` and be refused. Nothing in the app makes them yet | S4-02 | S4-03, in `call.ts`, with the panel |
+| Two questions of the Copilot in a row with the same answer, such as "Yes", look like one answer sent twice, so the second question comes back. The same after a critical button that the person has pressed | S4-02 | Before the panel: a number in `ask` and `handover` |
+| gpt-oss-20b did 4 of 10 made-up requests right, and 8 was the goal. Nobody may use the Copilot with it | S4-02 | The lead decides on the model and on new instructions |
 | The choices of a select reach the Copilot only in the page's text. They stand first there, and every page still fits into one call | S4-01 | A field `options` in the contract, if the real model fails with it |
 | The scripted run in AssignmentNew | S4-01 | S3-01, once the page is there |
 | The sparrow was tried in Chromium only, not in Firefox, Safari or on a real phone | S4-01 | With the panel, S4-03 |

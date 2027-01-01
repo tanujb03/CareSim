@@ -535,3 +535,78 @@ test('a day without calls is told apart from a service that only fails, and a se
   expect(await all.start(BATCHES, newId())).toMatchObject([{ event: 'done' }]);
   expect(await all.start(BATCHES, newId())).toMatchObject([{ event: 'AI_BUSY', data: { usedUp: true } }]);
 });
+
+test('INV-01 words of a hidden fact on a control that was pressed are not in the list of what was done either', async () => {
+  const thoughts = [{ next: 'steps' as const, steps: [press('studio.secret.id-1')] }, { next: 'done' as const }];
+  const { caller, start, step, asked } = person(thoughts);
+  Object.assign(caller, { roles: ['trainer'] });
+  await saveVersion(db, caller.centreId ?? '', { content: BATH });
+  const secret = control('studio.secret.id-1', 'He slipped last week', { risk: 'change' });
+  const screen = { page: '/scenarios/id-1/versions/1/people', language: 'en', text: '', controls: [secret] };
+  await start(screen);
+  expect(await step(1, screen)).toMatchObject([{ event: 'done' }]);
+  expect(asked[1]?.done).toEqual(['Pressed “(private)”: Done']);
+});
+
+test('INV-18 a model that fails gives no call back, so asking again and again ends with the limit of the run', async () => {
+  let asked = 0;
+  const failing: CopilotMind = async (_thinking, _signal, tries) => {
+    asked += 1;
+    tries.left -= 1;
+    return asked === 1
+      ? mindFrom([{ next: 'steps', steps: [press(NEW.id)] }])(_thinking, _signal, tries)
+      : { ok: false, why: 'failing' };
+  };
+  const { start, step, saved } = person([], { mind: failing });
+  await start();
+  const told = [];
+  for (let n = 0; n < 12; n++) told.push((await step(1, FORM, { ok: false }))[0]?.event);
+  expect(told.filter((event) => event === 'AI_BUSY')).toHaveLength(7);
+  expect(asked).toBe(8);
+  expect(await saved()).toMatchObject({ calls: 8, status: 'stopped' });
+});
+
+test('INV-11 it is off also in another centre than the one where the independent visit is open', async () => {
+  const { caller, start } = person([{ next: 'done' }]);
+  const there = newId();
+  const visit = attemptOf(await saveVersion(db, there), {
+    centreId: there,
+    traineeId: caller.userId,
+    mode: 'independent',
+  });
+  await db.collection<{ _id: string }>('attempts').insertOne(visit);
+  const member = { userId: caller.userId, centreId: there, login: newId(), name: 'Asha', nameKey: nameKey('Asha') };
+  const membership = { _id: newId(), ...member, rev: 0, roles: ['trainee'], status: 'active' };
+  await db.collection<{ _id: string }>('memberships').insertOne(membership);
+  expect(await start()).toEqual([{ event: 'COPILOT_OFF', data: {} }]);
+});
+
+test('each guest has requests of their own, though all guests are the same few people', async () => {
+  const { caller, start } = person([{ next: 'done' }, { next: 'done' }], { budget: { requests: 1, calls: 60 } });
+  Object.assign(caller, { guestVisit: newId() });
+  expect(await start()).toMatchObject([{ event: 'done' }]);
+  expect(await start(BATCHES, newId())).toMatchObject([{ event: 'AI_BUSY' }]);
+  Object.assign(caller, { guestVisit: newId() });
+  expect(await start(BATCHES, newId())).toMatchObject([{ event: 'done' }]);
+});
+
+test('asked about health at the end, it still says what was saved', async () => {
+  const { caller, start, step } = person([{ next: 'steps', steps: [press(SAVE.id)] }, { next: 'health' }]);
+  await start(FORM);
+  await log(caller, 'batches.create', await batch(caller, 'Dawn'));
+  const summary = (await step(1))[0]?.data.summary;
+  expect(summary).toContain('112');
+  expect(summary).toContain('Done: ');
+});
+
+test('it never types the names of new people, real or made up', async () => {
+  const names = control('invite.names', 'Names, one on each line', { kind: 'text' });
+  const screen = { page: '/centre/people/invite', language: 'en', text: '', controls: [names] };
+  const thoughts = [
+    { next: 'steps' as const, steps: [type(names.id, 'Alice Smith')] },
+    { next: 'ask' as const, words: 'Please type their names.' },
+  ];
+  const { start, asked } = person(thoughts);
+  expect(await start(screen)).toMatchObject([{ event: 'ask' }]);
+  expect(asked).toHaveLength(2);
+});
