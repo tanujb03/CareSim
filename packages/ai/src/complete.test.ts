@@ -1,9 +1,10 @@
-import { expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { type CallRecord, createAi, type DayCount, type Options } from './complete.ts';
 import type { AiSettings, Link } from './settings.ts';
 
-const KEYS = { groq: 'key-of-groq', gemini: 'key-of-gemini' };
+const KEYS = { groq: 'key-of-groq', gemini: 'key-of-gemini', cloudflare: 'key-of-cloudflare' };
+const ACCOUNT = '0123456789abcdef0123456789abcdef';
 const SAID = 'May I sit beside you, Mr. Joshi?';
 const SHAPE = z.strictObject({ reply: z.string() });
 const [BIG, SPARE, GOOGLE]: Link[] = [
@@ -52,7 +53,7 @@ function setUp(
   const ai = createAi({
     settings: {
       chains: { listener: links, patient: links, debrief: [], copilot: [], drafter: [] },
-      ...{ keys: KEYS, limits: { groq: 100, gemini: 100 }, forPeople: ['groq'], ...settings },
+      ...{ keys: KEYS, limits: { groq: 100, gemini: 100, cloudflare: 100 }, forPeople: ['groq'], ...settings },
     },
     ...{ count, record: (call) => void records.push(call), send, time: () => clock.now },
   });
@@ -225,4 +226,53 @@ test('a day is nearly used up only when every model that may be asked is', async
   // Gemini has calls left, but no words of a person go there.
   const groq = setUp(chain, HELLO, { used: { 'groq:big': 90, 'groq:spare': 95 } });
   expect([await groq.isLow('of a person'), await groq.isLow('made up')]).toEqual([true, false]);
+});
+
+describe('Cloudflare', () => {
+  const [OSS, QWEN]: Link[] = [
+    { provider: 'cloudflare', model: '@cf/openai/gpt-oss-120b' },
+    { provider: 'cloudflare', model: '@cf/qwen/qwen3.8-27b' },
+  ];
+  const accounts = { cloudflare: ACCOUNT };
+
+  test('is asked at the address of the account, with what each model needs, and says how many neurons it took', async () => {
+    const answer = () =>
+      Response.json({
+        choices: [{ message: { content: '{"reply":"Come in."}' } }],
+        usage: { prompt_tokens: 100, completion_tokens: 9, neurons: 46.5 },
+      });
+    for (const [link, extras] of [
+      [OSS, { reasoning_effort: 'low' }],
+      [QWEN, { chat_template_kwargs: { enable_thinking: false } }],
+    ] as const) {
+      const { run, sent, records } = setUp([link], answer, { accounts });
+      expect(await run()).toMatchObject({ ok: true, by: link });
+      expect(sent[0]?.url).toBe(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/ai/v1/chat/completions`);
+      expect(sent[0]?.key).toBe('Bearer key-of-cloudflare');
+      const { model, messages: _, temperature, max_completion_tokens, response_format, ...rest } = sent[0]?.body ?? {};
+      expect([model, temperature, max_completion_tokens]).toEqual([link?.model, 0, 1024]);
+      expect(response_format).toMatchObject({ type: 'json_schema' });
+      expect(rest).toEqual(extras);
+      expect(records[0]?.tokens).toEqual({ in: 100, out: 9, cached: 0, neurons: 46.5 });
+    }
+  });
+
+  test('the account stands in no record and in no answer, whatever fails, and without one nobody is asked', async () => {
+    for (const reaction of ['unplugged', new Response('', { status: 500 })] as const) {
+      const { run, records } = setUp([OSS], () => reaction, { accounts });
+      expect(JSON.stringify([await run(), records])).not.toContain(ACCOUNT);
+    }
+    for (const none of [{}, { cloudflare: '../../user' }]) {
+      const { run, sent } = setUp([OSS], HELLO, { accounts: none });
+      expect([await run(), sent]).toEqual([{ ok: false, why: 'failing' }, []]);
+    }
+  });
+
+  test('no words of a person go there, also when it stands first', async () => {
+    const { run, sent } = setUp([OSS, BIG], HELLO, { accounts });
+    expect(await run(PERSON)).toMatchObject({ ok: true, by: BIG });
+    expect(sent.map(({ url }) => new URL(url).host)).toEqual(['api.groq.com']);
+    const alone = setUp([OSS], HELLO, { accounts });
+    expect([await alone.run(PERSON), alone.sent]).toEqual([{ ok: false, why: 'none' }, []]);
+  });
 });

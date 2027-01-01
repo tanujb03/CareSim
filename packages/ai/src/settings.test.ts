@@ -36,3 +36,22 @@ test('INV-18 says which settings are wrong, and never what is in them. A limit h
   expect([...wrong].sort()).toEqual(['AI_CHAIN_LISTENER', 'AI_FOR_PEOPLE', 'AI_KEY_GROQ', 'AI_LIMIT_GEMINI']);
   expect(wrong.join()).not.toContain('secret');
 });
+
+const ACCOUNT = '0123456789abcdef0123456789abcdef';
+const CLOUD = {
+  AI_CHAIN_PATIENT: 'cloudflare:@cf/openai/gpt-oss-120b',
+  ...{ AI_KEY_CLOUDFLARE: 'secret-5', AI_LIMIT_CLOUDFLARE: '50', AI_ACCOUNT_CLOUDFLARE: ACCOUNT },
+};
+
+test('Cloudflare wants an account beside its key, and nothing else may stand there', () => {
+  const { settings, wrong } = readAiSettings(CLOUD);
+  expect([wrong, settings.accounts]).toEqual([[], { cloudflare: ACCOUNT }]);
+  for (const bad of ['', ' ', 'secret-6', `${ACCOUNT}0`, '../../user/tokens', `${ACCOUNT.slice(3)}/..`])
+    expect(readAiSettings({ ...CLOUD, AI_ACCOUNT_CLOUDFLARE: bad }).wrong, bad).toEqual(['AI_ACCOUNT_CLOUDFLARE']);
+  // Nobody else is asked for one.
+  expect(readAiSettings(FULL).wrong).toEqual([]);
+});
+
+test('Cloudflare gets no words of a person, like Gemini, as long as the settings do not name it', () => {
+  expect(leftOutForPeople(readAiSettings(CLOUD).settings, ['patient'])).toEqual(['cloudflare']);
+});

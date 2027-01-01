@@ -2,12 +2,20 @@ import type { z } from 'zod';
 
 // The services that answer in the common chat format, and one call to one of them. Read on 27 December 2026:
 // console.groq.com/docs/api-reference, /structured-outputs, /reasoning and /errors, and aistudio.google.com/docs/openai.
+// Cloudflare: tried on 1 January 2027, with developers.cloudflare.com/workers-ai.
 
 export type Message = { readonly role: 'system' | 'user' | 'assistant'; readonly content: string };
-export type Tokens = { readonly in: number; readonly out: number; readonly cached: number };
+export type Tokens = {
+  readonly in: number;
+  readonly out: number;
+  readonly cached: number;
+  /** Cloudflare's own measure of what an answer took. Its free day is counted in these. */
+  readonly neurons?: number;
+};
 
 type Provider = {
-  readonly address: string;
+  /** `account`: whose account it is, for a service that wants it in the address. */
+  readonly address: string | ((account: string) => string);
   /** What a model needs so that it thinks briefly and keeps its thoughts out of the answer. */
   readonly extras: (model: string, effort: Effort) => Readonly<Record<string, unknown>>;
 };
@@ -27,14 +35,27 @@ export const PROVIDERS = {
     address: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
     extras: (_model, effort) => ({ reasoning_effort: effort }),
   },
+  // For our own tests. Nobody has read its terms for what people say yet, so the settings must not name it for people.
+  cloudflare: {
+    address: (account) => `https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1/chat/completions`,
+    extras: (model, effort) =>
+      model.startsWith('@cf/openai/gpt-oss')
+        ? { reasoning_effort: effort }
+        : { chat_template_kwargs: { enable_thinking: false } },
+  },
 } as const satisfies Record<string, Provider>;
 export type ProviderName = keyof typeof PROVIDERS;
+/** Whether it cannot be asked without the ID of an account. */
+export const needsAccount = (name: ProviderName): boolean => typeof PROVIDERS[name].address === 'function';
+/** It stands in an address, so nothing else may: with "../" the key would go somewhere else. */
+export const isAccount = (text: string | undefined): text is string => /^[0-9a-f]{32}$/.test(text ?? '');
 export const isProvider = (name: string): name is ProviderName => Object.hasOwn(PROVIDERS, name);
 
 export type Call = {
   readonly provider: ProviderName;
   readonly model: string;
   readonly key: string;
+  readonly account?: string | undefined;
   readonly messages: readonly Message[];
   readonly shape: { readonly name: string; readonly schema: Readonly<Record<string, unknown>> };
   readonly maxTokens: number;
@@ -70,7 +91,9 @@ async function codeOf(answer: Response): Promise<unknown> {
 
 /** One request to one model. Follows no redirect, because the key must reach nobody else. */
 export async function ask(call: Call, signal: AbortSignal, send: typeof fetch): Promise<Answer | Failure> {
-  const { address, extras } = PROVIDERS[call.provider];
+  const { address: written, extras }: Provider = PROVIDERS[call.provider];
+  if (typeof written !== 'string' && !isAccount(call.account)) return { ok: false, why: 'unreachable' };
+  const address = typeof written === 'string' ? written : written(call.account ?? '');
   const body = {
     ...{ model: call.model, messages: call.messages, temperature: call.temperature },
     ...{ max_completion_tokens: call.maxTokens, ...extras(call.model, call.effort ?? 'low') },
@@ -90,6 +113,7 @@ export async function ask(call: Call, signal: AbortSignal, send: typeof fetch): 
     }
     const given: unknown = await answer.json();
     const choices: unknown = Reflect.get(Object(given), 'choices');
+    const neurons = numberIn(given, 'usage', 'neurons');
     const message: unknown = Array.isArray(choices) ? Reflect.get(Object(choices[0]), 'message') : undefined;
     return {
       ok: true,
@@ -98,6 +122,7 @@ export async function ask(call: Call, signal: AbortSignal, send: typeof fetch): 
         in: numberIn(given, 'usage', 'prompt_tokens'),
         out: numberIn(given, 'usage', 'completion_tokens'),
         cached: numberIn(given, 'usage', 'prompt_tokens_details', 'cached_tokens'),
+        ...(neurons > 0 ? { neurons } : {}),
       },
     };
   } catch {

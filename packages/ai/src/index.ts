@@ -51,5 +51,13 @@ export {
   type Speaking,
   speak,
 } from './patient.ts';
-export { type Message, PROVIDERS, type ProviderName, type Tokens } from './providers.ts';
+export {
+  isAccount,
+  isProvider,
+  type Message,
+  needsAccount,
+  PROVIDERS,
+  type ProviderName,
+  type Tokens,
+} from './providers.ts';
 export { type AiSettings, JOBS, type Job, type Link, leftOutForPeople, readAiSettings } from './settings.ts';

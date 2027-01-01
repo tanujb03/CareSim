@@ -165,7 +165,8 @@ export function createAi({ settings, count, record, send = fetch, time = Date.no
         // Whoever thinks long sometimes answers with nothing, and would do so again. The second time it thinks briefly.
         const thinks = tried === 1 ? effort : 'low';
         const how = { maxTokens, temperature, effort: thinks };
-        const call = { provider, model, key, messages, shape: { name: job, schema }, ...how };
+        const account = settings.accounts?.[provider];
+        const call = { provider, model, key, account, messages, shape: { name: job, schema }, ...how };
         const answer: Answer | Failure = await ask(call, signal ? AbortSignal.any([signal, late]) : late, send);
         const data = answer.ok ? shape.safeParse(answer.content) : undefined;
         const outcome: CallRecord['outcome'] = answer.ok
