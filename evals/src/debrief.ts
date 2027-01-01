@@ -102,9 +102,13 @@ export async function debrief(
   console.log(cost);
 
   /** Nothing if nobody has answered. The same command goes on from there another day. */
-  const feedbackOn = async (visit: Parameters<typeof played>[0], time = 1): Promise<Feedback | undefined> => {
+  const feedbackOn = async (
+    visit: Parameters<typeof played>[0],
+    time = 1,
+    asPlayed = played(visit),
+  ): Promise<Feedback | undefined> => {
     try {
-      return await judgeVisit(aiFrom(asking, links, time, what === 'read'), played(visit));
+      return await judgeVisit(aiFrom(asking, links, time, what === 'read'), asPlayed);
     } catch (error) {
       console.log(error instanceof Error ? error.message : 'Nobody could judge');
       return undefined;
@@ -127,9 +131,11 @@ export async function debrief(
     return;
   }
   for (const visit of VISITS) {
+    // Once: its points get new IDs each time, and the lines belong to those.
+    const asPlayed = played(visit);
     const all: Feedback[] = [];
     for (let time = 1; time <= (what === 'again' ? 3 : 1); time++) {
-      const one = await feedbackOn(visit, time);
+      const one = await feedbackOn(visit, time, asPlayed);
       if (!one) break;
       all.push(one);
     }
@@ -143,7 +149,7 @@ export async function debrief(
       console.log(JSON.stringify({ visit: visit.name, forAPerson }));
       continue;
     }
-    const { byRules } = played(visit);
+    const { byRules } = asPlayed;
     console.log(`\n=== ${visit.name}, ${visit.language}`);
     for (const [i, { text, reply }] of visit.steps.entries()) console.log(`  ${i + 1}. ${text}\n     – ${reply ?? ''}`);
     for (const { criterionId, result, evidence } of first.goals)

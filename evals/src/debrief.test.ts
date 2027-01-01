@@ -122,3 +122,31 @@ test('read: everything that a person has to read is printed, and no better line 
   expect(printed.filter((line) => line.startsWith('\n===')).length).toBe(10);
   expect(printed.filter((line) => line.startsWith('- [')).join('\n')).toMatch(/"get up" \w+: no line/);
 });
+
+test('read: a better line that the Listener heard is printed beside the words of the trainee', async () => {
+  const quote = 'May I help you up?';
+  // The judge writes the same line for every point, and the Listener hears that the trainee asks first.
+  const send = async (_: unknown, init?: RequestInit) => {
+    const { messages, response_format } = JSON.parse(String(init?.body));
+    const { properties } = response_format.json_schema.schema as Schema;
+    const fields = (name: string) => Object.keys(properties[name]?.properties ?? {});
+    const nothing = { quote: '', confidence: 0 };
+    const heard = String(messages.at(-1).content).includes(quote)
+      ? [{ event: 'asked_permission', quote, confidence: 1 }]
+      : [];
+    const content = properties.events
+      ? { harmful: Object.fromEntries(fields('harmful').map((one) => [one, nothing])), events: heard, imagined: [] }
+      : {
+          goals: Object.fromEntries(fields('goals').map((goal) => [goal, { result: 'not_observed', evidence: [] }])),
+          ...{ points: [], lines: Object.fromEntries(fields('lines').map((line) => [line, quote])) },
+        };
+    return Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] });
+  };
+  const own = mkdtempSync(join(tmpdir(), 'read-'));
+  await debrief(
+    createAsk({ folder: own, limits: { groq: 1000 }, keyOf: () => 'the-key', send: send as typeof fetch }),
+    'read',
+  );
+  rmSync(own, { recursive: true });
+  expect(printed.join('\n')).toContain(`"get up" asked_permission: ${quote}`);
+});
