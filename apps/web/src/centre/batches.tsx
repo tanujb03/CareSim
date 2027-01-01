@@ -3,12 +3,13 @@ import type { Batch, Person } from '@caresim/contracts';
 import { control } from '@caresim/copilot';
 import { Button, Checkbox, type Column, SelectField, Table, TextField } from '@caresim/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'next/navigation';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useAction } from '../api/action.ts';
 import { call } from '../api/call.ts';
 import { BATCHES, batches, COURSES, PEOPLE, trainers } from '../api/centre.ts';
-import { useMe, useSend } from '../api/data.ts';
+import { useMay, useMe, useSend } from '../api/data.ts';
 import { newId } from '../api/new-id.ts';
 import { wrongFields } from '../door/form.ts';
 import { useProblem } from '../language/problems.ts';
@@ -30,7 +31,8 @@ export default function Batches() {
   const t = useTranslations('batches');
   const query = useQuery(batches(useMe()));
   const drafts = useDrafts<Values>();
-  const [chosen, setChosen] = useState<string>();
+  // From the page of a batch, with "Change".
+  const [chosen, setChosen] = useState<string | undefined>(useSearchParams().get('batch') ?? undefined);
   /** The ID of a batch that does not exist yet. It stays until it is saved, so sending twice makes one (API 1). */
   const [fresh, setFresh] = useState<string>();
   const [said, setSaid] = useState('');
@@ -160,6 +162,7 @@ type BatchFormProps = {
 function BatchForm({ id, batch, drafts, onSaid, onArchive, onMade }: BatchFormProps) {
   const t = useTranslations('batches');
   const me = useMe();
+  const may = useMay();
   const data = useQueryClient();
   const send = useSend();
   const problem = useProblem();
@@ -277,7 +280,7 @@ function BatchForm({ id, batch, drafts, onSaid, onArchive, onMade }: BatchFormPr
           label={t('save')}
           onClick={() => void save.run()}
         />
-        {batch && (
+        {batch && may('batches.archive') && (
           <Button
             control={control('batches.openArchive')}
             kind="text"

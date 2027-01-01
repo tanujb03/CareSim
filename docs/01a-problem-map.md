@@ -237,7 +237,7 @@ This is a design guide and not legal advice.
 |---|---|---|---|
 | L1 | Someone uses the simulator during a **real** emergency | If the words suggest it, the simulation stops and shows "This is not real help. Call 112" | C |
 | L2 | A scenario upsets the trainee (abuse, death) | A content note beforehand; "Stop, I need a break" at any time with no penalty | C |
-| L3 | The trainee is abusive to the character | The character reacts, then the scenario ends; the trainer is told | C |
+| L3 | The trainee is abusive to the character | The character reacts twice, then the scenario ends. If a trainer set the visit, they are told | C |
 | L4 | Practice is mistaken for a qualification | The words "practice, not certification" appear on progress pages and exports | C |
 | L5 | Harassment scenarios could be harmful in themselves | Never graphic; focused on leaving, refusing and reporting; always need review | F |
 

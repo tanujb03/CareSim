@@ -261,11 +261,10 @@ const point = (reviewed?: string) => (
   <DebriefPoint
     title="You gave an order"
     said={{ words: 'Uthiye, nahane chalna hai.', lang: 'hi-Latn' }}
-    better={{ words: 'Dadaji, kya hum thodi der mein nahane chalein?', lang: 'hi-Latn' }}
+    better={{ words: 'Dadaji, kya hum thodi der mein nahane chalein?', lang: 'hi-Latn', isLine: true }}
     why="His hands closed on the towel. Asking first lets him decide, and he had just begun to look at you."
-    controls={{ again: c('again'), disagree: c('disagree') }}
-    onAgain={nothing}
-    onDisagree={nothing}
+    again={{ control: c('again'), onPress: nothing }}
+    disagree={{ control: c('disagree'), onPress: nothing }}
     {...(reviewed && { reviewed })}
   />
 );
@@ -278,9 +277,8 @@ export const PROGRESS: Sample[] = [
         <Garland
           label="Your conversation"
           flowers={['half', 'droop', 'bloom', 'half', 'droop', 'bloom', 'knot', 'half']}
-          control={c('turn')}
           open={open}
-          onOpen={set}
+          press={{ control: c('turn'), onOpen: set }}
         />
       )}
     </Keep>,
@@ -291,21 +289,16 @@ export const PROGRESS: Sample[] = [
       key="a"
       label="A long conversation"
       flowers={Array.from({ length: 24 }, (_, i) => (['half', 'bloom', 'droop'] as const)[i % 3] ?? 'half')}
-      control={c('long')}
-      onOpen={nothing}
+      press={{ control: c('long'), onOpen: nothing }}
     />,
   ],
   [
     'PathNotTaken',
     <PathNotTaken
       key="a"
-      yours={[...yoursFlowers]}
-      better={[...betterFlowers]}
-      betterLabel="If you had asked permission"
-      sentence="Trust fell from 4 to 2. If you had asked permission, it would have risen to 5."
+      yours={{ label: 'What happened', flowers: [...yoursFlowers], children: 'Trust fell from 4 to 2.' }}
+      better={{ label: 'What could have', flowers: [...betterFlowers], children: 'It would have risen to 5.' }}
       turn={5}
-      controls={{ yours: c('yours'), better: c('better') }}
-      onOpen={nothing}
     />,
   ],
   ['PathNotTaken, nothing better', <NoBetterPath key="a" />],

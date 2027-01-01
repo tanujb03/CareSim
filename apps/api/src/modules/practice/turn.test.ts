@@ -11,7 +11,7 @@ import { toApiError } from '../../http/errors.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { newToken } from '../../keyed.ts';
-import { attemptOf, BATH, saveVersion } from '../../test/practice.ts';
+import { attemptOf, BATH, deviceDoc, saveVersion } from '../../test/practice.ts';
 import { testDatabase } from '../../test/server.ts';
 import { silentDatabase } from '../../test/silent.ts';
 import { createAttempts, hashOfKey } from './attempts.ts';
@@ -33,7 +33,7 @@ type Outcome = { code: string; said: Said[]; reply?: TurnReply; details?: unknow
 /** A key for a device, and what the database holds of it. */
 const newDevice = (no = 1) => {
   const key = hashOfKey(newToken());
-  return { device: { key, no }, saved: { no, hash: hashOfKey(key), chance: '', signInId: newId() } };
+  return { device: { key, no }, saved: deviceDoc({ key, no }) };
 };
 
 /** Someone in the middle of a visit, with an AI that answers from a table. */
@@ -516,8 +516,10 @@ describe('the same turn again', () => {
     const turn = { turnId: newId(), n: 0, ...words('One') };
     await send(turn);
     await move();
-    expect(await send(turn, { device })).toEqual({ code: 'DEVICE_MOVED', said: [] });
-    expect(await send(turn, { device: undefined })).toEqual({ code: 'DEVICE_MOVED', said: [] });
+    // Only the time it moved, and nothing of the visit.
+    const refused = { code: 'DEVICE_MOVED', said: [], details: { at: expect.any(String) } };
+    expect(await send(turn, { device })).toEqual(refused);
+    expect(await send(turn, { device: undefined })).toEqual(refused);
   });
 
   test('a turn that was claimed in time is saved, also if the 30 minutes run out while he thinks', LIMIT, async () => {
@@ -533,6 +535,12 @@ describe('the same turn again', () => {
     expect((await sent).code).toBe('ok');
     await isWhole(1);
     expect((await now()).status).toBe('active');
+  });
+
+  test('Scenario suspended mid-attempt: whoever is in the middle of it may finish', async () => {
+    const { send } = await visit({}, { status: 'suspended' });
+    expect((await send({ n: 0, ...words('One') })).code).toBe('ok');
+    expect((await send({ n: 1, ...words('Two') })).code).toBe('ok');
   });
 
   test('an idle visit is paused, and says so. After resuming, the same turn goes through', async () => {

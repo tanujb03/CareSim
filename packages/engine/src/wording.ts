@@ -51,6 +51,7 @@ function* wordingOf(content: Content): Generator<Wording> {
       yield* say(`facts.${id}.tell`, START, one.tell);
       // The Patient knows a known fact from the first turn on. No rule has to unlock it.
       yield* say(`facts.${id}.fact`, fact.visibility === 'known' ? START : { when: 'fact', id }, one.fact);
+      yield* say(`facts.${id}.said`, { when: 'fact', id }, one.said);
     }
     for (const [id, one] of Object.entries(words.stages ?? {})) {
       if (!has(stages, id)) continue;

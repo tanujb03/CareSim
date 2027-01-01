@@ -33,7 +33,7 @@ const INDEXES: Readonly<Record<Name, readonly Index[]>> = {
     [{ attemptId: 1, turnId: 1 }, unique],
   ],
   debriefs: [[{ attemptId: 1, version: 1 }, unique]],
-  reviews: [[{ centreId: 1, createdAt: 1 }]],
+  reviews: [[{ centreId: 1, createdAt: 1 }], [{ attemptId: 1 }]],
   signals: [[{ attemptId: 1 }]],
   photos: [[{ deleteBy: 1 }, expires]],
   grants: [[{ personId: 1, until: 1 }], [{ centreId: 1, kind: 1 }]],

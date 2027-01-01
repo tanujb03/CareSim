@@ -58,3 +58,18 @@ for (const [path, states] of Object.entries(PAGES)) {
       expect(hidden).toEqual([]);
     });
 }
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`the break of a visit is one press away on a phone at 200%, ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 195, height: 422 });
+    await PAGES['/visit/[id]']?.['on this device']?.(page);
+    const button = page.getByRole('button', { name: 'Break' });
+    await expect(button).toBeInViewport({ ratio: 1 });
+    await page.getByText('He holds the towel and looks away.').scrollIntoViewIfNeeded();
+    await expect(button).toBeInViewport({ ratio: 1 });
+    // The real API knows nothing of this visit, and the break begins without it.
+    await page.route('**/api/v1/attempts/*/pause', (route) => route.abort());
+    await button.click();
+    await expect(page.getByRole('button', { name: 'Go back to him' })).toBeVisible();
+  });

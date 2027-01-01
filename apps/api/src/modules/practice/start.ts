@@ -12,6 +12,8 @@ import type { Session, SignIn } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { newToken } from '../../keyed.ts';
 import { CLOSING, hashOfKey, isOpen } from './attempts.ts';
+import { createForTrainee } from './for-trainee.ts';
+import { isDrawn } from './sample.ts';
 import type { PracticeParts } from './service.ts';
 import { startView, titlesOf } from './view.ts';
 
@@ -29,8 +31,10 @@ const NAMED_BY = {
 export const WERE_OPEN = ['published', 'suspended', 'retired'] as const;
 /** A closed tab never blocks anyone: a new one of these ends the one before (SDD 5.3). */
 const REPLACES: readonly Kind[] = ['preview', 'demo'];
+/** A trainer reviews these, so one in ten of them is scored first (SDD 11.4). */
+const REVIEWED: readonly Kind[] = ['assigned', 'free'];
 /** So long the same request, sent again, gets the same key. Later it takes the PIN, as every other device does. */
-const SAME_REQUEST = 2 * 60_000;
+export const SAME_REQUEST = 2 * 60_000;
 
 type Plan = Pick<AttemptDoc, 'mode'> & {
   readonly version: VersionDoc;
@@ -49,11 +53,25 @@ const canBePlayed = (content: ScenarioContent): boolean =>
   content.characters.every(({ figure }) => figure !== undefined) &&
   brokenRules(content).length === 0;
 
+/** What the trainer asked for has to be agreed to: at the start, and again before another device (API 4.6). */
+export async function mustAllowCamera(
+  { consents }: Pick<PracticeParts['identity'], 'consents'>,
+  caller: Session,
+  camera: AttemptDoc['camera'],
+): Promise<void> {
+  if (camera !== 'off') await consents.mustHave(caller, 'presence_check');
+  if (camera === 'presence_photo') await consents.mustHave(caller, 'start_photo');
+}
+
+/** One open visit of free practice for each scenario and person. */
+export const freeKey = ({ userId }: Session, scenarioId: string): string => `f:${scenarioId}:${userId}`;
+
 export function createStart({ client, db, identity }: PracticeParts) {
   const scopes = createScopes(db);
   const attempts = scoped(db, 'attempts');
   const versions = scoped(db, 'scenarioVersions');
   const assignments = scoped(db, 'assignments');
+  const forTrainee = createForTrainee(db);
   const batches = scoped(db, 'batches');
   const centres = scoped(db, 'centres');
 
@@ -78,6 +96,13 @@ export function createStart({ client, db, identity }: PracticeParts) {
     if (!languages.includes(language)) throw wrongField('language', 'not_offered');
   }
 
+  /** Nobody new comes in while a scenario is paused. Whoever is inside already is led back to their visit (SDD 5.1). */
+  async function pausedFor(caller: Session, openKey: string): Promise<ApiError> {
+    const inside = await attempts.find(scopes.self(caller), { openKey });
+    if (!inside || !isOpen(inside)) return new ApiError('SCENARIO_SUSPENDED');
+    return new ApiError('ATTEMPT_OPEN', { details: { attemptId: inside._id } });
+  }
+
   async function planAssigned(caller: Session, asked: Asked): Promise<Plan> {
     const { assignmentId: id = '' } = asked;
     const [assignment] = await setFor(caller, { _id: id });
@@ -86,15 +111,15 @@ export function createStart({ client, db, identity }: PracticeParts) {
     const { scenarioId, version: n, mode, camera } = assignment;
     const version = await versions.find(scopes.centre(caller), { scenarioId, n });
     if (!version) throw new Error('A visit was set with a version that is not there');
-    if (version.status === 'suspended') throw new ApiError('SCENARIO_SUSPENDED');
+    const openKey = `a:${id}:${caller.userId}`;
+    if (version.status === 'suspended') throw await pausedFor(caller, openKey);
     mustOffer(assignment.languages, asked);
     // Nobody can have a code yet: S5-05 makes them.
     if (assignment.supervised) throw new ApiError('CLASS_CODE_INVALID');
-    if (camera !== 'off') await identity.consents.mustHave(caller, 'presence_check');
-    if (camera === 'presence_photo') await identity.consents.mustHave(caller, 'start_photo');
+    await mustAllowCamera(identity, caller, camera);
     const own = assignment.exceptions?.find(({ traineeId }) => traineeId === caller.userId);
     const limit = mode === 'independent' ? (own?.limit ?? assignment.limit) : undefined; // SDD 5.4
-    return { version, mode, assignment, limit, openKey: `a:${id}:${caller.userId}` };
+    return { version, mode, assignment, limit, openKey };
   }
 
   /** The newest version that was ever open to trainees decides, so pausing it does not open an older one. */
@@ -115,7 +140,7 @@ export function createStart({ client, db, identity }: PracticeParts) {
   async function liveVersion(caller: Session, scenarioId: string): Promise<VersionDoc> {
     const live = liveOf(await versions.list(scopes.centre(caller), { scenarioId, status: { $in: [...WERE_OPEN] } }));
     if (!live || live.status === 'retired') throw new ApiError('NOT_FOUND');
-    if (live.status === 'suspended') throw new ApiError('SCENARIO_SUSPENDED');
+    if (live.status === 'suspended') throw await pausedFor(caller, freeKey(caller, scenarioId));
     return live;
   }
 
@@ -125,14 +150,16 @@ export function createStart({ client, db, identity }: PracticeParts) {
     mustOffer((await offered(caller))(version), asked);
     if (kind === 'demo') return { version, mode: 'free', openKey: `d:${caller.guestVisit}` };
     if (await isClosedFor(caller, scenarioId)) throw new ApiError('PRACTICE_CLOSED');
-    return { version, mode: 'free', openKey: `f:${scenarioId}:${caller.userId}` };
+    return { version, mode: 'free', openKey: freeKey(caller, scenarioId) };
   }
 
   async function planPreview(caller: Session, asked: Asked, session?: ClientSession): Promise<Plan> {
     const version = await versions.get(scopes.centre(caller), asked.versionId ?? '', session ? { session } : {});
     if (!canBePlayed(version.content)) throw wrongField('versionId', 'not_complete');
     mustOffer(Object.keys(version.content.text), asked);
-    return { version, mode: 'free', openKey: `p:${version._id}:${caller.userId}` };
+    // Every guest is the same trainer, and each has a visit of their own (INV-22).
+    const own = caller.guestVisit === undefined ? '' : `:${caller.guestVisit}`;
+    return { version, mode: 'free', openKey: `p:${version._id}:${caller.userId}${own}` };
   }
 
   /**
@@ -154,7 +181,13 @@ export function createStart({ client, db, identity }: PracticeParts) {
     if (!isNew || doc.device.no !== 1 || doc.device.signInId !== signIn.id)
       throw new ApiError('ATTEMPT_OPEN', { details: { attemptId: doc._id } });
     const { content } = await versions.get(scopes.centre(caller), doc.versionId);
-    return startView(doc, content, identity.attemptKey(doc._id, 1, doc.device.chance));
+    return startView(
+      doc,
+      content,
+      identity.attemptKey(doc._id, 1, doc.device.chance),
+      [],
+      await forTrainee(caller, doc, content, []),
+    );
   }
 
   /** Nothing else may be open. What only time has closed is tidied here, so that it does not block anybody (INV-21). */
@@ -194,6 +227,7 @@ export function createStart({ client, db, identity }: PracticeParts) {
       caller,
       asked,
     );
+    if (caller.guestVisit !== undefined) await identity.countVisit(caller);
     const { mode, assignment, openKey } = plan;
     let { version } = plan;
     // Two at the same moment: the index of "openKey" lets one through. The other is run again, and then finds it.
@@ -216,16 +250,20 @@ export function createStart({ client, db, identity }: PracticeParts) {
         { ...given, versionId: version._id, ...(assignment ? { assignmentId: assignment._id } : {}) },
         {
           ...{ mode, title: titlesOf(content), state: startState(content), n: 0, spokenTurns: 0, garland: [], openKey },
-          ...{ status: 'active', shared: false, startedAt: time, lastTurnAt: time, updatedAt: time },
+          ...{ status: 'active', shared: kind === 'demo', startedAt: time, lastTurnAt: time, updatedAt: time },
           ...(assignment ? { batchId: assignment.batchId } : {}),
           ...(assignment?.camera === 'presence_photo' ? { needsPhoto: true } : {}),
-          device: { no: 1, hash, chance, signInId: signIn.id },
+          camera: assignment?.camera ?? 'off',
+          ...(REVIEWED.includes(kind) && isDrawn() ? { scoresFirst: 'waiting' as const } : {}),
+          device: { no: 1, hash, chance, signInId: signIn.id, since: time, turn: 0 },
         },
         { session },
       );
     });
     if (!isNew) return again(caller, signIn, asked, doc);
-    return startView(doc, version.content, identity.attemptKey(id, 1, doc.device.chance));
+    const { content } = version;
+    const key = identity.attemptKey(id, 1, doc.device.chance);
+    return startView(doc, content, key, [], await forTrainee(caller, doc, content, []));
   }
 
   return { start, offered, liveOf, isClosedFor };

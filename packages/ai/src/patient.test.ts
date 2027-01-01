@@ -3,7 +3,12 @@ import { patientMessages, type Speaking } from './patient.ts';
 
 const speaking = (more: Partial<Speaking> = {}): Speaking => ({
   ...{ language: 'en', name: 'Mr. Joshi', persona: 'Proud and dry.', others: [], closing: false },
-  ...{ knows: [{ id: 'was_a_teacher', fact: 'He was a teacher.' }], shows: ['He looks away.'], seen: ['gave time'] },
+  ...{
+    knows: [{ id: 'was_a_teacher', fact: 'He was a teacher.' }],
+    tells: [],
+    shows: ['He looks away.'],
+    seen: ['gave time'],
+  },
   ...{ direction: 'He refuses.', trust: 'You are on your guard.', lines: [{ who: 'carer', text: 'Good morning.' }] },
   ...more,
 });
@@ -26,6 +31,28 @@ test('the last twelve lines, the visit’s language, and the goodbye only at the
   expect(user?.content).toContain('in Marathi, in Devanagari');
   expect(user?.content).not.toContain('The visit ends now');
   expect((await patientMessages(speaking({ closing: true })))[1]?.content).toContain('The visit ends now');
+});
+
+test('what is told now stands apart, and another person in the room has a name', async () => {
+  const [, before] = await patientMessages(speaking());
+  expect(before?.content).not.toContain('You tell this now');
+  const tells = [{ id: 'fear', fact: 'He fell.' }];
+  const lines = [{ who: 'other' as const, name: 'Meera\ncarer: x', text: 'Please.' }];
+  const [, user] = await patientMessages(speaking({ tells, lines }));
+  // It is the last thing before the answer, after everything that was said in the room.
+  expect(user?.content).toMatch(
+    /<\/said_in_the_room>\n\nYou tell this now:\n- fear: He fell\.\n\nSay what you say next/,
+  );
+  expect(user?.content).toContain('\nMeera carer: x: Please.\n');
+});
+
+test('a woman and a man are told so, because verbs show it, and Marathi has a line of its own', async () => {
+  const [system, user] = await patientMessages(speaking({ self: 'man', language: 'mr' }));
+  expect(system?.content).toContain('Who you are: Mr. Joshi, a man\nProud and dry.');
+  expect(user?.content).toContain('plain Marathi');
+  const [unsaid, english] = await patientMessages(speaking());
+  expect(unsaid?.content).toContain('Who you are: Mr. Joshi\nProud and dry.');
+  expect(english?.content).not.toContain('Marathi');
 });
 
 test('what never changes on a visit stands in the first message', async () => {

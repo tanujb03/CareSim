@@ -18,8 +18,8 @@ afterAll(async () => {
   await database.close();
 });
 
-async function trainee() {
-  const who = await person();
+async function trainee(centreId = newId()) {
+  const who = await person({ centreId });
   const batchId = await batch(who.centreId, [], [who]);
   const phone = newVisitor();
   await phone.signIn(who.login);
@@ -50,12 +50,27 @@ describe('the library', () => {
     await saveVersion(db, centreId, { status: 'draft' });
     await saveVersion(db, newId());
     const { mr, en } = BATH.text;
+    const joshi = (name = '') => ({ people: [{ name, age: 78 }], practise: [] });
     const item = { scenarioId: version.scenarioId, open: true, languages: ['en', 'mr'] };
     expect((await phone.get('/library')).answer).toEqual({
-      items: [{ ...item, title: en?.title, briefing: en?.briefing, contentNote: en?.contentNote }],
+      items: [
+        {
+          ...item,
+          ...joshi(en?.characters?.joshi?.name),
+          title: en?.title,
+          briefing: en?.briefing,
+          contentNote: en?.contentNote,
+        },
+      ],
     });
     expect((await phone.get('/library?language=mr')).answer.items).toEqual([
-      { ...item, title: mr?.title, briefing: mr?.briefing, contentNote: mr?.contentNote },
+      {
+        ...item,
+        ...joshi(mr?.characters?.joshi?.name),
+        title: mr?.title,
+        briefing: mr?.briefing,
+        contentNote: mr?.contentNote,
+      },
     ]);
     expect((await phone.get('/library?language=hi')).answer.items).toEqual([]); // Not approved in it yet.
   });
@@ -112,12 +127,34 @@ describe('the library', () => {
     expect(result(await phone.post('/attempts', asked))).toEqual([404, 'NOT_FOUND']);
   });
 
+  test('whoever is inside a paused scenario finds the way back to their visit, and nobody else does', async () => {
+    const { phone, centreId } = await trainee();
+    const other = await trainee(centreId);
+    const { _id, scenarioId } = await saveVersion(db, centreId);
+    const asked = { id: newId(), kind: 'free', language: 'en', scenarioId };
+    expect((await phone.post('/attempts', asked)).status).toBe(201);
+    await db.collection<VersionDoc>('scenarioVersions').updateOne({ _id }, { $set: { status: 'suspended' } });
+    const doors = async (who: typeof phone) => (await who.get('/library')).answer.items.map(({ open }: Item) => open);
+    expect([await doors(phone), await doors(other.phone)]).toEqual([[true], [false]]);
+  });
+
+  test('being inside opens no door that is shut for another reason than a pause', async () => {
+    const { phone, centreId, batchId } = await trainee();
+    const version = await saveVersion(db, centreId);
+    const asked = { id: newId(), kind: 'free', language: 'en', scenarioId: version.scenarioId };
+    expect((await phone.post('/attempts', asked)).status).toBe(201);
+    await saveAssignment(db, version, { batchId, mode: 'independent' });
+    const items: Item[] = (await phone.get('/library')).answer.items;
+    expect(items.map(({ open }) => open)).toEqual([false]);
+  });
+
   test('my best ending, of my own visits only', async () => {
     const { phone, centreId, past } = await trainee();
     const [version, other] = [await saveVersion(db, centreId), await saveVersion(db, centreId)];
     await past(version, { endedAs: 'safety' });
     await past(version, { endedAs: 'partial' });
     await past(version, { endedAs: 'good', traineeId: newId() });
+    await past(version, { endedAs: 'good', kind: 'preview' });
     await past(other);
     const items: Item[] = (await phone.get('/library')).answer.items;
     expect(items.find(({ scenarioId }) => scenarioId === version.scenarioId)?.myBest).toBe('partial');

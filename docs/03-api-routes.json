@@ -1043,6 +1043,7 @@
   ],
   "scope": "centre",
   "errors": [
+   "EDIT_CONFLICT",
    "SEPARATION_OF_DUTY",
    "INVALID_STATE"
   ],
@@ -1663,6 +1664,7 @@
   "errors": [
    "BAD_CREDENTIALS",
    "SIGN_IN_LOCKED",
+   "DEVICE_MOVED",
    "INVALID_STATE",
    "CONSENT_REQUIRED"
   ],
@@ -1957,7 +1959,8 @@
   "scope": "attempt",
   "errors": [
    "INVALID_STATE",
-   "SCORES_FIRST"
+   "SCORES_FIRST",
+   "EDIT_CONFLICT"
   ],
   "critical": true,
   "copilot": "prepare-only",
@@ -1975,7 +1978,9 @@
    "trainer"
   ],
   "scope": "attempt",
-  "errors": [],
+  "errors": [
+   "INVALID_STATE"
+  ],
   "critical": false,
   "copilot": "allowed",
   "device": false,
@@ -1994,7 +1999,8 @@
   "scope": "attempt",
   "errors": [
    "INVALID_STATE",
-   "SCORES_FIRST"
+   "SCORES_FIRST",
+   "EDIT_CONFLICT"
   ],
   "critical": true,
   "copilot": "prepare-only",

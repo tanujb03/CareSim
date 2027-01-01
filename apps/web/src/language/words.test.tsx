@@ -34,8 +34,7 @@ test('the garland reads "Turn 5. Trust fell.", and the PIN "PIN, 6 digits"', asy
       <Garland
         label="Your conversation"
         flowers={['half', 'droop', 'bloom', 'half', 'droop']}
-        control={control}
-        onOpen={() => {}}
+        press={{ control, onOpen: () => {} }}
       />
       <PinField label="PIN" control={control} value="" onChange={() => {}} />
       <CopilotPanel

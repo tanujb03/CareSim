@@ -1,23 +1,44 @@
-import { findQuote, type HeardEvent } from '@caresim/engine';
+import type { ScenarioContent } from '@caresim/contracts';
+import { findQuote, type HeardEvent, type State } from '@caresim/engine';
+import type { Neutral } from './neutral.ts';
 
-// The two jobs of a turn that need an AI (SDD 10.1), as this module sees them. S3-04 builds the real ones, in
-// packages/ai. Until then, and in tests always, a stand-in answers from a table.
+// The two jobs of a turn that need an AI (SDD 10.1), as this module sees them. The real ones are in
+// ai-minds.ts. In tests, and in development without settings for an AI, a stand-in answers from a table.
 
-export type Heard = {
+/** What was said before this turn, and what is known of the visit. */
+export type Moment = {
+  readonly content: ScenarioContent;
+  /** The state this turn began with. */
+  readonly before: State;
+  /** The oldest first. `by`: the ID of the character. Missing: the trainee. */
+  readonly lines: readonly { readonly by?: string; readonly text: string }[];
+  readonly neutral: Neutral;
+};
+/** Read from the database only when it is asked for, and then once in a turn. */
+type OfMoment = { readonly moment: () => Promise<Moment> };
+
+export type Heard = OfMoment & {
   readonly text: string;
   readonly language: string;
   /** What may be heard in this scenario. */
   readonly events: readonly string[];
 };
-export type Asked = {
+export type Asked = OfMoment & {
   readonly language: string;
-  /** The stage after the rules have run. */
-  readonly stage: string;
+  /** What the trainee has just said. */
+  readonly text: string;
+  /** The state after the rules have run. */
+  readonly state: State;
+  /** Who answers, by the ID of the character. */
+  readonly speaker: string;
   /** What was just seen or heard, in order. */
   readonly events: readonly string[];
   /** The visit ends with this turn, so the character closes the conversation (SDD 5.3). */
   readonly closing: boolean;
 };
+/** Nobody can listen before tomorrow: every AI service has been asked as often as it may be in a day. */
+export class NoCallLeft extends Error {}
+
 export type Minds = {
   /** Throws if no service can answer. Then the turn is not saved, and can be sent again. */
   listen(heard: Heard, signal: AbortSignal): Promise<readonly HeardEvent[]>;

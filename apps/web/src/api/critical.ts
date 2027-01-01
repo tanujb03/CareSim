@@ -7,7 +7,24 @@ import { type Sends, written } from './call.ts';
 import { ASK_AGAIN, codeOf, useSend, willPass } from './data.ts';
 
 /** Those that need a person's own press (API 2.4). */
-type Critical = Extract<Called, 'people.invite' | 'people.setRoles' | 'people.remove' | 'batches.archive'>;
+type Critical = Extract<
+  Called,
+  | 'people.invite'
+  | 'people.setRoles'
+  | 'people.remove'
+  | 'batches.archive'
+  | 'versions.decide'
+  | 'versions.publish'
+  | 'versions.suspend'
+  | 'versions.restore'
+  | 'versions.retire'
+  | 'versions.discard'
+  | 'attempts.finish'
+  | 'attempts.abandon'
+  | 'review.override'
+  | 'review.complete'
+  | 'review.completeGroup'
+>;
 
 /** Long enough for a call that was still on its way when the connection came back. */
 export const SETTLES = 2000;
@@ -25,6 +42,8 @@ type Outcome<K extends Critical> = {
   done: (answer: AnswerOf<K> | undefined) => void;
   /** Asks the API whether it was done. Throws when that cannot be known now. */
   look: (sent: Sends<K>) => Promise<boolean>;
+  /** Sends it another way, such as with the key of the device that has the visit. */
+  send?: (sent: Sends<K>, code: string) => Promise<AnswerOf<K> | undefined>;
 };
 
 const wait = (ms: number) => new Promise((later) => setTimeout(later, ms));
@@ -86,7 +105,8 @@ export function useCritical<K extends Critical>(route: K, outcome: Outcome<K>) {
           return mayBeDone(error) ? { at: 'notSent' } : { at: 'refused', error };
         }
         try {
-          latest.current.done(await send(route, sends, { confirm: code }));
+          const { send: own } = latest.current;
+          latest.current.done(own ? await own(sends, code) : await send(route, sends, { confirm: code }));
         } catch (error) {
           if (!mayBeDone(error)) return { at: 'refused', error };
           setStanding({ at: 'looking' });

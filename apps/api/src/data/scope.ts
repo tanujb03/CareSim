@@ -50,6 +50,12 @@ export function visibleTo(guestVisit: string | undefined): { guestVisit: { $in: 
   return { guestVisit: { $in: seen as string[] } };
 }
 
+/** Visits that a trainer can review: over, and somebody has said something (SDD 5.3). */
+const REVIEWABLE = {
+  status: { $in: ['completed', 'debriefed', 'reviewed'] satisfies AttemptDoc['status'][] },
+  spokenTurns: { $gt: 0 },
+};
+
 /** Why somebody reaches an attempt: it is theirs, they train its batch, or a grant covers it. */
 export type Way = 'own' | 'trainer' | 'grant';
 
@@ -60,15 +66,19 @@ export function createScopes(db: Db) {
   const attempts = db.collection<AttemptDoc>('attempts');
   const grants = db.collection<GrantDoc>('grants');
 
-  async function wayTo(attempt: AttemptDoc, { userId, centreId, roles }: Session): Promise<Way | undefined> {
+  async function wayTo(
+    attempt: AttemptDoc,
+    { userId, centreId, roles, guestVisit }: Session,
+  ): Promise<Way | undefined> {
     if (attempt.traineeId === userId) return 'own';
     if (centreId === undefined) return undefined;
-    // A trainer sees free practice only if the trainee has shared it (API 6).
+    // A trainer sees free practice only if the trainee has shared it (API 6). A guest's demo is shared from the start: the
+    // only trainer who can reach it is the same guest (SDD 17.1).
     if (roles.includes('trainer') && (attempt.kind === 'assigned' || attempt.shared)) {
       // What was set belongs to its batch. What was shared belongs to no batch: whoever trains them now sees it.
       const ofBatch = attempt.batchId === undefined ? [] : [{ _id: attempt.batchId }];
       const ofTrainee = attempt.shared ? [{ memberIds: attempt.traineeId, status: 'active' as const }] : [];
-      const theirs = { centreId, trainerIds: userId, $or: [...ofBatch, ...ofTrainee] };
+      const theirs = { centreId, trainerIds: userId, ...visibleTo(guestVisit), $or: [...ofBatch, ...ofTrainee] };
       if (theirs.$or.length > 0 && (await batches.findOne(theirs))) return 'trainer';
     }
     if (!roles.includes('assessor')) return undefined;
@@ -121,6 +131,61 @@ export function createScopes(db: Db) {
       const ask = { ...open, ...visibleTo(session.guestVisit) };
       const found = await attempts.find(ask, { session: transaction, projection: { _id: 1 } }).toArray();
       return issue('attempt', { ...callerOf(session), ids: found.map(({ _id }) => _id), mayChange: true });
+    },
+
+    /**
+     * Every visit that the caller may review: set for a batch they train now, or free practice that somebody they train
+     * now has shared. The same as `attempt` says of each of them, and never their own. `among`: only these.
+     */
+    async reviewable(session: Session, among?: readonly string[], transaction?: ClientSession) {
+      const centreId = centreOf(session);
+      const { userId, guestVisit } = session;
+      const inside = transaction ? { session: transaction } : {};
+      const trained = session.roles.includes('trainer')
+        ? await batches.find({ centreId, trainerIds: userId, ...visibleTo(guestVisit) }, inside).toArray()
+        : [];
+      const active = trained.filter(({ status }) => status === 'active');
+      const ask = {
+        ...{ centreId, ...visibleTo(guestVisit), ...REVIEWABLE },
+        $and: [{ traineeId: { $ne: userId } }, ...(among ? [{ _id: { $in: [...among] } }] : [])],
+        $or: [
+          { kind: 'assigned' as const, batchId: { $in: trained.map(({ _id }) => _id) } },
+          {
+            ...{ kind: { $in: ['free', 'demo'] satisfies AttemptDoc['kind'][] }, shared: true },
+            traineeId: { $in: active.flatMap(({ memberIds }) => memberIds) },
+          },
+        ],
+      };
+      const found = await attempts.find(ask, { ...inside, projection: { _id: 1 } }).toArray();
+      return issue('attempt', { ...callerOf(session), ids: found.map(({ _id }) => _id), mayChange: true });
+    },
+
+    /**
+     * The finished visits that were set for one batch, whoever did them. For its numbers alone, so it changes nothing,
+     * and only for whoever trains the batch or manages the centre. A member of it is neither.
+     */
+    async setForBatch(session: Session, batchId: string) {
+      const centreId = centreOf(session);
+      const mine = session.roles.includes('manager') ? {} : { trainerIds: session.userId };
+      const isStaff = session.roles.includes('manager') || session.roles.includes('trainer');
+      const seen = visibleTo(session.guestVisit);
+      if (!isStaff || !(await batches.findOne({ _id: batchId, centreId, ...seen, ...mine })))
+        throw new ApiError('NOT_FOUND');
+      const ask = { ...{ centreId, batchId, kind: 'assigned' as const }, ...seen, ...REVIEWABLE };
+      const found = await attempts.find(ask, { projection: { _id: 1 } }).toArray();
+      return issue('attempt', { ...callerOf(session), ids: found.map(({ _id }) => _id), mayChange: false });
+    },
+
+    /**
+     * How often somebody had tried a scenario freely before this visit. Only how often: what they said there is their
+     * own until they share it (API 6). For whoever reaches the visit as its trainer.
+     */
+    async freeTriesBefore(session: Session, { _id, traineeId, scenarioId, startedAt }: AttemptDoc) {
+      const centreId = centreOf(session);
+      const { by } = await this.attempt(session, _id);
+      if (by !== 'trainer') throw new ApiError('FORBIDDEN');
+      const ask = { ...{ centreId, traineeId, scenarioId, kind: 'free' as const }, startedAt: { $lt: startedAt } };
+      return attempts.countDocuments({ ...ask, ...visibleTo(session.guestVisit), ...REVIEWABLE });
     },
 
     /** Shared things. Changing them needs the operator role. */

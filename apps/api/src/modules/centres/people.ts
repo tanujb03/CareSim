@@ -3,6 +3,7 @@ import type { ClientSession, Db, Filter, MongoClient } from 'mongodb';
 import type { z } from 'zod';
 import type { AuditEntry } from '../../data/audit.ts';
 import type { BatchDoc, MembershipDoc } from '../../data/collections.ts';
+import { emailOf } from '../../data/guest-centre.ts';
 import { scoped, together } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
 import { ApiError, wrongField } from '../../http/errors.ts';
@@ -58,7 +59,7 @@ export function createPeople({ client, db, identity }: CentresParts) {
     const found = await batches.list(await scopes.batch(caller), ask, session ? { session } : {});
     return docs.map(({ _id, rev, name, login, roles, status, userId, lastSeenOn }) => ({
       ...{ id: _id, rev, name, roles, status },
-      ...(isEmail(login) ? { email: login } : { login }),
+      ...(isEmail(login) ? { email: emailOf(login) } : { login }),
       batches: found
         .filter(({ trainerIds, memberIds }) => trainerIds.includes(userId) || memberIds.includes(userId))
         .map((batch) => ({ id: batch._id, name: batch.name })),

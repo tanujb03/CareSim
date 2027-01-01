@@ -4,6 +4,7 @@ import {
   isEasyPin,
   type Me,
   ROUTE_IDS,
+  type Role,
   type Settings,
   type SignIn as SignInInput,
   type SwitchMembership,
@@ -13,13 +14,13 @@ import { type Language, READY_LANGUAGES } from '@caresim/lang';
 import type { ClientSession, Db, MongoClient } from 'mongodb';
 import type { z } from 'zod';
 import { now } from '../../clock.ts';
-import type { MembershipDoc, SessionDoc, SignInCode, UserDoc } from '../../data/collections.ts';
+import type { GuestRole, MembershipDoc, SessionDoc, SignInCode, UserDoc } from '../../data/collections.ts';
 import { type OwnMembership, ownMemberships } from '../../data/own-memberships.ts';
 import { scoped, together } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
 import { type Browser, deviceOf, sessionTokenOf } from '../../http/browser.ts';
 import { ApiError, wrongField } from '../../http/errors.ts';
-import type { CountStore } from '../../http/limits.ts';
+import { type CountStore, secondsUntil } from '../../http/limits.ts';
 import { type AuditOfCall, mayCall } from '../../http/router.ts';
 import type { FindSession, OwnDevice, Session, SignIn } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
@@ -35,6 +36,7 @@ import { FIRST_SETTINGS } from './settings.ts';
 const HOUR = 3_600_000;
 const SHORT = 12 * HOUR; // API 2.1: staff, and a shared phone.
 const LONG = 30 * 24 * HOUR; // API 2.1: a trainee's own phone.
+const GUEST = 2 * HOUR; // API 2.1.
 const CODE_LASTS = 7 * 24 * HOUR; // Screens Activate and NewCode.
 /** "Last seen" is saved at most this often, so that reading a page does not write each time. */
 const SEEN_EVERY = 5 * 60_000;
@@ -46,7 +48,27 @@ export type IdentityParts = {
   readonly keys: Keys;
   /** Where wrong tries are counted: minutes in `short`, a day in `long`. */
   readonly counts: { readonly short: CountStore; readonly long: CountStore };
+  /** Missing: this server lets no guests in. */
+  readonly demo?: Demo | undefined;
 };
+/** The public demo (SDD 17.1). Its people, and what a guest finds there, are for `platform`. */
+export type Demo = {
+  /** Visits of guests in a day, for everybody together. Each may use an AI. */
+  readonly dailyLimit: number;
+  /** Mr. Joshi's scenario in the demo centre. */
+  readonly scenarioId: string;
+  readonly personOf: (role: GuestRole) => { readonly userId: string; readonly membershipId: string };
+  /** Makes what there is to look at, for this guest alone. The work first, and then the saving. */
+  readonly thingsFor: (guest: Session) => Promise<(session: ClientSession) => Promise<void>>;
+  /** Everything of the guest is deleted then, also if the server slept. */
+  readonly endAt: (guestVisit: string, until: Date, session: ClientSession) => Promise<void>;
+};
+/** That one guest may begin. Nobody needs more in two hours. */
+const MOST_VISITS = 10;
+/** Guests in a day. Looking around uses no AI, so this has nothing to do with the limit of visits. */
+const MOST_GUESTS = 300;
+const GUEST_ROLES: readonly GuestRole[] = ['trainee', 'trainer', 'reviewer', 'manager'];
+
 export type Identity = ReturnType<typeof createIdentity>;
 
 function newSecretProblem(field: 'newSecret' | 'next', login: string, secret: string): void {
@@ -62,7 +84,7 @@ function inCommonWords(error: unknown): never {
   throw new ApiError('RATE_LIMITED', retryAfter === undefined ? {} : { retryAfter });
 }
 
-export function createIdentity({ client, db, keys, counts }: IdentityParts) {
+export function createIdentity({ client, db, keys, counts, demo }: IdentityParts) {
   const repo = identityRepo(db);
   const confirmations = createConfirmations(db, keys.fingerprint);
   const locks = createLocks({ ...counts, key: keys.session });
@@ -70,24 +92,41 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
   const notifications = scoped(db, 'notifications');
   const scopes = createScopes(db);
   /** The language a person reads. English, if they never chose, or if their choice is not ready. */
-  const languageIn = (user: UserDoc | undefined): Language => {
-    const { language } = { ...FIRST_SETTINGS, ...user?.settings };
+  const languageIn = (of: Pick<UserDoc, 'settings'> | undefined): Language => {
+    const { language } = { ...FIRST_SETTINGS, ...of?.settings };
     return READY_LANGUAGES.find((ready) => ready === language) ?? 'en';
   };
-  const languageOf = async ({ userId }: Session) => languageIn((await repo.user(userId)) ?? undefined);
+  /** A guest has settings of their own, and never those of the person whom they are for now (INV-22). */
+  const languageOf = async ({ userId, guestVisit }: Session) =>
+    languageIn((guestVisit === undefined ? await repo.user(userId) : await repo.guest(guestVisit)) ?? undefined);
   const consents = createConsents({
     ...{ client, db, languageOf },
-    inTurn: (userId, session) => repo.consentTurn(userId, { session }),
+    inTurn: (caller, session) => repo.consentTurn(caller, { session }),
   });
   const tokenHash = (token: string) => keyed(keys.session, 'session', token);
   const deviceHash = (device: string) => keyed(keys.session, 'device', device);
   const antiForgeryOf = (token: string) => keyed(keys.csrf, 'anti-forgery', token);
 
+  /**
+   * Somebody who is signed in shows again that it is them. Counted for this sign-in, and not for the device: whoever
+   * holds an unlocked phone can delete its cookies.
+   */
+  const prove = ({ login, secretHash }: UserDoc, signIn: SignIn, secret: string): Promise<void> =>
+    locks.guard({ login, device: signIn.id, isKnown: true }, async () => {
+      if (!(await isSecret(secretHash, secret))) throw new ApiError('BAD_CREDENTIALS');
+    });
+
   const isTrainee = (own: readonly OwnMembership[], { operator, login }: UserDoc) =>
     !operator && !isEmail(login) && own.every(({ roles }) => roles.every((role) => role === 'trainee'));
 
-  function sessionFrom(user: UserDoc, own: readonly OwnMembership[], membershipId?: string): Session {
+  type OfSignIn = Pick<SessionDoc, '_id' | 'membershipId' | 'guest'>;
+  function sessionFrom(user: UserDoc, own: readonly OwnMembership[], signedIn: OfSignIn): Session {
+    const { membershipId, guest } = signedIn;
     const active = own.find(({ _id }) => _id === membershipId);
+    if (guest) {
+      const at = active ? { centreId: active.centreId } : {};
+      return { userId: user._id, ...at, roles: [guest.role], guestVisit: signedIn._id };
+    }
     return {
       userId: user._id,
       ...(active ? { centreId: active.centreId } : {}),
@@ -96,7 +135,8 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
   }
 
   async function meOf(user: UserDoc, own: readonly OwnMembership[], signedIn: SessionDoc, antiForgery: string) {
-    const session = sessionFrom(user, own, signedIn.membershipId);
+    const session = sessionFrom(user, own, signedIn);
+    const { guest } = signedIn;
     const [names, needsConsent, unread] = await Promise.all([
       memberships.namesOfCentres(own),
       consents.missing(session),
@@ -107,21 +147,22 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
     return {
       id: user._id,
       name: user.name,
-      kind: 'person',
+      kind: guest ? 'guest' : 'person',
       memberships: shown,
       ...(active ? { active } : {}),
-      settings: { ...FIRST_SETTINGS, ...user.settings },
+      settings: { ...FIRST_SETTINGS, ...(guest ?? user).settings },
       allowed: ROUTE_IDS.filter((id) => mayCall(session, id)),
       needsConsent,
       antiForgery,
       unread,
       sharedPhone: signedIn.sharedPhone,
-      secret: isEmail(user.login) ? 'password' : 'pin',
+      ...(guest ? {} : { secret: isEmail(user.login) ? 'password' : 'pin' }),
+      ...(guest && demo ? { demoScenarioId: demo.scenarioId } : {}),
     } satisfies Me;
   }
 
   /** The person signed in now. Someone removed in the meantime is not signed in any more. */
-  async function meNow({ userId }: Session, { id, antiForgery }: SignIn): Promise<Me> {
+  async function meNow({ userId }: Session, { id, antiForgery }: Omit<SignIn, 'language'>): Promise<Me> {
     const [user, own, signedIn] = await Promise.all([
       repo.user(userId),
       memberships.of(userId),
@@ -163,7 +204,7 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       await repo.addSession(signedIn, { session });
       if (membershipId !== undefined) await memberships.seen(membershipId, session);
       const target = { kind: 'user', id: user._id };
-      await audit.record({ target }, { session, by: sessionFrom(user, own, signedIn.membershipId) });
+      await audit.record({ target }, { session, by: sessionFrom(user, own, signedIn) });
       return { user, own, signedIn };
     });
     const me = await meOf(user, own, signedIn, antiForgeryOf(token));
@@ -179,15 +220,17 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
     if (!user) return undefined;
     const time = now().getTime();
     // A trainee who became a trainer has a staff account from that moment, and so a short session.
-    if (!isTrainee(own, user) && time >= signedIn.createdAt.getTime() + SHORT) return undefined;
-    const session = sessionFrom(user, own, signedIn.membershipId);
+    if (!signedIn.guest && !isTrainee(own, user) && time >= signedIn.createdAt.getTime() + SHORT) return undefined;
+    const session = sessionFrom(user, own, signedIn);
     if (time >= signedIn.lastSeenAt.getTime() + SEEN_EVERY) {
       await repo.seen(signedIn._id);
-      if (session.centreId !== undefined && signedIn.membershipId) await memberships.seen(signedIn.membershipId);
+      // The people of the demo are not seen when a guest is.
+      if (session.centreId !== undefined && signedIn.membershipId && !signedIn.guest)
+        await memberships.seen(signedIn.membershipId);
     }
     return {
       session,
-      signIn: { id: signedIn._id, antiForgery: antiForgeryOf(token), language: languageIn(user) },
+      signIn: { id: signedIn._id, antiForgery: antiForgeryOf(token), language: languageIn(signedIn.guest ?? user) },
     };
   };
 
@@ -198,8 +241,37 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
     return hash && (await repo.isKnown(oneLogin(given), hash)) ? hash : undefined;
   };
 
+  /** The daily total of the demo, for everybody together (API 8). Then the page goes on without us. */
+  async function countDemo(what: 'guests' | 'visits', most: number): Promise<void> {
+    const { count, until } = await counts.long.add('demo/everybody', what, (24 * HOUR) / 1000);
+    if (count > most) throw new ApiError('DEMO_LIMIT', { retryAfter: secondsUntil(until) });
+  }
+
+  /** Before a guest begins a visit, of whatever kind. One visitor alone cannot use up the day of the others. */
+  async function countVisit({ guestVisit = '' }: Session): Promise<void> {
+    if (!demo || !(await repo.takeVisit(guestVisit, MOST_VISITS))) throw new ApiError('DEMO_LIMIT');
+    await countDemo('visits', demo.dailyLimit);
+  }
+
+  /** From now on this guest is somebody else of the demo centre (INV-22: all they make stays theirs). */
+  async function become(caller: Session, signIn: SignIn, asked: Role): Promise<Me> {
+    const role = GUEST_ROLES.find((one) => one === asked);
+    // A person has the roles that their centre gave them.
+    if (!demo || caller.guestVisit === undefined || role === undefined) throw new ApiError('FORBIDDEN');
+    if (!(await repo.guest(caller.guestVisit))?.hasOwnThings) {
+      const save = await demo.thingsFor(caller);
+      await together(client, async (session) => {
+        if (await repo.takeOwnThings(signIn.id, { session })) await save(session);
+      });
+    }
+    const { userId, membershipId } = demo.personOf(role);
+    await repo.become(signIn.id, role, { userId, membershipId });
+    return meNow({ ...caller, userId }, signIn);
+  }
+
   return {
     findSession,
+    countVisit,
     ownDevice,
     confirmations,
     consents,
@@ -211,6 +283,12 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
      */
     attemptKey: (attemptId: string, no: number, chance: string): string =>
       keyed(keys.fingerprint, 'attempt-device', attemptId, String(no), chance),
+    /** The PIN or password again, before a visit moves to another device (SDD 9.3). */
+    async proveSecret({ userId }: Session, signIn: SignIn, secret: string): Promise<void> {
+      const user = await repo.user(userId);
+      if (!user) throw new ApiError('UNAUTHENTICATED');
+      await prove(user, signIn, secret);
+    },
     /** A new one-time code for one login: the code itself, to be shown once, and what is saved of it. */
     newCode(
       login: string,
@@ -356,6 +434,35 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       });
     },
 
+    /**
+     * Somebody who only looks around, with one press. A browser that has a guest already keeps it. Whoever is signed in
+     * stays so: a look at the first page must never sign them out.
+     */
+    async enterAsGuest(browser: Browser): Promise<Me> {
+      const { token: before } = browser;
+      const signedIn = before === undefined ? undefined : await repo.sessionByToken(tokenHash(before));
+      if (signedIn && !signedIn.guest) throw new ApiError('FORBIDDEN');
+      if (before !== undefined && signedIn)
+        return meNow({ userId: signedIn.userId, roles: [] }, { id: signedIn._id, antiForgery: antiForgeryOf(before) });
+      if (!demo) throw new ApiError('DEMO_LIMIT');
+      await countDemo('guests', MOST_GUESTS);
+      const [token, role, time] = [newToken(), 'trainee' as const, now()];
+      const { userId, membershipId } = demo.personOf(role);
+      const guest: SessionDoc = {
+        ...{ _id: newId(), tokenHash: tokenHash(token), userId, membershipId, guest: { role } },
+        // Nothing is remembered of the browser itself.
+        ...{ device: browser.name, deviceHash: deviceHash(newToken()), sharedPhone: false },
+        ...{ createdAt: time, lastSeenAt: time, expiresAt: new Date(time.getTime() + GUEST) },
+      };
+      await together(client, async (session) => {
+        await repo.addSession(guest, { session });
+        await demo.endAt(guest._id, guest.expiresAt, session);
+      });
+      const me = await meNow({ userId, roles: [] }, { id: guest._id, antiForgery: antiForgeryOf(token) });
+      browser.keepSession(token, guest.expiresAt);
+      return me;
+    },
+
     async signOut({ userId }: Session, { id }: SignIn, browser: Browser): Promise<undefined> {
       await repo.end(userId, id);
       browser.dropSession();
@@ -369,17 +476,16 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       const { language } = changes;
       if (language !== undefined && !READY_LANGUAGES.some((ready) => ready === language))
         throw new ApiError('LANGUAGE_NOT_READY');
-      await repo.saveSettings(session.userId, changes);
+      await repo.saveSettings(session, changes);
       return meNow(session, signIn);
     },
 
     async switchTo(session: Session, signIn: SignIn, to: z.infer<typeof SwitchMembership>): Promise<Me> {
-      // Only a guest chooses a role, and guests are S3-11.
-      if ('role' in to) throw new ApiError('FORBIDDEN');
+      if ('role' in to) return become(session, signIn, to.role);
       const own = await memberships.of(session.userId);
       if (!own.some(({ _id }) => _id === to.membershipId)) throw new ApiError('NOT_FOUND');
       await repo.activate(signIn.id, to.membershipId);
-      await memberships.seen(to.membershipId);
+      if (session.guestVisit === undefined) await memberships.seen(to.membershipId);
       return meNow(session, signIn);
     },
 
@@ -393,14 +499,9 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       const user = await repo.user(userId);
       if (!user) throw new ApiError('UNAUTHENTICATED');
       newSecretProblem('next', user.login, next);
-      const { login, secretHash } = user;
+      const { secretHash } = user;
       const device = deviceHash(browser.recognise());
-      // Counted for this sign-in, and not for the device: whoever holds an unlocked phone can delete its cookies.
-      await locks
-        .guard({ login, device: signIn.id, isKnown: true }, async () => {
-          if (!(await isSecret(secretHash, current))) throw new ApiError('BAD_CREDENTIALS');
-        })
-        .catch(inCommonWords);
+      await prove(user, signIn, current).catch(inCommonWords);
       if (secretHash === undefined) throw new ApiError('BAD_CREDENTIALS');
       const nextHash = await hashSecret(next);
       await together(client, async (session) => {
@@ -411,8 +512,10 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
       });
     },
 
-    async sessions({ userId }: Session, signIn: SignIn) {
-      const items = (await repo.sessionsOf(userId)).map(({ _id, device, lastSeenAt }) => ({
+    async sessions({ userId, guestVisit }: Session, signIn: SignIn) {
+      // Other guests are the same person, and each sees only their own sign-in (INV-22).
+      const all = (await repo.sessionsOf(userId)).filter(({ _id }) => guestVisit === undefined || _id === guestVisit);
+      const items = all.map(({ _id, device, lastSeenAt }) => ({
         id: _id,
         device,
         lastSeen: lastSeenAt.toISOString(),
@@ -422,14 +525,15 @@ export function createIdentity({ client, db, keys, counts }: IdentityParts) {
     },
 
     async endSession(
-      { userId }: Session,
+      { userId, guestVisit }: Session,
       signIn: SignIn,
       id: string,
       browser: Browser,
       audit: AuditOfCall,
     ): Promise<undefined> {
       await together(client, async (session) => {
-        if (!(await repo.end(userId, id, { session }))) throw new ApiError('NOT_FOUND');
+        const isOwn = guestVisit === undefined || id === guestVisit;
+        if (!isOwn || !(await repo.end(userId, id, { session }))) throw new ApiError('NOT_FOUND');
         await audit.record({ target: { kind: 'session', id } }, { session });
       });
       if (id === signIn.id) browser.dropSession();

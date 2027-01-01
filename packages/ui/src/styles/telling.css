@@ -95,6 +95,7 @@
     width: min(var(--dialog), calc(100% - var(--space-8)));
     max-height: calc(100% - var(--space-8));
     overflow: auto;
+    overflow-wrap: anywhere;
     display: grid;
     gap: var(--bars-gap);
     padding: var(--space-6);

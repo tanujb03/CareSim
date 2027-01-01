@@ -1,7 +1,7 @@
 'use client';
 import { useId } from 'react';
 import { type Control, useControl } from './controls.tsx';
-import { optionName, type Option, SelectField } from './field.tsx';
+import { type Option, optionName, SelectField } from './field.tsx';
 
 const SHOWN_OPENLY = 5;
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.17, locked** |
+| Version | **1.27, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -40,9 +40,19 @@
 | 1.12 | Day 3 | 9.3 | The server can work out a device key again, for the same request sent twice | Section 16.1 asks that the same request gives the first result. With the hash alone, a lost answer would lose the key | Agreed by the lead |
 | 1.13 | Day 4 | 14.2, 14.4 | An AI service is shown marks in place of names, IDs and centre details. The key or press that stops the sparrow does only that | Section 18 forbids those words, and did not say how the Copilot does without them. A press that means "stop" could otherwise hit a button that has just moved under the finger | Agreed by the lead |
 | 1.14 | Day 4 | 15.2, 24 | Mr. Joshi speaks with a ready Indian voice of a speech service, which Tanuj chose by ear. SP-7 asks about that voice | Tanuj heard every sample of the described voices, and none sounded Indian | Agreed by the lead |
-| 1.15 | Day 4 | 10.2, 18, 21 | What a person types goes only to services that may not train with it | Google's free plan may train with what it gets, and people may read it | Agreed by the lead |
-| 1.16 | Day 4 | 6 | A hidden fact may have a second list, `namedBy`: the words that count as naming it | One list did two jobs. To keep a secret its words must be broad, to notice that a trainee has named it they must be narrow | The lead and the coordinator, while Tanuj asked to go on without them |
-| 1.17 | Day 4 | 6, 10.1 | A rule may name who answers when it has run. CHK-20 looks at that name too. The Patient gives no body cue | Two people are in the room, and the scenario decides who answers, not an AI. The cue comes from the stage and is shown before his words | Agreed by the lead |
+| 1.15 | Day 4 | 19 | A visit that moved away says "This visit moved to another device at 4:32" | The person in front of the old device may not be the one who moved it | Agreed by the lead |
+| 1.16 | Day 4 | 10.2, 18, 21 | What a person types goes only to services that may not train with it | Google's free plan may train with what it gets, and people may read it | Agreed by the lead |
+| 1.17 | Day 4 | 6 | A hidden fact may have a second list, `namedBy`: the words that count as naming it | One list did two jobs. To keep a secret its words must be broad, to notice that a trainee has named it they must be narrow | The lead and the coordinator, while Tanuj asked to go on without them |
+| 1.18 | Day 4 | 6, 10.1 | A rule may name who answers when it has run. CHK-20 looks at that name too. The Patient gives no body cue | Two people are in the room, and the scenario decides who answers, not an AI. The cue comes from the stage and is shown before his words | Agreed by the lead |
+| 1.19 | Day 4 | 18 | Which names an AI provider never receives: the trainee's, and those of trainers and managers | It said "no names". A classmate's name that somebody says can't be told from an ordinary word | Agreed by the lead |
+| 1.20 | Day 4 | 4.1, 18 | Both safety events are listened for on every visit. The third turn with abuse stops it. The words of an emergency are not kept. `evals` may import the practice module | The design said "repeated" and gave no number. An emergency may be about the trainee's own health. What is measured has to be what runs | Agreed by the lead |
+| 1.21 | Day 8 | 9.1, 9.3 | A turn under way is still saved if the same browser opens its closed tab again. Only another device clears the claim | Closing the tab could undo a turn that went badly | Agreed by the lead |
+| 1.22 | Day 8 | 5.3 | A visit also stops when the trainee presses “A real person needs help now”, during a break too | The page after that press says that the visit has stopped and uses no try. A pause alone would not make that true | Agreed by the lead |
+| 1.23 | Day 8 | 10.2 | The feedback on a visit takes about 4 calls, at most 6, instead of 1 or 2 | Each better line is heard by the Listener before it is shown (10.3), and a failed one is written once more. All of it is counted | Agreed by the lead, and by Tanuj |
+| 1.24 | Day 8 | 6, 10.1, 10.3 | In a Marathi visit no AI speaks for now. A hidden fact may have `said`: what is said when it comes out and no reply of an AI can be used. A reply that should tell a fact and does not, or stands in the letters of another language, is not used | A real model said that it had told a fact when it had not, and no stage may hold a line that tells five of the eight secrets. In Marathi both models that were tried had wrong words and forms, or never stopped | Agreed by the lead |
+| 1.25 | Day 8 | 5.1, 19 | Whoever is in a visit when its scenario is paused hears nothing of it until afterwards. The mark is worked out on reading. | A notice in the middle of a hard talk disturbs, and there is nothing the trainee could do | Agreed by the lead |
+| 1.26 | Day 8 | 11.4, 16.2 | How a review is kept: records that are only ever added. What a trainer sees before scoring first. An index of `reviews` by attempt | Nothing said how two trainers at once are kept apart, or how a hidden result goes together with “safety first” | Agreed by the lead |
+| 1.27 | Day 8 | 12.6, 16.2, 17.1, 22 | Each guest gets copies of prepared work with the first change of role. A guest's trial of a version ends after 6 turns and has a key of its own. The demo's daily limit counts visits, not people | The prepared centre is read-only, so a guest who is a trainer had nothing to do. All guests are the same few people, so their trials got in each other's way. A small limit for the AI closed the whole demo | Agreed by the lead |
 
 ---
 
@@ -212,7 +222,7 @@ Versions were the latest published on 23 December 2026, unless a reason is given
 | `packages/lang` | Language packs, spoken-number rules, respect notes | contracts |
 | `content` | Scenarios, course framework, demo data | – |
 | `art` | Blender scripts and sources | – |
-| `evals` | AI test sets and reports | ai, engine, contracts |
+| `evals` | AI test sets and reports. It may import the practice module of `apps/api`, so that what is measured is what runs | ai, engine, contracts, api/practice |
 | `tests` | Browser, isolation, two-device and load tests | anything |
 | `docs` | These documents | – |
 
@@ -296,7 +306,7 @@ Any change not listed is refused with `INVALID_STATE`.
 
 - **Safety-critical** scenarios never use the direct draft → approved path.
 - Editing a published version creates a new draft with the next number.
-- Suspending blocks new attempts. Attempts in progress may finish and are marked `contentSuspended`.
+- Suspending blocks new attempts. Attempts in progress may finish and are marked `contentSuspended`, which is worked out on reading: it says that the scenario is paused now.
 
 ### 5.2 Assignment
 
@@ -317,7 +327,7 @@ It stores the exact scenario version, mode, language choices, camera level, atte
 | paused | active | Trainee resumes |
 | active | completed | An ending is reached, the trainee finishes, or 30 turns pass. At 30 the character closes the conversation naturally |
 | active, paused | abandoned | Trainee quits, or 7 days pass without a turn |
-| active | stopped | Safety stop: real emergency, or repeated abuse |
+| active, paused | stopped | Safety stop: real emergency, by words or by the link, or repeated abuse. From paused only by the link |
 | completed | debriefed | Feedback is ready |
 | debriefed | reviewed | Trainer marks it reviewed |
 
@@ -352,7 +362,7 @@ A scenario version is one document. Facts and rules contain no language; wording
 | `meta` | Title, setting, care role, topics, safety flag, difficulty, content note | – |
 | `criteria` | Links to course criteria or centre goals, marked `official` or `centre` | 1–8 |
 | `characters` | Persona, age, languages, voice, 3D figure, speech style | 1–2 |
-| `facts` | ID, visibility (`known` or `hidden`), `guardTerms` per language: what nobody in the scene may say before the fact is told. Optional `namedBy` per language: what counts as naming it; without it, `guardTerms` counts for both. Optional `tell` | ≤ 10 hidden |
+| `facts` | ID, visibility (`known` or `hidden`), `guardTerms` per language: what nobody in the scene may say before the fact is told. Optional `namedBy` per language: what counts as naming it; without it, `guardTerms` counts for both. Optional `tell`. Optional `said` per language | ≤ 10 hidden |
 | `vars` | Whole numbers from 0 to 10. `trust` is always present. Two is usually enough | ≤ 4 |
 | `stages` | Named moments: stage direction, body cue, fallback lines, and a nudge: what his body does if nothing is said for a while. A nudge has no words, so nothing unsaved is ever spoken | ≤ 12 |
 | `events` | Those from the shared library it uses, plus its own. | ≤ 30 |
@@ -364,6 +374,8 @@ A scenario version is one document. Facts and rules contain no language; wording
 | `text` | All wording, by language, each with its own approval | – |
 
 **`tell`** is what a character may show about something hidden without giving it away, such as "glances at the bathroom door and goes quiet". The Patient model receives the tell, never the fact.
+
+**`said`** is what is said when the fact comes out and no reply of the Patient model can be used, such as "I fell. Right there." While the fact is locked it is as secret as the fact, and no model ever receives it. Whoever the fact belongs to says it, and otherwise the first person in the list. Without it, a prepared line of the stage is used.
 
 **Shared event library**
 
@@ -539,7 +551,8 @@ All AI work in a turn has 45 seconds in total, less than the claim.
 |---|---|
 | Browser sends the same turn twice | One is saved; the other gets the same answer |
 | Server crashes mid-turn | Claim expires; a retry works |
-| Device moves mid-turn | Moving clears the claim, so the unfinished turn cannot be saved |
+| Another device takes over mid-turn | Moving clears the claim, so the unfinished turn cannot be saved |
+| The tab is closed mid-turn and opened again | The turn is saved once; the new key goes on after it |
 | Two tabs answer together | One claim wins; the other gets a clear error |
 | AI takes longer than the claim, and the browser has already retried | Only one of the two is saved |
 | Two devices press "Continue here" together | One ends with the key; the other gets `DEVICE_MOVED` |
@@ -572,7 +585,7 @@ During an independent attempt, detected events and scores are never sent. A comm
 | Duplicated tab | A copied tab also copies session storage, so the browser's Web Locks feature allows one tab per attempt |
 | Heartbeat | Every 15 seconds. Used for display and time-away records, not to release the key |
 | Guests | Cannot move devices; a new guest visit starts fresh |
-| Moving | "Continue here", then the PIN or password again. The key number rises, any claim is cleared, and the move is recorded with a reason. If it is the same browser reopening a closed tab, it is recorded as `reopened` and is **not** a signal. Phones close tabs by themselves |
+| Moving | "Continue here", then the PIN or password again. The key number rises. When it goes to another device, any claim is cleared, and the move is recorded with a reason. If it is the same browser reopening a closed tab, a turn under way is still saved, it is recorded as `reopened` and is **not** a signal. Phones close tabs by themselves |
 | Old device | Its next request or heartbeat gets `DEVICE_MOVED`, and it clears the conversation from the screen |
 | Any other device | The server returns only the scenario title, start time and "In progress on another device" |
 | Same device, short network drop | Nothing changes. Not a move |
@@ -603,6 +616,8 @@ Choosing "try again from here" on turn *n* creates a new attempt of kind `branch
 
 The Debrief may see hidden facts, because it runs after the attempt. Any fact the trainee never unlocked is kept out of the text shown to them.
 
+**Marathi, for now.** In a Marathi visit the Patient is not called: a prepared line answers, and `said` tells what comes out. The Listener hears as in any language. This changes when a model speaks Marathi well enough.
+
 ### 10.2 Providers
 
 | Item | Design |
@@ -617,7 +632,7 @@ The Debrief may see hidden facts, because it runs after the attempt. Any fact th
 | Recorded | Job, provider, model, prompt version, time, tokens, retries. Never the text in ordinary logs |
 | Local model | Any server with the common chat format. Used for bulk tests |
 
-**Budget per attempt.** A 10-turn attempt uses about 20 calls, plus 1 or 2 for the debrief. At 100 free calls a day per model, one model covers about 4 attempts. Several models, prepared lines for when the day's calls are used up, and the no-AI demo (section 12.6) are therefore required, not optional.
+**Budget per attempt.** A 10-turn attempt uses about 20 calls, plus about 4 for the debrief, at most 6. At 100 free calls a day per model, one model covers about 4 attempts. Several models, prepared lines for when the day's calls are used up, and the no-AI demo (section 12.6) are therefore required, not optional.
 
 ### 10.3 Checks on AI output
 
@@ -631,8 +646,10 @@ The Debrief may see hidden facts, because it runs after the attempt. Any fact th
 | Patient | 45 words or fewer | Regenerate |
 | Patient | No guard term of a locked fact, unless the trainee used that term first | Regenerate |
 | Patient | Every fact it says it used is unlocked | Regenerate |
+| Patient | Every fact that comes out on this turn is told: one of its guard terms in the language of the visit is in the reply. What the model says it used is no proof | Regenerate |
+| Patient | Only the letters of the visit's language: no Devanagari in English or Hinglish, no Latin letters in Hindi or Marathi | Regenerate |
 | Patient | No medicine, dose, number or name missing from the case | Regenerate |
-| Patient | Second failure | Use the stage's fallback line |
+| Patient | Second failure | Use the stage's fallback line. If facts come out on this turn, use their `said`, in their order |
 | Debrief | Every judgement has a real quote, or is "not observed" or "not enough evidence" | Replaced by "not enough evidence" |
 | Debrief | Each "better line" is run through the Listener and must produce the intended event | Rewrite once, then leave it out |
 | Debrief | Points do not contradict each other or the engine results | Regenerate once |
@@ -702,7 +719,8 @@ Until a trainer reviews it, everything carries "AI feedback, not yet reviewed".
 |---|---|
 | Queue order | Safety, then disagreements, then uncertainty, then oldest |
 | Override | A new record: old result, new result, reason, evidence, reviewer, time |
-| Scores-first sample | For 1 in 10 attempts, AI results are hidden until the trainer has scored. These become the agreement measure |
+| How it is kept | Everything a trainer does in a review is a record of its own, and is only ever added: opened, scores, new result, note, complete. After “complete” nothing is added any more. The trainee sees new results and notes only then |
+| Scores-first sample | For 1 in 10 attempts, AI results are hidden until the trainer has scored. These become the agreement measure. Drawn when the visit starts. Until then the queue shows only what is unsafe, never a disagreement or a doubt of the AI. The visit itself says at once what was unsafe or perhaps unsafe, because that is about safety and not about a goal |
 | Group review | Attempts with no safety flag, uncertainty or disagreement can be marked reviewed together, after opening each |
 
 ---
@@ -816,7 +834,7 @@ The landing page is Mr. Joshi's home, seen through a small lit circle that opens
 
 | Situation | What happens |
 |---|---|
-| AI available | A live demo attempt, up to 6 turns |
+| AI available | A live demo attempt, up to 6 turns. A guest who tries out a version as a trainer or reviewer has 6 turns too |
 | AI limit reached, or server asleep | The same scene runs entirely in the browser with the real engine, three suggested replies per turn and prepared lines. Nothing looks broken |
 
 Below it, scrolling follows one day in the house, from morning to evening, and shows each feature in its natural moment. Then: one-click guest entry for each role.
@@ -1042,7 +1060,7 @@ Adding a language must not need a code change. English, Hindi, Hinglish and Mara
 | `attempts` | One practice run | trainee, version, kind, mode, status, state, turn number, device key, claim, parent, shared with trainer or not, `openKey` | unique `openKey`, only where it exists; (centre, status, updated) |
 | `turns` | History, add only | attempt, number, turn ID, text, original speech text, events, rules run, state after, reply, cue, AI record | unique (attempt, number); unique (attempt, turn ID) |
 | `debriefs` | Feedback, by version | attempt, version, criteria, points, path not taken, self-rating, disagreements | unique (attempt, version) |
-| `reviews` | Trainer decisions | attempt, reviewer, overrides, comments | (centre, created) |
+| `reviews` | Trainer decisions, add only | attempt, kind, reviewer, time, and what was decided | (centre, created); (attempt) |
 | `signals` | Integrity records | attempt, kind, count, duration, trainee's note | (attempt) |
 | `photos` | Start photos | attempt, image under 60 KB, delete-by date | automatic deletion |
 | `grants` | Access given to an outsider: assessor or care supervisor | person, kind, trainee or batch, chosen attempts, until, ended | (person, until); (centre, kind) |
@@ -1062,7 +1080,7 @@ Adding a language must not need a code change. English, Hindi, Hinglish and Mara
 | Assigned | `a:` assignment `:` trainee |
 | Free | `f:` scenario `:` trainee |
 | Branch | `b:` parent attempt `:` trainee |
-| Preview | `p:` version `:` person |
+| Preview | `p:` version `:` person. For a guest also `:` guest visit |
 | Demo | `d:` guest visit |
 
 A plain unique index on assignment and trainee was tried first. It wrongly blocked a trainee's second free attempt, because both had no assignment.
@@ -1095,7 +1113,7 @@ A plain unique index on assignment and trainee was tried first. It wrongly block
 | Assessor, care supervisor | Link sent by the centre, then a password | Access ends on a set date |
 | Guest | One click | Demo centre only, limited per visitor, 2 hours |
 
-**Guests.** All guests see the same prepared demo centre, which is read-only. Anything a guest creates carries that visit's own ID, and only that visit can see it (INV-22). One visit can switch between trainee, trainer, reviewer and manager, so one person can take an attempt and then review it as the trainer. That separation of roles is relaxed only here, and the screen says so.
+**Guests.** All guests see the same prepared demo centre, which is read-only. Anything a guest creates carries that visit's own ID, and only that visit can see it (INV-22). The first change of role gives each guest copies of prepared work, theirs alone, so that there is something to do. One visit can switch between trainee, trainer, reviewer and manager, so one person can take an attempt and then review it as the trainer. That separation of roles is relaxed only here, and the screen says so.
 
 Sessions use a random token in an HTTP-only, secure, same-site cookie. The browser talks only to the website address; Vercel passes `/api` to Render. This keeps the cookie first-party, which matters because the two are on different domains. Changing requests must also carry a matching anti-forgery header.
 
@@ -1156,11 +1174,13 @@ Y = yes. O = own only. B = own batches. C = with the trainee's consent. T = time
 | Large or strange requests | Size limits: 2,000 characters a turn, 60 seconds of audio |
 | Vulnerable packages | Weekly automated check |
 
-**AI providers** receive no names, IDs or centre details. What a person types or says goes only to services that may not train with it. The settings name them, and a test holds it. A service that may use content for training receives only lines that we made up ourselves, for tests.
+**AI providers** receive no name of the trainee, their trainers or managers, no IDs and no centre details. What a person types or says goes only to services that may not train with it. The settings name them, and a test holds it. A service that may use content for training receives only lines that we made up ourselves, for tests.
 
 **Indian data protection.** Most duties under the 2025 rules start on 13 May 2027. The design already includes clear notices in the user's language, separate consent for voice, movement camera, presence check and photo, easy withdrawal, deletion on request, and access logs. This is a design guide, not legal advice.
 
-**Safety stop.** If a message suggests a real emergency, the simulation stops and shows: *"This is a practice tool and cannot help. If someone is in danger, call 112."* A fixed list of phrases per language is checked first, then the Listener's `real_emergency` event.
+**Safety stop.** If a message suggests a real emergency, the simulation stops and shows: *"This is a practice tool and cannot help. If someone is in danger, call 112."* A fixed list of phrases per language is checked first, then the Listener's `real_emergency` event. The Listener is asked for this and for `abusive_language` on every visit, whatever the scenario lists. The words of an emergency are not kept, only that there was one, and nobody is told.
+
+**Abuse.** The person reacts to the first two turns with it. The third stops the visit. They need not follow each other. If a trainer set the visit, they are told that it stopped, and not what was said.
 
 ---
 
@@ -1176,13 +1196,13 @@ Y = yes. O = own only. B = own batches. C = with the trainee's consent. T = time
 | Speech output fails | Text continues | Next voice source |
 | Server slept with work waiting | Debrief appears a little late | On waking, overdue jobs run first |
 | Connection lost | "Reconnecting", message kept on the device | Sent once on return, same turn ID |
-| Device moved | "You continued on another device" | Conversation cleared here |
+| Device moved | "This visit moved to another device at 4:32" | Conversation cleared here |
 | Server asleep | Landing works; "Waking up, about a minute" | Health request sent on page load |
 | Database unavailable | "We can't save right now" | No turn accepted; nothing pretended |
 | 3D fails or is slow | Still pictures | Level lowered and remembered |
 | Camera fails | Buttons still work; supervised session offered | Recorded as "camera unavailable", not a signal |
 | Two people edit one draft | "Changed by (name). Compare." | Second save refused |
-| Scenario suspended mid-attempt | A notice; may finish | Attempt marked |
+| Scenario suspended mid-attempt | Nothing during the visit; may finish. The feedback says so afterwards | Attempt marked |
 | Copilot stuck | "I couldn't find the button. Here is what I finished." | Run ends, steps listed |
 
 **Error format** everywhere: `code`, `message` in the user's language, `retry` yes or no, `requestId`, optional `details`.
@@ -1263,7 +1283,7 @@ The build fails if page size limits are exceeded. These are targets until measur
 | `AI_FOR_PEOPLE` | Providers that may get a person's words. Default: groq |
 | `AI_KEY_*`, `AI_LIMIT_*` | Keys and daily limits per provider |
 | `STT_CHAIN`, `TTS_CHAIN` | Speech order, per language |
-| `DEMO_ENABLED`, `DEMO_DAILY_LIMIT` | Public demo |
+| `DEMO_ENABLED`, `DEMO_DAILY_LIMIT` | Public demo, and how many visits of guests may use an AI in a day. Coming in to look around is counted apart, and is not closed by it |
 | `LOG_LEVEL` | Logging |
 
 Missing or malformed settings stop the server at start, with the setting's name.

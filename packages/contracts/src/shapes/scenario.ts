@@ -72,8 +72,11 @@ export const ScenarioWords = z.strictObject({
   briefing: long,
   contentNote: short,
   characters: keyed(z.strictObject({ name: words(LIMITS.name).optional(), persona: long })),
-  /** "tell" is what he may show without giving the fact away. */
-  facts: keyed(z.strictObject({ fact: short, tell: short })),
+  /**
+   * "tell" is what he may show without giving the fact away. "said" is what is said when the fact comes out and no reply
+   * of an AI can be used. Until then it is as secret as the fact.
+   */
+  facts: keyed(z.strictObject({ fact: short, tell: short, said: short })),
   stages: keyed(
     z.strictObject({
       name: words(LIMITS.name).optional(),
@@ -199,7 +202,13 @@ export const Scenario = z.strictObject({
   title: text(LIMITS.name),
   author: Ref,
   safetyCritical: z.boolean(),
-  versions: z.array(z.strictObject({ n: versionNumber, status: VersionStatus, updated: At })),
+  versions: z.array(
+    z.strictObject({
+      ...{ n: versionNumber, status: VersionStatus, updated: At },
+      /** The caller is a trainer and counts as its author: they made it, or it is a draft and its author has left. */
+      mine: z.boolean(),
+    }),
+  ),
   live: versionNumber.optional(),
 });
 export type Scenario = z.infer<typeof Scenario>;
@@ -228,6 +237,10 @@ export const Version = z.strictObject({
   n: versionNumber,
   rev,
   status: VersionStatus,
+  /** Who made this version. Whoever began the scenario may be somebody else. */
+  author: Ref.optional(),
+  /** The caller wrote a part of it, so they may not approve it. */
+  wrote: z.literal(true).optional(),
   content: ScenarioContent,
   fingerprint: z.string().optional(),
   findings: z.array(Finding),
@@ -261,6 +274,8 @@ export const SaveVersion = z.strictObject({ rev, content: ScenarioContent });
 const note = words(LIMITS.note);
 export const SubmitVersion = z.strictObject({ note: note.optional() });
 export const DecideVersion = z.strictObject({
+  /** What was read. If the version has changed since, nothing is decided. */
+  rev,
   decision: Decision,
   reason: note,
   languages: z.array(Language).max(LIMITS.languages),

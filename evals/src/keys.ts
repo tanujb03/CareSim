@@ -1,4 +1,5 @@
-// The keys of outside services on Tanuj's own computer, for tools and AI tests. On a server they come from its settings.
+// The keys of outside services, for tools and AI tests. On Tanuj's own computer Windows keeps them. Elsewhere they come
+// from the environment, under the same names as on a server.
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -23,4 +24,22 @@ export function readKey(file: string): string {
   const key = run.stdout?.trim();
   if (run.status !== 0 || !key) throw new Error('Windows could not open the key. Only the account that saved it can.');
   return key;
+}
+
+/**
+ * The key for an AI test: AI_KEY_GROQ or AI_KEY_GEMINI from the environment, and otherwise the file. Where both are
+ * missing, the error names the two places and nothing that was found in them.
+ */
+export function keyFor(
+  service: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+  fromFile: (file: string) => string = readKey,
+): string {
+  const name = `AI_KEY_${service.toUpperCase()}`;
+  const given = env[name]?.trim();
+  if (given) return given;
+  const file = keyFile(service);
+  if (fromFile === readKey && !existsSync(file))
+    throw new Error(`There is no key. It belongs in ${name}, or in ${file}.`);
+  return fromFile(file);
 }

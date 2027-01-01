@@ -166,9 +166,12 @@
   }
   .bars li {
     display: grid;
-    grid-template-columns: minmax(var(--bar-name), 1.3fr) 2fr var(--bar-value);
+    grid-template-columns: minmax(var(--bar-name), 1.3fr) 2fr minmax(var(--bar-value), 1.3fr);
     gap: var(--bars-gap);
     align-items: center;
+  }
+  .bars .btn {
+    text-align: left;
   }
   .bars .track {
     display: flex;
@@ -191,11 +194,7 @@
   }
   @media (max-width: 480px) {
     .bars li {
-      grid-template-columns: 1fr var(--bar-value);
-    }
-    .bars .track {
-      grid-row: 2;
-      grid-column: 1 / -1;
+      grid-template-columns: 1fr;
     }
   }
   .key {

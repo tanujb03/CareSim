@@ -33,7 +33,8 @@
   }
   .garland path.is-drawing {
     stroke-dasharray: 1;
-    animation: draw calc(var(--turns) * var(--flower-time)) linear backwards;
+    /* A long garland is drawn as fast as one of twelve. */
+    animation: draw calc(min(var(--turns), 12) * var(--flower-time)) linear backwards;
   }
   @keyframes draw {
     from {
@@ -48,17 +49,19 @@
     justify-items: center;
     gap: var(--rule-1);
   }
-  .garland button {
+  .garland :is(button, .look) {
     appearance: none;
     border: 0;
     background: none;
     padding: 0;
     width: var(--flower-step);
     height: var(--flower-press);
-    cursor: pointer;
     border-radius: var(--switch-h);
     display: grid;
     place-items: center;
+  }
+  .garland button {
+    cursor: pointer;
   }
   .flower {
     width: var(--flower-bloom);
@@ -108,6 +111,19 @@
     display: grid;
     gap: var(--space-2);
   }
+  /* The two threads draw together. At the turn that mattered they part. */
+  .path-not-taken .garland {
+    --flower-time: calc(var(--part-time) * 0.6 / min(var(--turns), 12));
+  }
+  .path-not-taken .garland--pale {
+    animation: part var(--part-time) var(--ease-rest) backwards;
+  }
+  @keyframes part {
+    0%,
+    60% {
+      translate: 0 var(--apart, 0);
+    }
+  }
   .path-not-taken p {
     margin: 0;
     max-width: var(--width-text);
@@ -127,6 +143,12 @@
     gap: var(--said-gap);
     margin: 0;
   }
+  /* A phone at 200%: the words stand below their name. */
+  @media (max-width: 240px) {
+    .said {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   .said dt {
     font: var(--text-small);
     font-weight: 650;
@@ -135,6 +157,9 @@
   }
   .said dd {
     margin: 0;
+  }
+  .said .todo {
+    padding-top: var(--rule-2);
   }
   /* A marigold pen on paper. */
   .better {
@@ -166,13 +191,20 @@
     color: inherit;
     text-decoration: none;
   }
+  /* A phone at 200%: the words stand below the door. */
+  @media (max-width: 240px) {
+    .door {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   .door .what {
+    overflow-wrap: anywhere;
     padding-bottom: var(--cue-gap);
     display: grid;
     gap: var(--space-2);
     justify-items: start;
   }
-  .door :is(h3, p) {
+  .door :is(h2, p) {
     margin: 0;
   }
   .door .clay {
@@ -193,6 +225,16 @@
   .door:active .swing,
   .door.is-opening .swing {
     background-position-x: 100%;
+  }
+  /* One row of a list of visits. Open: ajar, as the fifth of the eight pictures. */
+  .small-door {
+    flex: none;
+    width: var(--space-12);
+    aspect-ratio: 240 / 340;
+    background-image: url("../../assets/clay/door-shut.webp");
+  }
+  .small-door--open {
+    background: url("../../assets/clay/strip-door.webp") calc(400% / 7) 0 / 800% 100% no-repeat;
   }
   .door-light {
     position: fixed;

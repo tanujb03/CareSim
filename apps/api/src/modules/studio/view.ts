@@ -4,6 +4,7 @@ import type { ScopedDocs, VersionDoc } from '../../data/collections.ts';
 import { scoped } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
 import type { Session } from '../../http/session.ts';
+import { createAuthors, hasWritten } from './authors.ts';
 import { withoutHiddenFacts } from './hide.ts';
 
 type ScenarioDoc = ScopedDocs['scenarios'];
@@ -26,7 +27,8 @@ export function liveOf(versions: ScenarioDoc['versions']): number | undefined {
 }
 
 export function createViews(db: Db) {
-  const [scopes, memberships] = [createScopes(db), scoped(db, 'memberships')];
+  const [scopes, memberships, stored] = [createScopes(db), scoped(db, 'memberships'), scoped(db, 'scenarioVersions')];
+  const authorOf = createAuthors(db);
 
   /** People as this centre knows them. Somebody it has no entry for, such as a guest, has no name. */
   async function refs(caller: Session, userIds: readonly string[], instead: string) {
@@ -39,11 +41,21 @@ export function createViews(db: Db) {
     async scenarios(caller: Session, docs: readonly ScenarioDoc[]): Promise<Scenario[]> {
       const authors = docs.map(({ authorId }) => authorId);
       const ref = await refs(caller, authors, docs[0]?._id ?? '');
+      // The scenario knows the numbers of its versions, but not who made each. Only a trainer can be an author.
+      const ask = { scenarioId: { $in: docs.map(({ _id }) => _id) } };
+      const written = caller.roles.includes('trainer')
+        ? await stored.some(scopes.centre(caller), ask, ['scenarioId', 'n', 'authorId', 'status', 'guestVisit'])
+        : [];
+      const isMine = await authorOf(caller, written);
+      const mine = new Set(written.filter(isMine).map(({ scenarioId, n }) => `${scenarioId} ${n}`));
       return docs.map(({ _id, title, authorId, safetyCritical, versions }) => {
         const live = liveOf(versions);
         return {
           ...{ id: _id, title, author: ref(authorId), safetyCritical },
-          versions: versions.map(({ n, status, updated }) => ({ n, status, updated: updated.toISOString() })),
+          versions: versions.map(({ n, status, updated }) => ({
+            ...{ n, status, updated: updated.toISOString() },
+            mine: mine.has(`${_id} ${n}`),
+          })),
           ...(live === undefined ? {} : { live }),
         };
       });
@@ -51,14 +63,12 @@ export function createViews(db: Db) {
 
     async version(caller: Session, doc: VersionDoc): Promise<Version> {
       const { _id, scenarioId, n, rev, status, content, fingerprint, findings, decisions, languages } = doc;
-      const { findingsAre, note, pausedBecause } = doc;
-      const ref = await refs(
-        caller,
-        decisions.map(({ by }) => by),
-        _id,
-      );
+      const { findingsAre, note, pausedBecause, authorId } = doc;
+      const ref = await refs(caller, [authorId, ...decisions.map(({ by }) => by)], _id);
       const version = {
         ...{ id: _id, scenarioId, n, rev, status, content, findings, languages },
+        author: ref(authorId),
+        ...(hasWritten(caller, doc) ? { wrote: true as const } : {}),
         ...(fingerprint === undefined ? {} : { fingerprint }),
         ...(findingsAre ? { findingsAre } : {}),
         ...(note ? { note } : {}),

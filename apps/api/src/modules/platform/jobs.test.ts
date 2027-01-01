@@ -6,7 +6,7 @@ import { system } from '../../data/repository.ts';
 import { createLog } from '../../http/log.ts';
 import { newId } from '../../ids.ts';
 import { testDatabase } from '../../test/server.ts';
-import { createJobs, type JobKinds, type JobWork } from './jobs.ts';
+import { createJobs, createQueue, type JobKinds, type JobWork } from './jobs.ts';
 
 const { db, client, close } = await testDatabase();
 const START = new Date('2026-12-24T10:00:00Z');
@@ -14,7 +14,7 @@ const after = (seconds: number) => setNow(new Date(START.getTime() + seconds * 1
 const saved = db.collection<{ _id: string; job: string }>('jobTestEffects');
 const lines: string[] = [];
 const log = createLog('info', { write: (line) => void lines.push(line) });
-const jobsWith = (kinds: JobKinds) => createJobs({ client, db, kinds, log });
+const jobsWith = (kinds: JobKinds, atOnce = 1) => createJobs({ client, db, kinds, log, atOnce });
 const get = async (id: string) => (await system(db, 'jobs').findOne({ _id: id })) as JobDoc;
 /** Saves one line, so that a second effect would be seen. */
 const effect =
@@ -104,6 +104,60 @@ test('after a sleep, overdue jobs run first, the oldest before the others', asyn
   after(3600);
   await jobs.runDue();
   expect(order).toEqual([2, 4, 1]);
+});
+
+test('several jobs are done side by side, and one that is slow does not hold up new work', async () => {
+  let release = () => {};
+  const done: unknown[] = [];
+  const jobs = jobsWith(
+    {
+      note: async ({ payload }) => {
+        if (payload.n === 'slow')
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
+        return async () => void done.push(payload.n);
+      },
+    },
+    2,
+  );
+  const add = (n: string) => jobs.add({ _id: newId(), kind: 'note', payload: { n } });
+  await add('slow');
+  await add('first');
+  jobs.start();
+  await vi.waitFor(() => expect(done).toEqual(['first']));
+  await add('second');
+  jobs.wake();
+  await vi.waitFor(() => expect(done).toEqual(['first', 'second']));
+  release();
+  await jobs.stop();
+  expect(done).toEqual(['first', 'second', 'slow']);
+});
+
+test('a job that has failed is tried anew when somebody asks, at most once an hour', async () => {
+  let isAway = true;
+  const jobs = jobsWith({
+    x: async () => {
+      if (isAway) throw new Error('the AI is away');
+      return effect('x');
+    },
+  });
+  const queue = createQueue(db);
+  const _id = newId();
+  await jobs.add({ _id, kind: 'x', payload: {} });
+  expect(await queue.tryAnew(_id)).toBe(false); // It has not failed yet.
+  for (const seconds of [0, 10, 40, 160, 760]) {
+    after(seconds);
+    await jobs.runDue();
+  }
+  expect((await get(_id)).status).toBe('failed');
+  isAway = false;
+  after(760 + 3599);
+  expect(await queue.tryAnew(_id)).toBe(false);
+  after(760 + 3600);
+  expect(await Promise.all([queue.tryAnew(_id), queue.tryAnew(_id)])).toContain(false);
+  await jobs.runDue();
+  expect([(await get(_id)).status, await effects()]).toEqual(['done', 1]);
 });
 
 test('five workers at once do each job once', async () => {

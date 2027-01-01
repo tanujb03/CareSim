@@ -1,16 +1,30 @@
 import { type Ai, type AiSettings, createAi, type DayCount, leftOutForPeople } from '@caresim/ai';
+import { now } from './clock.ts';
 import type { CountStore } from './http/limits.ts';
 import type { Log } from './http/log.ts';
 
-const DAY = 24 * 60 * 60;
-/** Both are about what somebody says on a visit. */
-const OF_A_VISIT = ['listener', 'patient'] as const;
+const HOUR = 60 * 60;
+/** The hour that runs, and the 24 before it. */
+const HOURS = Array.from({ length: 25 }, (_, i) => i);
+/** All of them are about what somebody says on a visit. */
+const OF_A_VISIT = ['listener', 'patient', 'debrief'] as const;
 
-/** The day of a model begins with its first call. So we never count less than the service does, wherever its day begins. */
-const dayCount = (counts: CountStore): DayCount => ({
-  add: async (model) => (await counts.add('ai', model, DAY)).count,
-  read: async (model) => (await counts.read('ai', model))?.count ?? 0,
-});
+/** Every call of the last 24 hours counts, hour by hour. So we never count less than the service, wherever its day begins. */
+function dayCount(counts: CountStore): DayCount {
+  const hour = () => Math.floor(now().getTime() / (HOUR * 1000));
+  const read = async (model: string) => {
+    const newest = hour();
+    const all = await Promise.all(HOURS.map((ago) => counts.read('ai', `${model} ${newest - ago}`)));
+    return all.reduce((sum, one) => sum + (one?.count ?? 0), 0);
+  };
+  return {
+    read,
+    async add(model) {
+      await counts.add('ai', `${model} ${hour()}`, HOURS.length * HOUR);
+      return read(model);
+    },
+  };
+}
 
 type Parts = { readonly settings: AiSettings; readonly counts: CountStore; readonly log: Log; send?: typeof fetch };
 
@@ -18,7 +32,7 @@ type Parts = { readonly settings: AiSettings; readonly counts: CountStore; reado
 export function startAi({ settings, counts, log, send }: Parts): Ai {
   if (leftOutForPeople(settings, OF_A_VISIT).length > 0)
     log.server(
-      'A provider in AI_CHAIN_LISTENER or AI_CHAIN_PATIENT is not in AI_FOR_PEOPLE, and gets nothing of a visit',
+      'A provider in AI_CHAIN_LISTENER, AI_CHAIN_PATIENT or AI_CHAIN_DEBRIEF is not in AI_FOR_PEOPLE, and gets nothing of a visit',
     );
   const record: typeof log.asked = (call) => {
     log.asked(call);

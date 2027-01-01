@@ -30,7 +30,7 @@ test('INV-18 neither Render nor Vercel deploys by itself, and the workflow start
 test('every setting that render.yaml names is one that the API reads, and none has its value there', () => {
   const [render, example] = [read('render.yaml'), read('.env.example')];
   const names = all(render, /^\s*- key: (.*)$/gm);
-  expect(names).toHaveLength(7);
+  expect(names).toHaveLength(9);
   for (const name of names) expect(example).toContain(`${name}=`);
   expect(render).not.toMatch(/^\s*value:/m);
 });
@@ -44,7 +44,17 @@ test('the API does not run as root, and only what its image needs is sent to the
   const ignore = read('.dockerignore').trim().split('\n');
   expect(ignore[0]).toBe('*');
   expect(ignore.filter((line) => line.startsWith('!')).sort()).toEqual([
-    ...['!apps/api', '!package.json', '!packages', '!pnpm-lock.yaml', '!pnpm-workspace.yaml', '!tsconfig.base.json'],
+    ...[
+      '!apps/api',
+      '!content/demo',
+      '!content/frameworks',
+      '!content/scenarios',
+      '!package.json',
+      '!packages',
+      '!pnpm-lock.yaml',
+      '!pnpm-workspace.yaml',
+      '!tsconfig.base.json',
+    ],
   ]);
   expect(ignore).toContain('**/.env*');
 });

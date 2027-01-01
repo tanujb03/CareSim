@@ -17,7 +17,7 @@ export interface DialogProps {
 }
 
 interface BoxProps {
-  title: string;
+  title: ReactNode;
   says: ReactNode;
   children?: ReactNode;
   acts: ReactNode;

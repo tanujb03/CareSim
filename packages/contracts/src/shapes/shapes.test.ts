@@ -98,12 +98,25 @@ const attempt = {
   cue: 'looks_up',
   spokenTurns: 5,
   turns: [turnView],
+  description: 'He looks up.',
+  briefing: 'x',
+  opening: { text: 'कौन है?', cue: 'looks_up' },
+  scene: { room: 'bedroom', figures: ['older_man_sweater'], people: [{ id: 'joshi', name: 'जोशी जी' }] },
+};
+const moment = {
+  ...{ turn: 5, did: 'commanded', better: 'asked_permission', didText: 'You gave an order' },
+  ...{ betterText: 'If you had asked permission', trustBefore: 4, trustAfter: 2, trustCould: 5 },
 };
 const debrief = {
   status: 'ready',
   version: 1,
-  wentWell: ['You asked first'],
-  points: [{ id, turn: 5, quote: 'Chaliye', why: 'An order', better: 'क्या हम चलें?' }],
+  wentWell: [{ turn: 2, text: 'You asked first.', quote: 'kya main' }],
+  points: [
+    {
+      ...{ id, turn: 5, title: 'You gave an order', quote: 'Chaliye', why: 'It leaves no choice.' },
+      ...{ instead: 'ask before acting', better: 'क्या हम चलें?' },
+    },
+  ],
   safety: [],
   criteria: [
     {
@@ -116,9 +129,7 @@ const debrief = {
       official: true,
     },
   ],
-  pathNotTaken: {
-    moments: [{ turn: 5, did: 'commanded', better: 'asked_permission', trustBefore: 4, trustAfter: 2, trustCould: 5 }],
-  },
+  pathNotTaken: { moments: [moment] },
   missedSomething: true,
   tips: [],
   disagreements: [{ id, about: { criterionId: id }, note: 'मी आधी विचारलं होतं.' }],
@@ -205,10 +216,10 @@ const EXAMPLES: Record<keyof typeof SHAPES, [good: object, bad: object]> = {
       title: { en: 'Bath' },
       author: kavita,
       safetyCritical: false,
-      versions: [{ n: 1, status: 'published', updated: at }],
+      versions: [{ n: 1, status: 'published', updated: at, mine: true }],
       live: 1,
     },
-    { versions: [{ n: 0, status: 'published', updated: at }] },
+    { versions: [{ n: 0, status: 'published', updated: at, mine: true }] },
   ],
   Version: [
     {
@@ -239,7 +250,10 @@ const EXAMPLES: Record<keyof typeof SHAPES, [good: object, bad: object]> = {
   ],
   DraftRun: [{ id, status: 'waiting', round: 1, findings: [] }, { round: 5 }],
   LibraryItem: [
-    { scenarioId: id, title: 'स्नान', briefing: 'x', languages: ['hi'], open: true, myBest: 'good' },
+    {
+      ...{ scenarioId: id, title: 'स्नान', briefing: 'x', languages: ['hi'], open: true, myBest: 'good' },
+      ...{ people: [{ name: 'Mr. Joshi', age: 78 }], practise: ['Asks before acting'] },
+    },
     { myBest: 'best' },
   ],
   AssignmentSettings: [assignmentSettings, { limit: 21 }],
@@ -252,9 +266,6 @@ const EXAMPLES: Record<keyof typeof SHAPES, [good: object, bad: object]> = {
       ...attempt,
       deviceKey: 'k',
       deviceNo: 1,
-      briefing: 'x',
-      opening: { text: 'कौन है?', cue: 'looks_up' },
-      scene: { room: 'bedroom', figures: ['older_man_sweater'] },
     },
     { deviceNo: 0 },
   ],
@@ -301,6 +312,17 @@ const EXAMPLES: Record<keyof typeof SHAPES, [good: object, bad: object]> = {
       comments: [],
       signalCount: 0,
       versions: { scenario: 2, engine: '1' },
+      rev: 3,
+      visit: {
+        ...{ trainee: kavita, title: 'Bath', kind: 'assigned', mode: 'independent', language: 'en' },
+        ...{ status: 'debriefed', started: at, nth: 2, tries: 3, freeTries: 1 },
+      },
+      goals: [{ criterionId: id, text: 'Asks first', official: true }],
+      scores: { results: [{ criterionId: id, result: 'shown' }], by: kavita, at },
+      perhapsUnsafe: [{ turn: 2, text: 'It may hurt him.', quote: 'Hold still' }],
+      trust: [{ turn: 1, before: 3, after: 4 }],
+      garland: ['bloom'],
+      strengths: [id],
     },
     { signalCount: undefined },
   ],
@@ -388,6 +410,26 @@ test('INV-12 the AI result stays beside the trainer’s, and only there', () => 
   const takes = (source: string) =>
     SHAPES.Debrief.safeParse({ ...debrief, criteria: [{ ...criterion, source, aiResult: 'not_shown' }] }).success;
   expect([takes('trainer'), takes('ai'), takes('rule')]).toEqual([true, false, false]);
+});
+
+test('a point may have no better line, because one that does not work is left out', () => {
+  const [{ better: _, ...point }] = debrief.points as [(typeof debrief.points)[0]];
+  expect(SHAPES.Debrief.safeParse({ ...debrief, points: [point] }).success).toBe(true);
+  expect(SHAPES.Debrief.safeParse({ ...debrief, points: [{ ...point, title: undefined }] }).success).toBe(false);
+});
+
+test('a moment says how far the main ending was, or that there was no way to it any more', () => {
+  const takes = (more: object) =>
+    SHAPES.Debrief.safeParse({ ...debrief, pathNotTaken: { moments: [{ ...moment, ...more }] } }).success;
+  expect([takes({ stepsAfter: 6, stepsCould: 3 }), takes({ stepsCould: 3 }), takes({})]).toEqual([true, true, true]);
+  expect([takes({ stepsAfter: 1.5 }), takes({ stepsAfter: -1 }), takes({ stepsAfter: null })]).toEqual([
+    ...[false, false, false],
+  ]);
+});
+
+test('INV-01 a moment needs no ID of an event, because an author’s own could tell a secret', () => {
+  const { did: _, better: __, ...unnamed } = moment;
+  expect(SHAPES.Debrief.safeParse({ ...debrief, pathNotTaken: { moments: [unnamed] } }).success).toBe(true);
 });
 
 test('INV-01 a debrief says that something was missed, never what', () => {
@@ -511,8 +553,8 @@ describe('what goes together', () => {
     const facts = Array.from({ length: 11 }, (_, i) => ({ id: `f${i}`, visibility: 'hidden', guardTerms: {} }));
     expect(SaveVersion.safeParse({ rev: 1, content: { ...content, facts } }).success).toBe(false);
   });
-  test('INV-07 another device gets four fields and no conversation', () =>
-    expect(Object.keys(AttemptElsewhere.shape)).toEqual(['id', 'title', 'startedAt', 'elsewhere']));
+  test('INV-07 another device gets four fields, perhaps that it is the same browser, and no conversation', () =>
+    expect(Object.keys(AttemptElsewhere.shape)).toEqual(['id', 'title', 'startedAt', 'elsewhere', 'sameBrowser']));
   test('a page of anything', () => {
     expect(pageOf(Ref).safeParse({ items: [kavita], next: 'c' }).success).toBe(true);
     expect(pageOf(Ref).safeParse({ items: [kavita] }).success).toBe(true);

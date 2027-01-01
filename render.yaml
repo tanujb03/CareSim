@@ -30,3 +30,8 @@ services:
       # The same value as in Vercel.
       - key: EDGE_SECRET
         sync: false
+      # The public demo. Above this number of visits in a day, the first page goes on without the API.
+      - key: DEMO_ENABLED
+        sync: false
+      - key: DEMO_DAILY_LIMIT
+        sync: false

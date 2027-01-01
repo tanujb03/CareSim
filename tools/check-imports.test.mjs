@@ -29,6 +29,12 @@ describe.each(CASES)('%s', (folder, allowed, forbidden) => {
   });
 });
 
+test('evals may import the practice module of the API, and nothing else of it', () => {
+  expect(why('evals/src/a.ts', "import { x } from '@caresim/api/practice';")).toEqual([]);
+  expect(why('evals/src/a.ts', "import { x } from '@caresim/api/identity';")).toHaveLength(1);
+  expect(why('packages/ai/src/a.ts', "import { x } from '@caresim/api/practice';")).toHaveLength(1);
+});
+
 test('tests may import anything, so they have no forbidden case', () => {
   expect(why('tests/src/a.ts', "import { x } from '@caresim/web'; import y from '../../apps/api/src/app.ts';")).toEqual(
     [],

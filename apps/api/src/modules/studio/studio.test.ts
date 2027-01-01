@@ -19,8 +19,11 @@ afterAll(async () => {
 });
 
 const TITLE = { en: 'The bath', mr: 'आंघोळ' };
-const confirmed = (phone: Phone, act: string, { id, n }: { id: string; n: number }, body?: unknown) =>
-  phone.confirmed(`versions.${act}` as 'versions.publish', id, body, {}, n);
+const confirmed = async (phone: Phone, act: string, { id, n }: { id: string; n: number }, body?: object) => {
+  // Whoever decides has just read it.
+  const read = act === 'decide' ? { rev: (await phone.get(`/scenarios/${id}/versions/${n}`)).answer.rev } : undefined;
+  return phone.confirmed(`versions.${act}` as 'versions.publish', id, read ? { ...read, ...body } : body, {}, n);
+};
 const auditOf = (id: string) => db.collection<AuditDoc>('audit').find({ 'target.id': id }).sort({ _id: 1 }).toArray();
 const versionsOf = (scenarioId: string) =>
   db.collection<VersionDoc>('scenarioVersions').find({ scenarioId }).sort({ n: 1 }).toArray();
@@ -61,7 +64,7 @@ describe('the life of a scenario, as the pages call it', () => {
     const id = newId();
     const made = await trainer.phone.post('/scenarios', { id, title: TITLE });
     expect([made.status, made.answer.title, made.answer.author.name]).toEqual([201, TITLE, 'Kavita Deshmukh']);
-    expect(made.answer.versions).toEqual([{ n: 1, status: 'draft', updated: expect.any(String) }]);
+    expect(made.answer.versions).toEqual([{ n: 1, status: 'draft', updated: expect.any(String), mine: true }]);
     expect(made.answer.live).toBeUndefined();
     // The same request again gives the first result, and one scenario.
     const again = await trainer.phone.post('/scenarios', { id, title: TITLE });

@@ -2,6 +2,7 @@ export * from './changes.ts';
 export * from './consents.ts';
 export * from './copilot.ts';
 export * from './errors.ts';
+export * from './feedback/index.ts';
 export * from './languages.ts';
 export * from './listening/index.ts';
 export * from './load.ts';

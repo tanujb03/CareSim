@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@caresim/ai": "workspace:*",
+    "@caresim/api": "workspace:*",
     "@caresim/contracts": "workspace:*",
     "@caresim/engine": "workspace:*",
     "zod": "catalog:"

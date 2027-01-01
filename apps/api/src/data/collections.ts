@@ -2,15 +2,18 @@ import type {
   AssignmentSettings,
   AttemptSummary,
   CentreRole,
+  Debrief,
   Framework,
   Goal,
+  MoveAttempt,
   Purpose,
   ScenarioContent,
   Settings,
+  Signal,
   TurnInput,
   Version,
 } from '@caresim/contracts';
-import type { PlayedEvent, RuleRun, State } from '@caresim/engine';
+import type { Moment, PlayedEvent, RuleResult, RuleRun, State } from '@caresim/engine';
 import type { MessageKind } from '@caresim/lang';
 import type { LimitDoc } from '../http/limits.ts';
 import type { Session } from '../http/session.ts';
@@ -107,11 +110,18 @@ export type DeviceDoc = {
   hash: string;
   /** What makes the key impossible to guess. Without the server's own key it says nothing about it. */
   chance: string;
-  /** The sign-in that got the key. */
+  /** The sign-in that got the key: a tab that was closed by accident is told apart from another phone by it. */
   signInId: string;
+  /** Since when it is the active one, and after which turn. */
+  since: Date;
+  turn: number;
 };
+/** A fact about a visit, never a score (SDD 11.4). S5-05 adds the others. */
+export type SignalDoc = OfAttempt & Pick<Signal, 'kind' | 'count' | 'turn'> & { at: Date; reason?: MoveReason };
+export type MoveReason = MoveAttempt['reason'];
 /** Who works on a turn now, and until when nobody else may (SDD 9.1). */
-export type ClaimDoc = { token: string; turnId: string; until: Date };
+/** `device`: the number of the key it was claimed with. The same browser may have a newer one meanwhile (SDD 9.3). */
+export type ClaimDoc = { token: string; turnId: string; until: Date; device: number };
 /** How trust moved in one turn, or a knot where something unsafe happened (SDD 12.7). */
 export type Flower = AttemptSummary['garland'][number];
 /**
@@ -134,9 +144,11 @@ export type TurnDoc = OfAttempt &
     flower: Flower;
     /** The visit was over with this turn. */
     closes: boolean;
+    /** The visit stopped by itself (SDD 18). After "emergency" there is no `text`: what was said is not kept. */
+    stop?: 'emergency' | 'abuse';
     cue: string;
     /** `prepared`: one of the scenario's own lines, because no AI could answer. Missing for a turn without words. */
-    reply?: { text: string; language: string; prepared: boolean };
+    reply?: { text: string; language: string; prepared: boolean; by?: string };
   };
 export type AttemptDoc = CentreDoc & {
   traineeId: string;
@@ -156,6 +168,8 @@ export type AttemptDoc = CentreDoc & {
   spokenTurns: number;
   /** One flower for each saved turn. */
   garland: Flower[];
+  /** What the trainer asked for. */
+  camera: AssignmentSettings['camera'];
   /** The visit was set with a start photo, so no turn is taken before there is one. */
   needsPhoto?: boolean;
   state: State;
@@ -165,6 +179,10 @@ export type AttemptDoc = CentreDoc & {
   claim?: ClaimDoc;
   /** Free practice is the trainee's own, until they share it. */
   shared: boolean;
+  /** One in ten, drawn by the server: the trainer scores it before they see what the AI thinks. No trainee is told. */
+  scoresFirst?: 'waiting' | 'given';
+  /** Another value with each step of a review and each disagreement, so that two of them never pass each other. */
+  reviewChange?: string;
   status: 'active' | 'paused' | 'completed' | 'debriefed' | 'reviewed' | 'abandoned' | 'stopped';
   /** The last turn, or the start before the first. Idle time is counted from here (SDD 5.3), in time.ts. */
   lastTurnAt: Date;
@@ -235,6 +253,59 @@ export type CopilotRunDoc = Doc & {
   /** The last question of the browser and what it was told, for when the same is sent again. */
   last?: { key: string; event: string; data: Record<string, unknown> };
 };
+/** One thing that happened on a visit. Its sentence is made when it is read, from what the author wrote about its rules. */
+export type Happened = {
+  turn: number;
+  event: string;
+  /** Exact words of the trainee. Missing for what was done without words. */
+  quote?: string;
+  rules: readonly string[];
+  /** For a mistake: what would have been better, the best first. */
+  better?: readonly string[];
+};
+/** What the rules alone say about a visit (SDD 11.1, steps 1 and 3). */
+export type RulesPart = {
+  engine: string;
+  goals: readonly RuleResult[];
+  /**
+   * The same without what would tell a fact that they never heard, such as an event called "said that he fell". Only where
+   * there is such an event. The first is the true one, and for the trainer's evidence.
+   */
+  goalsToTell?: readonly RuleResult[];
+  wentWell: readonly Happened[];
+  points: readonly (Happened & { id: string; quote: string })[];
+  safety: readonly Happened[];
+  /** Unsafe, and heard only uncertainly. For the trainer alone, and never lost (INV-13). */
+  perhapsUnsafe?: readonly Happened[];
+  missedSomething: boolean;
+  /** Missing if nothing true can be said about it. */
+  path?: { moments: readonly Moment[] } | { nothingBetter: true };
+};
+/**
+ * Feedback on one visit. The two parts are saved one after the other, each of them once: neither the other part, nor the
+ * trainee, nor a trainer ever changes one (INV-12). It holds IDs and quotes, and sentences only where an AI wrote them.
+ */
+export type DebriefDoc = OfAttempt & {
+  version: number;
+  byRules?: RulesPart;
+  byAi?: AiPart;
+  /** How many calls the AI part has taken so far, counted anew when somebody asks for it an hour later. */
+  aiCalls?: number;
+  selfRating?: { answer: number; note?: string };
+  disagreements: readonly { id: string; about: { criterionId: string } | { pointId: string }; note: string }[];
+};
+/** What an AI has added (SDD 11.1, step 2). */
+export type AiPart = {
+  /** Of the prompt, and who answered. Nothing if no AI was needed. */
+  prompt?: string;
+  model?: string;
+  goals: readonly (Omit<RuleResult, 'evidence'> & { evidence: readonly { turn: number; quote: string }[] })[];
+  /** `better`: the event that was missing. Its words are ours, and only `why` is the AI's. */
+  points: readonly { id: string; turn: number; quote: string; why: string; better: string }[];
+  /** Lines that are proven to work, by the ID of the point. */
+  lines: Readonly<Record<string, string>>;
+};
+
 export type JobDoc = Doc & {
   kind: string;
   payload: Record<string, unknown>;
@@ -274,12 +345,16 @@ export type UserDoc = Doc & {
   consentChange?: string;
   /** Belongs to the platform, not to a centre. */
   operator?: boolean;
+  /** One of the made-up people whom guests look around as. Nobody can ever sign in as them (SDD 17.1). */
+  madeUp?: true;
   /**
    * A one-time code from "pnpm operator", for people whom no centre can help. Only its Argon2id hash, because the script
    * does not know the keys of the server. While it waits, nothing else sets a secret.
    */
   recovery?: { hash: string; until: Date };
 };
+/** Whom a guest can be (SDD 17.1). */
+export type GuestRole = Extract<CentreRole, 'trainee' | 'trainer' | 'reviewer' | 'manager'>;
 export type SessionDoc = Doc & {
   tokenHash: string;
   userId: string;
@@ -293,6 +368,18 @@ export type SessionDoc = Doc & {
   createdAt: Date;
   lastSeenAt: Date;
   expiresAt: Date;
+  /** Somebody who only looks around. The ID of this sign-in is their visit's ID (INV-22). `userId`: whom they are now. */
+  guest?: {
+    role: GuestRole;
+    /** Theirs alone. The person whom they are for now keeps their own. */
+    settings?: Partial<Settings>;
+    /** What there is to look at was made for them. */
+    hasOwnThings?: boolean;
+    /** Visits begun so far, also those that somebody tries as a trainer. */
+    visits?: number;
+    /** As in a user. */
+    consentChange?: string;
+  };
 };
 /** One click of one person, for one exact action (API 2.4). `_id` is the keyed hash of the code. */
 export type ConfirmationDoc = Doc & {
@@ -363,6 +450,33 @@ export type CentreSettings = {
   independentLimit: number;
 };
 
+type Result = Debrief['criteria'][number]['result'];
+/**
+ * One thing that a trainer did in the review of a visit. It is only ever added, and never changed (INV-12). So the first
+ * result, every changed one and whoever changed it can always be read. After "complete" nothing is added.
+ */
+export type ReviewDoc = OfAttempt & { by: string; createdAt: Date; did: ReviewStep };
+export type ReviewStep =
+  | {
+      kind: 'opened';
+      /** How much of the results was there: `revOf` in modules/review. */
+      read: number;
+    }
+  | { kind: 'scores'; results: { criterionId: string; result: Result }[] }
+  | {
+      kind: 'override';
+      /** Counted from 1 in each visit, so that the last one is known for certain. */
+      no: number;
+      criterionId: string;
+      /** The first result, of the rules or an AI. Missing: nobody had judged this goal. */
+      first?: Result;
+      result: Result;
+      reason: string;
+      evidence: number[];
+    }
+  | { kind: 'comment'; text: string; turn?: number }
+  | { kind: 'complete'; strengths: string[]; read: number };
+
 /** What is reached with a scope. */
 export type ScopedDocs = {
   memberships: MembershipDoc;
@@ -373,9 +487,9 @@ export type ScopedDocs = {
   assignments: AssignmentDoc;
   attempts: AttemptDoc;
   turns: TurnDoc;
-  debriefs: OfAttempt & { version: number };
-  reviews: OfAttempt & { createdAt: Date };
-  signals: OfAttempt & { kind: string };
+  debriefs: DebriefDoc;
+  reviews: ReviewDoc;
+  signals: SignalDoc;
   photos: OfAttempt & { deleteBy: Date };
   grants: GrantDoc;
   audit: AuditDoc;
@@ -423,7 +537,7 @@ export const RULES = {
   // The whole centre only to ask whether a scenario is still in use.
   assignments: { ofCentre: true, reach: { batch: 'batchId', centre: 'all' } },
   // A whole batch only to see where everybody is with a visit that was set for it. Who reads what was said is decided
-  // by the scope "attempt". S3-10 decides anew before it uses this for the contents of attempts.
+  // by the scope "attempt". The numbers of a batch take only the goals from there.
   attempts: { ofCentre: true, reach: { self: 'traineeId', attempt: '_id', batch: 'batchId' } },
   turns: { ofCentre: true, reach: { attempt: 'attemptId' } },
   debriefs: { ofCentre: true, reach: { attempt: 'attemptId' } },

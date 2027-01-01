@@ -18,27 +18,45 @@ export const CriterionResult = z
     text: line,
     result: Result,
     source: z.enum(['rule', 'ai', 'trainer']),
-    evidence: z.array(z.strictObject({ turn, quote: line })),
+    /** Without a quote: something done without words, such as sitting down. */
+    evidence: z.array(z.strictObject({ turn, quote: line.optional() })),
     certainty: z.enum(['clear', 'uncertain']),
     official: z.boolean(),
     /** The original AI result, kept beside the trainer's (INV-12). */
     aiResult: Result.optional(),
+    /** Why the trainer gave another one. The trainee reads it too. */
+    reason: line.optional(),
   })
-  .refine((c) => c.aiResult === undefined || c.source === 'trainer', {
+  .refine((c) => (c.aiResult === undefined && c.reason === undefined) || c.source === 'trainer', {
     error: 'Only beside a result from a trainer',
     path: ['aiResult'],
   });
 
-const Point = z.strictObject({ id: Id, turn, quote: line, why: line, better: line });
-const trust = z.int().min(0).max(LIMITS.varMax);
+/** Something to work on. `title`: "You gave an order". */
+const Point = z.strictObject({
+  ...{ id: Id, turn, title: line, quote: line, why: line },
+  /** What to do in its place, such as "ask before acting". */
+  instead: line.optional(),
+  /** A line to say, if there is one that is proven to work (SDD 10.3). */
+  better: line.optional(),
+});
+const WentWell = z.strictObject({ turn, text: line, quote: line.optional() });
+export const trust = z.int().min(0).max(LIMITS.varMax);
 /** SDD 12.4: "Trust fell from 4 to 2. If you had asked permission, it would have risen to 5." */
 const Moment = z.strictObject({
   turn,
-  did: key,
-  better: key,
+  /** Only for events of the library. The ID of an author's own could tell a hidden fact (INV-01). */
+  did: key.optional(),
+  better: key.optional(),
   trustBefore: trust,
   trustAfter: trust,
   trustCould: trust,
+  /** In words: "You gave an order", "If you had asked permission". */
+  didText: line,
+  betterText: line.optional(),
+  /** How many good steps the main ending is away. Missing: there is no way to it any more. */
+  stepsAfter: count.optional(),
+  stepsCould: count.optional(),
 });
 const about = z.union([z.strictObject({ criterionId: Id }), z.strictObject({ pointId: Id })]);
 const note = words(LIMITS.note);
@@ -49,7 +67,11 @@ export const Debrief = z.strictObject({
   status: z.enum(['preparing', 'ready', 'partial']),
   version: count,
   selfRating: SelfRating.optional(),
-  wentWell: z.array(line),
+  /** Its scenario is paused now, which says nothing about when the visit was. */
+  contentSuspended: z.literal(true).optional(),
+  /** Nobody said a word on the visit, so there is nothing to judge. */
+  nothingSaid: z.literal(true).optional(),
+  wentWell: z.array(WentWell).max(3),
   points: z.array(Point).max(3),
   safety: z.array(z.strictObject({ turn, quote: line.optional(), text: line })),
   criteria: z.array(CriterionResult),

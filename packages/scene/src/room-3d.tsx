@@ -61,6 +61,8 @@ export interface Room3DProps {
   onLevel?: ((level: Level) => void) | undefined;
   /** You have come down to his level (design 12.2). */
   beside?: boolean | undefined;
+  /** An upright screen shows the whole room, as a lying one does. Then you step nearer, and see him close. */
+  whole?: boolean | undefined;
   /** Somebody speaks: nothing in the room moves then, except himself. */
   speaking?: boolean | undefined;
   /** For pictures: stops the clock this many ms after he began to go from one cue to the other. */
@@ -177,6 +179,7 @@ function Stage(props: Room3DProps) {
     cue,
     turn,
     beside = false,
+    whole = false,
     speaking,
     stop,
     level,
@@ -193,8 +196,8 @@ function Stage(props: Room3DProps) {
   const still = useReducedMotion();
   const sun = useRef<DirectionalLight>(null);
   const sky = useRef<HemisphereLight>(null);
-  const target = useRef({ warmth, cue, turn, beside });
-  target.current = { warmth, cue, turn, beside };
+  const target = useRef({ warmth, cue, turn, beside, whole });
+  target.current = { warmth, cue, turn, beside, whole };
   const stopped = useRef(stop);
   const hushed = useRef(speaking);
   hushed.current = speaking;
@@ -208,9 +211,11 @@ function Stage(props: Room3DProps) {
 
   const redraw = useRef(true);
   const screen = useRef(size);
+  /** 1: as far away as the whole room needs. 0: as near as a visit. */
+  const away = useRef(whole ? 1 : 0);
   useEffect(() => {
     screen.current = size;
-    frame(camera as PerspectiveCamera, size);
+    frame(camera as PerspectiveCamera, size, away.current);
     redraw.current = true;
   }, [camera, size]);
 
@@ -228,6 +233,8 @@ function Stage(props: Room3DProps) {
     let down = asked.beside ? 1 : 0;
     let downFrom = down;
     let sank = -SITS_DOWN;
+    let awayFrom = away.current;
+    let stepped = -SITS_DOWN;
     let calm = 0;
     let second = 0;
     let drawn = 0;
@@ -251,7 +258,7 @@ function Stage(props: Room3DProps) {
       // Medium moves the camera 30 times a second. He himself always follows every picture.
       if (high || redraw.current || now - aimed > 32) {
         aimed = now;
-        point(camera as PerspectiveCamera, screen.current, still ? 0.5 : shown, down);
+        point(camera as PerspectiveCamera, screen.current, still ? 0.5 : shown, down, away.current);
       }
       figure.place(noticing(withTrust(stance, shown), smooth(0.45, 1, down)), folded, camera.position, {
         blink: quiet ? 0 : blink(ms),
@@ -320,6 +327,21 @@ function Stage(props: Room3DProps) {
         asked = { ...asked, beside: next.beside };
         downFrom = down;
         sank = still ? now - SITS_DOWN : now;
+      }
+      if (next.whole !== asked.whole) {
+        if (still) {
+          draw(now);
+          fadeFromCopy(canvas);
+        }
+        asked = { ...asked, whole: next.whole };
+        awayFrom = away.current;
+        stepped = still ? now - SITS_DOWN : now;
+      }
+      const place = asked.whole ? 1 : 0;
+      if (away.current !== place) {
+        away.current = between(awayFrom, place, smooth(0, 1, (now - stepped) / SITS_DOWN));
+        frame(camera as PerspectiveCamera, screen.current, away.current);
+        redraw.current = true;
       }
       const sinks = now - sank < SITS_DOWN || down !== (asked.beside ? 1 : 0);
       if (sinks) down = between(downFrom, asked.beside ? 1 : 0, Math.min(1, (now - sank) / SITS_DOWN));

@@ -15,7 +15,7 @@ import { newId } from '../../ids.ts';
 type Parts = {
   readonly client: MongoClient;
   readonly db: Db;
-  readonly inTurn: (userId: string, session: ClientSession) => Promise<void>;
+  readonly inTurn: (caller: Session, session: ClientSession) => Promise<void>;
   readonly languageOf: (session: Session) => Promise<Language>;
 };
 
@@ -81,7 +81,7 @@ export function createConsents({ client, db, inTurn, languageOf }: Parts) {
       const asked = READY_LANGUAGES.find((ready) => ready === given.language) ?? 'en';
       const { readIn } = await consentWords(purpose, asked);
       const doc = await together(client, async (session) => {
-        await inTurn(caller.userId, session);
+        await inTurn(caller, session);
         const before = (await newest(caller, session)).get(purpose);
         if (before && counts(before)) {
           audit.nothingChanged();
@@ -100,7 +100,7 @@ export function createConsents({ client, db, inTurn, languageOf }: Parts) {
     async withdraw(caller: Session, purpose: Purpose, audit: AuditOfCall) {
       const language = await languageOf(caller);
       const doc = await together(client, async (session) => {
-        await inTurn(caller.userId, session);
+        await inTurn(caller, session);
         const open = { purpose, withdrawn: { $exists: false } };
         const ended = await consents.noteAll(scopes.self(caller), open, { withdrawn: now() }, { session });
         if (ended === 0) audit.nothingChanged();

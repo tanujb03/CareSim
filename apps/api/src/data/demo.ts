@@ -32,8 +32,8 @@ const Demo = z.strictObject({
     z.strictObject({ number: z.int(), name: z.string(), batch: z.string().optional(), lastSeenDaysAgo }),
   ),
 });
-type Demo = z.infer<typeof Demo>;
-const read = (name: string): Demo =>
+export type Demo = z.infer<typeof Demo>;
+export const readDemo = (name: string): Demo =>
   Demo.parse(JSON.parse(readFileSync(new URL(`../../../../content/demo/${name}.json`, import.meta.url), 'utf8')));
 
 const CENTRES = ['shakti', 'second-centre'];
@@ -43,30 +43,36 @@ export const KNOWN_HERE = { pin: '482915', password: 'only-on-this-computer' };
 const loginOf = (code: string, number: number) => `${code}-${String(number).padStart(4, '0')}`;
 /** Everybody whom addDemo() puts in the database: the test accounts. */
 export const demoLogins = (): string[] =>
-  CENTRES.map(read).flatMap(({ centre, staff, trainees }) => [
+  CENTRES.map(readDemo).flatMap(({ centre, staff, trainees }) => [
     ...staff.map(({ email }) => email),
     ...trainees.map(({ number }) => loginOf(centre.code, number)),
   ]);
 
 const DAY = 86_400_000;
-const KINDS = { centre: 0, user: 1, membership: 2, batch: 3 } as const;
+const KINDS = { centre: 0, user: 1, membership: 2, batch: 3, scenario: 4, version: 5 } as const;
 /** The same ID at every run, in the form of all others (UUID version 7). */
-const idOf = (centre: number, kind: keyof typeof KINDS, n = 0) =>
+export const idOf = (centre: number, kind: keyof typeof KINDS, n = 0) =>
   `0193f2a0-${String(centre).padStart(4, '0')}-7${String(KINDS[kind]).padStart(3, '0')}-8000-${String(n).padStart(12, '0')}`;
 
-type Doc = { _id: string; [field: string]: unknown };
+export type Doc = { _id: string; [field: string]: unknown };
 /** What is saved of the secrets. Whether anybody knows them is for the caller to decide. */
 export type DemoHashes = { readonly pin: string; readonly password: string };
 
-function docsOf({ centre, staff, batches, trainees }: Demo, at: number, courseId: string, hashes: DemoHashes) {
+/** Without `hashes`, nobody can sign in as any of them. */
+export function docsOf(
+  { centre, staff, batches, trainees }: Demo,
+  at: number,
+  courseId: string,
+  hashes: DemoHashes | undefined,
+) {
   const centreId = idOf(at, 'centre');
   const manager = idOf(at, 'user', 1);
   const stamp = { rev: 0, changedBy: manager, changedAt: new Date('2026-12-03T06:00:00.000Z') };
   const everyone = [
-    ...staff.map((one, i) => ({ ...one, n: i + 1, login: one.email, hash: hashes.password })),
+    ...staff.map((one, i) => ({ ...one, n: i + 1, login: one.email, hash: hashes?.password })),
     ...trainees.map((one) => ({
       ...{ ...one, n: 1000 + one.number, login: loginOf(centre.code, one.number) },
-      ...{ roles: ['trainee' as const], invited: undefined, hash: hashes.pin },
+      ...{ roles: ['trainee' as const], invited: undefined, hash: hashes?.pin },
     })),
   ];
   const userOf = (login: string) => {
@@ -80,7 +86,7 @@ function docsOf({ centre, staff, batches, trainees }: Demo, at: number, courseId
     centres: [{ _id: centreId, ...centre, ...stamp, lastNumber: Math.max(...trainees.map(({ number }) => number)) }],
     users: everyone.map(({ n, login, name, invited, hash }) => ({
       ...{ _id: idOf(at, 'user', n), login, name },
-      ...(invited ? {} : { secretHash: hash, adultConfirmedAt: stamp.changedAt }),
+      ...(invited || hash === undefined ? {} : { secretHash: hash, adultConfirmedAt: stamp.changedAt }),
     })),
     memberships: everyone.map(({ n, login, name, roles, invited, lastSeenDaysAgo: ago }) => ({
       ...{ _id: idOf(at, 'membership', n), centreId, userId: idOf(at, 'user', n), login, name, nameKey: nameKey(name) },
@@ -102,7 +108,7 @@ function docsOf({ centre, staff, batches, trainees }: Demo, at: number, courseId
 export async function addDemo(db: Db, hashes: DemoHashes): Promise<number> {
   let added = await addCourse(db);
   for (const [i, name] of CENTRES.entries()) {
-    const demo = read(name);
+    const demo = readDemo(name);
     // It may have been there already, under another ID.
     const courseId = (await db.collection<Doc>('frameworks').findOne(demo.course))?._id;
     if (courseId === undefined) throw new Error('The demo data names a course that is not in content/frameworks');

@@ -3,10 +3,12 @@ import { CopilotScreen } from '@caresim/contracts';
 import { AWAY, isOpen } from '@caresim/copilot/act';
 import { devices, expect, type Page, test } from '@playwright/test';
 import { find, look, setSpeed, take, tell } from './hand.ts';
-import { PAGES } from './pages.ts';
+import { copyScenario, PAGES } from './pages.ts';
 import { PASSWORD, signIn } from './people.ts';
+import { openBatch, openReview } from './reviews.ts';
 
 const OK = { ok: true };
+const TABLET = 'The extra tablet';
 const get = async (page: Page, path: string) => (await page.request.get(`/api/v1/${path}`)).json();
 
 test('a scripted run makes a batch and moves a trainee into it, by the control list alone', async ({ page }) => {
@@ -84,8 +86,11 @@ test('it picks a day, a choice of several and a switch, and says what it cannot 
 function privateIn(): RegExp[] {
   const folder = new URL('../../content/demo/', import.meta.url);
   type Demo = Record<'staff' | 'trainees' | 'batches', { name: string }[]> & { centre: { name: string; code: string } };
-  const all: Demo[] = readdirSync(folder).map((file) => JSON.parse(readFileSync(new URL(file, folder), 'utf8')));
-  // Those that start-api.mjs adds. "Manager 3" and its like are no names.
+  const files = readdirSync(folder).map((file) => JSON.parse(readFileSync(new URL(file, folder), 'utf8')));
+  // The prepared visits name nobody: they stand beside the two centres.
+  const all: Demo[] = files.filter((file) => 'centre' in file);
+  expect(all).toHaveLength(2);
+  // Those that start-api.mjs adds. "Manager 3", "Writer 3" and their like are no names.
   const added = readFileSync(new URL('../start-api.mjs', import.meta.url), 'utf8');
   const more = [...added.matchAll(/\['?(?:[\w@.]+', ')?([A-Z][a-z]+ [A-Z][a-z]+)', \[/g)].map(([, name]) => name ?? '');
   expect(more.length).toBeGreaterThan(15);
@@ -126,9 +131,79 @@ for (const [path, states] of Object.entries(PAGES))
       expect(seen?.text.length).toBeGreaterThan(10);
     });
 
+/** What the Copilot is given of the page: its text, and the words and values of every control. */
+async function given(page: Page) {
+  const { text = '', controls = [] } = (await look(page)) ?? {};
+  return `${text}\n${JSON.stringify(controls)}`;
+}
+
+test('INV-01: a finding on Check that names a secret never leaves for the Copilot', async ({ page }) => {
+  await copyScenario(page, 'A secret without words', 'writer', TABLET);
+  const secret = 'Meera already gave her mother one sleeping tablet an hour ago.';
+  await page.getByRole('button', { name: secret }).click();
+  await page.getByLabel('Words that give it away, English').fill('');
+  await page.getByRole('link', { name: 'Check', exact: true }).click();
+  await page.getByText('A secret has no words that give it away').first().waitFor();
+  await expect(page.getByRole('main')).toContainText(secret);
+  // Words such as "Meera" and "her" are covered as names in any case. The others would leave.
+  const seen = await given(page);
+  expect(seen).toContain('Send for review');
+  for (const words of ['an hour ago', 'sleeping', 'A secret has no words']) expect(seen).not.toContain(words);
+});
+
+test('INV-01: an author’s own name for what a trainee does never leaves Goals for the Copilot', async ({ page }) => {
+  const own = 'Spoke to her mother';
+  await copyScenario(page, 'A goal of our own', 'writer', TABLET);
+  await page.getByRole('link', { name: 'Goals', exact: true }).click();
+  const goals = page.getByRole('list', { name: 'Goals of this scenario' }).getByRole('button');
+  await goals.nth(4).click();
+  await page.getByRole('checkbox', { name: own }).waitFor();
+  // Its words are names in the scenario, so they would leave as "[name 6] [name 1]". Not even that line is there.
+  const heading = 'A trainee shows this when they…';
+  const draft = await given(page);
+  expect(draft).toContain(`${heading}\ngreet`);
+  expect(draft).not.toContain('showsOwn');
+
+  // In a live version they are lines, not boxes.
+  await page.goto('/scenarios');
+  await page.getByRole('link', { name: `Open ${TABLET}` }).click();
+  await page.getByRole('link', { name: 'Goals', exact: true }).click();
+  await goals.nth(4).click();
+  await page.getByRole('listitem').filter({ hasText: own }).waitFor();
+  expect(await given(page)).toContain(`${heading}\nJudged by`);
+});
+
+test('INV-01: the words of a goal, which may name a secret, never leave a review or a batch for the Copilot', async ({
+  page,
+}) => {
+  const goal = 'Finds out why he refuses';
+  const isKept = async () => {
+    await expect(page.locator('body')).toContainText(goal);
+    const seen = await given(page);
+    expect(seen).toContain('(private)');
+    expect(seen).not.toContain(goal);
+  };
+  await openReview(page);
+  await isKept();
+  await page.getByRole('button', { name: `Change the result of “${goal}”` }).click();
+  await page.getByRole('dialog', { name: goal }).waitFor();
+  expect(await given(page)).not.toContain(goal);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Mark as reviewed' }).click();
+  await page.getByRole('checkbox', { name: goal }).waitFor();
+  await isKept();
+
+  await openBatch(page, 'trainer');
+  await isKept();
+  await page.getByRole('button', { name: `Whose visits: ${goal}` }).click();
+  await page.getByRole('heading', { name: goal }).waitFor();
+  await isKept();
+});
+
 test('every built page is on the Copilot’s map, or it is away there', () => {
   const pages = Object.keys(PAGES);
-  for (const page of pages) expect(isOpen(page.replace('[id]', '7')), page).toBe(!AWAY.some((away) => away === page));
+  for (const page of pages)
+    expect(isOpen(page.replace('[id]', '7').replace('[n]', '1')), page).toBe(!AWAY.some((away) => away === page));
   for (const away of AWAY) expect(pages).toContain(away);
 });
 
@@ -345,6 +420,15 @@ const QUESTIONS: Record<string, { button: RegExp; open: (page: Page) => Promise<
       await page.getByLabel('Names, one on each line').fill('Rohit More');
     },
   },
+  'versions.decide': {
+    button: /^Approve version 1$/,
+    open: (page) => state(page, '/reviews/[id]/[n]', 'ready to approve'),
+  },
+  'versions.publish': {
+    button: /^Publish version 1$/,
+    open: (page) => state(page, '/scenarios/[id]/versions/[n]', 'ready to publish'),
+  },
+  'versions.suspend': { button: /^Pause it$/, open: (page) => state(page, '/scenarios', 'pausing one') },
 };
 const state = async (page: Page, path: string, name: string) => PAGES[path]?.[name]?.(page);
 

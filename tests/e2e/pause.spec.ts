@@ -47,7 +47,12 @@ const WAYS: Record<string, (page: Page) => Promise<void>> = {
   'the mouse': (page) => page.mouse.move(620, 680),
   Escape: (page) => page.keyboard.press('Escape'),
   'a letter': (page) => page.keyboard.press('q'),
-  'the wheel': (page) => page.mouse.wheel(0, 1),
+  'the wheel': async (page) => {
+    await page.mouse.wheel(0, 1);
+    await expect.poll(() => doing(page), { intervals: [20] }).not.toBe('working');
+    // The page moves by that pixel a moment later, and the sparrow stays with what it stands on.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  },
 };
 
 test('stopped at 20 random moments it does nothing more, hides nothing half done, and then goes on', async ({
@@ -59,13 +64,15 @@ test('stopped at 20 random moments it does nothing more, hides nothing half done
   let stops = 0;
   const poses = new Set<string>();
   const halves = new Set<string>();
-  while (stops < 20) {
+  // Whether one falls into the middle of the name is chance, so it goes on until one has.
+  const isEnough = () => stops >= 20 && (halves.size > 0 || stops >= 60);
+  while (!isEnough()) {
     for (const step of steps) {
       let result: Awaited<ReturnType<typeof take>> | undefined;
       const taken = take(page, step).then((end) => {
         result = end;
       });
-      while (stops < 20) {
+      while (!isEnough()) {
         await page.waitForTimeout(150 + Math.random() * 900);
         if (result) break;
         const [name, stop] = ways[stops % ways.length] ?? ways[0] ?? [];

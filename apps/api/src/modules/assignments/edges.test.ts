@@ -4,8 +4,8 @@ import type { AttemptDoc } from '../../data/collections.ts';
 import { migrate } from '../../data/migrations.ts';
 import { newId } from '../../ids.ts';
 import { centreTools } from '../../test/centre.ts';
-import { type Phone, signInServer } from '../../test/people.ts';
-import { attemptOf } from '../../test/practice.ts';
+import { type Phone, PIN, signInServer } from '../../test/people.ts';
+import { attemptOf, saveAssignment, saveVersion } from '../../test/practice.ts';
 import { testDatabase } from '../../test/server.ts';
 import { saveScenario } from '../../test/studio.ts';
 
@@ -109,9 +109,19 @@ test('a paused scenario: nobody starts, whoever is inside may finish, and the vi
   const at = version.scenarioId;
   expect((await manager.phone.confirmed('versions.suspend', at, { reason: 'A joke at turn 4' })).status).toBe(200);
   expect((await start(farhan.phone)).answer.code).toBe('SCENARIO_SUSPENDED');
-  expect((await see(farhan.phone)).status).toBe('open');
-  const device = { 'x-device-key': begun.deviceKey, 'x-device-no': String(begun.deviceNo) };
-  const finished = await asha.phone.confirmed('attempts.finish', begun.id, undefined, device);
+  // Everybody who sees the visit sees that it is paused, and nobody why: that can name a secret.
+  const [mine, theirs, all] = [await see(farhan.phone), await see(trainer.phone), await see(manager.phone)];
+  expect([mine.status, mine.paused, theirs.paused, all.paused]).toEqual(['open', true, true, true]);
+  expect(JSON.stringify([mine, theirs, all, (await start(farhan.phone)).answer])).not.toContain('joke');
+  // Whoever is inside goes on, also on another phone.
+  const second = newVisitor();
+  await second.signIn(asha.login);
+  const moved = await second.post(`/attempts/${begun.id}/device`, { secret: PIN, reason: 'battery' });
+  expect(moved.status).toBe(200);
+  const device = { 'x-device-key': moved.answer.deviceKey, 'x-device-no': String(moved.answer.deviceNo) };
+  const turn = { turnId: newId(), n: 0, text: 'May I come in?', input: 'text' };
+  expect((await second.call('POST', `/attempts/${begun.id}/turns`, turn, device)).status).toBe(200);
+  const finished = await second.confirmed('attempts.finish', begun.id, undefined, device);
   expect(finished.answer.status).toBe('completed');
   // More time is still possible. Opening again what was closed is not, until a reviewer has started it again.
   const { rev } = await see(trainer.phone);
@@ -122,7 +132,22 @@ test('a paused scenario: nobody starts, whoever is inside may finish, and the vi
   const reviewer = await staff(['reviewer'], { centreId: version.centreId });
   await reviewer.phone.confirmed('versions.restore', at, { reason: 'It is none' });
   expect((await again()).answer.status).toBe('open');
+  expect((await see(farhan.phone)).paused).toBeUndefined();
   expect((await start(farhan.phone)).status).toBe(201);
+});
+
+test('only a visit with the version that is paused says so, beside one with another version of the same scenario', async () => {
+  const { trainer, version, id, batchId } = await open();
+  const { centreId, scenarioId, n } = version;
+  const other = await saveVersion(db, centreId, { scenarioId, n: n + 1, status: 'suspended' });
+  const { _id } = await saveAssignment(db, other, { batchId });
+  const items: { id: string; paused?: true }[] = (await trainer.phone.get('/assignments')).answer.items;
+  expect(new Map(items.map((one) => [one.id, one.paused]))).toEqual(
+    new Map([
+      [id, undefined],
+      [_id, true],
+    ]),
+  );
 });
 
 test('a trainer who is removed: the visit goes with the batch to whoever takes over, and to nobody else', async () => {

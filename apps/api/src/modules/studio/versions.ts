@@ -5,12 +5,15 @@ import type { ClientSession } from 'mongodb';
 import type { z } from 'zod';
 import { now } from '../../clock.ts';
 import type { ScenarioDoc, VersionDoc } from '../../data/collections.ts';
+import { createGoalWords } from '../../data/goal-words.ts';
 import { fingerprint, scoped, together } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
 import { ApiError, wrongField } from '../../http/errors.ts';
 import type { AuditOfCall } from '../../http/router.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
+import { createAuthors, hasWritten } from './authors.ts';
+import type { RunCheck } from './checks.ts';
 import { changesBetween } from './compare.ts';
 import { contentsWithoutHiddenFacts, givesAway } from './hide.ts';
 import { type Act, LIFE, UNFINISHED, whyNot } from './life.ts';
@@ -53,11 +56,16 @@ export function summaryOf(
 }
 
 export function createVersions({ client, db, check, endPreviews }: StudioParts) {
+  const checkFor =
+    ({ guestVisit }: Session): RunCheck =>
+    (content, approved) =>
+      check(content, approved, { byGuest: guestVisit !== undefined });
   const scopes = createScopes(db);
   const [scenarios, versions] = [scoped(db, 'scenarios'), scoped(db, 'scenarioVersions')];
-  const [memberships, centres] = [scoped(db, 'memberships'), scoped(db, 'centres')];
+  const centres = scoped(db, 'centres');
+  const goalWords = createGoalWords(db);
   const [assignments, goals, frameworks] = [scoped(db, 'assignments'), scoped(db, 'goals'), scoped(db, 'frameworks')];
-  const views = createViews(db);
+  const [views, authorOf] = [createViews(db), createAuthors(db)];
 
   async function find(caller: Session, scenarioId: string, n: number, session?: ClientSession): Promise<Found> {
     const [scope, options] = [scopes.centre(caller), session ? { session } : {}];
@@ -71,18 +79,9 @@ export function createVersions({ client, db, check, endPreviews }: StudioParts) 
   async function mustBeAllowed(caller: Session, act: Act, { scenario, version }: Found, session?: ClientSession) {
     // The prepared demo is read-only for a guest (SDD 17.1).
     if (scenario.guestVisit !== caller.guestVisit) throw new ApiError('FORBIDDEN');
-    const { status, authorId, writerIds } = version;
-    // The draft of somebody who has left would otherwise stay for ever, and block every new one. Nothing else of theirs
-    // needs anybody: a reviewer or a manager can pause it, and a manager can retire it.
-    const works = { userId: authorId, status: 'active', roles: 'trainer' } as const;
-    const isLeft = async () =>
-      status === 'draft' &&
-      !(await memberships.find(scopes.centre(caller), works, session ? { session } : {})) &&
-      !caller.guestVisit;
-    const isAuthor = authorId === caller.userId || (await isLeft());
-    // One guest plays every role in turn. Only there may they judge their own (SDD 17.1).
-    const hasWritten = caller.guestVisit === undefined && writerIds.includes(caller.userId);
-    const why = whyNot(act, status, { roles: caller.roles, isAuthor, hasWritten });
+    const { status } = version;
+    const isAuthor = (await authorOf(caller, [version], session ? { session } : {}))(version);
+    const why = whyNot(act, status, { roles: caller.roles, isAuthor, hasWritten: hasWritten(caller, version) });
     if (why) throw new ApiError(why, why === 'INVALID_STATE' ? { details: { status } } : {});
   }
 
@@ -178,21 +177,6 @@ export function createVersions({ client, db, check, endPreviews }: StudioParts) 
     if (lost !== -1) throw wrongField(`content.criteria.${lost}.id`, 'unknown');
   }
 
-  /** As the newer version words them. A published one keeps the words it was published with (API 4.3). */
-  async function wordingOfGoals(caller: Session, both: readonly VersionDoc[]): Promise<Map<string, string>> {
-    const ids = both.flatMap(({ content }) => content.criteria.map(({ id }) => id));
-    const own = await goals.list(scopes.centre(caller), { _id: { $in: ids } });
-    const courses = await frameworks.list(scopes.platform(caller), { 'units.criteria.id': { $in: ids } });
-    const official = courses.flatMap(({ units }) => units.flatMap(({ criteria }) => criteria));
-    return new Map([
-      ...official.map(({ id, text }) => [id, text] as const),
-      ...own.map(({ _id, text }) => [_id, text.en] as const),
-      ...both.flatMap(({ goalWording = {} }) =>
-        Object.entries(goalWording).map(([id, text]) => [id, text.en] as const),
-      ),
-    ]);
-  }
-
   return {
     get: async (caller: Session, id: string, n: number): Promise<Version> =>
       views.version(caller, (await find(caller, id, n)).version),
@@ -204,7 +188,7 @@ export function createVersions({ client, db, check, endPreviews }: StudioParts) 
         ? [older.content, newer.content]
         : contentsWithoutHiddenFacts([older.content, newer.content]);
       if (!before || !after) throw new ApiError('NOT_FOUND');
-      return { items: changesBetween(before, after, await wordingOfGoals(caller, [older, newer]), reader) };
+      return { items: changesBetween(before, after, await goalWords(caller, [older, newer]), reader) };
     },
 
     /** Those that are open to trainees now, and name one of these goals. */
@@ -268,7 +252,7 @@ export function createVersions({ client, db, check, endPreviews }: StudioParts) 
     /** The whole walk, in the languages that are switched on. Nothing is saved. */
     async check(caller: Session, id: string, n: number): Promise<CheckReport> {
       const { content, languages } = (await find(caller, id, n)).version;
-      return check(
+      return checkFor(caller)(
         content,
         languages.flatMap(({ language, approved }) => (approved ? [language] : [])),
       );
@@ -282,13 +266,16 @@ export function createVersions({ client, db, check, endPreviews }: StudioParts) 
         'submit',
         async ({ scenario, version: { content } }) => {
           mustBeComplete(content);
-          const report = await check(content, []);
+          const report = await checkFor(caller)(content, []);
           mustBeSound(report);
           const scope = scopes.centre(caller);
           const { trainersPublishDirectly } = await centres.get(scope, scope.centreId ?? '');
           // Taking the mark off must not take the reviewer away from a scenario that was about safety before.
           const isDirect = trainersPublishDirectly && !content.meta.safetyCritical && !scenario.wasCritical;
-          return { findings: report.findings, ready: isDirect ? await readyLanguages(content, check) : undefined };
+          return {
+            findings: report.findings,
+            ready: isDirect ? await readyLanguages(content, checkFor(caller)) : undefined,
+          };
         },
         ({ findings, ready }, stillSo) =>
           step(
@@ -313,28 +300,34 @@ export function createVersions({ client, db, check, endPreviews }: StudioParts) 
 
     /** Only a language that they have read is switched on, and only if nothing in it is missing. */
     decide: (caller: Session, id: string, n: number, given: z.infer<typeof DecideVersion>, audit: AuditOfCall) => {
-      const { decision, reason } = given;
+      const { decision, reason, rev } = given;
       const act = decision === 'approve' ? 'approve' : 'return';
       const read = act === 'approve' ? [...new Set(given.languages)] : [];
+      // It may have been sent back, changed and sent again while their page was open.
+      const mustBeWhatTheyRead = ({ version }: Found) => {
+        if (version.rev !== rev) throw new ApiError('EDIT_CONFLICT', { details: { rev: version.rev } });
+      };
       return checked(
         caller,
         [id, n],
         act,
-        async ({ version: { content } }) => {
+        async (found) => {
+          mustBeWhatTheyRead(found);
+          const { content } = found.version;
           if (act === 'return') return;
           if (read.length === 0) throw wrongField('languages', 'needed');
-          const ready = await readyLanguages(content, check);
+          const ready = await readyLanguages(content, checkFor(caller));
           const not = read.findIndex((language) => !ready.includes(language));
           if (not !== -1) throw wrongField(`languages.${not}`, 'not_ready');
         },
-        (_, stillSo) =>
+        () =>
           step(
             caller,
             [id, n],
             act,
             audit,
             (found) => {
-              stillSo(found);
+              mustBeWhatTheyRead(found);
               const { decisions, languages } = found.version;
               return {
                 decisions: [...decisions, { by: caller.userId, at: now(), decision, reason, languages: read }],
@@ -354,7 +347,7 @@ export function createVersions({ client, db, check, endPreviews }: StudioParts) 
         'publish',
         async ({ version: { content, languages } }) => {
           const on = languages.flatMap(({ language, approved }) => (approved ? [language] : []));
-          const report = await check(content, on);
+          const report = await checkFor(caller)(content, on);
           mustBeSound(report);
           return report.findings;
         },

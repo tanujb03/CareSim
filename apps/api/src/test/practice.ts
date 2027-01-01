@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { type ScenarioContent, ScenarioContent as Schema } from '@caresim/contracts';
 import { ENGINE_VERSION, startState } from '@caresim/engine';
 import type { Db } from 'mongodb';
-import type { AssignmentDoc, AttemptDoc, TurnDoc, VersionDoc } from '../data/collections.ts';
+import type { AssignmentDoc, AttemptDoc, DeviceDoc, TurnDoc, VersionDoc } from '../data/collections.ts';
+import type { Device } from '../http/device.ts';
 import { newId } from '../ids.ts';
 import { hashOfKey } from '../modules/practice/attempts.ts';
 import { titlesOf } from '../modules/practice/view.ts';
@@ -11,9 +12,25 @@ const read = (name: string): ScenarioContent => {
   const file = new URL(`../../../../content/scenarios/${name}.json`, import.meta.url);
   return Schema.parse(JSON.parse(readFileSync(file, 'utf8')).content);
 };
-/** Scenarios 1 and 3, as they are in the folder "content". */
+/** The scenarios, as they are in the folder "content". */
 export const BATH = read('bath');
+export const TABLET = read('tablet');
 export const FLOOR = read('floor');
+
+/** Stands in place of every line that waits for a secret to come out, so that a test can look for it anywhere. */
+export const WAITING = 'Waits until it comes out';
+export const withWaiting = (content: ScenarioContent): ScenarioContent => ({
+  ...content,
+  text: Object.fromEntries(
+    Object.entries(content.text).map(([language, words]) => [
+      language,
+      {
+        ...words,
+        facts: Object.fromEntries(content.facts.map(({ id }) => [id, { ...words.facts?.[id], said: WAITING }])),
+      },
+    ]),
+  ),
+});
 
 const put = async <D extends { _id: string }>(db: Db, name: string, doc: D): Promise<D> => {
   await db.collection<{ _id: string }>(name).insertOne({ ...doc });
@@ -45,7 +62,7 @@ export const saveAssignment = (
 ): Promise<AssignmentDoc> =>
   put(db, 'assignments', {
     ...{ _id: newId(), centreId, scenarioId, version: n, status: 'open', mode: 'guided', languages: ['en', 'mr'] },
-    ...{ camera: 'off', supervised: false, hints: true, due: '2026-12-31', inputs: 'both', title: { en: 'A visit' } },
+    ...{ camera: 'off', supervised: false, hints: true, due: '2098-12-31', inputs: 'both', title: { en: 'A visit' } },
     ...{ rev: 0, changedBy: newId(), changedAt: new Date() },
     ...more,
   });
@@ -53,6 +70,11 @@ export const saveAssignment = (
 /** The active device of every attempt made below, and what its browser sends. */
 export const DEVICE = { key: 'a'.repeat(64), no: 1 };
 export const FROM_DEVICE = { 'x-device-key': DEVICE.key, 'x-device-no': String(DEVICE.no) };
+
+/** What the database holds of a device with this key. */
+export const deviceDoc = ({ key, no }: Device): DeviceDoc => ({
+  ...{ no, hash: hashOfKey(key), chance: '', signInId: newId(), since: new Date(), turn: 0 },
+});
 
 /** An attempt as the database holds it, just started. */
 export const attemptOf = (
@@ -62,9 +84,18 @@ export const attemptOf = (
   const time = new Date();
   return {
     ...{ _id: newId(), scenarioId, versionId: _id, title: titlesOf(content), language: 'en', kind: 'free' },
-    ...{ mode: 'free', status: 'active', shared: false, n: 0, spokenTurns: 0, garland: [], state: startState(content) },
+    ...{
+      mode: 'free',
+      status: 'active',
+      shared: false,
+      n: 0,
+      spokenTurns: 0,
+      garland: [],
+      camera: 'off',
+      state: startState(content),
+    },
     ...{ startedAt: time, lastTurnAt: time, updatedAt: time },
-    device: { no: DEVICE.no, hash: hashOfKey(DEVICE.key), chance: '', signInId: newId() },
+    device: deviceDoc(DEVICE),
     ...more,
   };
 };

@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { batches, people, type View } from '../api/centre.ts';
-import { useMe } from '../api/data.ts';
+import { useMay, useMe } from '../api/data.ts';
 import { useLastSeen } from '../language/day.ts';
 import { Gate } from '../shell/gate.tsx';
 import { canMove } from './move.ts';
@@ -65,6 +65,7 @@ type Asked = { what: 'rename' | 'roles' | 'move' | 'remove'; person: Person };
 function List({ view, search }: { view: View; search: string }) {
   const t = useTranslations('people');
   const me = useMe();
+  const may = useMay();
   const rolesOf = useRoles();
   const lastSeen = useLastSeen();
   // How many pages, for this question. Another one begins with its first page, and what is open stays open.
@@ -146,6 +147,7 @@ function List({ view, search }: { view: View; search: string }) {
       },
     },
   ];
+  // The people of the demo are there for every guest, so nothing about them can be changed.
 
   return (
     <>
@@ -163,7 +165,8 @@ function List({ view, search }: { view: View; search: string }) {
             <>
               <Table
                 label={t('table')}
-                columns={columns}
+                // The people of the demo are there for every guest, so nothing about them can be changed.
+                columns={columns.filter(({ id }) => id !== 'more' || may('people.rename'))}
                 rows={items}
                 rowId={({ id }) => id}
                 rowName={({ name }) => name}

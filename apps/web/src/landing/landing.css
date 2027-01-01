@@ -1,0 +1,285 @@
+/* The landing page, from the pictures of Main (1280 by 800) and LandingPhone (390 by 844). */
+.landing {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  color: var(--ink);
+}
+.landing-top {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4);
+}
+.landing-brand {
+  font: var(--text-heading);
+  font-weight: 800;
+}
+.landing-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+}
+.landing-ways .btn--text {
+  color: var(--ink);
+}
+.landing-ways .btn--paper {
+  background-color: var(--wall-soft);
+}
+.landing-scene {
+  position: relative;
+  display: flex;
+  flex: 1 0 45dvh;
+}
+/* The edge of the lit circle. Behind it the room is still dark. */
+.landing-room {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: var(--dado-deep);
+}
+.landing-light,
+.landing-moving {
+  position: absolute;
+  inset: 0;
+}
+.landing-moving {
+  visibility: hidden;
+}
+.landing-moving[data-covered] {
+  visibility: visible;
+}
+/* As the still pictures of a visit lie there: on another shape the lowest part goes first, never his head. */
+.landing-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 8%;
+}
+.landing-bar {
+  position: relative;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-4);
+}
+.landing-line {
+  margin: 0;
+  font-size: var(--space-8);
+  line-height: 1.1;
+}
+.landing-say {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.landing-words {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.landing-words .field {
+  flex: 1;
+  max-width: none;
+}
+/* The line above asks already. Whoever cannot see hears the name of the field all the same. */
+.landing-words .field > label {
+  position: absolute;
+  width: var(--rule-1);
+  height: var(--rule-1);
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.landing-words .field input {
+  color: var(--on-dado);
+  background: var(--dado-deep);
+  border-color: var(--on-dado-soft);
+}
+.landing-words .field ::placeholder {
+  color: var(--on-dado-soft);
+}
+.landing-words .btn {
+  flex: none;
+}
+.landing-bar .demo-label {
+  color: var(--on-dado-soft);
+}
+/* What he said, beside him, and under it what his body does. */
+.landing-said {
+  position: absolute;
+  z-index: 1;
+  /* Under his face, which says more than the words. */
+  bottom: var(--space-4);
+  right: var(--space-4);
+  left: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+}
+.landing-said .cue,
+.landing-said .mine {
+  justify-self: start;
+  width: fit-content;
+  padding: var(--space-2) var(--space-3);
+  background: var(--wall-soft);
+  border-radius: var(--radius-paper);
+}
+.landing-said .cue:empty {
+  display: none;
+}
+.landing-try {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.landing-try > .small,
+.landing-say > .small {
+  color: var(--on-dado-soft);
+}
+.landing-stopped {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  justify-items: start;
+  min-height: 100dvh;
+  padding: var(--space-8) var(--space-4);
+  /* By day also for whoever has the evening everywhere else. */
+  color: var(--ink);
+}
+.landing-stopped > * {
+  max-width: var(--width-text);
+}
+/* As wide as the page: whoever needs it, needs it now. */
+.landing-stopped .visit-call {
+  width: 100%;
+}
+.landing-stopped h1,
+.landing-stopped p {
+  margin: 0;
+}
+.landing-over {
+  display: grid;
+  grid-template-rows: 38dvh auto;
+  min-height: 100dvh;
+  color: var(--ink);
+}
+.landing-close {
+  position: relative;
+  overflow: hidden;
+}
+.landing-how {
+  display: grid;
+  gap: var(--space-4);
+  align-content: center;
+  min-width: 0;
+  padding: var(--space-6) var(--space-4);
+}
+.landing-how > .sign {
+  margin: 0;
+  font-size: var(--space-8);
+}
+.landing-how p {
+  max-width: var(--width-text);
+  margin: 0;
+}
+.landing-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+/* A small lit circle widens, he looks up, and then the line. None of it needs a script. */
+@media (prefers-reduced-motion: no-preference) {
+  .landing-light {
+    animation: landing-light calc(2 * var(--time-place)) var(--ease-rest) both;
+  }
+  .landing-up {
+    animation: landing-appear var(--time-place) ease-in-out calc(1.5 * var(--time-place)) both;
+  }
+  .landing-line {
+    animation: landing-appear var(--time-place) var(--ease-rest) calc(2.5 * var(--time-place)) both;
+  }
+}
+@keyframes landing-light {
+  from {
+    clip-path: circle(12% at 50% 36%);
+  }
+  to {
+    clip-path: circle(110% at 50% 36%);
+  }
+}
+@keyframes landing-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* On a low window, such as a small phone or a laptop at 200%, they stand under the room: his face stays free. */
+@media (max-width: 47.49em) and (max-height: 41em) {
+  .landing[data-at="talking"] .landing-scene {
+    flex-direction: column;
+  }
+  .landing[data-at="talking"] .landing-room {
+    min-height: calc(3 * var(--space-12) + var(--space-8));
+  }
+  .landing-said {
+    position: static;
+    padding: var(--space-6) var(--space-4) var(--space-3);
+  }
+}
+
+@media (min-width: 47.5em) {
+  /* Room for the words also when the window is low. */
+  .landing[data-at="talking"] .landing-scene {
+    min-height: calc(6 * var(--space-12));
+  }
+  .landing-top {
+    padding: var(--space-6) var(--space-12);
+  }
+  /* Beside the window, and not over its bars. */
+  .landing-brand {
+    margin-left: 15%;
+  }
+  .landing-ways {
+    gap: var(--space-6);
+  }
+  .landing-bar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-12);
+    align-items: center;
+    padding: var(--space-6) var(--space-12);
+  }
+  .landing-line {
+    font-size: calc(2 * var(--icon));
+  }
+  .landing[data-at="talking"] .landing-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landing-left {
+    margin-left: 15%;
+  }
+  .landing-said {
+    top: calc(2 * var(--space-12));
+    bottom: auto;
+    right: var(--space-6);
+    left: 56%;
+  }
+  .landing-over {
+    grid-template: 100% / 43% minmax(0, 1fr);
+  }
+  .landing-how {
+    padding: var(--space-12);
+  }
+  .landing-how > .sign {
+    font-size: calc(var(--space-12) + var(--space-2));
+  }
+}

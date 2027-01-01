@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   type AiSettings,
+  type Budget,
   type CallRecord,
   type Completed,
   createAi,
@@ -13,7 +14,7 @@ import {
   type ProviderName,
 } from '@caresim/ai';
 import type { z } from 'zod';
-import { keyFile, readKey } from './keys.ts';
+import { keyFor } from './keys.ts';
 
 // Asks a real model for an AI test, with lines that we made up. Every answer is saved, and the same question is never
 // asked twice: a day has few free calls. The folder is private/, which git ignores.
@@ -36,6 +37,11 @@ type Question<T> = {
   readonly shape: z.ZodType<T>;
   /** The version of the prompt. */
   readonly prompt: string;
+  readonly temperature?: number;
+  readonly maxTokens?: number;
+  /** Asked again on purpose, such as "2": then a saved answer is only one of the same time. */
+  readonly again?: string;
+  readonly budget?: Budget | undefined;
 };
 export type Answered<T> = Completed<T> & { readonly saved: boolean };
 
@@ -43,45 +49,58 @@ const read = (file: string): unknown => (existsSync(file) ? JSON.parse(readFileS
 
 /** Counts in a file, so that a second run on the same day goes on where the first one stopped. */
 function countIn(file: string): DayCount {
-  type Counts = Record<string, { count: number; until: number }>;
-  const all = (): Counts => (read(file) as Counts | undefined) ?? {};
-  const countOf = (model: string) => {
+  /** When each call was made. Those of the last 24 hours count, wherever the day of a service begins. */
+  const all = () => (read(file) as Record<string, unknown> | undefined) ?? {};
+  const callsOf = (model: string): number[] => {
     const found = all()[model];
-    return found && found.until > Date.now() ? found : { count: 0, until: Date.now() + DAY };
+    return Array.isArray(found) ? found.filter((at) => at > Date.now() - DAY) : [];
   };
   return {
-    read: async (model) => countOf(model).count,
+    read: async (model) => callsOf(model).length,
     add: async (model) => {
-      const { count, until } = countOf(model);
-      writeFileSync(file, JSON.stringify({ ...all(), [model]: { count: count + 1, until } }, null, 2));
-      return count + 1;
+      const calls = [...callsOf(model), Date.now()];
+      writeFileSync(file, JSON.stringify({ ...all(), [model]: calls }, null, 2));
+      return calls.length;
     },
   };
 }
 
-export function createAsk({ folder, limits, pace = {}, keyOf = (one) => readKey(keyFile(one)), send }: AskSettings) {
+export function createAsk({ folder, limits, pace = {}, keyOf = (one) => keyFor(one), send }: AskSettings) {
   mkdirSync(folder, { recursive: true });
   const calls: CallRecord[] = [];
   const keys: Partial<Record<ProviderName, string>> = {};
   let free = 0;
   const count = countIn(join(folder, 'calls-of-the-day.json'));
+  const openKey = (provider: ProviderName) => {
+    keys[provider] ??= keyOf(provider);
+  };
   return {
+    /** Throws without a key, before anything is asked. */
+    openKey,
     /** Every call of this run, without words. */
     calls,
-    async ask<T>({ job, link, messages, shape, prompt }: Question<T>): Promise<Answered<T>> {
-      const about = JSON.stringify([link, messages, prompt]);
+    async ask<T>({ job, link, messages, shape, prompt, again, budget, ...how }: Question<T>): Promise<Answered<T>> {
+      const about = JSON.stringify([
+        ...[link, messages, prompt],
+        ...(Object.keys(how).length > 0 ? [how] : []),
+        ...(again === undefined ? [] : [{ again }]),
+      ]);
       const file = join(folder, `${createHash('sha256').update(about).digest('hex').slice(0, 24)}.json`);
       const known = shape.safeParse(Reflect.get(Object(read(file)), 'data'));
       if (known.success) return { ok: true, data: known.data, by: link, saved: true };
       await new Promise((go) => setTimeout(go, free - Date.now()));
       free = Date.now() + (pace[link.provider] ?? 0);
-      keys[link.provider] ??= keyOf(link.provider);
+      openKey(link.provider);
       const settings: AiSettings = {
         chains: { ...NOBODY, [job]: [link] },
         ...{ keys, limits, forPeople: [] },
       };
       const ai = createAi({ settings, count, record: (call) => void calls.push(call), ...(send ? { send } : {}) });
-      const answer = await ai.complete(job, messages, shape, { words: 'made up', prompt, timeout: 30_000 });
+      const answer = await ai.complete(job, messages, shape, {
+        ...{ words: 'made up' as const, prompt, timeout: 30_000 },
+        ...how,
+        ...(budget ? { budget } : {}),
+      });
       if (answer.ok) writeFileSync(file, JSON.stringify({ link, prompt, messages, data: answer.data }, null, 2));
       return { ...answer, saved: false };
     },

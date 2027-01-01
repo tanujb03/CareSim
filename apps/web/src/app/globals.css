@@ -45,8 +45,78 @@
   padding: var(--space-3) 0;
   border-bottom: var(--rule-1) solid var(--hairline);
 }
+@media (max-width: 240px) {
+  .list > li {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+}
+.visit-siren svg {
+  width: var(--space-12);
+  height: var(--space-12);
+}
 .list > li > svg {
   color: var(--ink-soft);
+}
+/* A table to be read: nothing in a row can be pressed. The long words of a course begin at the top, as in a list. */
+.table-read tbody tr {
+  cursor: auto;
+}
+.table-read tbody :is(th, td) {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.table-read thead th:first-child {
+  width: 50%;
+}
+@media (max-width: 760px) {
+  .table-read,
+  .table-read tbody {
+    display: block;
+  }
+  .table-read thead {
+    position: absolute;
+    width: var(--rule-1);
+    height: var(--rule-1);
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table-read tbody tr {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--cell-pad);
+    border-bottom: var(--rule-1) solid var(--hairline);
+  }
+  .table-read tbody :is(th, td) {
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  .table-read td:empty {
+    display: none;
+  }
+}
+/* A line of a scenario in one language. It is pressed to write in it, and reads like the table around it. */
+.line-cell {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: var(--target);
+  align-content: center;
+  text-align: start;
+}
+/* What a person says stands in the letters it is spoken in, as in a visit. */
+.line-cell span[lang]:not([lang="en"]) {
+  font-family: var(--font-person);
+}
+.line-cell[aria-pressed="true"] {
+  text-decoration: underline;
+  text-decoration-thickness: var(--rule-2);
+  text-underline-offset: var(--rule-4);
+}
+.about-safety {
+  display: inline-flex;
+  color: var(--kumkum);
 }
 
 /* The lower half of the door, where the form is. */
@@ -241,4 +311,501 @@ html:has(.foot-bar) {
   background: var(--slate);
   border: var(--rule-2) solid var(--edge);
   border-radius: var(--radius-field);
+}
+
+/*
+ * A visit, from docs/05-screens/html/screens.css and the pictures of Practice (390 by 844) and PracticeLaptop (1280 by
+ * 800). The parts of the height are measured there: his room ends at 520 of 844, and his strip lies over that edge.
+ */
+.visit {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color: var(--ink);
+}
+.visit-room {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 61.6dvh;
+  overflow: hidden;
+  transition: translate var(--time-open) var(--ease-rest);
+}
+.visit-top {
+  position: absolute;
+  z-index: 2;
+  inset: var(--space-4) var(--space-4) auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: space-between;
+  pointer-events: none;
+}
+.visit-top > *,
+.visit-top-right > * {
+  pointer-events: auto;
+}
+.visit-top-right {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.visit-top .btn {
+  background-color: var(--wall-soft);
+}
+/* Whatever is long grows upwards and covers a little more of his room, never of the bar. */
+.visit-words {
+  position: absolute;
+  inset: auto 0 var(--dado-phone);
+  display: flex;
+  flex-direction: column;
+}
+/* A very long line is read by scrolling in its strip, so that his name, the buttons and the bar stay where they are. */
+.visit-below {
+  flex: none;
+}
+.visit-strip,
+.visit-strip > .line {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.visit-strip .spoken {
+  overflow: auto;
+}
+.visit[data-view="talking"] .visit-words {
+  max-height: calc(100% - var(--dado-phone) - var(--target) - var(--space-12));
+}
+.visit[data-view="typing"] .visit-strip .spoken {
+  max-height: 5lh;
+}
+.visit[data-cramped] .visit-strip .spoken {
+  max-height: 3lh;
+}
+.visit-below {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-height: calc(38.4dvh - var(--dado-phone));
+  padding: var(--space-6) var(--space-4) var(--space-3);
+  background: inherit;
+}
+.visit[data-view="talking"] .visit-below {
+  background: var(--wall);
+}
+.visit-strip:not(:empty) {
+  order: -1;
+}
+.visit-strip > .line {
+  z-index: 1;
+  margin: 0 var(--space-4) calc(-1 * var(--space-8));
+}
+.visit-words:has(.line) .visit-below {
+  padding-top: var(--space-12);
+}
+.visit-below .mine {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.visit-hint {
+  display: flex;
+  gap: var(--space-2);
+}
+.visit-told:not(:has(button)) > p:empty {
+  display: none;
+}
+.visit-told {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  align-items: center;
+}
+.visit-bar {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-evenly;
+  height: var(--dado-phone);
+  padding: 0 var(--space-4);
+}
+
+/* Typing on a phone: his words stand on his room, right above what one types, also above the keyboard. */
+.visit-sheet {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 0;
+  display: grid;
+  gap: var(--space-3);
+  max-height: 100%;
+  overflow: auto;
+  padding: var(--space-6) var(--space-4);
+  background: var(--slate);
+  border-top: var(--rule-4) solid var(--wall-line);
+}
+.visit-sheet .field {
+  max-width: none;
+}
+.visit[data-view="typing"] {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.visit[data-view="typing"] :is(.visit-words, .visit-sheet) {
+  position: relative;
+  inset: auto;
+}
+/* On a small phone the lower end of the sheet has to be scrolled to, and never his name and words. */
+.visit[data-view="typing"] .visit-words {
+  flex: none;
+  padding-top: var(--space-6);
+}
+.visit[data-view="typing"] .visit-below {
+  display: contents;
+}
+.visit[data-view="typing"] .visit-strip > .line {
+  margin-bottom: var(--space-8);
+}
+.visit[data-cramped] .visit-room {
+  translate: 0 -24%;
+}
+.visit[data-cramped] .visit-strip > .line {
+  margin-bottom: var(--space-3);
+}
+.visit[data-cramped] .visit-sheet {
+  padding-block: var(--space-3);
+}
+.visit[data-cramped] .visit-sheet textarea {
+  height: calc(2lh + var(--space-6));
+}
+.visit-real,
+.visit-siren {
+  color: var(--kumkum);
+}
+.visit-line {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: var(--rule-1) solid var(--hairline);
+}
+/* A laptop may not be able to call: there the number is large words, and no button. */
+.visit-call .btn {
+  min-height: calc(1.5 * var(--target));
+  font-size: 1.5rem;
+}
+.visit-call-large {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .visit-call {
+    display: none;
+  }
+  .visit-call-large {
+    display: block;
+  }
+}
+/* How he is when they part. */
+.visit-after {
+  position: relative;
+  height: 48dvh;
+  overflow: hidden;
+}
+/* How it went. On a phone everything stands in one column; on a laptop the path not taken stands beside the rest. */
+.feedback,
+.feedback-part,
+.feedback-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+}
+.feedback {
+  padding: var(--space-6) var(--space-4) var(--space-12);
+}
+.feedback :is(h1, .body, .list) {
+  max-width: var(--width-text);
+}
+.feedback .reviewed,
+.feedback-part > .title {
+  margin: 0;
+}
+.feedback > .reviewed {
+  color: var(--ink-soft);
+}
+.feedback-garland {
+  margin-inline: calc(-1 * var(--space-4));
+  min-width: 0;
+}
+/* Eight turns nearly fit on a phone. A flower keeps the 44 px that a finger needs. */
+.feedback-garland .garland {
+  zoom: 0.88;
+}
+.feedback-garland .garland .n {
+  font-size: 1rem;
+}
+.feedback-cols {
+  gap: var(--space-8);
+}
+.feedback .path-not-taken .body + .label {
+  margin-top: var(--space-4);
+}
+.feedback-moment {
+  display: grid;
+  gap: var(--space-6);
+  max-width: var(--width-text);
+}
+.feedback-note {
+  margin-top: var(--space-4);
+}
+.feedback-moment:empty {
+  display: none;
+}
+.feedback .list .flower {
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+  margin: 0;
+}
+.feedback-pale {
+  display: none;
+}
+@media (min-width: 60em) {
+  .feedback {
+    padding: var(--space-8) var(--space-12) var(--space-12);
+  }
+  .feedback-garland {
+    margin-inline: calc(-1 * var(--space-8)) 0;
+  }
+  .feedback-garland .garland {
+    zoom: 1.45;
+  }
+  .feedback-cols {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-12);
+    max-width: calc(2 * var(--width-text));
+  }
+  .feedback-pale {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+}
+/* Five answers in one row, each a circle above its word. */
+.how-it-went {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+  max-width: var(--width-text);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.how-it-went label {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding-block: var(--space-2);
+  font: var(--text-small);
+  text-align: center;
+  cursor: pointer;
+}
+.how-it-went input {
+  appearance: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  margin: 0;
+  background: var(--slate);
+  border: var(--rule-2) solid var(--edge);
+  border-radius: 50%;
+}
+.how-it-went input[aria-invalid] {
+  border-color: var(--kumkum);
+}
+.how-it-went input:checked {
+  background: var(--bucket);
+  border-color: var(--bucket);
+  box-shadow: inset 0 0 0 var(--space-1) var(--slate);
+}
+.visit-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--wall-soft);
+  opacity: 0.6;
+}
+
+/* On a laptop he is seen whole. The strip lies beside him, never over his face or hands. */
+.visit[data-view="wide"] .visit-room {
+  height: auto;
+  bottom: var(--talk-bar-wide);
+}
+.visit[data-view="wide"] .visit-words {
+  inset: calc(var(--target) + var(--space-8)) var(--space-4) calc(var(--talk-bar-wide) + var(--space-3)) 55%;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+/* It begins below his face. What is long pushes it up. */
+.visit[data-view="wide"] .visit-words::before {
+  content: "";
+  order: -2;
+  flex: 0 1000 38%;
+}
+.visit[data-view="wide"] .visit-below {
+  min-height: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--wall-soft);
+  border-radius: var(--radius-field);
+}
+.visit[data-view="wide"] .visit-strip > .line {
+  margin: 0;
+}
+.visit[data-view="wide"] .visit-sheet {
+  inset: auto auto 0 50%;
+  width: min(100%, var(--width-text));
+  translate: -50%;
+}
+.visit-bar--wide {
+  align-items: flex-end;
+  height: auto;
+  min-height: var(--talk-bar-wide);
+  padding: var(--space-3) var(--space-12);
+}
+.visit-bar--wide .field {
+  flex: 1;
+  max-width: none;
+}
+.visit-bar--wide .field input {
+  color: var(--on-dado);
+  background: var(--dado-deep);
+  border-color: var(--on-dado-soft);
+}
+.visit-bar--wide .field .wrong {
+  color: var(--on-dado);
+}
+
+/* A low window, or letters twice as big: one thing below the other, and the page scrolls. */
+@media (max-height: 560px) and (max-width: 759px) {
+  .visit[data-view="talking"] {
+    overflow: auto;
+  }
+  .visit[data-view="talking"] :is(.visit-room, .visit-words, .visit-bar) {
+    position: relative;
+    inset: auto;
+    max-height: none;
+  }
+  /* A break is one press away, however large the letters are. */
+  .visit[data-view="talking"] .visit-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    height: auto;
+    padding: var(--space-2);
+  }
+}
+/* A trainer's review, from docs/05-screens/html/screens.css. */
+.review-list {
+  position: relative;
+}
+.review-list > .field {
+  width: min(100%, 15rem);
+  margin-bottom: var(--space-3);
+}
+@media (min-width: 761px) {
+  .review-list > .field {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+  .review-list > .field > label {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+.review-turns > li {
+  display: grid;
+  grid-template-columns: var(--target) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: var(--rule-1) solid var(--hairline);
+  scroll-margin: var(--space-18);
+}
+.review-turns > li.is-open {
+  background: var(--bucket-soft);
+  margin-inline: calc(-1 * var(--space-3));
+  padding-inline: var(--space-3);
+}
+.review-turns > li > button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-height: var(--target);
+  color: var(--ink-soft);
+}
+.review-said {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.review-against {
+  padding-left: var(--space-3);
+  border-left: var(--rule-4) solid var(--bucket);
+}
+.review-side {
+  display: grid;
+  gap: var(--space-6);
+}
+.list > .review-goal {
+  display: grid;
+  gap: var(--space-2);
+}
+.review-goal-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.review-flower {
+  zoom: 0.72;
+}
+.wide > .notice {
+  max-width: none;
+}
+.review-why {
+  max-width: 40rem;
+}
+.review-scores {
+  display: grid;
+  gap: var(--space-6);
+}
+.review-scores fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+.review-scores legend {
+  margin-bottom: var(--space-2);
+}
+
+/* The page of a batch. */
+.batch-main {
+  display: grid;
+  gap: var(--space-8);
+}
+@media (max-width: 760px) {
+  .batch-main .on-phone-visit {
+    text-align: left;
+  }
+  .batch-wide {
+    display: none;
+  }
+}
+@media (min-width: 761px) {
+  .batch-phone {
+    display: none;
+  }
 }

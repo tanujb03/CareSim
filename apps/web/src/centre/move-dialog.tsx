@@ -12,7 +12,7 @@ import { SETTLES } from '../api/critical.ts';
 import { ASK_AGAIN, useSend, willPass } from '../api/data.ts';
 import { wrongFields } from '../door/form.ts';
 import { useProblem } from '../language/problems.ts';
-import { CannotMove, type Calls, leave, move, placesOf } from './move.ts';
+import { type Calls, CannotMove, leave, move, placesOf } from './move.ts';
 import { firstName, moreButtonOf } from './person.ts';
 
 type MoveDialogProps = {

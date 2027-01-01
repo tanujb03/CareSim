@@ -115,6 +115,17 @@
       display: block;
     }
   }
+  /* A phone at twice its size: two columns would leave room for one letter in each. */
+  @media (max-width: 280px) {
+    .table--lines tbody tr,
+    .table--lines tbody tr:has(.on-phone-act) {
+      grid-template: none;
+    }
+    .table--lines tbody tr > * {
+      grid-area: auto;
+      justify-self: start;
+    }
+  }
 
   .nav {
     position: relative;
@@ -230,7 +241,7 @@
     align-items: center;
     margin-bottom: var(--door-gap);
   }
-  .tabs button {
+  .tabs :is(button, a) {
     appearance: none;
     flex: none;
     background: none;
@@ -243,16 +254,21 @@
     color: var(--ink-soft);
     cursor: pointer;
   }
-  .tabs button[aria-selected="true"] {
+  .tabs a {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+  }
+  .tabs :is([aria-selected="true"], [aria-current="page"]) {
     color: var(--ink);
     font-weight: 700;
     border-color: var(--ink);
   }
-  .tabs button:focus-visible {
+  .tabs :is(button, a):focus-visible {
     outline-offset: calc(-1 * var(--rule-3));
   }
   @media (pointer: coarse) {
-    .tabs button {
+    .tabs :is(button, a) {
       min-height: var(--finger);
     }
   }
@@ -312,6 +328,9 @@
   .map .edges .is-on {
     stroke: var(--bucket);
   }
+  .map .edges .is-wrong {
+    stroke: var(--kumkum);
+  }
   .map-label {
     position: absolute;
     font: var(--text-tab-bar);
@@ -331,11 +350,11 @@
     font: var(--text-work);
     max-width: var(--finding-width);
   }
-  .finding :is(h4, p) {
+  .finding :is(h3, p) {
     margin: 0;
     font: inherit;
   }
-  .finding h4 {
+  .finding h3 {
     font-weight: 650;
   }
   .finding p {

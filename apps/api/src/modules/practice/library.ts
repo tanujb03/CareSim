@@ -2,12 +2,14 @@ import type { LibraryItem, ListLibrary } from '@caresim/contracts';
 import { errorText } from '@caresim/lang';
 import type { Db } from 'mongodb';
 import type { z } from 'zod';
+import { aheadOf } from '../../ahead.ts';
 import type { AttemptDoc, VersionDoc } from '../../data/collections.ts';
 import { scoped } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
 import type { Session, SignIn } from '../../http/session.ts';
 import { readableIn } from '../../readable.ts';
-import { type Start, WERE_OPEN } from './start.ts';
+import { isOpen } from './attempts.ts';
+import { freeKey, type Start, WERE_OPEN } from './start.ts';
 import { lineIn, titleIn, titlesOf } from './view.ts';
 
 /** From the best to the worst. */
@@ -46,13 +48,20 @@ export function createLibrary(
     const mine = await attempts.list(scopes.self(caller), {
       scenarioId: { $in: page.map(({ scenarioId }) => scenarioId) },
       endedAs: { $exists: true },
+      kind: { $ne: 'preview' }, // Trying a version is no practice.
     });
+    const begun = await attempts.list(scopes.self(caller), {
+      openKey: { $in: page.map(({ scenarioId }) => freeKey(caller, scenarioId)) },
+    });
+    const isInside = (id: string) => begun.some((one) => one.scenarioId === id && isOpen(one));
     const items = await Promise.all(
       page.map(async (version): Promise<LibraryItem> => {
         const { scenarioId, content } = version;
         const offeredIn = languages(version);
         const reads = readableIn(language ?? signIn.language, offeredIn);
-        const why = await whyClosed(caller, signIn, version);
+        // Whoever is inside a paused scenario may finish (SDD 5.1). This door is the only way back to that visit.
+        const mayFinish = version.status === 'suspended' && isInside(scenarioId);
+        const why = mayFinish ? undefined : await whyClosed(caller, signIn, version);
         const note = lineIn(content, reads, (words) => words.contentNote);
         const myBest = BEST.find((kind) => mine.some((one) => one.scenarioId === scenarioId && one.endedAs === kind));
         return {
@@ -62,6 +71,7 @@ export function createLibrary(
           open: why === undefined,
           ...(why === undefined ? {} : { whyClosed: why }),
           ...(myBest ? { myBest } : {}),
+          ...aheadOf(version, reads),
         };
       }),
     );

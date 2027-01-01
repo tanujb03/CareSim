@@ -8,7 +8,7 @@ import { together } from '../../data/repository.ts';
 import { newId } from '../../ids.ts';
 import { centreTools, result } from '../../test/centre.ts';
 import { type Phone, signInServer } from '../../test/people.ts';
-import { attemptOf, BATH, saveAssignment, saveVersion } from '../../test/practice.ts';
+import { attemptOf, BATH, saveAssignment, saveVersion, WAITING, withWaiting } from '../../test/practice.ts';
 import { testDatabase } from '../../test/server.ts';
 import { createAttempts } from './attempts.ts';
 import { createPractice } from './service.ts';
@@ -49,8 +49,8 @@ function justBefore(meanwhile: () => Promise<unknown>): Db {
 }
 
 /** A trainee on a phone, in a batch, and a scenario they may practise. */
-async function trainee(more: Partial<VersionDoc> = {}) {
-  const who = await person();
+async function trainee(more: Partial<VersionDoc> = {}, centreId = newId()) {
+  const who = await person({ centreId });
   const batchId = await batch(who.centreId, [], [who]);
   const phone = newVisitor();
   await phone.signIn(who.login);
@@ -71,12 +71,13 @@ const deviceOf = ({ deviceKey, deviceNo }: Started) => ({
   'x-device-key': deviceKey,
   'x-device-no': String(deviceNo),
 });
-const STEPS = ['pause', 'resume', 'finish', 'abandon'] as const;
+const STEPS = ['pause', 'stop', 'resume', 'finish', 'abandon'] as const;
 type StepName = (typeof STEPS)[number];
 /** As the page does it: a critical one is confirmed by a press. */
 async function step(phone: Phone, name: StepName, id: string, headers: Record<string, string> = {}) {
-  const body = name === 'pause' ? { break: true } : undefined;
-  if (name === 'pause' || name === 'resume') return phone.post(`/attempts/${id}/${name}`, body, headers);
+  if (name === 'pause') return phone.post(`/attempts/${id}/pause`, { break: true }, headers);
+  if (name === 'stop') return phone.post(`/attempts/${id}/pause`, { break: false, emergency: true }, headers);
+  if (name === 'resume') return phone.post(`/attempts/${id}/resume`, undefined, headers);
   return phone.confirmed(`attempts.${name}`, id, undefined, headers);
 }
 const get = (phone: Phone, id: string, headers: Record<string, string> = {}) =>
@@ -104,7 +105,8 @@ describe('starting', () => {
       nudge: { afterMs: 12000, cue: 'looks_to_window', description: BATH.text.mr?.stages?.refusing?.nudge },
       briefing: BATH.text.mr?.briefing,
       opening: { text: BATH.text.mr?.stages?.refusing?.fallback?.[0], cue: 'wary' },
-      scene: { room: 'joshi_room', figures: ['joshi'] },
+      scene: { room: 'joshi_room', figures: ['joshi'], people: [{ id: 'joshi', name: 'जोशी काका' }] },
+      description: BATH.text.mr?.stages?.refusing?.cue,
     });
     expect(answer.deviceKey).toMatch(/^[0-9a-f]{64}$/);
     const doc = await saved(asked.id);
@@ -115,12 +117,46 @@ describe('starting', () => {
   });
   const BATH_START = Object.fromEntries(BATH.vars.map(({ id, start: from }) => [id, from]));
 
+  test('a page that is loaded again gets all of it again, but for the key', async () => {
+    const { phone, visit, device } = await visiting();
+    const { deviceKey, deviceNo, ...shown } = visit as Started & Record<string, unknown>;
+    expect([deviceKey, deviceNo]).toEqual([expect.any(String), 1]);
+    expect((await get(phone, visit.id, device)).answer).toEqual(shown);
+    // Also later in the visit: his first line stays what it was, and his body is described as it is now.
+    const at = { n: 3, state: { ...(await saved(visit.id))?.state, stage: 'listening' } } as Partial<AttemptDoc>;
+    await change(visit.id, at);
+    const { answer } = await get(phone, visit.id, device);
+    expect([answer.opening, answer.briefing, answer.scene]).toEqual([shown.opening, shown.briefing, shown.scene]);
+    expect(answer.description).toBe(BATH.text.en?.stages?.listening?.cue);
+  });
+
   test('INV-01: nothing hidden, no number and no rule goes to the browser', async () => {
     const { phone, visit, device } = await visiting();
     const said = JSON.stringify([visit, (await get(phone, visit.id, device)).answer]);
     for (const { id, visibility } of BATH.facts) if (visibility === 'hidden') expect(said).not.toContain(id);
     for (const word of ['trust', 'distress', 'refusing', 'vars', 'facts', 'openKey', 'chance'])
       expect(said).not.toContain(`"${word}`);
+  });
+
+  test('INV-01 the line that waits for a secret to come out is in no answer and no error, during a visit or after', async () => {
+    const who = await visiting({ content: withWaiting(BATH) });
+    const { phone, visit, device, does } = who;
+    const answers = [
+      visit,
+      await phone.get('/library'),
+      await get(phone, visit.id, device),
+      await get(phone, visit.id),
+      await start(phone, free(who)),
+      await does('finish'),
+      await does('finish'),
+      await get(phone, visit.id),
+      await phone.get(`/attempts/${visit.id}/turns`),
+      await phone.get('/attempts'),
+    ];
+    expect(answers.map((one) => JSON.stringify(one)).filter((one) => one.includes(WAITING))).toEqual([]);
+    expect((await get(phone, visit.id)).status).toBe(200);
+    // It really is in what the server reads.
+    expect(JSON.stringify(who.version.content)).toContain(WAITING);
   });
 
   test('two starts at the same moment give one attempt, twenty times', { timeout: 60_000 }, async () => {
@@ -224,6 +260,15 @@ describe('starting', () => {
     const { scenarioId } = who.version;
     await saveVersion(db, who.centreId, { scenarioId, n: 1 });
     expect(result(await start(who.phone, free(who)))).toEqual([409, 'SCENARIO_SUSPENDED']);
+    // Somebody else inside changes nothing for this person.
+    const inside = await trainee({}, who.centreId);
+    const asked = free(inside);
+    expect((await start(inside.phone, asked)).status).toBe(201);
+    await raw('scenarioVersions').updateOne({ _id: inside.version._id }, { $set: { status: 'suspended' } });
+    expect(await start(inside.phone, free(inside))).toMatchObject({
+      ...{ status: 409, answer: { code: 'ATTEMPT_OPEN', details: { attemptId: asked.id } } },
+    });
+    expect(result(await start(who.phone, free(inside)))).toEqual([409, 'SCENARIO_SUSPENDED']);
     for (const status of ['draft', 'in_review', 'approved', 'retired'] as const) {
       const hidden = await saveVersion(db, who.centreId, { status });
       expect(result(await start(who.phone, free({ version: hidden })))).toEqual([404, 'NOT_FOUND']);
@@ -253,6 +298,48 @@ describe('starting a visit that was set', () => {
     const who = await trainee(version);
     return { ...who, assignment: await saveAssignment(db, who.version, { batchId: who.batchId, ...more }) };
   };
+
+  test('hints: on a guided visit if the trainer left them on, in free practice, never on an independent one', async () => {
+    const words = BATH.text.en?.hints ?? {};
+    const cases: [visit: Partial<AssignmentDoc> | undefined, hints: (string | undefined)[]][] = [
+      [{ mode: 'guided', hints: true }, [words.say_why_you_came, words.sit_down]],
+      [{ mode: 'guided', hints: false }, [undefined, undefined]],
+      [undefined, [words.say_why_you_came, words.sit_down]],
+      // A list left on from before its mode was changed counts for nothing.
+      [{ mode: 'independent', hints: true }, [undefined, undefined]],
+    ];
+    for (const [visit, [first, second]] of cases) {
+      const who = await set(visit);
+      const started = await start(who.phone, visit ? assigned(who.assignment) : free(who));
+      const { id } = started.answer;
+      const headers = deviceOf(started.answer);
+      expect(started.answer.hint).toBe(first);
+      expect((await get(who.phone, id, headers)).answer.hint).toBe(first);
+      const said = { turnId: newId(), n: 0, text: 'Hello', input: 'text' };
+      const { text: stream } = await who.phone.call('POST', `/attempts/${id}/turns`, said, headers);
+      const { answer: again } = await get(who.phone, id, headers);
+      expect(again).toMatchObject({ n: 1 });
+      expect(again.hint).toBe(second);
+      // The page hears the next one with his answer, and nobody finds one in the history later.
+      if (second === undefined)
+        for (const text of [stream, JSON.stringify(again)]) expect(text).not.toContain('"hint"');
+      else expect(stream).toContain(`"hint":"${second}"`);
+      expect(again.turns[0]).not.toHaveProperty('hint');
+      const trainer = await staff(['trainer'], { centreId: who.centreId });
+      await db
+        .collection('batches')
+        .updateOne({ _id: who.batchId as never }, { $set: { trainerIds: [trainer.userId] } });
+      await step(who.phone, 'finish', id, headers);
+      for (const [phone, status] of [
+        [who.phone, 200],
+        [trainer.phone, visit ? 200 : 404],
+      ] as const) {
+        const read = await get(phone, id);
+        expect(read.status).toBe(status);
+        expect(read.text).not.toContain('"hint"');
+      }
+    }
+  });
 
   test('it has the mode and the exact version that were set, and belongs to the batch', async () => {
     const { phone, assignment, version, centreId, batchId, userId } = await set({ mode: 'independent' });
@@ -320,6 +407,25 @@ describe('starting a visit that was set', () => {
     expect((await start(phone, assigned(assignment))).status).toBe(201);
   });
 
+  test('a real emergency uses no try, and one can go in again at once', async () => {
+    const { phone, assignment } = await set({ mode: 'independent', limit: 1 });
+    const asked = assigned(assignment);
+    const { answer } = await start(phone, asked);
+    await change(asked.id, { spokenTurns: 1, n: 1 });
+    const before = await saved(asked.id);
+    await step(phone, 'stop', asked.id, deviceOf(answer));
+    // Nothing says why: no field that was not there before.
+    expect(Object.keys((await saved(asked.id)) ?? {}).filter((field) => !(field in (before ?? {})))).toEqual([]);
+    const again = await start(phone, assigned(assignment));
+    expect(again.status).toBe(201);
+    // A visit that is over stays so, and its try stays used.
+    const second = again.answer as Started;
+    await change(second.id, { spokenTurns: 1, n: 1 });
+    await step(phone, 'finish', second.id, deviceOf(second));
+    expect(result(await step(phone, 'stop', second.id, deviceOf(second)))).toEqual([409, 'INVALID_STATE']);
+    expect(result(await start(phone, assigned(assignment)))).toEqual([409, 'ATTEMPT_LIMIT']);
+  });
+
   test('a guided visit has no limit', async () => {
     const { phone, assignment, version, userId, centreId } = await set({ limit: 1 });
     const own = { centreId, traineeId: userId, kind: 'assigned', assignmentId: assignment._id } as const;
@@ -347,6 +453,13 @@ describe('starting a visit that was set', () => {
   test('SCENARIO_SUSPENDED, CLASS_CODE_INVALID, and a language that was not set', async () => {
     const paused = await set({}, { status: 'suspended' });
     expect(result(await start(paused.phone, assigned(paused.assignment)))).toEqual([409, 'SCENARIO_SUSPENDED']);
+    const inside = await set();
+    const begun = assigned(inside.assignment);
+    expect((await start(inside.phone, begun)).status).toBe(201);
+    await raw('scenarioVersions').updateOne({ _id: inside.version._id }, { $set: { status: 'suspended' } });
+    expect(await start(inside.phone, assigned(inside.assignment))).toMatchObject({
+      ...{ status: 409, answer: { code: 'ATTEMPT_OPEN', details: { attemptId: begun.id } } },
+    });
     const watched = await set({ supervised: true });
     const code = { classCode: '123456' };
     expect(result(await start(watched.phone, assigned(watched.assignment)))).toEqual([409, 'CLASS_CODE_INVALID']);
@@ -445,7 +558,7 @@ describe('trying a version out', () => {
       await db.collection<AttemptDoc>('attempts').insertOne(doc);
       return doc._id;
     };
-    const claim = { token: 'x', turnId: newId(), until: new Date(Date.now() + MINUTE) };
+    const claim = { token: 'x', turnId: newId(), until: new Date(Date.now() + MINUTE), device: 1 };
     const ends = [
       await make({ traineeId: trainer.userId, claim }),
       await make({ traineeId: reviewer.userId, status: 'paused' }),
@@ -499,7 +612,8 @@ describe('trying a version out', () => {
 describe('INV-22: guests', () => {
   test('a new demo ends the one before of the same visit, and never that of another guest', async () => {
     const { version, centreId, userId } = await trainee();
-    const { start: begin } = createPractice({ ...database, identity });
+    // How many there may be in a day is for the tests of the demo itself.
+    const { start: begin } = createPractice({ ...database, identity: { ...identity, countVisit: async () => {} } });
     const guest = (guestVisit: string) => {
       const session = { userId, centreId, roles: ['trainee' as const], guestVisit };
       const signIn = { id: guestVisit, antiForgery: '', language: 'en' as const };
@@ -518,6 +632,7 @@ describe('the table of SDD 5.3', () => {
   /** What each step makes of each status. Missing: INVALID_STATE. */
   const TABLE: Record<StepName, Partial<Record<(typeof ALL)[number], string>>> = {
     pause: { active: 'paused', paused: 'paused' },
+    stop: { active: 'stopped', paused: 'stopped', stopped: 'stopped' },
     resume: { paused: 'active', active: 'active' },
     finish: { active: 'completed' },
     abandon: { active: 'abandoned', paused: 'abandoned' },
@@ -532,6 +647,8 @@ describe('the table of SDD 5.3', () => {
     async ([name, status]) => {
       const openKey = `f:${one.version.scenarioId}:${one.userId}`;
       await change(one.visit.id, { status, openKey, lastTurnAt: now() });
+      // Whatever stopped it has taken the key away as well.
+      if (status === 'stopped') await raw('attempts').updateOne({ _id: one.visit.id }, { $unset: { openKey: '' } });
       const { status: http, answer } = await one.does(name);
       const to = TABLE[name][status];
       if (to === undefined) {
@@ -573,7 +690,7 @@ describe('the table of SDD 5.3', () => {
 
   test('TURN_IN_PROGRESS: pausing and finishing wait for a turn. Giving up throws it away', async () => {
     const { visit, does } = await visiting();
-    const claim = { token: 'x', turnId: newId(), until: new Date(Date.now() + MINUTE) };
+    const claim = { token: 'x', turnId: newId(), until: new Date(Date.now() + MINUTE), device: 1 };
     await change(visit.id, { claim });
     for (const name of ['pause', 'finish'] as const)
       expect(result(await does(name))).toEqual([409, 'TURN_IN_PROGRESS']);
@@ -581,15 +698,32 @@ describe('the table of SDD 5.3', () => {
     expect(await saved(visit.id)).not.toHaveProperty('claim');
   });
 
+  test('a real emergency waits for no turn, also during a break, and that turn is not saved any more', async () => {
+    for (const status of ['active', 'paused']) {
+      const { visit, does, phone, device } = await visiting();
+      const claim = { token: 'x', turnId: newId(), until: new Date(Date.now() + MINUTE), device: 1 };
+      await change(visit.id, { claim, status });
+      const { status: http, answer } = await does('stop');
+      expect([http, answer.status]).toEqual([200, 'stopped']);
+      const doc = await saved(visit.id);
+      expect(doc).not.toHaveProperty('claim');
+      expect(doc).not.toHaveProperty('openKey');
+      // Asked again, because the answer got lost: the same answer, and nothing changes.
+      expect(await does('stop')).toMatchObject({ status: 200, answer });
+      expect(await saved(visit.id)).toEqual(doc);
+      expect((await get(phone, visit.id, device)).answer).toMatchObject({ status: 'stopped', turns: [] });
+    }
+  });
+
   test('a claim that ran out blocks nothing, and cannot be used after a pause', async () => {
     const { visit, does } = await visiting();
-    await change(visit.id, { claim: { token: 'x', turnId: newId(), until: new Date(Date.now() - 1) } });
+    await change(visit.id, { claim: { token: 'x', turnId: newId(), until: new Date(Date.now() - 1), device: 1 } });
     expect((await does('pause')).answer.status).toBe('paused');
     expect(await saved(visit.id)).not.toHaveProperty('claim');
   });
 
   test('what happens between the look and the write counts: a turn that begins, or another device', async () => {
-    const claim = { token: 'x', turnId: newId(), until: new Date(Date.now() + MINUTE) };
+    const claim = { token: 'x', turnId: newId(), until: new Date(Date.now() + MINUTE), device: 1 };
     for (const [meanwhile, code] of [
       [{ claim }, 'TURN_IN_PROGRESS'],
       [{ 'device.no': 2, 'device.hash': 'another' }, 'DEVICE_MOVED'],
@@ -641,10 +775,12 @@ describe('INV-07: the active device', () => {
     await other.signIn(login);
     const stub = { id: visit.id, title: BATH.text.en?.title, startedAt: expect.any(String), elsewhere: true };
     expect((await get(other, visit.id)).answer).toEqual(stub);
-    expect((await get(phone, visit.id)).answer).toEqual(stub);
+    // The same sign-in, without its key: its tab was closed.
+    const own = { ...stub, sameBrowser: true };
+    expect((await get(phone, visit.id)).answer).toEqual(own);
     // Sending something is not enough: it has to be the right key, with the number of today.
     for (const wrong of [{ 'x-device-key': 'a'.repeat(64) }, { 'x-device-no': '2' }])
-      expect((await get(phone, visit.id, { ...device, ...wrong })).answer).toEqual(stub);
+      expect((await get(phone, visit.id, { ...device, ...wrong })).answer).toEqual(own);
     await does('pause');
     expect((await get(other, visit.id)).answer).toEqual(stub);
     expect((await get(phone, visit.id, device)).answer).toMatchObject({ status: 'paused', cue: 'wary' });
@@ -668,14 +804,18 @@ test('somebody else’s attempt does not exist, also for the trainer of the batc
 });
 
 test('the garland is shown only after the visit, because it would give hints (SDD 12.7)', async () => {
-  const { phone, visit, does } = await visiting();
+  const { phone, visit, does, device } = await visiting();
   await change(visit.id, { garland: ['bloom', 'knot'], n: 2 });
   const garland = async () => (await phone.get('/attempts')).answer.items[0].garland;
-  expect(await garland()).toEqual([]);
+  const inVisit = async () => (await get(phone, visit.id, device)).answer.garland;
+  expect([await garland(), await inVisit()]).toEqual([[], undefined]);
   await does('pause');
-  expect(await garland()).toEqual([]);
+  expect([await garland(), await inVisit()]).toEqual([[], undefined]);
   await does('abandon');
-  expect(await garland()).toEqual(['bloom', 'knot']);
+  expect([await garland(), await inVisit()]).toEqual([
+    ['bloom', 'knot'],
+    ['bloom', 'knot'],
+  ]);
 });
 
 test('the list: one’s own, the newest first, by kind, scenario and what each is now', async () => {

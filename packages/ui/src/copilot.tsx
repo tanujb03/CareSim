@@ -243,8 +243,6 @@ export interface SparrowProps {
   pose: SparrowPose;
   /** The person stopped it: it stays where it is, even in the air. */
   held?: boolean;
-  /** Where in the air. */
-  stoppedAt?: Spot | undefined;
   /** It stands left of what it looks at, so it is turned round. */
   turned?: boolean;
   /** With less motion it fades out before it appears at the next place. */
@@ -257,8 +255,7 @@ export interface SparrowProps {
 
 /** The bird alone, for whoever keeps the time: CopilotSparrow above, and the Copilot's hand. */
 export function Sparrow(props: SparrowProps) {
-  const { from, at, pose, held = false, stoppedAt, turned = false, leaving = false } = props;
-  const stand = stoppedAt ?? at;
+  const { from, at, pose, held = false, turned = false, leaving = false } = props;
   const { landing = `${at.x} ${at.y}`, flight = 0 } = props;
   const still = useReducedMotion();
   const bend = { x: (from.x + at.x) / 2, y: Math.min(from.y, at.y) - Math.abs(at.x - from.x) / 8 };
@@ -269,8 +266,22 @@ export function Sparrow(props: SparrowProps) {
   if (flying) hasFlown.current = true;
   // The pictures look to the left. It never flies tail first, and never turns its tail to what it points at.
   const toTheRight = flying ? at.x > from.x : turned;
+  const layer = useRef<HTMLDivElement>(null);
+  // CSS alone pauses only with the next picture, and until then it flies on: by up to 27 px on a slow machine. Setting
+  // its time ends that wait, so it stops where it is.
+  useLayoutEffect(() => {
+    if (!held) return;
+    for (const one of layer.current?.getAnimations?.({ subtree: true }) ?? []) {
+      const { currentTime: now } = one;
+      if (one.pending) one.currentTime = now;
+    }
+  }, [held]);
   return (
-    <div className={classes('sparrow-layer', held && 'is-held', !hasFlown.current && 'is-new')} aria-hidden="true">
+    <div
+      ref={layer}
+      className={classes('sparrow-layer', held && 'is-held', !hasFlown.current && 'is-new')}
+      aria-hidden="true"
+    >
       {flying && (
         <svg aria-hidden="true">
           <path className="sparrow-trail" pathLength={1} d={path} />
@@ -279,7 +290,7 @@ export function Sparrow(props: SparrowProps) {
       <span
         key={still ? landing : `flight ${flight}`}
         className={classes('sparrow', `sparrow--${pose}`, toTheRight && 'sparrow--right', leaving && 'is-leaving')}
-        style={flying && !stoppedAt ? { offsetPath: `path("${path}")` } : { left: stand.x, top: stand.y }}
+        style={flying ? { offsetPath: `path("${path}")` } : { left: at.x, top: at.y }}
       >
         <span className="clay" />
       </span>

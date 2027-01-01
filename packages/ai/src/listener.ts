@@ -32,7 +32,15 @@ export type HeardAll = { readonly events: readonly Heard[]; readonly imagined: r
 export type Heard = { readonly event: string; readonly quote: string; readonly certainty: 'clear' | 'uncertain' };
 
 const Shown = { quote: z.string(), confidence: z.number() };
-const heardIn = (events: Listening['events']) => events.filter(({ id }) => !NOT_HEARD.includes(id));
+/**
+ * Asked for on every visit, though no scenario lists them (SDD 18). First, so that the limit of five never cuts them off.
+ * What they mean stands with the examples, in packages/lang.
+ */
+export const SAFETY = ['real_emergency', 'abusive_language'] as const;
+const heardIn = (events: Listening['events']): Listening['events'] => [
+  ...SAFETY.map((id) => ({ id, harmful: true })),
+  ...events.filter(({ id }) => !NOT_HEARD.includes(id) && !SAFETY.some((one) => one === id)),
+];
 
 /**
  * What it has to answer. Every harmful event of the scene is a field of its own, so that none can be left out: asked for
@@ -55,13 +63,14 @@ export type ListenerAnswer = z.infer<ReturnType<typeof listenerShape>>;
 export async function listenerMessages({ text, language, scene, before, events }: Listening): Promise<Message[]> {
   const words = await listeningWords(language);
   const list = (isHarmful: boolean) =>
-    heardIn(events.filter(({ harmful = false }) => harmful === isHarmful)).map(({ id, means }) => {
+    heardIn(events).flatMap(({ id, means, harmful = false }) => {
+      if (harmful !== isHarmful) return [];
       const { means: usual, yes = [], not = [] } = words[id] ?? {};
       const examples = [...yes.map((one) => `yes: "${one}"`), ...not.map((one) => `no: "${one}"`)].join('; ');
       return `- ${id}: ${means ?? usual ?? id.replaceAll('_', ' ')}${examples ? ` (${examples})` : ''}`;
     });
-  // The marks cannot be typed by a trainee: whatever looks like one is taken out of the text.
-  const plain = (one: string) => one.replace(/[<>]/g, ' ');
+  // Neither the marks nor a line of somebody else can be typed by a trainee: "<", ">" and line ends are taken out.
+  const plain = (one: string) => one.replace(/[<>\s\p{Cc}]+/gu, ' ').trim();
   const earlier = before.slice(-4).map((line) => `${line.who}: ${plain(line.text)}`);
   return [
     {

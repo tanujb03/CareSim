@@ -315,6 +315,24 @@ describe('tries (SDD 5.4)', () => {
     }
   });
 
+  test('trying the scenario out counts nowhere: no try, no progress, no begun visit', async () => {
+    const room = await classroom(1);
+    const { trainer, centreId } = room;
+    const id = await opened(room, independent(room));
+    const { userId = '', phone = trainer.phone } = room.people[0] ?? {};
+    const set = await docOf(id);
+    const ask = { scenarioId: set?.scenarioId ?? '', n: set?.version ?? 0 };
+    const version = await db.collection<VersionDoc>('scenarioVersions').findOne(ask);
+    if (!version) throw new Error('Nothing is set');
+    const of = { centreId, traineeId: userId, kind: 'preview' as const, spokenTurns: 3 };
+    for (const status of ['active', 'completed'] as const)
+      await db.collection<AttemptDoc>('attempts').insertOne(attemptOf(version, { ...of, status }));
+    const { limit, attemptsLeft, myStatus, openAttemptId } = (await phone.get(`/assignments/${id}`)).answer;
+    expect([attemptsLeft, myStatus, openAttemptId]).toEqual([limit, 'not_started', undefined]);
+    const [where] = (await trainer.phone.get(`/assignments/${id}/progress`)).answer.items;
+    expect([where.status, where.attemptIds]).toEqual(['not_started', []]);
+  });
+
   test('a guided visit has no number, and what it had as an independent one is left behind', async () => {
     const room = await classroom(1);
     const { phone } = room.trainer;
@@ -628,4 +646,74 @@ test('the list: by state and by batch, and only what is one’s own', async () =
   expect(await ids(second?.phone, { status: 'draft' })).toEqual([]);
   expect(await ids((await staff(['manager'], { centreId })).phone)).toEqual([draft, one, all]);
   expect(await ids((await staff(['trainer'], { centreId })).phone)).toEqual([]);
+});
+
+describe('what a trainee knows before a visit', () => {
+  const WORDING = { '0193f2a0-0000-7010-8000-000000000001': { en: 'Asks before acting', mr: 'आधी विचारणे' } };
+
+  test('INV-01 whom they will meet and what they practise: names, ages and the centre’s own goals, no more', async () => {
+    const room = await classroom(1);
+    const { phone = room.trainer.phone } = room.people[0] ?? {};
+    const official = BATH.criteria.find(({ kind }) => kind === 'official')?.id ?? '';
+    await set('scenarioVersions', room.version._id, { goalWording: { ...WORDING, [official]: { en: 'Not ours' } } });
+    const id = await opened(room);
+    const { answer: one } = await phone.get(`/assignments/${id}`);
+    const { answer: list, text } = await phone.get('/assignments');
+    const ahead = { people: [{ name: 'Mr. Joshi', age: 78 }], practise: ['Asks before acting'] };
+    expect(one).toMatchObject(ahead);
+    expect(list.items).toEqual([expect.objectContaining(ahead)]);
+    for (const { id: fact, visibility } of BATH.facts) if (visibility === 'hidden') expect(text).not.toContain(fact);
+    expect(text).not.toMatch(/persona|teacher|guardTerms|fear_of|rubric|not to be caught/i);
+    // Whoever sets visits has the scenario itself.
+    const forTrainer = (await room.trainer.phone.get(`/assignments/${id}`)).answer;
+    for (const field of ['people', 'practise', 'trainers', 'openAttemptId'])
+      expect(forTrainer).not.toHaveProperty(field);
+  });
+
+  test('INV-01 a goal that names what he hides is not shown', async () => {
+    const room = await classroom(1);
+    const { phone = room.trainer.phone } = room.people[0] ?? {};
+    const [first = '', second = ''] = BATH.criteria.filter(({ kind }) => kind === 'centre').map(({ id }) => id);
+    const term = BATH.facts.find(({ visibility }) => visibility === 'hidden')?.guardTerms.en?.[0] ?? '';
+    expect([second, term]).not.toContain('');
+    const goalWording = {
+      [first]: { en: `Finds out about his ${term.toUpperCase()}.` },
+      [second]: { en: 'Greets him' },
+    };
+    await set('scenarioVersions', room.version._id, { goalWording });
+    const { answer } = await phone.get(`/assignments/${await opened(room)}`);
+    expect(answer.practise).toEqual(['Greets him']);
+  });
+
+  test('INV-09 who can read it: the trainers of that batch now, by name, and nobody else', async () => {
+    const room = await classroom(1);
+    const { centreId, trainer, people, batchId } = room;
+    const [second, gone, other, elsewhere] = [
+      await staff(['trainer'], { centreId }),
+      await staff(['trainer'], { centreId }),
+      await staff(['trainer'], { centreId }),
+      await staff(['trainer']),
+    ];
+    const name = (userId: string, to: string) => raw('memberships').updateOne({ userId }, { $set: { name: to } });
+    await name(trainer.userId, 'Kavita');
+    await name(second.userId, 'Arun');
+    await name(gone.userId, 'Left');
+    await name(elsewhere.userId, 'Of another centre');
+    await batch(centreId, [other], []);
+    await set('batches', batchId, { trainerIds: [trainer, second, gone, elsewhere].map(({ userId }) => userId) });
+    await raw('memberships').updateOne({ userId: gone.userId }, { $set: { status: 'removed' } });
+    const id = await opened(room);
+    expect((await people[0]?.phone.get(`/assignments/${id}`))?.answer.trainers).toEqual(['Kavita', 'Arun']);
+  });
+
+  test('the visit they have begun, and never somebody else’s', async () => {
+    const room = await classroom();
+    const id = await opened(room);
+    const see = async (who: number) => (await room.people[who]?.phone.get(`/assignments/${id}`))?.answer;
+    await tried(room, id, 0, { status: 'completed' });
+    expect(await see(0)).not.toHaveProperty('openAttemptId');
+    const begun = await tried(room, id, 0, { status: 'paused' });
+    expect((await see(0)).openAttemptId).toBe(begun);
+    expect(await see(1)).not.toHaveProperty('openAttemptId');
+  });
 });

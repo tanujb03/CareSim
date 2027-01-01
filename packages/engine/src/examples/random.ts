@@ -83,7 +83,12 @@ export function randomContent(seed: number, ruleCount: number, isAboutNaming = f
   const texts = {
     ...(chance(50) ? { title: words() } : {}),
     ...(chance(20) ? { briefing: words() } : {}),
-    facts: Object.fromEntries(facts.map((fact) => [fact, { fact: words(), ...(chance(30) ? { tell: words() } : {}) }])),
+    facts: Object.fromEntries(
+      facts.map((fact) => [
+        fact,
+        { fact: words(), ...(chance(30) ? { tell: words() } : {}), ...(chance(30) ? { said: words() } : {}) },
+      ]),
+    ),
     stages: Object.fromEntries(
       stages.map((id) => [id, { direction: words(), ...(chance(80) ? { fallback: [words()] } : {}) }]),
     ),

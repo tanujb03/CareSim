@@ -19,6 +19,7 @@ interface TrialProps {
   home: string | undefined;
   words: string | undefined;
   beside: boolean;
+  whole: boolean;
   warmth: number;
   cue: string | undefined;
   stop: { from: string; ms: number } | undefined;
@@ -93,6 +94,7 @@ export function RoomTrial(props: TrialProps) {
           sound={sound}
           speaking={speaking}
           beside={beside}
+          whole={props.whole}
           stop={props.stop}
           always={running}
           describe={

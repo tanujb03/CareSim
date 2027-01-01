@@ -8,7 +8,17 @@ import { createHandlers } from '../../handlers.ts';
 import { memoryCounts } from '../../http/limits.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
-import { attemptOf, BATH, FLOOR, FROM_DEVICE, saveAssignment, saveVersion, turnOf } from '../../test/practice.ts';
+import {
+  attemptOf,
+  BATH,
+  FLOOR,
+  FROM_DEVICE,
+  saveAssignment,
+  saveVersion,
+  turnOf,
+  WAITING,
+  withWaiting,
+} from '../../test/practice.ts';
 import { TEST_KEYS, testDatabase, testServer } from '../../test/server.ts';
 import { createIdentity } from '../identity/service.ts';
 import { attemptFor, turnsFor } from './view.ts';
@@ -141,6 +151,44 @@ describe.each(VIEWERS)('%s', (viewer) => {
     expect(raw).not.toContain(fact);
   });
 
+  test('INV-01 the line that waits for a secret to come out', async () => {
+    const { doc, turns } = await visit();
+    if (viewer === 'supervisor') return;
+    const content = withWaiting(BATH);
+    const seen = [attemptFor(viewer, doc, content, turns), turnsFor(viewer, doc, content, turns)];
+    expect(JSON.stringify(seen)).not.toContain(WAITING);
+  });
+
+  test('INV-01 how it ended, only once it is over', async () => {
+    const { state } = attemptOf(await saveVersion(db, newId()), { centreId: newId(), traineeId: newId() });
+    const ended = { state: { ...state, ending: 'refused' } };
+    const during = viewer === 'traineeDuring';
+    const one = await visit(during ? { ...ended, status: 'active' } : ended);
+    const line = BATH.text.en?.endings?.refused?.line;
+    if (viewer === 'supervisor') return;
+    expect(attemptFor(viewer, one.doc, BATH, one.turns).ending).toBe(during ? undefined : line);
+  });
+
+  test('the garland: only once it is over, and of a visit that stopped only for the trainee', async () => {
+    if (viewer === 'supervisor') return;
+    const isOwn = viewer === 'traineeDuring' || viewer === 'traineeAfter';
+    const garlandOf = async (status: AttemptDoc['status']) => {
+      const one = await visit({ status });
+      return attemptFor(viewer, one.doc, BATH, one.turns).garland;
+    };
+    const all = viewer === 'traineeDuring' ? undefined : ['bloom', 'half'];
+    expect(await garlandOf('completed')).toEqual(all);
+    for (const status of ['active', 'paused'] as const) expect(await garlandOf(status)).toBeUndefined();
+    expect(await garlandOf('stopped')).toEqual(isOwn ? all : undefined);
+  });
+
+  test('INV-09 who can read it: told to the trainee alone', async () => {
+    const { read } = await rawFor(viewer);
+    const isOwn = viewer === 'traineeDuring' || viewer === 'traineeAfter';
+    if (isOwn) expect(read.json().trainers).toEqual([]);
+    else expect(read.text).not.toContain('"trainers"');
+  });
+
   test('nothing of the rows that later chapters fill, and nothing that is only the server’s', async () =>
     expect((await rawFor(viewer)).raw).not.toMatch(
       /"(feedback|aiResult|signals|photo|strengths|model|prepared|engine|flower|device|claim|openKey|chance|ran|needsPhoto)"/,
@@ -175,7 +223,7 @@ test.for([
     if (!played.ok) throw new Error('The rules do not settle');
     const { state, events, ran } = played;
     expect(state.facts).not.toContain(fact);
-    const doc = { state, language: 'en' };
+    const doc = { state, language: 'en', status: 'completed', spokenTurns: 1 } as const;
     const attempt = attemptOf(await saveVersion(db, newId()), { centreId: newId(), traineeId: newId() });
     const turn = turnOf(attempt, { state, events, ran });
     for (const viewer of ['traineeAfter', 'assessor'] as const) {
@@ -196,6 +244,59 @@ test.for([
     expect(JSON.stringify(turnsFor('traineeAfter', told, content, [turn]))).toContain(says);
   },
 );
+
+test('INV-01: an author’s own event whose ID or name holds a secret never told is left out, with its reasons', async () => {
+  const [start, en, hi] = [startState(FLOOR), FLOOR.text.en, FLOOR.text.hi];
+  if (!en || !hi) throw new Error('The scenario has no words');
+  const [byId, byName, harmless] = ['said_the_leg_hurts', 'guessed', 'sang_a_song'] as const;
+  const quotes = { [byId]: 'there it hurts', [byName]: 'I know why', [harmless]: 'la la' };
+  const named = (names: readonly string[]) =>
+    Object.fromEntries([byId, byName, harmless].map((id, i) => [id, { name: names[i] ?? '', meaning: '' }]));
+  const reasons = { r_id: 'You were right there.', r_name: 'You knew it at once.', r_song: 'She likes songs.' };
+  const content = {
+    ...FLOOR,
+    text: {
+      en: {
+        ...en,
+        events: { ...en.events, ...named(['Said it', 'Guessed', 'Sang']) },
+        because: { ...en.because, ...reasons },
+      },
+      // The visit is in English. The name in another language tells it just as well.
+      hi: { ...hi, events: { ...hi.events, ...named(['कहा', 'पैर में दर्द पहचाना', 'गाया']) } },
+    },
+  };
+  const attempt = attemptOf(await saveVersion(db, newId()), { centreId: newId(), traineeId: newId() });
+  const turn = turnOf(attempt, {
+    state: start,
+    events: Object.entries(quotes).map(([event, quote]) => ({
+      ...{ event, from: 'words' as const, quote, at: 0, certainty: 'clear' as const, applied: true },
+    })),
+    ran: [
+      { rule: 'r_id', event: byId },
+      { rule: 'r_name', event: byName },
+      { rule: 'r_song', event: harmless },
+    ],
+  });
+  const shownTo = (viewer: Viewer, facts: string[] = []) =>
+    turnsFor(viewer, { state: { ...start, facts }, language: 'en', status: 'completed', spokenTurns: 1 }, content, [
+      turn,
+    ])[0];
+
+  for (const viewer of ['traineeAfter', 'assessor'] as const)
+    expect(shownTo(viewer), viewer).toMatchObject({
+      events: [{ event: harmless, quote: 'la la' }],
+      because: [reasons.r_song],
+    });
+  // The trainer sees all of it, and so does a trainee who was told in the end.
+  const all = { events: [{ event: byId }, { event: byName }, { event: harmless }], because: Object.values(reasons) };
+  expect(shownTo('trainer')).toMatchObject(all);
+  expect(
+    shownTo(
+      'traineeAfter',
+      FLOOR.facts.map(({ id }) => id),
+    ),
+  ).toMatchObject(all);
+});
 
 test('a fact that he has told may be named', async () => {
   const { fact } = await visit();

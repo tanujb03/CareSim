@@ -3,6 +3,7 @@ import { type Assignment, dayInIndia } from '@caresim/contracts';
 import { control } from '@caresim/copilot';
 import { Button, CheckIcon, CircleDotIcon, CircleIcon, type Column, Table, Tag } from '@caresim/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useAction } from '../api/action.ts';
@@ -10,6 +11,7 @@ import { allBatches } from '../api/centre.ts';
 import { useMe, useSend } from '../api/data.ts';
 import { useDueDay } from '../language/day.ts';
 import { useProblem } from '../language/problems.ts';
+import { queue } from '../review/data.ts';
 import { Gate } from '../shell/gate.tsx';
 import { ASSIGNMENTS, assignment, isDone, progress } from './data.ts';
 import { lineOf } from './values.ts';
@@ -19,12 +21,13 @@ const MoreDialog = lazy(() => import('./more-dialog.tsx'));
 export type Where = {
   trainee: { id: string; name: string };
   status: 'not_started' | 'open' | 'done' | 'late' | 'reviewed';
+  attemptIds: string[];
 };
 /** For everybody, for one person, or a new last day for one that was closed. */
 export type Asked = { kind: 'all' | 'reopen' } | { kind: 'one'; trainee: Where['trainee'] };
 const ICONS = { not_started: CircleIcon, open: CircleDotIcon, done: CheckIcon, late: CheckIcon, reviewed: CheckIcon };
 
-/** The screen AssignmentProgress. S5-05 adds the class code, and S3-10 the way to each review. */
+/** The screen AssignmentProgress. S5-05 adds the class code. */
 export default function OneVisit({ id }: { id: string }) {
   return <Gate query={useQuery(assignment(useMe(), id))}>{(one) => <Shown one={one} />}</Gate>;
 }
@@ -36,10 +39,15 @@ function Shown({ one }: { one: Assignment }) {
   const send = useSend();
   const problem = useProblem();
   const day = useDueDay();
-  const { id, status, due, exceptions = [] } = one;
+  const router = useRouter();
+  const { id, status, due, exceptions = [], paused } = one;
   const query = useQuery(progress(me, id));
   const { data: batches = [] } = useQuery(allBatches(me));
   const batch = batches.find((some) => some.id === one.batchId)?.name ?? '';
+  const { data: finished = [] } = useQuery(queue(me, 'all', one.batchId));
+  /** Which finished visit to look at: one that still waits, or else any. The list has those that wait first. */
+  const toReview = ({ attemptIds }: Where) =>
+    finished.find(({ attemptId }) => attemptIds.includes(attemptId))?.attemptId;
   const [asked, setAsked] = useState<Asked>();
   // Nobody at first: choosing a person here opens nothing beside the list.
   const [chosen, setChosen] = useState<string | null>(null);
@@ -82,16 +90,32 @@ function Shown({ one }: { one: Assignment }) {
     },
     {
       ...{ id: 'actions', title: t('actions'), quiet: true, phone: 'act' },
-      cell: ({ trainee, status: where }) =>
-        isOpen && !isDone(where) ? (
-          <Button
-            control={control('assignment.giveMore', trainee.id)}
-            kind="text"
-            label={t('giveMoreTo', { name: trainee.name })}
-            shown={t('giveMore')}
-            onClick={() => setAsked({ kind: 'one', trainee })}
-          />
-        ) : null,
+      cell: (row) => {
+        const { trainee, status: where } = row;
+        const visit = toReview(row);
+        return (
+          <span className="flex flex-wrap justify-end gap-3">
+            {visit && (
+              <Button
+                control={control('assignment.review', trainee.id)}
+                kind="text"
+                label={t('reviewOf', { name: trainee.name })}
+                shown={t('review')}
+                href={`/review/${visit}`}
+              />
+            )}
+            {isOpen && !isDone(where) && (
+              <Button
+                control={control('assignment.giveMore', trainee.id)}
+                kind="text"
+                label={t('giveMoreTo', { name: trainee.name })}
+                shown={t('giveMore')}
+                onClick={() => setAsked({ kind: 'one', trainee })}
+              />
+            )}
+          </span>
+        );
+      },
     },
   ];
   return (
@@ -129,6 +153,7 @@ function Shown({ one }: { one: Assignment }) {
         </div>
       </div>
       {status !== 'draft' && <p>{t(lineOf(status, hasPassed), { day: lastDay })}</p>}
+      {paused && <p>{t('pausedSays')}</p>}
       <div role="alert" className="empty:hidden">
         {close.error !== undefined && <p>{problem(close.error)}</p>}
       </div>
@@ -162,7 +187,11 @@ function Shown({ one }: { one: Assignment }) {
                   control={control('assignment.person')}
                   chosen={chosen}
                   onChoose={({ trainee }) => setChosen(trainee.id)}
-                  onOpen={(row) => isOpen && !isDone(row.status) && setAsked({ kind: 'one', trainee: row.trainee })}
+                  onOpen={(row) => {
+                    const visit = toReview(row);
+                    if (visit) router.push(`/review/${visit}`);
+                    else if (isOpen && !isDone(row.status)) setAsked({ kind: 'one', trainee: row.trainee });
+                  }}
                 />
               )}
             </>

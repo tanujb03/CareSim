@@ -1,6 +1,7 @@
 'use client';
 import { Dialog as RadixDialog } from 'radix-ui';
 import { type ReactNode, useId } from 'react';
+import { Button } from './button.tsx';
 import { type Control, useControl } from './controls.tsx';
 import { SearchIcon } from './icons.ts';
 import { useWords } from './words.tsx';
@@ -11,15 +12,25 @@ export interface SheetProps {
   onClose: () => void;
   title: string;
   children: ReactNode;
+  /** Where the focus goes when it closes. */
+  returnTo?: (() => HTMLElement | null | undefined) | undefined;
 }
 
 /** Rises over the lower part of a phone screen. */
-export function Sheet({ open, onClose, title, children }: SheetProps) {
+export function Sheet({ open, onClose, title, children, returnTo }: SheetProps) {
   return (
     <RadixDialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="veil" />
-        <RadixDialog.Content className="sheet" aria-describedby={undefined}>
+        <RadixDialog.Content
+          className="sheet"
+          aria-describedby={undefined}
+          onCloseAutoFocus={(e) => {
+            if (!returnTo) return;
+            e.preventDefault();
+            returnTo()?.focus();
+          }}
+        >
           <RadixDialog.Title className="title">{title}</RadixDialog.Title>
           {children}
         </RadixDialog.Content>
@@ -66,6 +77,8 @@ export interface Bar {
   /** How many only the AI has read. Never mixed with the others in one number. */
   aiOnly: number;
   total: number;
+  /** Shows where the two numbers come from. The name is then the button for it. */
+  open?: { control: Control; label: string; onClick: () => void };
 }
 
 export function Bars({ bars }: { bars: Bar[] }) {
@@ -74,17 +87,14 @@ export function Bars({ bars }: { bars: Bar[] }) {
   return (
     <div className="bars-box">
       <ul className="bars">
-        {bars.map(({ name, reviewed, aiOnly, total }) => (
+        {bars.map(({ name, reviewed, aiOnly, total, open }) => (
           <li key={name}>
-            <span>{name}</span>
+            <span>{open ? <Button {...open} kind="text" shown={name} /> : name}</span>
             <span className="track" aria-hidden="true">
               <i style={part(reviewed, total)} />
               <i style={part(aiOnly, total)} />
             </span>
-            <span className="v">
-              <span aria-hidden="true">{say('bars.of', { count: reviewed + aiOnly, total })}</span>
-              <span className="vh">{say('bars.spoken', { reviewed, aiOnly, total })}</span>
-            </span>
+            <span className="v">{say('bars.of', { reviewed, aiOnly, total })}</span>
           </li>
         ))}
       </ul>

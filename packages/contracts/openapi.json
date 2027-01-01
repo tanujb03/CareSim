@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.14",
+    "version": "1.26",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -5968,6 +5968,11 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "rev": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
                   "decision": {
                     "type": "string",
                     "enum": [
@@ -5990,6 +5995,7 @@
                   }
                 },
                 "required": [
+                  "rev",
                   "decision",
                   "reason",
                   "languages"
@@ -6023,7 +6029,7 @@
             "$ref": "#/components/responses/NOT_FOUND"
           },
           "409": {
-            "$ref": "#/components/responses/INVALID_STATE"
+            "$ref": "#/components/responses/EDIT_CONFLICT.INVALID_STATE"
           },
           "413": {
             "$ref": "#/components/responses/PAYLOAD_TOO_LARGE"
@@ -8718,6 +8724,10 @@
                             "text": {
                               "type": "string"
                             },
+                            "wordsNotKept": {
+                              "type": "boolean",
+                              "const": true
+                            },
                             "body": {
                               "type": "array",
                               "items": {
@@ -8764,6 +8774,10 @@
                                 },
                                 "audioUrl": {
                                   "type": "string"
+                                },
+                                "by": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9_]{0,59}$"
                                 }
                               },
                               "required": [
@@ -8829,11 +8843,19 @@
                         "safetyStop": {
                           "type": "object",
                           "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "emergency",
+                                "abuse"
+                              ]
+                            },
                             "message": {
                               "type": "string"
                             }
                           },
                           "required": [
+                            "kind",
                             "message"
                           ],
                           "additionalProperties": false
@@ -9073,6 +9095,10 @@
                     "text": {
                       "type": "string"
                     },
+                    "wordsNotKept": {
+                      "type": "boolean",
+                      "const": true
+                    },
                     "body": {
                       "type": "array",
                       "items": {
@@ -9119,6 +9145,10 @@
                         },
                         "audioUrl": {
                           "type": "string"
+                        },
+                        "by": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,59}$"
                         }
                       },
                       "required": [
@@ -9412,6 +9442,10 @@
                 "properties": {
                   "break": {
                     "type": "boolean"
+                  },
+                  "emergency": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -9903,7 +9937,7 @@
             "$ref": "#/components/responses/NOT_FOUND"
           },
           "409": {
-            "$ref": "#/components/responses/INVALID_STATE"
+            "$ref": "#/components/responses/DEVICE_MOVED.INVALID_STATE"
           },
           "413": {
             "$ref": "#/components/responses/PAYLOAD_TOO_LARGE"
@@ -11631,6 +11665,11 @@
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                   },
+                  "rev": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
                   "criterionId": {
                     "type": "string",
                     "format": "uuid",
@@ -11663,6 +11702,7 @@
                 },
                 "required": [
                   "id",
+                  "rev",
                   "criterionId",
                   "result",
                   "reason",
@@ -11697,7 +11737,7 @@
             "$ref": "#/components/responses/NOT_FOUND"
           },
           "409": {
-            "$ref": "#/components/responses/INVALID_STATE.SCORES_FIRST.ID_IN_USE"
+            "$ref": "#/components/responses/INVALID_STATE.SCORES_FIRST.EDIT_CONFLICT.ID_IN_USE"
           },
           "413": {
             "$ref": "#/components/responses/PAYLOAD_TOO_LARGE"
@@ -11815,7 +11855,7 @@
             "$ref": "#/components/responses/NOT_FOUND"
           },
           "409": {
-            "$ref": "#/components/responses/ID_IN_USE"
+            "$ref": "#/components/responses/INVALID_STATE.ID_IN_USE"
           },
           "413": {
             "$ref": "#/components/responses/PAYLOAD_TOO_LARGE"
@@ -11890,6 +11930,11 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "rev": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
                   "strengths": {
                     "maxItems": 3,
                     "type": "array",
@@ -11901,6 +11946,7 @@
                   }
                 },
                 "required": [
+                  "rev",
                   "strengths"
                 ],
                 "additionalProperties": false
@@ -11932,7 +11978,7 @@
             "$ref": "#/components/responses/NOT_FOUND"
           },
           "409": {
-            "$ref": "#/components/responses/INVALID_STATE.SCORES_FIRST"
+            "$ref": "#/components/responses/INVALID_STATE.SCORES_FIRST.EDIT_CONFLICT"
           },
           "413": {
             "$ref": "#/components/responses/PAYLOAD_TOO_LARGE"
@@ -13818,6 +13864,67 @@
                       ],
                       "additionalProperties": false
                     },
+                    "visits": {
+                      "type": "object",
+                      "properties": {
+                        "waiting": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "reviewed": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "waiting",
+                        "reviewed"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "trainees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "trainee": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "finished": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "lastFinished": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          }
+                        },
+                        "required": [
+                          "trainee",
+                          "finished"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "missed": {
                       "type": "array",
                       "items": {
@@ -13845,6 +13952,46 @@
                             "type": "number",
                             "minimum": 0,
                             "maximum": 1
+                          },
+                          "visits": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "attemptId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                                },
+                                "trainee": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "reviewed": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "attemptId",
+                                "trainee",
+                                "reviewed"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "required": [
@@ -13861,6 +14008,8 @@
                     "batch",
                     "people",
                     "completion",
+                    "visits",
+                    "trainees",
                     "missed"
                   ],
                   "additionalProperties": false
@@ -14013,6 +14162,67 @@
                             ],
                             "additionalProperties": false
                           },
+                          "visits": {
+                            "type": "object",
+                            "properties": {
+                              "waiting": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "reviewed": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "waiting",
+                              "reviewed"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "trainees": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "trainee": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "finished": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "lastFinished": {
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                }
+                              },
+                              "required": [
+                                "trainee",
+                                "finished"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
                           "missed": {
                             "type": "array",
                             "items": {
@@ -14040,6 +14250,46 @@
                                   "type": "number",
                                   "minimum": 0,
                                   "maximum": 1
+                                },
+                                "visits": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "attemptId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                                      },
+                                      "trainee": {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                                          },
+                                          "name": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "name"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "reviewed": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "attemptId",
+                                      "trainee",
+                                      "reviewed"
+                                    ],
+                                    "additionalProperties": false
+                                  }
                                 }
                               },
                               "required": [
@@ -14056,6 +14306,8 @@
                           "batch",
                           "people",
                           "completion",
+                          "visits",
+                          "trainees",
                           "missed"
                         ],
                         "additionalProperties": false
@@ -16097,12 +16349,16 @@
                   "type": "string",
                   "format": "date-time",
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "mine": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "n",
                 "status",
-                "updated"
+                "updated",
+                "mine"
               ],
               "additionalProperties": false
             }
@@ -16155,6 +16411,28 @@
               "suspended",
               "retired"
             ]
+          },
+          "author": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "wrote": {
+            "type": "boolean",
+            "const": true
           },
           "content": {
             "$ref": "#/components/schemas/ScenarioContent"
@@ -17009,6 +17287,11 @@
                         "type": "string",
                         "pattern": "\\S",
                         "description": "At most 500 characters, counted as a person sees them"
+                      },
+                      "said": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "description": "At most 500 characters, counted as a person sees them"
                       }
                     },
                     "additionalProperties": false
@@ -17477,6 +17760,10 @@
             "minimum": 1,
             "maximum": 9007199254740991
           },
+          "paused": {
+            "type": "boolean",
+            "const": true
+          },
           "scenarioId": {
             "type": "string",
             "format": "uuid",
@@ -17508,6 +17795,45 @@
             "items": {
               "type": "string"
             }
+          },
+          "people": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "age": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "name",
+                "age"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "practise": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "trainers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "openAttemptId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
           }
         },
         "required": [
@@ -17565,6 +17891,34 @@
               "poor",
               "safety"
             ]
+          },
+          "people": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "age": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "name",
+                "age"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "practise": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -17572,7 +17926,9 @@
           "title",
           "briefing",
           "languages",
-          "open"
+          "open",
+          "people",
+          "practise"
         ],
         "additionalProperties": false
       },
@@ -17632,6 +17988,9 @@
             "type": "string",
             "pattern": "^[a-z][a-z0-9_]{0,59}$"
           },
+          "description": {
+            "type": "string"
+          },
           "nudge": {
             "type": "object",
             "properties": {
@@ -17655,10 +18014,82 @@
             ],
             "additionalProperties": false
           },
+          "hint": {
+            "type": "string"
+          },
           "spokenTurns": {
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
+          },
+          "briefing": {
+            "type": "string"
+          },
+          "opening": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "cue": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,59}$"
+              },
+              "audioUrl": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text",
+              "cue"
+            ],
+            "additionalProperties": false
+          },
+          "scene": {
+            "type": "object",
+            "properties": {
+              "room": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,59}$"
+              },
+              "figures": {
+                "minItems": 1,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                }
+              },
+              "people": {
+                "minItems": 1,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "room",
+              "figures",
+              "people"
+            ],
+            "additionalProperties": false
           },
           "turns": {
             "type": "array",
@@ -17682,6 +18113,10 @@
                 },
                 "text": {
                   "type": "string"
+                },
+                "wordsNotKept": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "body": {
                   "type": "array",
@@ -17729,6 +18164,10 @@
                     },
                     "audioUrl": {
                       "type": "string"
+                    },
+                    "by": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,59}$"
                     }
                   },
                   "required": [
@@ -17782,6 +18221,27 @@
               "safety"
             ]
           },
+          "ending": {
+            "type": "string"
+          },
+          "garland": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "bloom",
+                "half",
+                "droop",
+                "knot"
+              ]
+            }
+          },
+          "trainers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "deviceKey": {
             "type": "string"
           },
@@ -17789,52 +18249,6 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 9007199254740991
-          },
-          "briefing": {
-            "type": "string"
-          },
-          "opening": {
-            "type": "object",
-            "properties": {
-              "text": {
-                "type": "string"
-              },
-              "cue": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9_]{0,59}$"
-              },
-              "audioUrl": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "text",
-              "cue"
-            ],
-            "additionalProperties": false
-          },
-          "scene": {
-            "type": "object",
-            "properties": {
-              "room": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9_]{0,59}$"
-              },
-              "figures": {
-                "minItems": 1,
-                "maxItems": 2,
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "pattern": "^[a-z][a-z0-9_]{0,59}$"
-                }
-              }
-            },
-            "required": [
-              "room",
-              "figures"
-            ],
-            "additionalProperties": false
           }
         },
         "required": [
@@ -17846,13 +18260,14 @@
           "language",
           "mood",
           "cue",
+          "description",
           "spokenTurns",
-          "turns",
-          "deviceKey",
-          "deviceNo",
           "briefing",
           "opening",
-          "scene"
+          "scene",
+          "turns",
+          "deviceKey",
+          "deviceNo"
         ],
         "additionalProperties": false
       },
@@ -17928,6 +18343,218 @@
       "AttemptView": {
         "anyOf": [
           {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "assigned",
+                  "free",
+                  "branch",
+                  "preview",
+                  "demo"
+                ]
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "guided",
+                  "independent",
+                  "free"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "paused",
+                  "completed",
+                  "debriefed",
+                  "reviewed",
+                  "abandoned",
+                  "stopped"
+                ]
+              },
+              "n": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "language": {
+                "type": "string",
+                "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?$"
+              },
+              "mood": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "cue": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,59}$"
+              },
+              "description": {
+                "type": "string"
+              },
+              "nudge": {
+                "type": "object",
+                "properties": {
+                  "afterMs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "cue": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "afterMs",
+                  "cue",
+                  "description"
+                ],
+                "additionalProperties": false
+              },
+              "hint": {
+                "type": "string"
+              },
+              "spokenTurns": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "briefing": {
+                "type": "string"
+              },
+              "opening": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "cue": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                  },
+                  "audioUrl": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text",
+                  "cue"
+                ],
+                "additionalProperties": false
+              },
+              "scene": {
+                "type": "object",
+                "properties": {
+                  "room": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                  },
+                  "figures": {
+                    "minItems": 1,
+                    "maxItems": 2,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                    }
+                  },
+                  "people": {
+                    "minItems": 1,
+                    "maxItems": 2,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "room",
+                  "figures",
+                  "people"
+                ],
+                "additionalProperties": false
+              },
+              "turns": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TurnView"
+                }
+              },
+              "endedAs": {
+                "type": "string",
+                "enum": [
+                  "good",
+                  "partial",
+                  "poor",
+                  "safety"
+                ]
+              },
+              "ending": {
+                "type": "string"
+              },
+              "garland": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "bloom",
+                    "half",
+                    "droop",
+                    "knot"
+                  ]
+                }
+              },
+              "trainers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "mode",
+              "status",
+              "n",
+              "language",
+              "mood",
+              "cue",
+              "description",
+              "spokenTurns",
+              "briefing",
+              "opening",
+              "scene",
+              "turns"
+            ],
+            "additionalProperties": false,
             "$ref": "#/components/schemas/FullAttempt"
           },
           {
@@ -17947,6 +18574,10 @@
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
               },
               "elsewhere": {
+                "type": "boolean",
+                "const": true
+              },
+              "sameBrowser": {
                 "type": "boolean",
                 "const": true
               }
@@ -17981,6 +18612,10 @@
           },
           "text": {
             "type": "string"
+          },
+          "wordsNotKept": {
+            "type": "boolean",
+            "const": true
           },
           "body": {
             "type": "array",
@@ -18028,6 +18663,10 @@
               },
               "audioUrl": {
                 "type": "string"
+              },
+              "by": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,59}$"
               }
             },
             "required": [
@@ -18165,6 +18804,9 @@
             "type": "string",
             "pattern": "^[a-z][a-z0-9_]{0,59}$"
           },
+          "description": {
+            "type": "string"
+          },
           "nudge": {
             "type": "object",
             "properties": {
@@ -18188,10 +18830,82 @@
             ],
             "additionalProperties": false
           },
+          "hint": {
+            "type": "string"
+          },
           "spokenTurns": {
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
+          },
+          "briefing": {
+            "type": "string"
+          },
+          "opening": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "cue": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,59}$"
+              },
+              "audioUrl": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text",
+              "cue"
+            ],
+            "additionalProperties": false
+          },
+          "scene": {
+            "type": "object",
+            "properties": {
+              "room": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,59}$"
+              },
+              "figures": {
+                "minItems": 1,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                }
+              },
+              "people": {
+                "minItems": 1,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "room",
+              "figures",
+              "people"
+            ],
+            "additionalProperties": false
           },
           "turns": {
             "type": "array",
@@ -18207,6 +18921,27 @@
               "poor",
               "safety"
             ]
+          },
+          "ending": {
+            "type": "string"
+          },
+          "garland": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "bloom",
+                "half",
+                "droop",
+                "knot"
+              ]
+            }
+          },
+          "trainers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -18218,7 +18953,11 @@
           "language",
           "mood",
           "cue",
+          "description",
           "spokenTurns",
+          "briefing",
+          "opening",
+          "scene",
           "turns"
         ],
         "additionalProperties": false
@@ -18363,10 +19102,37 @@
             ],
             "additionalProperties": false
           },
+          "contentSuspended": {
+            "type": "boolean",
+            "const": true
+          },
+          "nothingSaid": {
+            "type": "boolean",
+            "const": true
+          },
           "wentWell": {
+            "maxItems": 3,
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "object",
+              "properties": {
+                "turn": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "text": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "turn",
+                "text"
+              ],
+              "additionalProperties": false
             }
           },
           "points": {
@@ -18385,10 +19151,16 @@
                   "minimum": 1,
                   "maximum": 9007199254740991
                 },
+                "title": {
+                  "type": "string"
+                },
                 "quote": {
                   "type": "string"
                 },
                 "why": {
+                  "type": "string"
+                },
+                "instead": {
                   "type": "string"
                 },
                 "better": {
@@ -18398,9 +19170,9 @@
               "required": [
                 "id",
                 "turn",
+                "title",
                 "quote",
-                "why",
-                "better"
+                "why"
               ],
               "additionalProperties": false
             }
@@ -18476,8 +19248,7 @@
                       }
                     },
                     "required": [
-                      "turn",
-                      "quote"
+                      "turn"
                     ],
                     "additionalProperties": false
                   }
@@ -18502,6 +19273,9 @@
                     "not_enough_evidence",
                     "not_applicable"
                   ]
+                },
+                "reason": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -18558,15 +19332,30 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 10
+                        },
+                        "didText": {
+                          "type": "string"
+                        },
+                        "betterText": {
+                          "type": "string"
+                        },
+                        "stepsAfter": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "stepsCould": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "turn",
-                        "did",
-                        "better",
                         "trustBefore",
                         "trustAfter",
-                        "trustCould"
+                        "trustCould",
+                        "didText"
                       ],
                       "additionalProperties": false
                     }
@@ -18773,6 +19562,15 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "opened": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "scoresDiffer": {
+            "type": "boolean",
+            "const": true
           }
         },
         "required": [
@@ -18820,10 +19618,37 @@
             ],
             "additionalProperties": false
           },
+          "contentSuspended": {
+            "type": "boolean",
+            "const": true
+          },
+          "nothingSaid": {
+            "type": "boolean",
+            "const": true
+          },
           "wentWell": {
+            "maxItems": 3,
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "object",
+              "properties": {
+                "turn": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "text": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "turn",
+                "text"
+              ],
+              "additionalProperties": false
             }
           },
           "points": {
@@ -18842,10 +19667,16 @@
                   "minimum": 1,
                   "maximum": 9007199254740991
                 },
+                "title": {
+                  "type": "string"
+                },
                 "quote": {
                   "type": "string"
                 },
                 "why": {
+                  "type": "string"
+                },
+                "instead": {
                   "type": "string"
                 },
                 "better": {
@@ -18855,9 +19686,9 @@
               "required": [
                 "id",
                 "turn",
+                "title",
                 "quote",
-                "why",
-                "better"
+                "why"
               ],
               "additionalProperties": false
             }
@@ -18933,8 +19764,7 @@
                       }
                     },
                     "required": [
-                      "turn",
-                      "quote"
+                      "turn"
                     ],
                     "additionalProperties": false
                   }
@@ -18959,6 +19789,9 @@
                     "not_enough_evidence",
                     "not_applicable"
                   ]
+                },
+                "reason": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -19015,15 +19848,30 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 10
+                        },
+                        "didText": {
+                          "type": "string"
+                        },
+                        "betterText": {
+                          "type": "string"
+                        },
+                        "stepsAfter": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "stepsCould": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "turn",
-                        "did",
-                        "better",
                         "trustBefore",
                         "trustAfter",
-                        "trustCould"
+                        "trustCould",
+                        "didText"
                       ],
                       "additionalProperties": false
                     }
@@ -19168,6 +20016,266 @@
               "additionalProperties": false
             }
           },
+          "rev": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "visit": {
+            "type": "object",
+            "properties": {
+              "trainee": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "title": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "assigned",
+                  "free",
+                  "branch",
+                  "preview",
+                  "demo"
+                ]
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "guided",
+                  "independent",
+                  "free"
+                ]
+              },
+              "language": {
+                "type": "string",
+                "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?$"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "paused",
+                  "completed",
+                  "debriefed",
+                  "reviewed",
+                  "abandoned",
+                  "stopped"
+                ]
+              },
+              "started": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "nth": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "tries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "freeTries": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "trainee",
+              "title",
+              "kind",
+              "mode",
+              "language",
+              "status",
+              "started"
+            ],
+            "additionalProperties": false
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "criterionId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "official": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "criterionId",
+                "text",
+                "official"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "scoresNeeded": {
+            "type": "boolean",
+            "const": true
+          },
+          "scores": {
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "criterionId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    },
+                    "result": {
+                      "type": "string",
+                      "enum": [
+                        "shown",
+                        "partly_shown",
+                        "not_shown",
+                        "not_observed",
+                        "not_enough_evidence",
+                        "not_applicable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "criterionId",
+                    "result"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "by": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              }
+            },
+            "required": [
+              "results",
+              "by",
+              "at"
+            ],
+            "additionalProperties": false
+          },
+          "perhapsUnsafe": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "turn": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "text": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "turn",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "trust": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "turn": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "before": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "after": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10
+                }
+              },
+              "required": [
+                "turn",
+                "before",
+                "after"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "garland": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "bloom",
+                "half",
+                "droop",
+                "knot"
+              ]
+            }
+          },
+          "strengths": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
           "turns": {
             "type": "array",
             "items": {
@@ -19205,6 +20313,10 @@
                     "not_enough_evidence",
                     "not_applicable"
                   ]
+                },
+                "notJudged": {
+                  "type": "boolean",
+                  "const": true
                 },
                 "trainer": {
                   "type": "string",
@@ -19255,7 +20367,6 @@
               "required": [
                 "id",
                 "criterionId",
-                "ai",
                 "trainer",
                 "reason",
                 "evidence",
@@ -19359,10 +20470,11 @@
           }
         },
         "required": [
-          "status",
-          "version",
           "disagreements",
           "trainerNotes",
+          "rev",
+          "visit",
+          "goals",
           "turns",
           "overrides",
           "comments",
@@ -20001,8 +21113,8 @@
           }
         }
       },
-      "INVALID_STATE.SCORES_FIRST.ID_IN_USE": {
-        "description": "INVALID_STATE, SCORES_FIRST, ID_IN_USE",
+      "INVALID_STATE.SCORES_FIRST.EDIT_CONFLICT.ID_IN_USE": {
+        "description": "INVALID_STATE, SCORES_FIRST, EDIT_CONFLICT, ID_IN_USE",
         "content": {
           "application/json": {
             "schema": {
@@ -20011,8 +21123,8 @@
           }
         }
       },
-      "INVALID_STATE.SCORES_FIRST": {
-        "description": "INVALID_STATE, SCORES_FIRST",
+      "INVALID_STATE.SCORES_FIRST.EDIT_CONFLICT": {
+        "description": "INVALID_STATE, SCORES_FIRST, EDIT_CONFLICT",
         "content": {
           "application/json": {
             "schema": {

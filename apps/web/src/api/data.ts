@@ -1,9 +1,9 @@
 'use client';
-import type { AnswerOf, Me } from '@caresim/contracts';
+import type { AnswerOf, Me, RouteId } from '@caresim/contracts';
 import { QueryClient, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import type { Called } from './addresses.ts';
-import { CallFailed, call, type Extra, type Sends } from './call.ts';
+import { CallFailed, call, type Extra, follow, type Sends } from './call.ts';
 
 /** While nobody answers, we ask again by ourselves this often. */
 export const ASK_AGAIN = 5000;
@@ -19,7 +19,7 @@ export const willPass = (error: unknown): boolean => ['UNREACHABLE', 'DB_UNAVAIL
 
 type State = { error: Error | null; errorUpdateCount: number };
 /** How long until we ask again by ourselves, if it can pass. For the database: 2, 4, then 8 seconds (API 7.2). */
-function again({ error, errorUpdateCount }: State): number | undefined {
+export function again({ error, errorUpdateCount }: State): number | undefined {
   if (!willPass(error)) return undefined;
   return codeOf(error) === 'DB_UNAVAILABLE' ? Math.min(8000, 1000 * 2 ** errorUpdateCount) : ASK_AGAIN;
 }
@@ -52,6 +52,12 @@ export const ALIVE = queryOptions({
   queryFn: ({ signal }) => call('health.live', {}, { signal }),
 });
 
+/** Whether the server would do this for them. What it never does for a guest is not offered to one (SDD 17.1). */
+export const useMay = (): ((id: RouteId) => boolean) => {
+  const { allowed } = useMe();
+  return (id) => allowed.includes(id);
+};
+
 /** Begins the name of whatever belongs to one person in one centre, so that nobody else is ever shown it. */
 export const of = ({ id, active }: Me) => [id, active?.id ?? 'none'];
 export const latest = (me: Me) =>
@@ -73,13 +79,13 @@ export function useMe(): Me {
   return data;
 }
 
-/** Sends a change, with the value that proves it comes from our own page (API 2.2). */
-export function useSend() {
+/** Does it with the value that proves it comes from our own page (API 2.2), and again if that may help. */
+function useProof() {
   const data = useQueryClient();
   return useCallback(
-    async <K extends Called>(id: K, sends: Sends<K>, extra: Extra = {}): Promise<AnswerOf<K>> => {
+    async <T>(work: (proof: Extra) => Promise<T>, extra: Extra): Promise<T> => {
       const me = data.getQueryData(ME.queryKey);
-      const send = (as = me) => call(id, sends, { ...extra, antiForgery: as?.antiForgery });
+      const send = (as = me) => work({ ...extra, antiForgery: as?.antiForgery });
       try {
         return await send();
       } catch (error) {
@@ -98,4 +104,21 @@ export function useSend() {
     },
     [data],
   );
+}
+
+/** Sends a change. */
+export function useSend() {
+  const proven = useProof();
+  return useCallback(
+    <K extends Called>(id: K, sends: Sends<K>, extra: Extra = {}): Promise<AnswerOf<K>> =>
+      proven((proof) => call(id, sends, proof), extra),
+    [proven],
+  );
+}
+export type Send = ReturnType<typeof useSend>;
+
+/** The same for a route that answers bit by bit. */
+export function useFollow(): typeof follow {
+  const proven = useProof();
+  return useCallback((id, sends, extra, hear) => proven((proof) => follow(id, sends, proof, hear), extra), [proven]);
 }

@@ -114,8 +114,7 @@ export function createFlight(): Flight {
       perch = undefined;
       await fly(restingPlace(), signal);
     },
-    // Where it was last drawn. An animation that is paused goes on for one more frame.
-    hold: (held) => state && set({ ...state, held, stoppedAt: held && state.pose === 'fly' ? place() : undefined }),
+    hold: (held) => state && set({ ...state, held }),
     hide: () => {
       mark(undefined);
       perch = undefined;

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 05, Screens |
-| Version | **1.7, locked.** Approved by Tanuj. Changes are listed at the end |
+| Version | **1.18, locked.** Approved by Tanuj. Changes are listed at the end |
 | Written | Day 0, by Claude |
 | Built from | `../01-product-spec.md`, `../02-system-design.md`, `../03-api-contract.md`, `../04-design-system.md` |
 | Authority | For what is on each screen and its words. For behaviour, `02-system-design.md` wins; for looks, `04-design-system.md` |
@@ -427,14 +427,22 @@
 
 **States**
 
-- Unfinished visit: “Mr. Joshi is waiting where you left off”, and Continue
+- The heading counts the visits not finished yet: “One person is expecting you”, “Two people are expecting you”, in words up to ten, then “12 people are expecting you”
+- When it is due: “Due today.”, “Due tomorrow.”, “Due Friday.” within 6 days, else “Due 14 January.”
+- Independent: “Independent. 2 tries left. Due Friday.”
+- Unfinished visit: “Mr. Joshi is waiting where you left off”, the visit’s title below it, and Continue
 - Nothing set: HomeEmpty
-- Late: “Was due Friday. You can still go”
+- Late: “Guided. Was due Friday. You can still go.”
+- More than three visits: the others stand below the doors in rows
+- No try left: a shut door, with “You have used all your visits for this. Ask your trainer if you need another.”
+- Finished, and can be done again: below the doors, under “You can visit again”, one row for each
 - Trainer asks for another try: the door returns with their note
+- Its scenario is paused: a shut door, with “This scenario is paused. No new visits for now.” One that is begun still says Continue
 
 **Notes**
 
 - Finished garlands hang above the first door as a toran.
+- Visits have no order yet, so nothing says “Opens after you finish Mr. Joshi’s visit”. No route brings a door back with a trainer’s note yet.
 
 ## HomeEvening
 
@@ -484,7 +492,7 @@
 
 **Before you go in.** `/visits/:id`. Trainee. [Picture](pictures/Briefing.jpg), [page](html/Briefing.html), 390 px wide.
 
-**Data:** `assignments.get`, `attempts.start`
+**Data:** `assignments.get`, `library.list`, `attempts.start`
 
 | Control | Risk | Route |
 |---|---|---|
@@ -493,10 +501,17 @@
 
 **States**
 
-- Independent: “3 tries, 2 left. No hints. What is recorded:” followed by the list, before anything starts
-- Supervised: a box for the class code
+- Independent: “3 tries, 2 left. No hints”
+- Guided: “Hints are on. Try as often as you like”, or “No hints. Try as often as you like”
+- On every visit: “What is recorded:” followed by the list, before anything starts
+- The language: “Mr. Joshi speaks Hindi”, and Change, which asks “Which language will you speak?”
+- Who can read it: “Kavita can read this visit”, with the names of all trainers of the batch
+- Supervised: a box “Class code”, with “Six digits. Your trainer shows them in class.”
+- A visit on one’s own, at `/practise/:scenarioId`: “Only you can read this visit, unless you share it yourself”. Of what is recorded only the first sentence, without the trainer
 - Attempt open elsewhere: leads to Elsewhere
-- Closed or suspended: says which, and what to do
+- Closed: “Your trainer has closed this. Ask them if you need it open again.”
+- Suspended: “This scenario is paused. No new visits for now.”
+- Its scenario is paused: the same sentence as on Home, and no “Knock and go in”
 
 **Notes**
 
@@ -563,6 +578,8 @@
 - He says it again: press his paper strip
 - He looks at you when you say nothing for a while (nudge)
 - Low level: still pictures, cross-faded
+- Sound off: the button says “Sound is off”, with the crossed-out loudspeaker
+- For Mr. Joshi the buttons and lines say “him”, for Meera, her mother and Mrs. Fernandes “her”, for two people in the room “them”. It follows the figure
 
 **Notes**
 
@@ -627,6 +644,8 @@
 - Over 8 s: he looks down and stays silent. No sound and no line
 - Connection lost: asks for the saved turn; if it was never saved, sends it again with the same ID
 - AI busy: a prepared line is used and the turn still counts
+- Every AI service fails: “Taking a moment. Your message is safe.” stays, and after a minute there is “Try again”
+- No AI call is left today: “Practice is busy today.”, at once
 
 **Notes**
 
@@ -685,6 +704,8 @@
 **States**
 
 - Pasted text is recorded in independent visits only, and the trainee was told
+- The help follows the language of the visit. Hindi: “Hindi, English letters, or both”. Marathi: “Marathi, English letters, or both”. English: none
+- The words hold what looks like a phone number, an ID number or an email. Nothing is sent, and under the field stands: “This looks like a real phone number, ID number or email. Please take it out. If you leave it in, it is hidden before anything is saved.” The next press sends
 
 **Notes**
 
@@ -724,10 +745,13 @@
 **States**
 
 - After 30 quiet minutes the visit pauses by itself and shows this page
+- A visit on one’s own: “Did something here upset you? Your trainer is a good first person to talk to.”
+- “Him”, “her” or “them” by figure
 
 **Notes**
 
 - Never counts down, never asks why.
+- “A real person needs help now” leads to the page Emergency at once.
 
 ## Emergency
 
@@ -743,11 +767,15 @@
 **States**
 
 - Shown when the trainee presses the link, or when their words describe a real emergency
+- “Your visit has stopped. It does not use up a try.” stands there only once the server has stopped it. Everything else is there at once, without a network too
 
 **Notes**
 
 - The attempt becomes stopped, and never counts.
 - On a laptop the number is large text, because a call may not be possible.
+- The words are not kept. In the transcript stands “These words were not kept.” Only the trainee reads that. Everybody else sees “This visit was stopped. It doesn’t use up a try.”
+
+**When abuse stops a visit.** The same page without the number and without the link to call. It reads: “This visit stops here because of abusive language. Everyone in your care deserves your respect. It doesn’t use up a try.” For a visit that a trainer set, one sentence more: “Your trainer is told that it stopped.” One control, the usual way home.
 
 ## Leave
 
@@ -758,12 +786,16 @@
 | Control | Risk | Route |
 |---|---|---|
 | Keep my place | safe | `attempts.pause` |
+| Go back to him | safe | – |
 | Finish now and see how it went | **critical** | `attempts.finish` |
 | Give up this visit | **critical** | `attempts.abandon` |
 
 **States**
 
-- Before the first turn: only “Leave”. Nothing is used up
+- Before the first turn: only “Leave” and “Go back to him”. Nothing is used up
+- “Giving up uses one try, because you have already spoken to him.” only when the server would count one: an independent visit with words that are saved
+- Words that are not saved: “Your last words are not saved yet. If you finish or give up now, they are lost.”
+- “Him”, “her” or “them” by figure
 
 **Notes**
 
@@ -783,8 +815,13 @@
 
 **States**
 
-- Same browser, tab closed by accident: one button, “Carry on”, and no signal is recorded
-- The first device shows: “This visit moved to another device at 4:32”, and nothing of the conversation
+- No reason is chosen at first, so that nobody sends one they did not give. Without one, “Bring it here” marks the field
+- Same browser, tab closed by accident: one button, “Carry on”, and no signal is recorded. The title is “Your visit is still open”, then “It started at 4:10 this afternoon.” and the PIN
+- A second tab of the same browser: “This visit is open in another tab”, and “Go on there. If you close that tab, it goes on here.” No button
+- The first device shows: “This visit moved to another device at 4:32”, and nothing of the conversation. Below it stands the same form, with the reason, because bringing it back is a move too
+- Somebody whose login is an email: “Your password” in place of “Your PIN”
+- A trainer whose try-out is open on another device cannot move it. They see the title, when it started, and the button to the first page
+- When it started: “this morning” before 12, “this afternoon” from 12 to 5, “this evening” from 5. On other days: “It started yesterday afternoon at 4:10” and “It started on 24 December at 4:10 in the afternoon”
 
 **Notes**
 
@@ -805,8 +842,16 @@
 **States**
 
 - Feedback still preparing: the diya, “Reading your visit. About 20 seconds”, and Read the conversation
-- Ended badly: “He has had enough for today”
+- Ended badly: “He has had enough for today” under the heading. “She” or “They” by figure
 - The heading is the ending’s own wording
+- Without an ending of its own: “You ended the visit here.” when the trainee finished it, and “The visit ends here.” when every turn was used
+- The way home: “Go to my visits”
+- No answer is chosen at first. “Show me” without one marks the five
+- The conversation can be read once the question is answered, or where there is none
+- Answered: “Thank you. Your answer is saved.” Until Debrief is built also “The page with your feedback is still being built. You can read the conversation now.”
+- Nobody said a word: no question. “Nothing was said on this visit, so there is nothing to look at yet.”
+- Where tries are counted and none was used: “It did not use up a try.”
+- Given up: no question and no feedback
 
 **Notes**
 
@@ -830,14 +875,23 @@
 **States**
 
 - Safety concern: its own red notice comes first, after “What went well”
-- Reviewed: “Reviewed by Kavita”, with her note at the top
-- Partly ready (AI unavailable): rule results and the path show; the rest says “still being read”
-- Saved for reading without internet
+- Reviewed: “Reviewed by Kavita”, with the note at the top
+- Partly ready (AI unavailable): rule results and the path show, and “This is what the scenario’s own rules found. The rest is still being read, and may come later.”
+- A flower that was pressed opens its turn below the garland: what was said and done, and the answer
+- A turn of which nothing can be told: “There was something on this visit that you did not find out, so we can’t tell you everything about this turn.”
+- Something hidden was never found: “There was something on this visit that you did not find out.”, once, without a turn
+- The scenario is paused: “This scenario is paused now. Your feedback stays.”
+- Several trainers: “not yet reviewed by Kavita or Meena”. Free practice: “AI feedback. No person has reviewed it”
+- While somebody reads the conversation and the feedback arrives: “Your feedback is ready.” and “Show me”
+- The trainer changed a result: “What your trainer changed”, with the goal’s name, “Now: Shown.”, the trainer’s reason, and “The first result: Partly shown.” Without a first result, or when it would tell of something hidden, that line is missing. It stands below “This was not safe”
+- Saved for reading without internet: with the chapter that installs the app
 
 **Notes**
 
 - Order is fixed by design section 11.3.
 - At most 3 points, one at a time.
+- The red notice is called “This was not safe”.
+- No goals: they are for the trainer’s review. The one exception is a result that the trainer changed.
 
 ## Disagree
 
@@ -853,6 +907,9 @@
 **States**
 
 - Sent: the point shows “You disagreed. Kavita will answer”
+- Several trainers: “Kavita or Meena”
+- Free practice: “A trainer reads this only if you share the visit”, “Send”, then “You disagreed. Your words are saved”
+- A visit that only tries a version has no “I disagree”
 
 **Notes**
 
@@ -872,6 +929,10 @@
 
 - Nothing better: “We looked at every turn. There was no better path.”
 - Two moments at most, never the same advice twice
+- Trust that stayed the same: “Trust stayed at 4.”, “Trust would have stayed at 4.”, “Trust would have fallen only to 3.”
+- A moment without a name: “The path not taken”
+- The main ending only the other way: “Good care would then have been 4 good steps away. After what happened, it could no longer be reached on this visit.”
+- No number for one path, or no difference: the sentence about steps is left out
 
 **Notes**
 
@@ -952,8 +1013,10 @@
 
 **States**
 
-- Not in your language yet: says which languages it has
-- Practice is busy today (AI limits): what still works, and when to come back
+- The filter is called “Language” and begins with “Every language”
+- Not in your language yet: “Not in Marathi yet. In Hindi and English.”
+- Nothing: “There is nobody to visit yet”
+- Practice is busy today (AI limits): the visit itself says it, because nothing tells this page beforehand
 
 **Notes**
 
@@ -1131,6 +1194,7 @@
 **Notes**
 
 - Left and right arrow keys move along the garland.
+- Same order as on the phone. The path not taken stands beside it.
 
 # Trainer
 
@@ -1273,6 +1337,7 @@
 **States**
 
 - Empty: the shut book, “Set your first visit”
+- Its scenario is paused: “Paused” beside the name
 
 ## AssignmentNew
 
@@ -1339,11 +1404,15 @@
 
 **States**
 
-- Pressed by the person: “Published”, and the Copilot reports what the server confirmed
+- Pressed by the person: “Version 3 is published. You can set it now.” with “Set a visit”, and the Copilot reports what the server confirmed
+- Approved on another day: “Approved by … on 3 December.” Without a reviewer: “No reviewer was needed.”
+- Any other version: “Version 2 is paused.”, what changed, and no button to publish
 
 **Notes**
 
 - Two locks: the browser refuses critical controls, and the server asks for a confirmation code that only a real press can get.
+- Above the button, with or without the Copilot: “Once it is published, this version can never be changed. To change something, you make a new version.”
+- The list of scenarios opens an approved version here.
 
 ## CopilotBar
 
@@ -1385,6 +1454,7 @@
 
 - No words from unfinished visits are ever shown here
 - Closed: “Open again” replaces “Close it”
+- Its scenario is paused: “Its scenario is paused. Nobody can start it now. People who are inside can finish.”
 
 **Notes**
 
@@ -1462,7 +1532,8 @@
 
 **States**
 
-- The menu at the end of a line holds pause, retire and throw away, each asking why
+- The menu at the end of a line holds pause, retire and throw away. Pause and starting again ask why; the other two say what happens
+- No scenarios yet: a trainer reads “Press “New scenario” to write the first one.”, others “Scenarios stand here once a trainer has written one.”
 
 **Notes**
 
@@ -1511,6 +1582,7 @@
 **States**
 
 - At most 10 secrets and 2 people
+- Under “What Mr. Joshi is like”: “What you write here goes to an AI service. Never name a real centre, trainer or patient.”
 
 **Notes**
 
@@ -1571,11 +1643,14 @@
 
 - Nothing wrong: “Nothing is broken. 736 situations walked”, and Send for review becomes the clay button
 - Too large: “Too many situations to walk. Use a ceiling instead of once”
+- “Send for review” opens a box: “Send version 3 for review?”, “Nobody can change it until the reviewer has decided.”, “What should the reviewer look at?”, which may stay empty, “Send it” and “Not now”
+- At the top of a draft that came back: “Neha Joglekar sent this back: “…””. Of a paused version: “Paused: “…””
+- At the top, “Decide on it” for a reviewer while it is in review, and “Go to publishing” for a trainer once it is approved
 
 **Notes**
 
 - Runs in the browser while you type; the server repeats it before review.
-- Sentences come from finding codes CHK-01 to CHK-23.
+- Sentences come from finding codes CHK-01 to CHK-23. The page has a sentence for every code. They stand in the word pack.
 
 ## StudioSwarm
 
@@ -1633,16 +1708,27 @@
 | Decision | safe | – |
 | Why | safe | – |
 | Languages I have read | safe | – |
+| Before you approve, four boxes | safe | – |
 | Approve version 3 | **critical** | `versions.decide` |
 
 **States**
 
-- Own scenario: “You wrote this, so someone else must decide”
+- Own scenario: “You wrote this, so someone else must decide.”, and no decision
 - Demo account: a line says no real professional reviewed this
+- The first version: “This is the first version. Read all of it.” instead of what changed
+- A decision made before, such as why it was sent back, stands under “Decided before”
+- “Send back to …” asks only why. Approving also needs a language and all four boxes: “Tick each language that you have read.”, “Tick all four, or send it back and say why.”
+- A language with a line missing cannot be ticked: “Something in it is not written yet.”
+- Changed since it was opened: “Version 3 has changed since you opened it. Read it again.”, and everything is empty again
+- After the press: “Version 3 is approved. A trainer can publish it now.” or “Version 3 is a draft again. … can read why.”
 
 **Notes**
 
 - A language is switched on only if the reviewer has read it.
+- The four boxes, under “Before you approve”: “Nobody here is a stereotype of their age, region, gender or religion.”, “We meet the person first, and the illness second.”, “Nobody is made the butt of a joke.”, “Every fact about care has a source that I have looked at.” They are not saved, and are empty on each visit to the page.
+- “Try it” is a visit of kind `preview` with exactly this version, in a language that is chosen beside it. The end of the visit, leaving it and its stop lead “Back to the review”.
+- Each change is one sentence. “Read all of it” leads to the version in the studio, and stands in place of “See the map” until the map is built. The picture is older.
+- `/reviews` is the list behind “Waiting for you”: name and version, who made it, since when, and “Decide”. Empty: “Nothing is waiting for you.” The number in the menu counts the same list. Whoever only reviews begins here.
 
 ## Centre
 
@@ -1986,7 +2072,7 @@
 
 **Notes**
 
-- Trainers can review on a phone. The studio is for laptops, and says so on a small screen.
+- Trainers can review on a phone. The studio is for laptops, and says so on a small screen: “The studio is made for a laptop. You can read and write here too, but a wide screen makes it easier.”
 
 ## PauseScenario
 
@@ -2007,6 +2093,7 @@
 **Notes**
 
 - Red clay is used only for acts that stop or remove something.
+- It does not say how many people are inside: “People who are inside can finish.”
 
 ---
 
@@ -2038,3 +2125,14 @@
 | 1.5 | Day 3 | Quality: the question is “Does it agree with one careful reader?” | It still said “people” | The lead |
 | 1.6 | Day 4 | PracticeThinking: over 8 seconds he looks down and stays silent. No sound and no line | No spelling of the “hmm” sounded human to Tanuj | Agreed by the lead |
 | 1.7 | Day 4 | AssignmentNew and CopilotAssign: under “Independent” stands “No hints. You can also set tries, the camera and a class code”. Their pictures are older | On a phone the settings stand below, not on the right | Agreed by the lead |
+| 1.8 | Day 4 | Elsewhere: the words for a second tab, for a tab that was closed, for bringing a visit back, for a password, for a trainer’s try-out, and for the time it started. No reason is chosen at first. The trainer sees a move of any visit they set. Its picture is older | Building it needed words that were missing. A reason that nobody gave would mislead. Design 5.4 records moves in guided visits too | Agreed by the lead |
+| 1.9 | Day 4 | What a trainee reads when abuse stops a visit, after the part Emergency. In a transcript, “These words were not kept” stands in place of the words of a real emergency, for the trainee alone | The sentence for an emergency would be wrong there. A gap without a word looks like a mistake | Agreed by the lead |
+| 1.10 | Day 8 | Scenarios: the menu asks why for pausing and starting again. Retiring and throwing away say what happens. StudioCheck: the page has a sentence for every code. They stand in the word pack. The words for no scenarios yet, for a small screen, and under what a person is like | Their routes take no reason. A new centre has no example to begin with. What an author writes goes to the AI service as it is | Agreed by the lead |
+| 1.11 | Day 8 | Practice: “Sound is off”, and “him”, “her” or “them” by figure. PracticeType: the help for each language, and what stands there when somebody types a real number or email. PracticeThinking: what is said when every AI service fails, and when no call is left today | No document had these words. “Practice is busy today” must be true. “Say it to him” is wrong for Meera | Agreed by the lead |
+| 1.12 | Day 8 | Home, Briefing, Practise, PracticeBreak, Emergency, Leave and VisitEnd: the words for each state. Briefing also stands before a visit on one’s own. Leave has “Go back to him”. Left out until something gives it: “Opens after …” and the trainer’s note at a door. The pictures of Home and Leave are older | Building them needed words that were missing. What is recorded must always be read before the start. Whoever pressed the cross by mistake could only leave. Nothing may stand there that is not true | Agreed by the lead |
+| 1.13 | Day 8 | VisitEnd: no answer is chosen at first, and the words after the answer, for a visit without a word, and where no try was used | An answer that nobody gave would say something they do not think. The page with the feedback comes later, and until then the page must say what is true | Agreed by the lead |
+| 1.14 | Day 8 | Emergency: what a trainee reads when abuse stops a visit names the kind of words: “abusive language” | “They would hurt somebody” did not say what was wrong, in none of the three languages. Tanuj chose the words | Agreed by the lead |
+| 1.15 | Day 8 | ContentReview: the four boxes before approving, the words for each state, and the list `/reviews` behind “Waiting for you”. CopilotStops: what is said before publishing, and after. StudioCheck: what the reviewer should look at, and why a version came back or is paused. Home, Briefing, Assignments and AssignmentProgress: a paused scenario. A visit that tries a version leads back to the review. The pictures of ContentReview and CopilotStops are older | Building them needed words that were missing. Nobody should approve what they have not read, or press a button that can only refuse | Agreed by the lead |
+| 1.16 | Day 8 | Debrief, DebriefLaptop, Disagree and PathNotTaken: the words for each state. On a laptop too, what went well and what was not safe stand above the point. The page shows no goals. “Saved for reading without internet” comes with installing the app. “Kavita reads this first in the review”. The pictures of DebriefLaptop and Disagree are older | Building them needed words that were missing. Design 11.3 gives the order, and names no goals. The app does not know who is a “she”. Feedback on free practice is reviewed by nobody, and must not promise it | Agreed by the lead |
+| 1.17 | Day 8 | Debrief: a result that the trainer changed, with the reason and the first result beside it. HomeEmpty: “Practise whenever you like”. The picture of HomeEmpty is older | The trainer is told that the trainee reads it, and nothing showed it. A new trainee has no finished visits, and no garlands yet | Agreed by the lead |
+| 1.18 | Day 8 | Debrief: a changed result says “The first result”, or nothing when there is none to tell, and stands below “This was not safe” | The rules judge some goals, not an AI. A result that would tell of something hidden was given as another one, which was not true | Agreed by the lead |

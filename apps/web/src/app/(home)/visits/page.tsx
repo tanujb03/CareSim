@@ -1,15 +1,20 @@
 'use client';
 import { control } from '@caresim/copilot';
 import { BellIcon, Button } from '@caresim/ui';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'use-intl';
 import { useMe } from '../../../api/data.ts';
+import { assignments } from '../../../assignments/data.ts';
+import { Visits } from '../../../before/visits.tsx';
+import { Gate } from '../../../shell/gate.tsx';
 import { isTrainee } from '../../../shell/roles.ts';
 import { NotAllowed } from '../../../shell/trouble.tsx';
 
-/** Nothing set (screen "HomeEmpty"). S3-01 brings the visits, and S3-07 the page to practise on. */
+/** The visits that were set for this person (screens "Home", "HomeEvening" and "HomeEmpty"). */
 export default function Page() {
   const t = useTranslations();
   const me = useMe();
+  const query = useQuery({ ...assignments(me, 'open'), enabled: isTrainee(me) });
   if (!isTrainee(me)) return <NotAllowed belongsTo="Trainees" />;
   return (
     <div className="grid content-start gap-4">
@@ -28,12 +33,7 @@ export default function Page() {
           href="/messages"
         />
       </div>
-      <h1 className="sign">{t('visits.none')}</h1>
-      <div className="empty">
-        <span className="clay empty-stool" />
-        <h2 className="heading">{t('visits.garlands')}</h2>
-        <p className="body">{t('visits.onYourOwn')}</p>
-      </div>
+      <Gate query={query}>{(visits) => <Visits visits={visits} />}</Gate>
     </div>
   );
 }

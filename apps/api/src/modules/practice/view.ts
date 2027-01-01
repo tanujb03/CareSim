@@ -12,7 +12,9 @@ import { type State, startState } from '@caresim/engine';
 import type { z } from 'zod';
 import type { AttemptDoc, TurnDoc } from '../../data/collections.ts';
 import { ApiError } from '../../http/errors.ts';
-import { maySee, maySeeLockedFacts, type Viewer } from './who-sees.ts';
+import { EMERGENCY } from './stop.ts';
+import { isTellingEvent } from './untold.ts';
+import { maySee, maySeeLockedFacts, mustScoreFirst, type Viewer } from './who-sees.ts';
 
 /** A line in the language of the visit. In a draft it may still be missing there, and then the English one is shown. */
 export function lineIn(
@@ -58,38 +60,75 @@ export const endedAs = ({ endings }: ScenarioContent, { ending }: State): z.infe
   endings.find(({ id }) => id === ending)?.kind;
 
 /** The prepared lines of the moment he is in now. */
-export const fallbackLines = ({ text }: ScenarioContent, { stage }: State, language: string): readonly string[] =>
+const fallbackLines = ({ text }: ScenarioContent, { stage }: State, language: string): readonly string[] =>
   text[language]?.stages?.[stage]?.fallback ?? text.en?.stages?.[stage]?.fallback ?? [];
 
 /**
+ * What is said when no reply of an AI can be used. If something comes out on this turn, it has to be told: the visit
+ * counts it as told from now on. Whoever it belongs to says it. These lines are otherwise those of the first person.
+ */
+export function preparedLine(
+  content: ScenarioContent,
+  before: State,
+  state: State,
+  { language, n }: { readonly language: string; readonly n: number },
+): { readonly text: string; readonly by: string | undefined } {
+  const first = content.characters[0]?.id;
+  const comesOut = state.facts.filter((id) => !before.facts.includes(id));
+  const ready = comesOut.flatMap((id) => {
+    const said = content.text[language]?.facts?.[id]?.said ?? content.text.en?.facts?.[id]?.said;
+    return said === undefined ? [] : [{ id, said }];
+  });
+  const [one] = ready;
+  if (one) {
+    const owner = content.facts.find(({ id }) => id === one.id)?.character;
+    return { text: ready.map(({ said }) => said).join(' '), by: owner ?? first };
+  }
+  const lines = fallbackLines(content, state, language);
+  return { text: lines[n % lines.length] ?? '', by: first };
+}
+
+/** Without what is only for us: that a line was a prepared one. */
+const replyOf = ({ text, language, by }: NonNullable<TurnDoc['reply']>) => ({ text, language, ...(by ? { by } : {}) });
+
+/**
  * A saved turn for one viewer (API 6). During a visit that is nothing about events, scores or reasons. `before`: the
- * state the turn began with. `unlocked`: the facts he has told by the end of the visit.
+ * state the turn began with. `unlocked`: the facts he has told by the end of the visit. `isWithheld`: what an AI heard
+ * in it waits until the trainer has scored.
  */
 export function turnFor(
   viewer: Viewer,
   turn: TurnDoc,
   content: ScenarioContent,
   language: string,
-  { before, unlocked }: { before: State; unlocked: readonly string[] },
+  { before, unlocked, isWithheld = false }: { before: State; unlocked: readonly string[]; isWithheld?: boolean },
 ): TurnView {
   if (!maySee(viewer, 'words')) throw new ApiError('FORBIDDEN');
   const { events, ran } = turn;
   // That a guess was right gives away the fact he never told (API 6, "Hidden facts never unlocked"). So does the
   // sentence of every rule that ran for it. Those rules carry only the event, so all of them go if one guess has to.
-  const isGuess = (event: (typeof events)[number]) =>
-    !maySeeLockedFacts(viewer) && event.from === 'system' && event.fact !== undefined && !unlocked.includes(event.fact);
-  const guesses = new Set(events.filter(isGuess).map(({ event }) => event));
-  const shown = events.filter((event) => !isGuess(event));
-  const because = [...new Set(ran.flatMap(({ rule, event }) => (guesses.has(event) ? [] : [rule])))]
+  // An author's own event can do the same by its name, such as "said_that_he_fell".
+  const isTelling = (event: (typeof events)[number]) =>
+    !maySeeLockedFacts(viewer) &&
+    ((event.from === 'system' && event.fact !== undefined && !unlocked.includes(event.fact)) ||
+      isTellingEvent(content, unlocked, event.event));
+  // Why a visit stopped at an emergency is the trainee's own affair, perhaps about their health (SDD 18). Everybody else
+  // sees only that it stopped, also if a rule of the scenario ran for it.
+  const isOwn = viewer === 'traineeDuring' || viewer === 'traineeAfter';
+  const isHidden = (event: (typeof events)[number]) => isTelling(event) || (!isOwn && event.event === EMERGENCY);
+  const hidden = new Set(events.filter(isHidden).map(({ event }) => event));
+  const shown = events.filter((event) => !isHidden(event));
+  const because = [...new Set(ran.flatMap(({ rule, event }) => (hidden.has(event) ? [] : [rule])))]
     .map((rule) => lineIn(content, language, (words) => words.because?.[rule]))
     .filter((line) => line !== '');
   return {
     ...{ turnId: turn.turnId, n: turn.n, at: turn.at.toISOString(), cue: turn.cue },
     ...(turn.text === undefined ? {} : { text: turn.text }),
+    ...(turn.stop === 'emergency' && isOwn ? { wordsNotKept: true as const } : {}),
     ...(turn.body === undefined ? {} : { body: turn.body }),
-    ...(turn.reply ? { reply: { text: turn.reply.text, language: turn.reply.language } } : {}),
+    ...(turn.reply ? { reply: replyOf(turn.reply) } : {}),
     ...nudgeOf(content, turn.state, language),
-    ...(maySee(viewer, 'events')
+    ...(maySee(viewer, 'events') && !isWithheld
       ? {
           events: shown.map((event) => ({
             event: event.event,
@@ -107,28 +146,81 @@ export function turnFor(
 export const liveTurn = (turn: TurnDoc, content: ScenarioContent, language: string): z.infer<typeof LiveTurn> =>
   turnFor('traineeDuring', turn, content, language, { before: turn.state, unlocked: [] });
 
+const isTheirOwn = (viewer: Viewer): boolean => viewer === 'traineeDuring' || viewer === 'traineeAfter';
+
+/**
+ * The turn with which a visit stopped is the trainee's own affair (SDD 18). Others see the visit without it, whatever the
+ * reason was, so that none of it can be told from what is there or missing.
+ */
+const seenBy = (viewer: Viewer, turns: readonly TurnDoc[]): readonly TurnDoc[] =>
+  isTheirOwn(viewer) ? turns : turns.filter(({ stop }) => stop === undefined);
+
+/** How the visit was when it was over, or for others just before it stopped. Nothing in it may tell why it did. */
+export function stateSeenBy(
+  viewer: Viewer,
+  { state, status }: Pick<AttemptDoc, 'state' | 'status'>,
+  content: ScenarioContent,
+  turns: readonly TurnDoc[],
+): State {
+  if (isTheirOwn(viewer) || status !== 'stopped') return state;
+  return (
+    seenBy(viewer, turns)
+      .toSorted((a, b) => a.n - b.n)
+      .at(-1)?.state ?? startState(content)
+  );
+}
+
 /** All turns of a visit, in their order, for one viewer. */
 export function turnsFor(
   viewer: Viewer,
-  { state, language }: Pick<AttemptDoc, 'state' | 'language'>,
+  attempt: Pick<AttemptDoc, 'state' | 'language' | 'status' | 'scoresFirst' | 'spokenTurns'>,
   content: ScenarioContent,
   turns: readonly TurnDoc[],
 ): TurnView[] {
-  const inOrder = turns.toSorted((a, b) => a.n - b.n);
+  const { language } = attempt;
+  const state = stateSeenBy(viewer, attempt, content, turns);
+  const isWithheld = mustScoreFirst(viewer, attempt);
+  const inOrder = seenBy(viewer, turns).toSorted((a, b) => a.n - b.n);
   return inOrder.map((turn, i) =>
     turnFor(viewer, turn, content, language, {
       before: inOrder[i - 1]?.state ?? startState(content),
       unlocked: state.facts,
+      isWithheld,
     }),
   );
 }
 
 /** What anyone may see of an attempt that is still open, on a device that is not the active one (INV-07). */
-export const elsewhere = (doc: AttemptDoc): z.infer<typeof AttemptElsewhere> => ({
+export const elsewhere = (doc: AttemptDoc, sameBrowser: boolean): z.infer<typeof AttemptElsewhere> => ({
   ...{ id: doc._id, title: titleIn(doc.title, doc.language) },
   startedAt: doc.startedAt.toISOString(),
   elsewhere: true,
+  ...(sameBrowser ? { sameBrowser } : {}),
 });
+
+/** His first line, with which the door opens. It is said, though no turn holds it. */
+export const openingOf = (content: ScenarioContent, language: string): string =>
+  lineIn(content, language, ({ stages }) => stages?.[content.stages[0]?.id ?? '']?.fallback?.[0]);
+
+/** What the page needs to open the door, also after a refresh: the room, who is in it, and his first line. */
+function doorOf(content: ScenarioContent, language: string) {
+  const { cue } = cueOf(content, startState(content), language);
+  return {
+    briefing: lineIn(content, language, (words) => words.briefing),
+    opening: { text: openingOf(content, language), cue },
+    scene: {
+      room: content.meta.setting ?? '',
+      figures: content.characters.flatMap(({ figure }) => figure ?? []),
+      people: content.characters.map(({ id }) => ({
+        id,
+        name: lineIn(content, language, (words) => words.characters?.[id]?.name),
+      })),
+    },
+  };
+}
+
+/** What only the trainee is told: a hint while the visit goes on, and who can read it. */
+export type ForTrainee = { readonly hint?: string | undefined; readonly trainers?: readonly string[] | undefined };
 
 /** The one function that prepares an attempt for a viewer (API 6). */
 export function attemptFor(
@@ -136,40 +228,56 @@ export function attemptFor(
   doc: AttemptDoc,
   content: ScenarioContent,
   turns: readonly TurnDoc[],
+  { hint, trainers }: ForTrainee = {},
 ): z.infer<typeof FullAttempt> {
   if (!maySee(viewer, 'words') || !maySee(viewer, 'mood')) throw new ApiError('FORBIDDEN');
-  const { state, language } = doc;
-  const ended = endedAs(content, state);
+  const { language } = doc;
+  const isOwn = isTheirOwn(viewer);
+  // Of a visit that stopped, others see how it was before that, and no ending: it would tell why it stopped.
+  const isStopped = !isOwn && doc.status === 'stopped';
+  const seen = seenBy(viewer, turns);
+  const state = stateSeenBy(viewer, doc, content, turns);
+  const [n, spokenTurns] = isStopped
+    ? [seen.length, seen.filter(({ text }) => text !== undefined).length]
+    : [doc.n, doc.spokenTurns];
+  const ended = isStopped ? undefined : endedAs(content, state);
+  const ending =
+    viewer === 'traineeDuring' || isStopped
+      ? ''
+      : lineIn(content, language, (w) => w.endings?.[state.ending ?? '']?.line);
   return {
-    ...{ id: doc._id, kind: doc.kind, mode: doc.mode, status: doc.status, language, n: doc.n },
-    ...{ mood: moodOf(state), cue: stageOf(content, state).cue, spokenTurns: doc.spokenTurns },
+    ...{ id: doc._id, kind: doc.kind, mode: doc.mode, status: doc.status, language, n },
+    ...cueOf(content, state, language),
     ...nudgeOf(content, state, language),
+    ...(hint !== undefined && viewer === 'traineeDuring' ? { hint } : {}),
+    ...{ spokenTurns, ...doorOf(content, language) },
     turns: turnsFor(viewer, doc, content, turns),
     ...(ended ? { endedAs: ended } : {}),
+    ...(ending === '' ? {} : { ending }),
+    // Of any visit that stopped, others get none: the last flower, or its absence, would hint at the reason.
+    ...(isOpen(doc) || isStopped || !maySee(viewer, 'events') ? {} : { garland: doc.garland }),
+    ...(trainers && isOwn ? { trainers: [...trainers] } : {}),
   };
 }
 
-/** What the page needs to open the door: the room, who is in it, and his first line. */
-export function startView(doc: AttemptDoc, content: ScenarioContent, deviceKey: string): AttemptStart {
-  const { language } = doc;
-  const view = attemptFor('traineeDuring', doc, content, []); // The key is given only before the first turn.
-  const [first] = content.stages;
-  return {
-    ...view,
-    ...{ deviceKey, deviceNo: doc.device.no },
-    briefing: lineIn(content, language, (words) => words.briefing),
-    opening: {
-      text: lineIn(content, language, (words) => first && words.stages?.[first.id]?.fallback?.[0]),
-      cue: view.cue,
-    },
-    scene: { room: content.meta.setting ?? '', figures: content.characters.flatMap(({ figure }) => figure ?? []) },
-  };
-}
+/** The visit, and the key with which this device may act in it. */
+export const startView = (
+  doc: AttemptDoc,
+  content: ScenarioContent,
+  deviceKey: string,
+  turns: readonly TurnDoc[],
+  more: ForTrainee,
+): AttemptStart => ({
+  ...attemptFor('traineeDuring', doc, content, turns, more),
+  ...{ deviceKey, deviceNo: doc.device.no },
+});
+
+const isOpen = ({ status }: Pick<AttemptDoc, 'status'>): boolean => status === 'active' || status === 'paused';
 
 export const summaryOf = (doc: AttemptDoc): AttemptSummary => ({
   ...{ id: doc._id, kind: doc.kind, title: titleIn(doc.title, doc.language), status: doc.status },
   started: doc.startedAt.toISOString(),
   // Not during a visit: it would give hints (SDD 12.7).
-  garland: doc.status === 'active' || doc.status === 'paused' ? [] : doc.garland,
+  garland: isOpen(doc) ? [] : doc.garland,
   ...{ reviewed: doc.status === 'reviewed', shared: doc.shared },
 });

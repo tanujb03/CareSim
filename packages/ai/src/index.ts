@@ -1,6 +1,7 @@
 export { listeningWords } from '@caresim/lang';
 export {
   type Ai,
+  type Budget,
   type CallRecord,
   type Completed,
   createAi,
@@ -10,6 +11,16 @@ export {
 } from './complete.ts';
 export { COPILOT_PROMPT, copilotMessages, type Thinking, type Thought, think } from './copilot.ts';
 export { costOf, PAGE_COST, pageAsLines } from './copilot-page.ts';
+export {
+  DEBRIEF_PROMPT,
+  type Judged,
+  type Judging,
+  judge,
+  judgingMessages,
+  judgingShape,
+  type Rewriting,
+  rewrite,
+} from './debrief.ts';
 export {
   checkHeard,
   type Heard,
@@ -21,7 +32,16 @@ export {
   listenerMessages,
   listenerShape,
   NOT_HEARD,
+  SAFETY,
 } from './listener.ts';
-export { PATIENT_PROMPT, patientMessages, type Said, type Speaking, speak } from './patient.ts';
+export {
+  PATIENT_HOW,
+  PATIENT_PROMPT,
+  patientMessages,
+  patientShape,
+  type Said,
+  type Speaking,
+  speak,
+} from './patient.ts';
 export { type Message, PROVIDERS, type ProviderName, type Tokens } from './providers.ts';
 export { type AiSettings, JOBS, type Job, type Link, leftOutForPeople, readAiSettings } from './settings.ts';

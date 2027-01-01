@@ -176,8 +176,8 @@ describe('INV-04: a published version never changes', () => {
       ...{ code: 'INVALID_STATE', details: { status } },
     });
     const all = [
-      ['decide', { decision: 'approve', reason: 'Yes', languages: ['en', 'hi', 'mr'] }],
-      ['decide', { decision: 'return', reason: 'No', languages: [] }],
+      ['decide', { rev: 0, decision: 'approve', reason: 'Yes', languages: ['en', 'hi', 'mr'] }],
+      ['decide', { rev: 0, decision: 'return', reason: 'No', languages: [] }],
       ['publish'],
       ['suspend', { reason: 'A joke' }],
       ['restore', { reason: 'It is none' }],
@@ -337,6 +337,10 @@ describe('the server checks for itself', () => {
     expect(all.map(({ status }) => status)).toEqual(['rejected', 'fulfilled', 'fulfilled', 'rejected']);
     expect(all[3]).toMatchObject({ reason: { code: 'RATE_LIMITED', retryAfter: 10 } });
     expect(order).toEqual(['a', 'b', 'c']);
+    // Visitors of the demo have two places, whatever they ask, and the others stay free for those who work here.
+    const guest = (setting: string) => check({ ...BATH, meta: { ...BATH.meta, setting } }, [], { byGuest: true });
+    const mixed = await Promise.allSettled([guest('f'), guest('g'), guest('h'), one('i')]);
+    expect(mixed.map(({ status }) => status)).toEqual(['fulfilled', 'fulfilled', 'rejected', 'fulfilled']);
     // One that broke gives its place back.
     await one('e');
     expect(order.at(-1)).toBe('e');

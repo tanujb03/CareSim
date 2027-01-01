@@ -5,6 +5,7 @@ export const identityRoutes = (identity: Identity) =>
   ({
     'auth.signIn': ({ body, browser, audit }) => identity.signIn(body, browser, audit),
     'auth.activate': ({ body, browser, audit }) => identity.activate(body, browser, audit),
+    'auth.guest': ({ browser }) => identity.enterAsGuest(browser),
     'auth.signOut': ({ session, signIn, browser }) => identity.signOut(session, signIn, browser),
     'me.get': ({ session, signIn }) => identity.meNow(session, signIn),
     'me.update': ({ session, signIn, body }) => identity.update(session, signIn, body),

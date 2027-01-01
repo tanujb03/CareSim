@@ -48,7 +48,7 @@ test('how often they are wrong on sentences that were not seen while mending', (
   expect(Object.fromEntries(found)).toEqual({
     bath: { en: [0, 4], hi: [0, 0], mr: [0, 1] },
     tablet: { en: [0, 4], hi: [0, 3], mr: [0, 3] },
-    floor: { en: [0, 5], hi: [0, 4], mr: [0, 7] },
+    floor: { en: [0, 4], hi: [0, 3], mr: [0, 7] },
   });
 });
 

@@ -17,7 +17,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type ComponentType, type ReactNode, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useAction } from '../api/action.ts';
-import { ME, useMe, useSend } from '../api/data.ts';
+import { ME, useMay, useMe, useSend } from '../api/data.ts';
 import { useSettings } from '../api/settings.ts';
 import { useSignOut } from '../api/sign-out.ts';
 import { LanguageChoice } from '../language/choice.tsx';
@@ -34,6 +34,7 @@ export default function MyChoices() {
   const problem = useProblem();
   const { settings, change, error } = useSettings();
   const signOut = useSignOut();
+  const may = useMay();
   const wrong = signOut.error ?? error;
   const language = READY_LANGUAGES.find((one) => one === settings.language) ?? 'en';
   const options = (names: Readonly<Record<string, Word>>) =>
@@ -97,12 +98,14 @@ export default function MyChoices() {
         {wrong !== undefined && <p className="body">{problem(wrong)}</p>}
       </div>
       <div className="flex flex-wrap gap-3">
-        <Button
-          control={control('me.security')}
-          kind="paper"
-          label={t(me.secret === 'password' ? 'changePassword' : 'changePin')}
-          href="/me/security"
-        />
+        {may('me.changeSecret') && (
+          <Button
+            control={control('me.security')}
+            kind="paper"
+            label={t(me.secret === 'password' ? 'changePassword' : 'changePin')}
+            href="/me/security"
+          />
+        )}
         <Button
           control={control('me.signOut')}
           kind="paper"

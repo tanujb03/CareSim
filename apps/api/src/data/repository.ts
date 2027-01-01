@@ -28,7 +28,7 @@ type Stamped = (typeof STAMPED)[number];
 type Given<D> = Omit<D, Exclude<Stamped, '_id'>>;
 type Changes<D> = Partial<Omit<D, Stamped>>;
 type EditableName = { [N in ScopedName]: ScopedDocs[N] extends { rev: number } ? N : never }[ScopedName];
-type InTransaction = { readonly session?: ClientSession };
+export type InTransaction = { readonly session?: ClientSession };
 type Without<D> = { readonly without?: readonly (keyof Omit<D, Stamped> & string)[] };
 type New<D> = Partial<Given<D>> & { _id: string };
 
@@ -79,9 +79,13 @@ function reachable(name: ScopedName, scope: Scope, to: 'read' | 'change'): Docum
   };
 }
 
-/** "Turns are only ever added. No turn is edited or removed, except by a privacy deletion" (INV-05). */
+/**
+ * "Turns are only ever added. No turn is edited or removed, except by a privacy deletion" (INV-05). The same holds for
+ * what a trainer did in a review: a changed result stands beside the first one (INV-12).
+ */
 function neverChanged(name: ScopedName): void {
   if (name === 'turns') throw new Error('A saved turn never changes');
+  if (name === 'reviews') throw new Error('A saved step of a review never changes');
 }
 
 export type Page<D> = { items: D[]; next?: string };
@@ -157,6 +161,13 @@ export function scoped<N extends ScopedName>(db: Db, name: N) {
     async list(scope: S, ask: Filter<D>, { session }: InTransaction = {}): Promise<D[]> {
       const query = collection.find(within(scope, 'read', ask), session ? { session } : {}).sort({ _id: 1 });
       return ((await query.toArray()) as unknown as D[]).map((d) => asOfNow(name, d));
+    },
+
+    /** Only these fields of all that fit, for a list that would otherwise read whole scenarios. */
+    async some<K extends keyof D & string>(scope: S, ask: Filter<D>, fields: readonly K[]): Promise<Pick<D, K>[]> {
+      const projection = Object.fromEntries(fields.map((field) => [field, 1]));
+      const query = collection.find(within(scope, 'read', ask), { projection }).sort({ _id: 1 });
+      return (await query.toArray()) as unknown as Pick<D, K>[];
     },
 
     /** How many there are. */

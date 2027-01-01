@@ -1,6 +1,7 @@
 import {
   type Assignment,
   type CreateAssignment,
+  counts,
   dayInIndia,
   type ListAssignments,
   type UpdateAssignment,
@@ -8,6 +9,7 @@ import {
 import { type Language, recordedText } from '@caresim/lang';
 import type { ClientSession, Db, Filter, MongoClient } from 'mongodb';
 import type { z } from 'zod';
+import { aheadOf, createTrainersOf } from '../../ahead.ts';
 import { now } from '../../clock.ts';
 import type { AssignmentDoc, AttemptDoc, BatchDoc, MembershipDoc, VersionDoc } from '../../data/collections.ts';
 import { createMessages } from '../../data/messages.ts';
@@ -19,7 +21,7 @@ import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { readableIn } from '../../readable.ts';
 import { type Act, LIFE } from './life.ts';
-import { counts, progressOf } from './progress.ts';
+import { progressOf } from './progress.ts';
 import { mustFitTheKind, ownSettings, type Settings, settle } from './settle.ts';
 
 type Parts = { readonly client: MongoClient; readonly db: Db };
@@ -51,6 +53,7 @@ export function createAssignments({ client, db }: Parts) {
     scoped(db, 'attempts'),
   ];
   const messages = createMessages(db);
+  const trainersOf = createTrainersOf(db);
   const inside = (session?: ClientSession) => (session ? { session } : {});
 
   /**
@@ -244,12 +247,26 @@ export function createAssignments({ client, db }: Parts) {
       forTrainee.map(({ _id }) => _id),
       'mine',
     );
+    const trainers = await trainersOf(
+      caller,
+      forTrainee.map(({ batchId }) => batchId),
+    );
+    const setWith = forTrainee.map(({ scenarioId, version: n }) => ({ scenarioId, n }));
+    const played = setWith.length === 0 ? [] : await versions.list(scopes.centre(caller), { $or: setWith });
+    const about = docs.map(({ scenarioId, version: n }) => ({ scenarioId, n }));
+    const paused =
+      about.length === 0
+        ? []
+        : await versions.some(scopes.centre(caller), { $or: about, status: 'suspended' }, ['scenarioId', 'n']);
+    const isPaused = (doc: AssignmentDoc) =>
+      paused.some(({ scenarioId, n }) => scenarioId === doc.scenarioId && n === doc.version);
     return Promise.all(
       docs.map(async (doc): Promise<Assignment> => {
+        const mark = isPaused(doc) ? { paused: true as const } : {};
         const { _id, due, limit, recipients, exceptions = [] } = doc;
         if (readsAll(doc)) {
           return {
-            ...{ ...plain(doc, language), scenarioId: doc.scenarioId, due },
+            ...{ ...plain(doc, language), ...mark, scenarioId: doc.scenarioId, due },
             ...(limit === undefined ? {} : { limit }),
             ...(recipients ? { recipientIds: recipients.flatMap((userId) => idOf.get(userId) ?? []) } : {}),
             exceptions: exceptions.flatMap(({ traineeId, ...own }) => {
@@ -261,8 +278,14 @@ export function createAssignments({ client, db }: Parts) {
         const own = ownSettings(doc, caller.userId);
         const mine = tried.filter(({ assignmentId }) => assignmentId === _id);
         const left = own.limit === undefined ? undefined : Math.max(0, own.limit - mine.filter(counts).length);
+        const reads = readableIn(language, doc.languages);
+        const version = played.find(({ scenarioId, n }) => scenarioId === doc.scenarioId && n === doc.version);
+        const begun = mine.find(({ status }) => status === 'active' || status === 'paused');
         return {
-          ...{ ...plain(doc, readableIn(language, doc.languages)), ...own, myStatus: progressOf(mine, own.due) },
+          ...{ ...plain(doc, reads), ...mark, ...own, myStatus: progressOf(mine, own.due) },
+          ...(version ? aheadOf(version, reads) : {}),
+          trainers: trainers.get(doc.batchId) ?? [],
+          ...(begun ? { openAttemptId: begun._id } : {}),
           ...(left === undefined ? {} : { attemptsLeft: left }),
           recorded: await recordedText(doc, language),
         };

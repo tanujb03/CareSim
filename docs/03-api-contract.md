@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.14, locked** |
+| Version | **1.26, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 129 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -28,8 +28,21 @@
 | 1.10 | Day 3 | Section 5.1: `closed` in `reply`. The 30th turn closes a visit without an ending, and the page could not know | Agreed by the lead |
 | 1.11 | Day 3 | Section 3: Version has `note`, `pausedBecause` and `findingsAre`, all optional. Both screens show what the author told the reviewer and why a scenario was paused, and nothing could. A page must not read "nothing found" at once as "checked" | Agreed by the lead |
 | 1.12 | Day 4 | Section 3: Assignment has `scenarioId`, optional, for a trainer or manager only. A draft could not say which languages are ready. Section 4.5: update, open and reopen can answer `LANGUAGE_NOT_READY`, because a language can be switched off while a draft waits | Agreed by the lead |
-| 1.13 | Day 4 | Section 4.4: a fact in a scenario may have `namedBy`, optional, beside `guardTerms`. One list could not both keep a secret and notice that a trainee has named it | The lead and the coordinator, while Tanuj asked to go on without them |
-| 1.14 | Day 4 | Section 4.4: a rule in a scenario may have `answeredBy`, optional. Two people are in the room, and the scenario decides who answers, not an AI | Agreed by the lead |
+| 1.13 | Day 3 | Sections 4.6 and 7.2: `attempts.move` can answer `DEVICE_MOVED`; `DEVICE_MOVED` says when. Two devices can ask at once; the screen Elsewhere shows the time. Section 3: AttemptView elsewhere has `sameBrowser`, when the visit was last held by this same sign-in. The page can then say Carry on | Agreed by the lead |
+| 1.14 | Day 4 | Section 4.4: a fact in a scenario may have `namedBy`, optional, beside `guardTerms`. One list could not both keep a secret and notice that a trainee has named it | The lead and the coordinator, while Tanuj asked to go on without them |
+| 1.15 | Day 4 | Section 4.4: a rule in a scenario may have `answeredBy`, optional. Two people are in the room, and the scenario decides who answers, not an AI. `reply` in TurnView has `by`, optional, because the page could not say who spoke. Section 5.1: `safetyStop` has a `kind`, because the two lead to different pages. TurnView has `wordsNotKept`: what somebody says in a real emergency is not kept, and only the trainee sees that there was one | Agreed by the lead |
+| 1.16 | Day 8 | AttemptView also has `briefing`, `opening` and `scene`, which only AttemptStart had. New in it: `description`, what his body does in words; `hint`; and in `scene` the `people` with their names | After a refresh the room was empty. The page could not say what his body does before the first turn, who speaks, or give the first hint | Agreed by the lead |
+| 1.16 | Day 8 | `AI_BUSY` of attempts.turn may have `details.usedUp` | “Practice is busy today” must be true. A service that only fails may be back in a minute | Agreed by the lead |
+| 1.17 | Day 8 | Section 3, Scenario: each of `versions` has `mine`: true if the caller is a trainer and counts as the author of this version. They made it, or it is a draft and its author no longer works here | Only its author may send or throw away a version. The page knew the author of the scenario only, so whoever made version 2 of a colleague’s scenario could do neither | Agreed by the lead |
+| 1.18 | Day 8 | Section 3. Assignment for a trainee: `people`, `practise`, `trainers`, `openAttemptId`. LibraryItem: `people`, `practise`. AttemptView: `ending`, only once the visit is over, and `trainers`, only for the trainee of a visit that was set | The pages before and after a visit say whom one meets, what there is to practise, who can read it, where one left off and how it ended. No answer gave any of it | Agreed by the lead |
+| 1.19 | Day 8 | Section 4.6: attempts.pause may have `emergency`, optional. The visit is then stopped and uses no try. A visit that is over stays as it is. No reason is stored | “A real person needs help now” only paused the visit, and the page then says that it has stopped and uses no try | Agreed by the lead |
+| 1.20 | Day 8 | Section 3, Debrief: a point has `title`, and `instead`, what to do in its place. Its `better` may be missing. What went well has its turn and its quote. A moment of `pathNotTaken` has its words, and how far the main ending was. `did` and `better` there only for events of the library. `nothingSaid`. Section 4.7: `debrief.selfRate` counts once, and a grant alone does not open the feedback | The screens show a heading and the line that caused it, and nothing carried them. A better line that does not work is left out (design 10.3). The ID of an author's own event can tell a hidden fact (INV-01) | Agreed by the lead, and by Tanuj |
+| 1.21 | Day 8 | Section 4.4: the wording of a fact may have `said`, optional, in each language: what is said when the fact comes out and no reply of an AI can be used | Five of the eight secrets of our scenarios had no prepared line that tells them. The visit counted them as told, and nobody had said them | Agreed by the lead |
+| 1.22 | Day 8 | Section 3. Version: `author`, and `wrote`, only if the caller wrote a part of it. Assignment: `paused`. Debrief, and so Evidence: `contentSuspended`, worked out on reading. Section 4.4: `versions.decide` needs the `rev` that was read, and answers `EDIT_CONFLICT` if the version has changed since. | A reviewer must see who wrote it, and that they may not approve it, before they press. They could approve words that they never saw, if the version was sent back, changed and sent again while their page was open. Nobody could see that a set visit is paused | Agreed by the lead |
+| 1.23 | Day 8 | Section 3, AttemptView: `garland`, one flower for each turn, only once the visit is over | The page after a visit begins with the garland. `moodChange` counts broad steps, so a fall from 5 to 4 would look like no change beside “Trust fell from 5 to 4” | Agreed by the lead |
+| 1.24 | Day 8 | Section 3. Evidence: `rev`, `visit`, `goals`, `scoresNeeded`, `scores`, `perhapsUnsafe`, `trust`, `garland`, `strengths`. `status` and `version` are missing where there is never feedback. An override of a goal that nobody had judged has `notJudged` in place of the first result. Debrief: a result from a trainer has its `reason`. Section 4.8: `review.override` and `review.complete` need the `rev` that was read, and answer `EDIT_CONFLICT` if a part was added since. `review.comment` may answer `INVALID_STATE`. A reason or a note that names a hidden fact the trainee never heard is refused | The page of a review shows whose visit it is, every goal, what was scored first, and something unsafe that was heard only uncertainly, and no answer carried them. Two trainers at once would not have noticed each other. The trainee reads reasons and notes, so one could give a secret away (INV-01) | Agreed by the lead |
+| 1.25 | Day 8 | Section 3. QueueItem: `opened` and `scoresDiffer` | The page that marks several visits says which ones can be marked together, when each was opened, and why the others cannot, before anybody presses. No answer carried that | Agreed by the lead |
+| 1.26 | Day 8 | Section 4.12. insight.batch: `visits`, how many wait and are reviewed. `trainees`: for each person in the batch how many set visits they have finished, and the last day of one. For a trainer of the batch, each goal in `missed` has `visits`: whose, and whether it is reviewed | The page of a batch shows these numbers, and every number there can be explained by opening something. No answer carried them. Free practice, stopped visits and previews are in none of them. A visit that waits for a trainer’s own scores is in no number of `missed` | Agreed by the lead |
 
 ---
 
@@ -124,21 +137,21 @@ Only the fields that matter to a caller. Exact limits live in the Zod schemas.
 | **Grant** | `id`, `kind`: assessor or supervisor, `person`, `scope`, `until`, `ended` |
 | **Framework** | `id`, `code`, `version`, `sourceUrl`, `checkedOn`, `units` with `criteria` |
 | **Goal** | `id`, `rev`, `text`, `criterionIds`, `active`, `addedByCentre`: always true |
-| **Scenario** | `id`, `title`, `author`, `safetyCritical`, `versions` (`n`, `status`, `updated`), `live`: published version |
-| **Version** | `id`, `scenarioId`, `n`, `rev`, `status`, `content`, `fingerprint`, `findings`, `findingsAre`: quick or full (quick ones were found without walking, and say nothing about the rest), `decisions`, `note`: what the author told the reviewer, `pausedBecause`, `languages` with their approval |
+| **Scenario** | `id`, `title`, `author`, `safetyCritical`, `versions` (`n`, `status`, `updated`, `mine`), `live`: published version |
+| **Version** | `id`, `scenarioId`, `n`, `rev`, `status`, `content`, `author`: who made this version, `wrote`: only if the caller wrote a part of it, `fingerprint`, `findings`, `findingsAre`: quick or full (quick ones were found without walking, and say nothing about the rest), `decisions`, `note`: what the author told the reviewer, `pausedBecause`, `languages` with their approval |
 | **CheckReport** | `ok`, `findings` (`code`, `level`, `place`, `message`, `path`: shortest list of events), `size`, `ignored`, `ms`, `engine`. Finding codes go up to CHK-23 |
 | **DraftRun** | `id`, `status`: outlining, waiting, writing, repairing, done, stopped or failed; `outline`, `round`: 1 to 4, `findings`, `version` |
-| **LibraryItem** | `scenarioId`, `title`, `briefing`, `contentNote`, `languages`, `open`: yes or no, `whyClosed`, `myBest`: ending kind |
+| **LibraryItem** | `scenarioId`, `title`, `briefing`, `contentNote`, `languages`, `open`: yes or no, `whyClosed`, `myBest`: ending kind, `people` and `practise` as in Assignment |
 | **AssignmentSettings** | `batchId`, `recipientIds` or everyone, `mode`: guided or independent, `languages`, `inputs`: text, voice or both, `due`, `limit`, `camera`: off, presence or presence_photo; `supervised`, `hints`, `exceptions` (`traineeId`, `due`, `limit`) |
-| **Assignment** | `id`, `rev`, `status`, scenario title and `version`, AssignmentSettings, for a trainer or manager also `scenarioId`, for a trainee also `briefing`, `contentNote`, `attemptsLeft`, `myStatus` and what will be recorded, **before** they start |
-| **AttemptStart** | AttemptView, `deviceKey`, `deviceNo`, `briefing`, `opening` (`text`, `cue`, `audioUrl`), `scene`: which room and figure |
-| **AttemptView** | `id`, `kind`, `mode`, `status`, `n`, `language`, `mood`: 1 to 5, `cue`, `nudge`, `spokenTurns`, `turns` (TurnView), `endedAs`. **On any other device only:** `id`, `title`, `startedAt`, `elsewhere`: true |
+| **Assignment** | `id`, `rev`, `status`, scenario title and `version`, AssignmentSettings, `paused`: only if its scenario is paused now, never why, for a trainer or manager also `scenarioId`, for a trainee also `briefing`, `contentNote`, `attemptsLeft`, `myStatus`, `people` (`name`, `age`), `practise`: the centre's own goals in the scenario, as texts, `trainers`: the names of who trains the batch now, `openAttemptId`: their own open visit, and what will be recorded, **before** they start |
+| **AttemptStart** | AttemptView, `deviceKey`, `deviceNo` |
+| **AttemptView** | `id`, `kind`, `mode`, `status`, `n`, `language`, `mood`: 1 to 5, `cue`, `description`: what his body does, in words, `nudge`, `hint`: only for the trainee while the visit goes on, `spokenTurns`, `briefing`, `opening` (`text`, `cue`, `audioUrl`): the first line, which no turn holds, `scene`: which `room` and `figures`, and the `people` (`id`, `name`), `turns` (TurnView), `endedAs`, `ending`: how it ended, in the scenario's own words, only once the visit is over, `garland`: one flower for each turn, as in AttemptSummary, and missing while the visit goes on, `trainers`: as in Assignment, only for the trainee, on a visit that was set. **On any other device only:** `id`, `title`, `startedAt`, `elsewhere`: true, and `sameBrowser`: true if the visit was last held by this same sign-in |
 | **AttemptSummary** | `id`, `kind`, `title`, `status`, `started`, `garland`: list of bloom, half, droop or knot; `reviewed`, `shared` |
 | **TurnInput** | `turnId`, `n`: the last turn number seen, `text`: up to 2,000 characters, `heard`: speech before correction, `input`: text or voice, `body`: up to 3 of `event`, `source`; `voice`: `ms`, `pauses`, `wordsPerMinute`, `overlaps`. **`text`, `body` or both, never neither** |
-| **TurnView** | `turnId`, `n`, `at`, `text`, `body`, `cue`, `reply` (`text`, `language`, `audioUrl`), `hint`, `nudge` (`afterMs`, `cue`, `description`): what his body does if nothing is said for a while. After the attempt also `events`, `moodChange`, `because` |
-| **Debrief** | `status`: preparing, ready or partial; `version`, `selfRating`, `wentWell`, `points` (up to 3: `id`, `turn`, `quote`, `why`, `better`), `safety`, `criteria` (design section 11.2, with `aiResult` when a trainer changed it), `missedSomething`: yes or no, `pathNotTaken` (up to 2, or `nothingBetter`), `tips`, `disagreements`, `reviewed`, `trainerNotes` |
-| **QueueItem** | `attemptId`, trainee, scenario, `flags`: safety, disagreement or uncertain; `scoresFirst`, `waitingSince` |
-| **Evidence** | Everything in Debrief, all TurnView fields, `factsNeverFound`: for the trainer only, never a trainee or an assessor; `overrides` (AI result, trainer result, `reason`, who, when), `comments`, `signalCount`, `versions`: scenario, engine, prompts and models |
+| **TurnView** | `turnId`, `n`, `at`, `text`, `wordsNotKept`: yes, if it sounded like a real emergency, and for the trainee alone, `body`, `cue`, `reply` (`text`, `language`, `audioUrl`, `by`: the character who says it, only when the scenario has more than one), `hint`, `nudge` (`afterMs`, `cue`, `description`): what his body does if nothing is said for a while. After the attempt also `events`, `moodChange`, `because` |
+| **Debrief** | `status`: preparing, ready or partial; `version`, `selfRating`, `contentSuspended`: only if its scenario is paused now, `nothingSaid`: only if nobody said a word, `wentWell` (up to 3: `turn`, `text`, `quote` if it was said), `points` (up to 3: `id`, `turn`, `title`, `quote`, `why`, `instead`: what to do in its place, `better`: a line to say, only if it is proven to work), `safety` (`turn`, `text`, `quote`), `criteria` (design section 11.2, with `aiResult` and `reason` when a trainer changed it), `missedSomething`: yes or no, `pathNotTaken` (up to 2 moments, or `nothingBetter`. A moment: `turn`, `didText`, `betterText`, `trustBefore`, `trustAfter`, `trustCould`, `stepsAfter` and `stepsCould`: the good steps to the main ending, left out if there is no way to it. `did` and `better` are the IDs, only for events of the library), `tips`, `disagreements`, `reviewed`, `trainerNotes` |
+| **QueueItem** | `attemptId`, trainee, scenario, `flags`: safety, disagreement or uncertain; `scoresFirst`, `waitingSince`, `opened`: when the caller opened it, missing also if something was added since; `scoresDiffer`: only if what was scored first is not what the results say |
+| **Evidence** | Everything in Debrief, all TurnView fields, `rev`: goes up with each part that is added to the results; `visit` (`trainee`, `title`, `kind`, `mode`, `language`, `status`, `started`, and for the trainer `nth`, `tries`, `freeTries`: how many earlier free tries of the same scenario); `goals`: every goal with `criterionId`, `text`, `official`, for an assessor without one whose words name a hidden fact never told; `scoresNeeded`: only while the trainer has to score first, and then nothing here says what the AI thinks; `scores` (`results`, `by`, `at`); `factsNeverFound`, `perhapsUnsafe` (something unsafe that was heard only uncertainly: `turn`, `text`, `quote`) and `trust` (`turn`, `before`, `after`): for the trainer only, never a trainee or an assessor; `garland`: missing for a visit that stopped; `strengths`; `overrides` (AI result, or `notJudged` if there was none, trainer result, `reason`, who, when), `comments`, `signalCount`, `versions`: scenario, engine, prompts and models. `status` and `version` are missing where there is never feedback, because the visit stopped or was given up |
 | **Signal** | `id`, `kind`: device_move, pasted, away, long_reply, speech_changed, similar_answers, nobody_visible or several_people; `count`, `ms`, `turn`, `note` |
 | **CopilotScreen** | `page`, `controls` (design section 14.2, at most 150), `text`: visible text, always treated as untrusted, `language` |
 | **CopilotRun** | `id`, `request`, `status`: working, asking, waiting_for_person, done or stopped; `steps` (`n`, `did`, `result`), `summary` |
@@ -231,7 +244,7 @@ Official criteria are never edited or generated here.
 
 ### 4.4 Scenario studio
 
-`:n` is the version number. Content follows section 6 of the design document. One more condition, `names` with the ID of a hidden fact. True only for the event `named_hidden_fact` about that fact. A fact may have `namedBy`: the words in each language that count as naming it. Without it, `guardTerms` counts for that too. A rule may have `answeredBy`, the ID of the character who answers when it has run.
+`:n` is the version number. Content follows section 6 of the design document. One more condition, `names` with the ID of a hidden fact. True only for the event `named_hidden_fact` about that fact. A fact may have `namedBy`: the words in each language that count as naming it. Without it, `guardTerms` counts for that too. The wording of a fact may have `said`: what is said when it comes out and no reply of an AI can be used. Until then it is as secret as the fact. A rule may have `answeredBy`, the ID of the character who answers when it has run.
 
 | Route | Who | Send | Get back | Errors | Marks |
 |---|---|---|---|---|---|
@@ -244,7 +257,7 @@ Official criteria are never edited or generated here.
 | **versions.save**<br>`PUT /scenarios/:id/versions/:n` | trainer | `rev`, `content` | Version, with quick findings | `EDIT_CONFLICT`, `INVALID_STATE` | – |
 | **versions.check**<br>`POST /scenarios/:id/versions/:n/check` | trainer, reviewer | – | CheckReport | – | – |
 | **versions.submit**<br>`POST /scenarios/:id/versions/:n/submit` | trainer | `note` | Version: `in_review`, or `approved` where the centre allows it | `CHECKER_FAILED`, `INVALID_STATE` | **A** |
-| **versions.decide**<br>`POST /scenarios/:id/versions/:n/decision` | reviewer | `decision`: approve or return, `reason`, `languages` approved | Version | `SEPARATION_OF_DUTY`, `INVALID_STATE` | **C** **A** |
+| **versions.decide**<br>`POST /scenarios/:id/versions/:n/decision` | reviewer | `rev` of what was read, `decision`: approve or return, `reason`, `languages` approved | Version | `EDIT_CONFLICT`, `SEPARATION_OF_DUTY`, `INVALID_STATE` | **C** **A** |
 | **versions.publish**<br>`POST /scenarios/:id/versions/:n/publish` | trainer | – | Version, `published`, with its fingerprint | `CHECKER_FAILED`, `INVALID_STATE` | **C** **A** |
 | **versions.suspend**<br>`POST /scenarios/:id/versions/:n/suspend` | trainer, reviewer, manager | `reason` | Version | `INVALID_STATE` | **C** **A** |
 | **versions.restore**<br>`POST /scenarios/:id/versions/:n/restore` | reviewer | `reason` | Version | `SEPARATION_OF_DUTY`, `INVALID_STATE` | **C** **A** |
@@ -284,11 +297,11 @@ Routes marked **D** need the device headers from section 2.3. A trainee's own at
 | **attempts.turn**<br>`POST /attempts/:id/turns` | trainee, trainer, reviewer | TurnInput | Stream (section 5) | `TURN_IN_PROGRESS`, `TURN_OUT_OF_ORDER`, `TURN_LOST`, `DEVICE_MOVED`, `INVALID_STATE`, `PHOTO_NEEDED`, `AI_BUSY` | **N** **D** |
 | **attempts.savedTurn**<br>`GET /attempts/:id/turns/:turnId` | trainee, trainer, reviewer | – | TurnView, or `TURN_IN_PROGRESS` | `TURN_IN_PROGRESS`, `DEVICE_MOVED` | **N** **D** |
 | **attempts.heartbeat**<br>`POST /attempts/:id/heartbeat` | trainee, trainer, reviewer | `visible`: yes or no | `status`, `n` | `DEVICE_MOVED` | **N** **D** |
-| **attempts.pause**<br>`POST /attempts/:id/pause` | trainee, trainer, reviewer | `break`: yes or no | AttemptView | `TURN_IN_PROGRESS`, `DEVICE_MOVED`, `INVALID_STATE` | **N** **D** |
+| **attempts.pause**<br>`POST /attempts/:id/pause` | trainee, trainer, reviewer | `break`: yes or no. `emergency`, optional: yes, when a real person needs help. The visit is then stopped, during a break too, and a turn under way is dropped | AttemptView | `TURN_IN_PROGRESS`, `DEVICE_MOVED`, `INVALID_STATE` | **N** **D** |
 | **attempts.resume**<br>`POST /attempts/:id/resume` | trainee, trainer, reviewer | – | AttemptView | `DEVICE_MOVED`, `INVALID_STATE` | **N** **D** |
 | **attempts.finish**<br>`POST /attempts/:id/finish` | trainee, trainer, reviewer | – | AttemptView, `completed` | `TURN_IN_PROGRESS`, `DEVICE_MOVED`, `INVALID_STATE` | **C** **D** |
 | **attempts.abandon**<br>`POST /attempts/:id/abandon` | trainee, trainer, reviewer | – | AttemptView, `abandoned` | `DEVICE_MOVED`, `INVALID_STATE` | **C** **D** |
-| **attempts.move**<br>`POST /attempts/:id/device` | trainee | `secret`, `reason`: closed_tab, battery, network or other | AttemptStart with a new device key | `BAD_CREDENTIALS`, `SIGN_IN_LOCKED`, `INVALID_STATE`, `CONSENT_REQUIRED` | **N** **A** **G** |
+| **attempts.move**<br>`POST /attempts/:id/device` | trainee | `secret`, `reason`: closed_tab, battery, network or other | AttemptStart with a new device key | `BAD_CREDENTIALS`, `SIGN_IN_LOCKED`, `DEVICE_MOVED`, `INVALID_STATE`, `CONSENT_REQUIRED` | **N** **A** **G** |
 | **attempts.photo**<br>`PUT /attempts/:id/photo` | trainee | JPEG, at most 60 KB | Nothing | `CONSENT_REQUIRED`, `DEVICE_MOVED`, `INVALID_STATE` | **N** **D** **G** |
 | **attempts.signals**<br>`POST /attempts/:id/signals` | trainee | 1 to 20 of `kind`, `count`, `ms`, `turn` | Nothing | `DEVICE_MOVED` | **N** **D** |
 | **attempts.transcript**<br>`GET /attempts/:id/turns` | trainee, trainer, reviewer | – | List of TurnView, once no longer in progress | `INVALID_STATE` | – |
@@ -302,8 +315,8 @@ Routes marked **D** need the device headers from section 2.3. A trainee's own at
 
 | Route | Who | Send | Get back | Errors | Marks |
 |---|---|---|---|---|---|
-| **debrief.get**<br>`GET /attempts/:id/debrief` | trainee, trainer, reviewer | – | Debrief. Until the self-rating is given, only `selfRatingNeeded` | `INVALID_STATE` | – |
-| **debrief.selfRate**<br>`PUT /attempts/:id/self-rating` | trainee | `answer`: 1 to 5, `note` | Debrief | `INVALID_STATE` | **N** |
+| **debrief.get**<br>`GET /attempts/:id/debrief` | trainee, trainer, reviewer | – | Debrief. Until the self-rating is given, only `selfRatingNeeded`. A grant alone does not open it: an assessor reads the evidence | `INVALID_STATE` | – |
+| **debrief.selfRate**<br>`PUT /attempts/:id/self-rating` | trainee | `answer`: 1 to 5, `note` | Debrief. Counts once: the same again changes nothing, another one is `INVALID_STATE` | `INVALID_STATE` | **N** |
 | **debrief.disagree**<br>`POST /attempts/:id/disagreements` | trainee | `id`, `about`: a criterion or point, `note` | Debrief | `INVALID_STATE` | **N** **A** |
 
 ### 4.8 Trainer review and evidence
@@ -313,9 +326,9 @@ Routes marked **D** need the device headers from section 2.3. A trainee's own at
 | **review.queue**<br>`GET /review/queue` | trainer | `show`: waiting, reviewed or all; `batchId`, `assignmentId`, `traineeId`, `only`: safety, disagreement or uncertain | Page of QueueItem, in the order of design section 11.4 | – | – |
 | **review.get**<br>`GET /review/attempts/:id` | trainer, assessor | – | Evidence. In a scores-first sample, AI results are left out until `review.scores` | – | **A** |
 | **review.scores**<br>`PUT /review/attempts/:id/scores` | trainer | A result for each criterion | Evidence, now with AI results | `INVALID_STATE` | **N** **A** |
-| **review.override**<br>`POST /review/attempts/:id/overrides` | trainer | `id`, `criterionId`, `result`, `reason`, `evidence` turns | Evidence | `INVALID_STATE`, `SCORES_FIRST` | **C** **A** |
-| **review.comment**<br>`POST /review/attempts/:id/comments` | trainer | `id`, `text`, optional `turn` | Evidence | – | **A** |
-| **review.complete**<br>`POST /review/attempts/:id/complete` | trainer | `strengths`: approved, up to 3 | Evidence, `reviewed` | `INVALID_STATE`, `SCORES_FIRST` | **C** **A** |
+| **review.override**<br>`POST /review/attempts/:id/overrides` | trainer | `id`, `rev`, `criterionId`, `result`, `reason`, `evidence` turns | Evidence | `INVALID_STATE`, `SCORES_FIRST`, `EDIT_CONFLICT` | **C** **A** |
+| **review.comment**<br>`POST /review/attempts/:id/comments` | trainer | `id`, `text`, optional `turn` | Evidence | `INVALID_STATE` | **A** |
+| **review.complete**<br>`POST /review/attempts/:id/complete` | trainer | `rev`, `strengths`: approved, up to 3 | Evidence, `reviewed` | `INVALID_STATE`, `SCORES_FIRST`, `EDIT_CONFLICT` | **C** **A** |
 | **review.completeGroup**<br>`POST /review/complete-group` | trainer | `attemptIds`, 1 to 30, each opened before | What was marked, and what was skipped and why | – | **C** **A** |
 | **review.patterns**<br>`GET /review/patterns` | trainer, manager | `trainerId`, `from`, `to` | How often and where results were changed | – | – |
 | **grants.mine**<br>`GET /evidence` | assessor | – | List of `attemptId`, `title`, `until` | – | – |
@@ -355,7 +368,7 @@ AI-only and trainer-reviewed results are always separate fields.
 | Route | Who | Send | Get back | Errors | Marks |
 |---|---|---|---|---|---|
 | **insight.me**<br>`GET /insight/me` | trainee | – | Progress, garland shapes, suggested refreshers | – | – |
-| **insight.batch**<br>`GET /insight/batches/:id` | trainer, manager | – | Completion, criteria often missed. Groups under 5 show no percentages | – | – |
+| **insight.batch**<br>`GET /insight/batches/:id` | trainer, manager | – | Completion, visits that wait and are reviewed, each person's finished visits, criteria often missed. Groups under 5 show no percentages. The visits behind a criterion only for a trainer of the batch | – | – |
 | **insight.centre**<br>`GET /insight/centre` | manager | `from`, `to` | The same for all batches, and trainer workload | – | – |
 | **strengths.get**<br>`GET /people/:id/strengths` | trainee, trainer, manager, assessor, supervisor | – | Trainer-approved strengths and completion only | – | **A** |
 | **shared.list**<br>`GET /shared-with-me` | supervisor | – | List of trainees who shared: `id`, `name`, `until` | – | – |
@@ -385,13 +398,17 @@ Two health routes sit outside `/api/v1`: `/health` and `/ready`.
 | `attempts.get` | Device headers are optional. Without the right ones, an open attempt gives only the stub |
 | `attempts.abandon` | Clears any turn in progress. A lost phone is handled by moving the attempt first |
 | `attempts.start` | Starting a `preview` or `demo` ends the previous one of the same kind. Nobody should be blocked by a tab they closed |
-| `attempts.move` | A new device needs its own consent for the camera and start photo. If the same browser is only reopening a closed tab, it is recorded as `reopened`, and **not** as a signal |
+| `attempts.move` | A new device needs its own consent for the camera and start photo. If the same browser is only reopening a closed tab, it is recorded as `reopened`, and **not** as a signal. If another device moved the visit while this request was on its way, the answer is `DEVICE_MOVED`. Asking again moves it |
 | `attempts.turn` | `PHOTO_NEEDED` if the assignment asks for a start photo and none has arrived |
 | `debrief.get` | While `preparing`, ask every 2 seconds for 30 seconds, then every 10 |
 | `notifications.list` | Ask once a minute, only while the page is visible |
 | `people.invite` | A repeat with the same IDs returns the people, without their codes |
 | `attempts.signals` | Accepted for independent attempts only. Otherwise ignored without an error |
-| `review.completeGroup` | Skips any attempt with a safety flag, an uncertain result, a disagreement or one the trainer has not opened |
+| `review.completeGroup` | Skips any attempt with a safety flag, an uncertain result, a disagreement or one the trainer has not opened. Also one that has to be scored first, one whose first scores differ from the results, and one that something was added to since it was opened |
+| `review.queue` | Until the scores are in, a scores-first sample has only the flags that come from something unsafe, so that no flag, order or filter says what the AI thinks |
+| `review.scores` | Once for each attempt, with every goal. After it, nobody else's scores count |
+| `review.override`, `review.complete` | `rev` is that of the Evidence that was read. If a result, a disagreement or the AI's part was added since, nothing is saved |
+| `review.override`, `review.comment` | The trainee reads them once the review is complete. A text that names a hidden fact they never heard answers `VALIDATION_FAILED` with the problem `tells_secret` |
 | `me.delete` | During the 30 days, signing in offers only "cancel" and "export" |
 | `drafting.*` | Writes only into a new draft version. Never into one a person has edited since |
 | `people.invite` | All or nothing. If one entry is wrong, nobody is invited |
@@ -413,7 +430,7 @@ Three routes answer with server-sent events: `attempts.turn`, `copilot.start` an
 |---|---|---|
 | 1 | `accepted` | `turnId` |
 | 2 | `cue` | `cue`, `description` in words, `mood`: 1 to 5 |
-| 3 | `reply` | TurnView with the new `n`; `ended`: empty, or the ending's kind; `closed`: yes, if the visit is over with this turn; `safetyStop` with its message, if one happened |
+| 3 | `reply` | TurnView with the new `n`; `ended`: empty, or the ending's kind; `closed`: yes, if the visit is over with this turn; `safetyStop` with its `kind`, emergency or abuse, and its `message`, if one happened |
 | 4 | `audio` | `url`, if voice is on. It may be missing; the text is never delayed for it |
 
 `audio` is the one event that may follow `reply`. The page waits for it at most 3 seconds, then uses the device's voice.
@@ -512,11 +529,11 @@ Every error has the same shape: `code`, `message` in the person's language, `ret
 | `TURN_IN_PROGRESS` | 409 | later | This attempt is still working on a turn |
 | `TURN_OUT_OF_ORDER` | 409 | no | `details.n` gives the last saved turn. Fetch the attempt |
 | `TURN_LOST` | 409 | no | The turn could not be saved. Fetch the attempt, then decide |
-| `DEVICE_MOVED` | 409 | no | The attempt continues on another device. Clear the screen |
+| `DEVICE_MOVED` | 409 | no | The attempt continues on another device. Clear the screen. `details.at` says when it moved, if it did |
 | `SCORES_FIRST` | 409 | no | Give your own scores before seeing or changing AI results |
 | `RATE_LIMITED` | 429 | later | Too many requests. `Retry-After` says how long |
 | `DEMO_LIMIT` | 429 | no | Demo limit reached. Offer the version that needs no AI |
-| `AI_BUSY` | 503 | later | Every AI service is at its limit or failing. Nothing was saved |
+| `AI_BUSY` | 503 | later | Every AI service is at its limit or failing. Nothing was saved. `details.usedUp` is true only if no call is left today |
 | `SPEECH_UNAVAILABLE` | 503 | later | Use text |
 | `DB_UNAVAILABLE` | 503 | later | Cannot save right now |
 | `INTERNAL` | 500 | once | Our fault. `requestId` helps find it |

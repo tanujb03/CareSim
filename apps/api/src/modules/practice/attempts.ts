@@ -9,8 +9,10 @@ import { createScopes, type Way } from '../../data/scope.ts';
 import { attemptsThatAre } from '../../data/time.ts';
 import type { Device } from '../../http/device.ts';
 import { ApiError } from '../../http/errors.ts';
-import type { Session } from '../../http/session.ts';
+import type { Session, SignIn } from '../../http/session.ts';
 import { same } from '../../keyed.ts';
+import { createAskForDebrief } from '../debrief/ask.ts';
+import { createForTrainee } from './for-trainee.ts';
 import { attemptFor, elsewhere, summaryOf, turnsFor } from './view.ts';
 import type { Viewer } from './who-sees.ts';
 
@@ -24,6 +26,9 @@ export const CLOSING = ['openKey', 'claim'] as const;
 export const isOpen = ({ status }: Pick<AttemptDoc, 'status'>): boolean => status === 'active' || status === 'paused';
 export const isActiveDevice = ({ device }: AttemptDoc, sent: Device | undefined): boolean =>
   sent !== undefined && sent.no === device.no && same(hashOfKey(sent.key), device.hash);
+/** With the time, so that the old device can say when (screen Elsewhere). Nothing else about the visit. */
+export const deviceMoved = ({ device }: AttemptDoc): ApiError =>
+  new ApiError('DEVICE_MOVED', device.no > 1 ? { details: { at: device.since.toISOString() } } : {});
 export const isClaimed = ({ claim }: AttemptDoc): boolean => claim !== undefined && claim.until > now();
 export const notClaimed = (): Filter<AttemptDoc> => ({
   $or: [{ claim: { $exists: false } }, { 'claim.until': { $lte: now() } }],
@@ -40,20 +45,24 @@ const PAUSE: Step = { from: ['active'], to: 'paused', turn: 'waits' };
 const RESUME: Step = { from: ['paused'], to: 'active', turn: 'is dropped' };
 const FINISH: Step = { from: ['active'], to: 'completed', turn: 'waits' };
 const ABANDON: Step = { from: ['active', 'paused'], to: 'abandoned', turn: 'is dropped' };
+/** "A real person needs help now": nothing is waited for, and no reason is kept. */
+const STOP: Step = { from: ['active', 'paused'], to: 'stopped', turn: 'is dropped' };
 /** Each time, somebody else was faster. More than this cannot happen by chance. */
 const MOST_TRIES = 5;
 
-export function createAttempts(db: Db) {
+/** Whose eyes these are, for an attempt that `scopes.attempt` has let through. */
+export function viewerOf(caller: Session, doc: AttemptDoc, by: Way): Viewer {
+  if (doc.traineeId === caller.userId) return isOpen(doc) ? 'traineeDuring' : 'traineeAfter';
+  return by === 'trainer' ? 'trainer' : 'assessor';
+}
+
+export function createAttempts(db: Db, wake?: () => void) {
   const scopes = createScopes(db);
   const attempts = scoped(db, 'attempts');
   const versions = scoped(db, 'scenarioVersions');
   const turns = scoped(db, 'turns');
-
-  /** Whose eyes these are, for an attempt that `scopes.attempt` has let through. */
-  function viewerOf(caller: Session, doc: AttemptDoc, by: Way): Viewer {
-    if (doc.traineeId === caller.userId) return isOpen(doc) ? 'traineeDuring' : 'traineeAfter';
-    return by === 'trainer' ? 'trainer' : 'assessor';
-  }
+  const asked = createAskForDebrief(db);
+  const forTrainee = createForTrainee(db);
 
   async function read(caller: Session, id: string) {
     const scope = await scopes.attempt(caller, id);
@@ -66,8 +75,10 @@ export function createAttempts(db: Db) {
     (await versions.get(scopes.centre(caller), versionId)).content;
   const turnsOf = ({ doc, scope }: Read) => turns.list(scope, { attemptId: doc._id });
 
-  const shown = async (caller: Session, one: Read): Promise<AttemptView> =>
-    attemptFor(one.viewer, one.doc, await contentOf(caller, one.doc), await turnsOf(one));
+  const shown = async (caller: Session, one: Read): Promise<AttemptView> => {
+    const [content, saved] = [await contentOf(caller, one.doc), await turnsOf(one)];
+    return attemptFor(one.viewer, one.doc, content, saved, await forTrainee(caller, one.doc, content, saved));
+  };
 
   /**
    * One step of the table in SDD 5.3. The question that allows it is asked again in the very write, so of two at once
@@ -83,7 +94,7 @@ export function createAttempts(db: Db) {
     const mine = scopes.self(caller);
     for (let tries = 0; tries < MOST_TRIES; tries++) {
       const doc = await attempts.get(mine, id);
-      if (!isActiveDevice(doc, device)) throw new ApiError('DEVICE_MOVED');
+      if (!isActiveDevice(doc, device)) throw deviceMoved(doc);
       if (!from.includes(doc.status)) throw new ApiError('INVALID_STATE', { details: { status: doc.status } });
       if (turn === 'waits' && isClaimed(doc)) throw new ApiError('TURN_IN_PROGRESS');
       const stillSo: Filter<AttemptDoc> = {
@@ -132,10 +143,12 @@ export function createAttempts(db: Db) {
     },
 
     /** While it is open, only the active device sees more than a stub, and a trainer is on another one (INV-07). */
-    async get(caller: Session, id: string, device: Device | undefined): Promise<AttemptView> {
+    async get(caller: Session, id: string, device: Device | undefined, signIn?: SignIn): Promise<AttemptView> {
       const one = await read(caller, id);
-      const isTheirs = one.viewer === 'traineeDuring' && isActiveDevice(one.doc, device);
-      return isOpen(one.doc) && !isTheirs ? elsewhere(one.doc) : shown(caller, one);
+      const isTheirs = one.viewer === 'traineeDuring';
+      if (!isOpen(one.doc) || (isTheirs && isActiveDevice(one.doc, device))) return shown(caller, one);
+      // The sign-in tells, as at the move itself: this one only opens its tab again.
+      return elsewhere(one.doc, isTheirs && one.doc.device.signInId === signIn?.id);
     },
 
     /** What was said, once the visit is over. */
@@ -145,9 +158,25 @@ export function createAttempts(db: Db) {
       return { items: turnsFor(one.viewer, one.doc, await contentOf(caller, one.doc), await turnsOf(one)) };
     },
 
+    /**
+     * Every 15 seconds from the page: whether it is still the active device, and where the visit stands. It writes
+     * nothing. The time away comes with the signals (S5-05).
+     */
+    async heartbeat(caller: Session, id: string, device: Device | undefined) {
+      const doc = await attempts.get(scopes.self(caller), id);
+      if (!isActiveDevice(doc, device)) throw deviceMoved(doc);
+      return { status: doc.status, n: doc.n };
+    },
+
     async pause(caller: Session, id: string, device: Device | undefined): Promise<AttemptView> {
       const isDone = await isAlready(caller, id, device, 'paused');
       return isDone ? shown(caller, await read(caller, id)) : step(caller, id, device, PAUSE);
+    },
+
+    /** Out of a real emergency. A visit that is over already stays as it is, so nobody gets back a try that was used. */
+    async stop(caller: Session, id: string, device: Device | undefined): Promise<AttemptView> {
+      const isDone = await isAlready(caller, id, device, 'stopped');
+      return isDone ? shown(caller, await read(caller, id)) : step(caller, id, device, STOP);
     },
 
     async resume(caller: Session, id: string, device: Device | undefined): Promise<AttemptView> {
@@ -155,7 +184,12 @@ export function createAttempts(db: Db) {
       return isDone ? shown(caller, await read(caller, id)) : step(caller, id, device, RESUME, { resumedAt: now() });
     },
 
-    finish: (caller: Session, id: string, device: Device | undefined) => step(caller, id, device, FINISH),
+    async finish(caller: Session, id: string, device: Device | undefined): Promise<AttemptView> {
+      // Not one transaction with the step: if the server stops in between, opening the feedback asks for it again.
+      await asked.byRules(await take(caller, id, device, FINISH));
+      wake?.();
+      return shown(caller, await read(caller, id));
+    },
     abandon: (caller: Session, id: string, device: Device | undefined) => step(caller, id, device, ABANDON),
   };
 }

@@ -57,6 +57,19 @@ describe('what changed, in plain sentences', () => {
     ]);
   });
 
+  test('they read as sentences: one capital at the start, and one full stop at the end of a wording', () => {
+    const [was, after] = [copy(BATH), copy(BATH)];
+    const [person] = after.characters;
+    if (!person || !was.text.en || !after.text.en) throw new Error('Scenario 1 has nobody in it');
+    person.age = 91;
+    was.text.en.briefing = 'It is late.';
+    after.text.en.briefing = 'It is early!';
+    expect(since(was, after)).toEqual([
+      `The age of the person “${BATH.text.en?.characters?.[person.id]?.name}”: 91. Before: 78`,
+      'The briefing, English: “It is early!” Before: “It is late.”',
+    ]);
+  });
+
   test('nothing changed gives nothing, and no change of any part goes unsaid', { timeout: 30_000 }, () => {
     const content = BATH; // Scenarios 2 and 3 have no other kinds of parts, and take as long again.
     expect(since(content, copy(content))).toEqual([]);
@@ -168,7 +181,7 @@ test('INV-01: a reason that tells a secret is saved, and the manager’s log onl
   const { scenarioId, _id } = await saveScenario(db, { centreId, authorId: newId(), status: 'in_review' });
   const act = async (name: 'decide' | 'suspend' | 'restore', status: VersionDoc['status'], reason: string) => {
     await db.collection<VersionDoc>('scenarioVersions').updateOne({ _id }, { $set: { status } });
-    const body = name === 'decide' ? { decision: 'return', languages: [], reason } : { reason };
+    const body = name === 'decide' ? { rev: 0, decision: 'return', languages: [], reason } : { reason };
     expect((await reviewer.phone.confirmed(`versions.${name}`, scenarioId, body)).status).toBe(200);
   };
   await act('decide', 'in_review', SECRET);

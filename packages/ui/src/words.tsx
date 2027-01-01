@@ -51,7 +51,6 @@ export const UI_WORDS = [
   'calendar.later',
   'calendar.passed',
   'bars.of',
-  'bars.spoken',
   'bars.reviewed',
   'bars.aiOnly',
   'camera.on',

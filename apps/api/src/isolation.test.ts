@@ -9,14 +9,25 @@ import { memoryCounts } from './http/limits.ts';
 import type { Handlers } from './http/router.ts';
 import type { Session } from './http/session.ts';
 import { createIdentity } from './modules/identity/service.ts';
-import { type Inside, leaksInside, leaksOf, ROUTES_WITH_ID, ROUTES_WITH_ID_INSIDE } from './test/isolation.ts';
+import {
+  guestFields,
+  type Inside,
+  isForGuests,
+  leaksInside,
+  leaksOf,
+  ROUTES_WITH_ID,
+  ROUTES_WITH_ID_INSIDE,
+} from './test/isolation.ts';
 import { TEST_KEYS, type TestServer, testDatabase, testServer } from './test/server.ts';
 
 const { db, client, close } = await testDatabase();
 const built = createHandlers({
   client,
   db,
-  identity: createIdentity({ client, db, keys: TEST_KEYS, counts: { short: memoryCounts(), long: memoryCounts() } }),
+  identity: {
+    ...createIdentity({ client, db, keys: TEST_KEYS, counts: { short: memoryCounts(), long: memoryCounts() } }),
+    countVisit: async () => undefined, // These guests have no sign-in to count on. guests.test.ts has.
+  },
 });
 const ready = ROUTES_WITH_ID.filter((id) => id in built);
 const waiting = ROUTES_WITH_ID.filter((id) => !(id in built));
@@ -76,6 +87,21 @@ for (const id of ROUTES_WITH_ID_INSIDE.filter((id) => id in built)) {
 for (const id of ready) {
   test(`INV-09: ${id} says nothing about another centre`, NOT_ABOUT_SPEED, async () =>
     expect(await leaksWith(built, id)).toEqual([]),
+  );
+}
+
+// Two guests are the same person in the same centre. Only their visits tell them apart.
+const ofGuests: Attack = (id, server) => leaksOf(id, server, db, 'guests');
+const insideOfGuests: Attack = (id, server) => leaksInside(id, server, db, undefined, 'guests');
+
+for (const id of ready.filter(isForGuests)) {
+  test(`INV-22: ${id} says nothing about another guest`, NOT_ABOUT_SPEED, async () =>
+    expect(await leaksWith(built, id, ofGuests)).toEqual([]),
+  );
+}
+for (const id of ROUTES_WITH_ID_INSIDE.filter((id) => id in built && isForGuests(id) && guestFields(id).length > 0)) {
+  test(`INV-22: ${id} refuses another guest's ID inside`, NOT_ABOUT_SPEED, async () =>
+    expect(await leaksWith(built, id, insideOfGuests)).toEqual([]),
   );
 }
 

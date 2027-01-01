@@ -84,20 +84,35 @@ export interface TextFieldProps extends FieldProps {
   lang?: string;
   /** More than one line. */
   rows?: number;
+  /** Only digits, and no more than these: a phone shows its number keyboard. */
+  digits?: number;
 }
 
 export function TextField(props: TextFieldProps) {
-  const { label, help, type = 'text', placeholder, autoComplete, lang, rows } = props;
+  const { label, help, type = 'text', placeholder, autoComplete, lang, rows, digits } = props;
   // The control list, and with it the Copilot, never gets a secret.
-  const { id, problem, input } = useField(props, 'text', type === 'password' ? undefined : props.value);
+  // Not with "maxLength": it would cut a number that is pasted with a space in it.
+  const onChange = (typed: string) =>
+    props.onChange(digits === undefined ? typed : typed.replaceAll(/\D/g, '').slice(0, digits));
+  const { id, problem, input } = useField(
+    { ...props, onChange },
+    'text',
+    type === 'password' ? undefined : props.value,
+  );
   const extra = { ...input, placeholder, autoComplete, lang };
+
   return (
     <FieldShell id={id} label={label} help={help} wrong={problem}>
       {(describedBy) =>
         rows ? (
           <textarea {...extra} rows={rows} aria-describedby={describedBy} />
         ) : (
-          <input {...extra} type={type} aria-describedby={describedBy} />
+          <input
+            {...extra}
+            type={type}
+            inputMode={digits === undefined ? undefined : 'numeric'}
+            aria-describedby={describedBy}
+          />
         )
       }
     </FieldShell>

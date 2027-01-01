@@ -26,6 +26,8 @@ const CLOSE_FIELD = 29.41;
 const LOWER = 0.078;
 const WIDE_SHAPE = 16 / 9;
 const WIDE_FIELD = 31.42;
+/** An upright screen that shows the whole room looks a little to the left: he and the portrait are both in it. */
+const ASIDE = 0.096;
 
 const view = (from: { low: View; high: View }, warmth: number): View => ({
   at: from.low.at.clone().lerp(from.high.at, warmth),
@@ -37,10 +39,16 @@ export const wideness = (width: number, height: number) => smooth(0.9, 1.25, wid
 
 /**
  * Points the camera. Low trust: higher and further away. High trust: level and closer. "down" runs from 0 to 1 while
- * you come down to his level.
+ * you come down to his level. "whole" is 1 while an upright screen shows the room as a lying one does.
  */
-export function point(camera: PerspectiveCamera, size: { width: number; height: number }, warmth: number, down = 0) {
-  const wide = wideness(size.width, size.height);
+export function point(
+  camera: PerspectiveCamera,
+  size: { width: number; height: number },
+  warmth: number,
+  down = 0,
+  whole = 0,
+) {
+  const wide = Math.max(whole, wideness(size.width, size.height));
   const a = view(CLOSE, warmth);
   const b = view(WIDE, warmth);
   a.at.lerp(b.at, wide);
@@ -57,9 +65,10 @@ export function point(camera: PerspectiveCamera, size: { width: number; height: 
   camera.lookAt(a.to);
 }
 
-/** How much the camera takes in. Only needed when the size of the screen changes. */
-export function frame(camera: PerspectiveCamera, { width, height }: { width: number; height: number }) {
-  const wide = wideness(width, height);
+/** How much the camera takes in. Only needed when the size of the screen changes, or "whole". */
+export function frame(camera: PerspectiveCamera, { width, height }: { width: number; height: number }, whole = 0) {
+  const own = wideness(width, height);
+  const wide = Math.max(whole, own);
   const half = (field: number) => Math.tan((field / 2) * (Math.PI / 180));
   const shape = width / height;
   // A screen wider than the wide picture keeps its sides and loses some of its top and bottom: beyond its sides the wall
@@ -67,6 +76,6 @@ export function frame(camera: PerspectiveCamera, { width, height }: { width: num
   const tall = between(half(CLOSE_FIELD), half(WIDE_FIELD), wide) * Math.min(1, WIDE_SHAPE / shape);
   camera.fov = 2 * Math.atan(tall) * (180 / Math.PI);
   camera.aspect = shape;
-  camera.setViewOffset(width, height, 0, height * LOWER * (1 - wide), width, height);
+  camera.setViewOffset(width, height, -height * ASIDE * (wide - own), height * LOWER * (1 - wide), width, height);
   camera.updateProjectionMatrix();
 }

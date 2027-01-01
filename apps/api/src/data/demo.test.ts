@@ -4,8 +4,11 @@ import { isOnThisComputer } from '../local.ts';
 import { hashSecret } from '../modules/identity/secrets.ts';
 import { newPhone, PASSWORD, type Phone, PIN, signInServer } from '../test/people.ts';
 import { testDatabase } from '../test/server.ts';
+import type { VersionDoc } from './collections.ts';
 import { addDemo } from './demo.ts';
+import { addDemoScenarios } from './demo-scenarios.ts';
 import { COLLECTION_NAMES, migrate } from './migrations.ts';
+import { fingerprint } from './repository.ts';
 
 const database = await testDatabase();
 const { db } = database;
@@ -39,6 +42,54 @@ test('twice gives the same as once, also with other secrets, and does not undo w
   await addDemo(db, hashes);
   expect(await db.collection('batches').countDocuments({ name: 'Renamed' })).toBe(1);
   await db.collection('batches').updateOne({ name: 'Renamed' }, { $set: batch });
+});
+
+test('INV-04 the three scenarios can be set and copied at once, and adding them again changes nothing', async () => {
+  // Three scenarios with a version each, and their goals.
+  expect(await addDemoScenarios(db)).toBeGreaterThan(6);
+  const before = await everything();
+  expect(await addDemoScenarios(db)).toBe(0);
+  expect(await everything()).toBe(before);
+  const kavita = await signedIn('kavita@example.org');
+  const live = (await all(kavita, '/scenarios')).map(
+    (one: { title: { en: string }; versions: { status: string }[] }) => [...[one.title.en, one.versions[0]?.status]],
+  );
+  expect(live.sort()).toEqual([
+    ['Found on the floor', 'published'],
+    ['Mr. Joshi doesn’t want a bath', 'published'],
+    ['The extra tablet', 'published'],
+  ]);
+  // Those of the three languages, and the centre's own goals with their words.
+  const [{ id }] = await all(kavita, '/scenarios');
+  const version = (await kavita.get(`/scenarios/${id}/versions/1`)).answer;
+  expect(version.languages).toHaveLength(3);
+  const goals = await all(kavita, '/goals');
+  for (const { id: used, kind } of version.content.criteria)
+    if (kind !== 'official') expect(goals.map((one: { id: string }) => one.id)).toContain(used);
+  // As publishing leaves it: whoever changes a goal later changes no word of a published version.
+  const ofCentre = (await db.collection<{ _id: string }>('goals').find().toArray()).map(({ _id }) => _id);
+  const saved = await db.collection('scenarioVersions').find<VersionDoc>({ n: 1, findingsAre: 'full' }).toArray();
+  expect(saved).toHaveLength(3);
+  for (const { content, fingerprint: print, goalWording = {} } of saved) {
+    expect(print).toBe(fingerprint(content));
+    const used = content.criteria.map((one) => one.id).filter((one) => ofCentre.includes(one));
+    expect(Object.keys(goalWording).sort()).toEqual(used.sort());
+  }
+  // The other centre sees none of them.
+  expect(await all(await signedIn('kishor@example.org'), '/scenarios')).toEqual([]);
+});
+
+test('INV-04 what somebody changed in the three scenarios stays as they left it when they are added again', async () => {
+  const [version, goal] = await Promise.all([
+    db.collection('scenarioVersions').findOneAndUpdate({ n: 1 }, { $set: { status: 'suspended' } }),
+    db.collection('goals').findOneAndUpdate({ criterionIds: [] }, { $set: { 'text.en': 'Asks first' } }),
+  ]);
+  const scenario = { versions: { $elemMatch: { n: 1 } } };
+  await db.collection('scenarios').updateOne(scenario, { $set: { status: 'suspended' } });
+  expect([version, goal]).not.toContain(null);
+  const before = await everything();
+  expect(await addDemoScenarios(db)).toBe(0);
+  expect(await everything()).toBe(before);
 });
 
 test('it can still be topped up after someone was removed and came back', async () => {

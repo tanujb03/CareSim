@@ -61,6 +61,10 @@ export const STILLS: Readonly<Record<string, string>> = {
   '2-wary-phone': new URL('../assets/stills/2-wary-phone.webp', import.meta.url).href,
   '2-wary-wide': new URL('../assets/stills/2-wary-wide.webp', import.meta.url).href,
   '3-looks_up--looks_down-phone': new URL('../assets/stills/3-looks_up--looks_down-phone.webp', import.meta.url).href,
+  '3-looks_up--looks_down-whole-phone': new URL(
+    '../assets/stills/3-looks_up--looks_down-whole-phone.webp',
+    import.meta.url,
+  ).href,
   '3-looks_up--looks_down-wide': new URL('../assets/stills/3-looks_up--looks_down-wide.webp', import.meta.url).href,
   '3-looks_up--looks_to_window-phone': new URL(
     '../assets/stills/3-looks_up--looks_to_window-phone.webp',
@@ -71,6 +75,7 @@ export const STILLS: Readonly<Record<string, string>> = {
   '3-looks_up-beside-phone': new URL('../assets/stills/3-looks_up-beside-phone.webp', import.meta.url).href,
   '3-looks_up-beside-wide': new URL('../assets/stills/3-looks_up-beside-wide.webp', import.meta.url).href,
   '3-looks_up-phone': new URL('../assets/stills/3-looks_up-phone.webp', import.meta.url).href,
+  '3-looks_up-whole-phone': new URL('../assets/stills/3-looks_up-whole-phone.webp', import.meta.url).href,
   '3-looks_up-wide': new URL('../assets/stills/3-looks_up-wide.webp', import.meta.url).href,
   '3-open_hands-beside-phone': new URL('../assets/stills/3-open_hands-beside-phone.webp', import.meta.url).href,
   '3-open_hands-beside-wide': new URL('../assets/stills/3-open_hands-beside-wide.webp', import.meta.url).href,

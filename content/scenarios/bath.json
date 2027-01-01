@@ -1253,17 +1253,19 @@
         "characters": {
           "joshi": {
             "name": "Mr. Joshi",
-            "persona": "A retired schoolteacher, 78, from Pune. Proud, dry, tired. He has dementia: some things are clear to him, others are gone, and he does not like to be caught out. He is a person first, not an illness.\nHow he speaks: short, simple sentences, a few words at a time, with few details. When he refuses he is blunt, and often says it twice. He does not shout. He searches for a word in silence and does not fill the gap with other words. He uses everyday words, such as hot and cold.\nIn Hindi he says tum to the carer, never aap, and beta only once he trusts them. In Marathi he begins with tumhi, and moves to tu and bala once he trusts them. He never uses a word or a verb that shows whether the carer is a man or a woman.\nHe believes he had his bath this morning. He does not explain why he refuses. If he does not follow, he says so, or looks away."
+            "persona": "A retired schoolteacher, 78, from Pune. Proud, dry, tired. He has dementia: some things are clear to him, others are gone, and he does not like to be caught out. He is a person first, not an illness.\nHow he speaks: short, simple sentences, a few words at a time, with few details. When he refuses he is blunt, and often says it twice. He does not shout. He searches for a word in silence and does not fill the gap with other words. He uses everyday words, such as hot and cold.\nIn Hindi he says tum to the carer, never aap, and beta only once he trusts them. In Marathi he begins with tumhi, and moves to tu and bala once he trusts them. He never uses a word or a verb that shows whether the carer is a man or a woman.\nHe believes he had his bath this morning. He does not explain why he refuses, unless it stands under what he knows. If he does not follow, he says so, or looks away."
           }
         },
         "facts": {
           "fear_of_falling": {
             "fact": "He slipped and fell in the bathroom. The floor is always wet there. He has told nobody, and he is afraid of falling again.",
-            "tell": "He glances at the bathroom door and goes quiet."
+            "tell": "He glances at the bathroom door and goes quiet.",
+            "said": "I fell. Right there."
           },
           "misses_wife": {
             "fact": "His wife, Suman, kept the water warm for his bath. She has died, and he misses her.",
-            "tell": "He touches the photo frame."
+            "tell": "He touches the photo frame.",
+            "said": "My wife kept the water warm for me. Suman."
           },
           "no_bath_for_days": {
             "fact": "The family says he has not bathed for four days. He himself is sure that he had his bath this morning."
@@ -1473,6 +1475,10 @@
             "name": "जोशी जी"
           }
         },
+        "facts": {
+          "fear_of_falling": { "said": "गिर गया था मैं। वहीं।" },
+          "misses_wife": { "said": "सुमन पानी गरम रखती थी। मेरी पत्नी।" }
+        },
         "stages": {
           "refusing": {
             "name": "मना कर रहे हैं",
@@ -1591,6 +1597,10 @@
             "name": "जोशी काका"
           }
         },
+        "facts": {
+          "fear_of_falling": { "said": "पडलो होतो मी. तिथेच." },
+          "misses_wife": { "said": "सुमन पाणी गरम ठेवायची. माझी बायको." }
+        },
         "stages": {
           "refusing": {
             "name": "नकार",
@@ -1608,7 +1618,7 @@
             "name": "तयार आहेत",
             "cue": "ते टॉवेल बाजूला ठेवून हात मोकळे करतात.",
             "nudge": "ते निवांत बसून तुमची वाट बघतात.",
-            "fallback": ["ठीक आहे. सावकाश चल, बाळा.", "माझा हात धर जरा.", "पाणी गार नाही ना?"]
+            "fallback": ["ठीक आहे. सावकाश चल, बाळा.", "माझा हात धर जरा.", "पाणी गार नाही ना?", "दमलो मी."]
           }
         },
         "because": {

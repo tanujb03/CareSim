@@ -68,6 +68,10 @@ const staff = [
   ['vikram@example.org', 'Vikram Shinde', ['trainer']],
   ['leena@example.org', 'Leena Bapat', ['trainer']],
   ['omkar@example.org', 'Omkar Jadhav', ['trainer']],
+  // The newest come first in the list of people. These stand behind those whom a test looks for on its first page.
+  ...Array.from({ length: 8 }, (_, n) => [`reviewer${n}@example.org`, `Reviewer ${n}`, ['reviewer']]),
+  // Somebody who writes and judges, but never the same scenario.
+  ['ravina@example.org', 'Ravina Sane', ['trainer', 'reviewer']],
   ['tara@example.org', 'Tara Mane', ['reviewer']],
   ['suresh@example.org', 'Suresh Nene', ['reviewer']],
   ['geeta@example.org', 'Geeta Sathe', ['reviewer']],
@@ -76,6 +80,8 @@ const staff = [
   ['hari@example.org', 'Hari Gokhale', ['reviewer']],
   // One for each worker of the tests that do not care which manager it is.
   ...Array.from({ length: 16 }, (_, n) => [`manager${n}@example.org`, `Manager ${n}`, ['manager']]),
+  // The same for those who write scenarios: a page of the studio reads a lot at once.
+  ...Array.from({ length: 8 }, (_, n) => [`writer${n}@example.org`, `Writer ${n}`, ['trainer']]),
 ];
 /** Two digits at the end of an ID. */
 const nth = (n) => String(40 + n).padStart(2, '0');
@@ -120,14 +126,19 @@ const trainees = [
   ['Prakash Dalvi', []],
   // For the test that counts messages. In no batch, because the tests that set a visit send one to everybody in theirs.
   ['Sarita Naik', []],
+  // For the list of messages with nothing in it.
+  ['Rohini Kadam', []],
 ];
-// Of these only Sarita Naik signs in, so only she has a PIN.
+// Of these only the last two sign in, so only they have a PIN.
 const pinHash = await hashSecret('482915');
 for (const [n, [name, places]] of trainees.entries()) {
   const [userId, login] = [`0193f2a0-1111-7abc-8def-0123456795${nth(n)}`, `SHAKTI-91${nth(n)}`];
-  await db
-    .collection('users')
-    .insertOne({ _id: userId, login, name, secretHash: login === 'SHAKTI-9150' ? pinHash : secretHash });
+  await db.collection('users').insertOne({
+    _id: userId,
+    login,
+    name,
+    secretHash: ['SHAKTI-9150', 'SHAKTI-9151'].includes(login) ? pinHash : secretHash,
+  });
   await db.collection('memberships').insertOne({
     ...{ _id: `0193f2a0-3333-7abc-8def-0123456795${nth(n)}`, userId, centreId: centre._id, login, name },
     ...{ nameKey: nameKey(name), rev: 0, roles: ['trainee'], status: 'active' },
@@ -178,6 +189,17 @@ await db.collection('notifications').insertMany(
     createdAt: new Date(Date.now() - (2 - n) * 7_200_000),
   })),
 );
+// For the visits on two phones (../visit): the bath 40 times, one for each repeat.
+const { STAND_IN_DELAY } = process.env;
+if (STAND_IN_DELAY) {
+  const bath = await db.collection('scenarioVersions').findOne({ _id: '0193f2a0-7777-7abc-8def-012345678900' });
+  await db.collection('scenarioVersions').insertMany(
+    Array.from({ length: 40 }, (_, n) => {
+      const end = `7abc-8def-0123456789${String(n).padStart(2, '0')}`;
+      return { ...bath, _id: `0193f2a0-7788-${end}`, scenarioId: `0193f2a0-6688-${end}`, status: 'published' };
+    }),
+  );
+}
 await client.close();
 
-await import('../apps/api/dist/main.js');
+await import(STAND_IN_DELAY ? './slow-api.mjs' : '../apps/api/dist/main.js');

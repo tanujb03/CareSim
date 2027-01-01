@@ -98,7 +98,9 @@ describe.each(SCENARIOS)('%s', (_, { content, goals, clinicallyReviewed }) => {
         : [place];
     // Only a model or an author reads these, so they are in English alone.
     const isForModels = (place: string) =>
-      /^\.(characters\.\w+\.persona|facts\.|stages\.\w+\.direction|events\.\w+\.meaning|rubric\.)/.test(place);
+      /^\.(characters\.\w+\.persona|facts\.\w+\.(fact|tell)|stages\.\w+\.direction|events\.\w+\.meaning|rubric\.)/.test(
+        place,
+      );
     const english = placesOf(wordsIn(content, 'en'), '').filter((place) => !isForModels(place));
     for (const language of ['hi', 'mr']) expect(placesOf(wordsIn(content, language), '')).toEqual(english);
 
@@ -129,6 +131,11 @@ describe.each(SCENARIOS)('%s', (_, { content, goals, clinicallyReviewed }) => {
     for (const { character } of content.facts) if (character) expect(ids(content.characters)).toContain(character);
     for (const { answeredBy } of content.rules) if (answeredBy) expect(ids(content.characters)).toContain(answeredBy);
     expect(Object.keys(wordsIn(content, 'en').events ?? {}).filter((event) => !listed.includes(event))).toEqual([]);
+  });
+
+  test('in Marathi every moment has at least four prepared lines, because no AI speaks there', () => {
+    const lines = content.stages.map(({ id }) => wordsIn(content, 'mr').stages?.[id]?.fallback ?? []);
+    for (const one of lines) expect(new Set(one).size).toBeGreaterThanOrEqual(4);
   });
 
   test('INV-01 what he says about a hidden fact would be caught in each language, were it said too early', () => {
@@ -404,9 +411,10 @@ describe('scenario 2: the extra tablet', () => {
     },
   );
   test('what Meera hides, her mother may show, if she is spoken to herself', () => {
-    // Her mother remembers the tablet, so this fact belongs to both.
+    // Both know of the tablet, and of the dark once it is out. That Meera does not sleep, only she can say.
     expect(content.facts.map((fact) => [fact.id, fact.character])).toContainEqual(['gave_one_already', undefined]);
-    expect(content.facts.map((fact) => [fact.id, fact.character])).toContainEqual(['afraid_in_the_dark', 'mother']);
+    expect(content.facts.map((fact) => [fact.id, fact.character])).toContainEqual(['afraid_in_the_dark', undefined]);
+    expect(content.facts.map((fact) => [fact.id, fact.character])).toContainEqual(['no_sleep_for_nights', 'meera']);
     expect(play(content, 'spoke_to_mother').facts).toEqual(['gave_one_already']);
     expect(play(content, 'spoke_to_mother', 'spoke_to_mother').facts).toContain('afraid_in_the_dark');
     expect(play(content, 'asked_open_question').facts).toEqual(['no_sleep_for_nights']);

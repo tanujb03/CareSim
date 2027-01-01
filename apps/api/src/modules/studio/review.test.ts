@@ -18,6 +18,7 @@ const { db, client } = database;
 await migrate(db);
 const { server, person } = await signInServer(database);
 const { staff } = centreTools({ db, server, person });
+type Staff = Awaited<ReturnType<typeof staff>>;
 afterAll(async () => {
   await server.close();
   await database.close();
@@ -40,6 +41,11 @@ async function publishedByNow(scenarioId: string): Promise<void> {
     .updateOne({ _id: scenarioId }, { $set: { status, 'versions.0.status': status } });
 }
 const yes = (...languages: string[]) => ({ decision: 'approve', reason: 'Safe to teach', languages });
+/** By somebody who has just read it. */
+async function decided(phone: Staff['phone'], scenarioId: string, decision: object, n = 1) {
+  const { rev } = (await phone.get(`/scenarios/${scenarioId}/versions/${n}`)).answer;
+  return phone.confirmed('versions.decide', scenarioId, { rev, ...decision }, {}, n);
+}
 
 describe('nobody approves their own work', () => {
   test('an author with two roles cannot, and can still send it to somebody else', async () => {
@@ -47,12 +53,10 @@ describe('nobody approves their own work', () => {
     const version = await saveScenario(db, { centreId: both.centreId, authorId: both.userId, status: 'draft' });
     const { scenarioId } = version;
     expect((await both.phone.post(`/scenarios/${scenarioId}/versions/1/submit`, {})).answer.status).toBe('in_review');
-    expect((await both.phone.confirmed('versions.decide', scenarioId, yes('en'))).answer.code).toBe(
-      'SEPARATION_OF_DUTY',
-    );
+    expect((await decided(both.phone, scenarioId, yes('en'))).answer.code).toBe('SEPARATION_OF_DUTY');
     expect((await docOf(version._id))?.status).toBe('in_review');
     const other = await staff(['reviewer'], { centreId: both.centreId });
-    expect((await other.phone.confirmed('versions.decide', scenarioId, yes('en'))).answer.status).toBe('approved');
+    expect((await decided(other.phone, scenarioId, yes('en'))).answer.status).toBe('approved');
   });
 
   test('nor can somebody who changed one line of another’s draft, not even in the next version', async () => {
@@ -68,14 +72,42 @@ describe('nobody approves their own work', () => {
       db.collection<{ _id: string }>('scenarioVersions').updateOne({ _id: id }, { $set: to });
     await change(_id, { content: BATH });
     await author.phone.post(`${path}/1/submit`, {});
-    expect((await helper.phone.confirmed('versions.decide', scenarioId, yes('en'))).answer.code).toBe(
-      'SEPARATION_OF_DUTY',
-    );
+    expect((await decided(helper.phone, scenarioId, yes('en'))).answer.code).toBe('SEPARATION_OF_DUTY');
     await publishedByNow(scenarioId);
     const { answer } = await author.phone.post(path, { from: 1 });
     await author.phone.post(`${path}/2/submit`, {});
-    const second = await helper.phone.confirmed('versions.decide', scenarioId, yes('en'), {}, 2);
+    const second = await decided(helper.phone, scenarioId, yes('en'), 2);
     expect([answer.n, second.answer.code]).toEqual([2, 'SEPARATION_OF_DUTY']);
+  });
+
+  test('nor can somebody who wrote a part of it and is only a reviewer now. The page is told before they press', async () => {
+    const author = await staff(['trainer'], { name: 'Kavita Deshmukh' });
+    const { centreId } = author;
+    const [helper, other] = [await staff(['trainer'], { centreId }), await staff(['reviewer'], { centreId })];
+    const content = WITHOUT_GOALS;
+    const { scenarioId, _id } = await saveScenario(db, { centreId, authorId: author.userId, status: 'draft', content });
+    const path = `/scenarios/${scenarioId}/versions/1`;
+    expect((await helper.phone.call('PUT', path, { rev: 0, content })).status).toBe(200);
+    // Made complete by hand: the goals of scenario 1 are not in this database.
+    await db.collection<{ _id: string }>('scenarioVersions').updateOne({ _id }, { $set: { content: BATH } });
+    await author.phone.post(`${path}/submit`, {});
+    await db
+      .collection<{ _id: string }>('memberships')
+      .updateOne({ _id: helper.membershipId }, { $set: { roles: ['reviewer'] } });
+    const seen = async ({ phone }: Staff) => {
+      const { author: by, wrote } = (await phone.get(path)).answer;
+      return [by, wrote];
+    };
+    const by = { id: author.membershipId, name: 'Kavita Deshmukh' };
+    expect([await seen(author), await seen(helper), await seen(other)]).toEqual([
+      ...[
+        [by, true],
+        [by, true],
+      ],
+      [by, undefined],
+    ]);
+    expect((await decided(helper.phone, scenarioId, yes('en'))).answer.code).toBe('SEPARATION_OF_DUTY');
+    expect((await decided(other.phone, scenarioId, yes('en'))).answer.status).toBe('approved');
   });
 
   test('a guest plays every role in turn, so in their own visit they may, and nowhere else', async () => {
@@ -89,13 +121,66 @@ describe('nobody approves their own work', () => {
       status: 'in_review',
       guestVisit: caller.guestVisit,
     });
-    const decision = { decision: 'approve' as const, reason: 'Safe to teach', languages: ['en'] };
+    const decision = { rev: 0, decision: 'approve' as const, reason: 'Safe to teach', languages: ['en'] };
     expect((await studio.versions.decide(caller, mine.scenarioId, 1, decision, audit)).status).toBe('approved');
     const prepared = await saveScenario(db, { centreId, authorId: newId(), status: 'in_review' });
     await expect(studio.versions.decide(caller, prepared.scenarioId, 1, decision, audit)).rejects.toThrow('FORBIDDEN');
     await expect(studio.versions.create(caller, prepared.scenarioId, 1, audit)).rejects.toThrow('FORBIDDEN');
+    const { items } = await studio.scenarios.list(caller, { limit: 50 });
+    const mineOf = (id: string) => items.find((one) => one.id === id)?.versions.map((one) => one.mine);
+    expect([mineOf(mine.scenarioId), mineOf(prepared.scenarioId)]).toEqual([[true], [false]]);
     const others = await saveScenario(db, { centreId, authorId: newId(), status: 'in_review', guestVisit: newId() });
     await expect(studio.versions.get(caller, others.scenarioId, 1)).rejects.toThrow('NOT_FOUND');
+  });
+});
+
+describe('only what was read is decided', () => {
+  const RETURN = { decision: 'return', reason: 'The ending is too easy', languages: [] };
+
+  test('sent back, changed and sent again while the page was open: neither approved nor sent back', async () => {
+    const author = await staff(['trainer']);
+    const { centreId } = author;
+    const [one, two] = [await staff(['reviewer'], { centreId }), await staff(['reviewer'], { centreId })];
+    const { scenarioId, _id } = await saveScenario(db, { centreId, authorId: author.userId, status: 'in_review' });
+    const path = `/scenarios/${scenarioId}/versions/1`;
+    const { rev } = (await one.phone.get(path)).answer;
+    // Whoever sends it back approves no language, whatever they ticked before.
+    await decided(two.phone, scenarioId, { ...RETURN, languages: ['en'] });
+    const back = await docOf(_id);
+    expect(back?.decisions.at(-1)?.languages).toEqual([]);
+    expect(back?.languages.filter(({ approved }) => approved)).toEqual([]);
+    const draft = (await author.phone.get(path)).answer;
+    const text = { ...draft.content.text, en: { ...draft.content.text.en, title: 'Another bath' } };
+    const content = { ...draft.content, text, criteria: [], rubric: [] };
+    expect((await author.phone.call('PUT', path, { rev: draft.rev, content })).status).toBe(200);
+    await db
+      .collection<{ _id: string }>('scenarioVersions')
+      .updateOne({ _id }, { $set: { content: { ...BATH, text } } });
+    expect((await author.phone.post(`${path}/submit`, {})).answer.status).toBe('in_review');
+    for (const decision of [yes('en'), RETURN]) {
+      const late = await one.phone.confirmed('versions.decide', scenarioId, { rev, ...decision });
+      expect([late.status, late.answer.code]).toEqual([409, 'EDIT_CONFLICT']);
+    }
+    expect(await docOf(_id)).toMatchObject({ status: 'in_review', decisions: [{ decision: 'return' }] });
+    expect((await decided(one.phone, scenarioId, yes('en'))).answer.status).toBe('approved');
+  });
+
+  test('a change that lands between the look and the decision counts too', async () => {
+    const { centreId } = await staff(['trainer']);
+    const caller = { userId: newId(), centreId, roles: ['reviewer'] as const };
+    const { scenarioId, _id } = await saveScenario(db, { centreId, authorId: newId(), status: 'in_review' });
+    const versions = db.collection<VersionDoc>('scenarioVersions');
+    const studio = createStudio({
+      ...{ client, db },
+      check: async (content, approved) => {
+        await versions.updateOne({ _id }, { $set: { 'content.text.en.title': 'Another bath' }, $inc: { rev: 1 } });
+        return checkInThread(content, { approved });
+      },
+    });
+    const audit = { record: async () => undefined, nothingChanged: () => undefined };
+    const decision = { rev: 0, decision: 'approve' as const, reason: 'Safe to teach', languages: ['en'] };
+    await expect(studio.versions.decide(caller, scenarioId, 1, decision, audit)).rejects.toThrow('EDIT_CONFLICT');
+    expect(await docOf(_id)).toMatchObject({ status: 'in_review', decisions: [], rev: 1 });
   });
 });
 
@@ -147,7 +232,7 @@ describe('the way without a reviewer', () => {
     const { scenarioId, _id } = version;
     const reviewer = await staff(['reviewer'], { centreId });
     const back = { decision: 'return', reason: 'Not safe to teach', languages: [] };
-    expect((await reviewer.phone.confirmed('versions.decide', scenarioId, back)).answer.status).toBe('draft');
+    expect((await decided(reviewer.phone, scenarioId, back)).answer.status).toBe('draft');
     const takeOff = (id: string) =>
       db
         .collection<VersionDoc>('scenarioVersions')
@@ -189,8 +274,7 @@ describe('a language is on only if a reviewer has read it and nothing in it is m
     const { scenarioId, _id } = await saveScenario(db, {
       ...{ centreId, authorId: newId(), status: 'in_review', content: { ...BATH, text: withGap } },
     });
-    const decide = async (...languages: string[]) =>
-      (await phone.confirmed('versions.decide', scenarioId, yes(...languages))).answer;
+    const decide = async (...languages: string[]) => (await decided(phone, scenarioId, yes(...languages))).answer;
     expect((await decide('mr', 'hi')).details).toEqual({ fields: [{ field: 'languages.1', problem: 'not_ready' }] });
     expect((await decide('mr', 'ta')).details).toEqual({ fields: [{ field: 'languages.1', problem: 'not_ready' }] });
     expect((await decide()).details).toEqual({ fields: [{ field: 'languages', problem: 'needed' }] });

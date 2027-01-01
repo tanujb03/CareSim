@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { LIMITS } from '../limits.ts';
 import { Secret } from './account.ts';
-import { ClassCode } from './assignments.ts';
+import { Ahead, ClassCode } from './assignments.ts';
 import { At, count, EndingKind, Id, key, Language, line, Mode, mood, paging, turn, words } from './common.ts';
 import { SignalKind } from './integrity.ts';
 import { Flag } from './scenario.ts';
@@ -15,6 +15,7 @@ export const LibraryItem = z.strictObject({
   open: z.boolean(),
   whyClosed: line.optional(),
   myBest: EndingKind.optional(),
+  ...Ahead.shape,
 });
 export type LibraryItem = z.infer<typeof LibraryItem>;
 export const ListLibrary = z.strictObject({
@@ -62,9 +63,12 @@ export const TurnView = z.strictObject({
   n: turn,
   at: At,
   text: line.optional(),
+  /** Something was said, and it sounded like a real emergency. So it is missing here, and nobody can read it. */
+  wordsNotKept: z.literal(true).optional(),
   body: z.array(BodyEvent).optional(),
   cue: key,
-  reply: z.strictObject({ text: line, language: Language, audioUrl: line.optional() }).optional(),
+  /** `by`: which person of the scenario says it. Only there when the scenario has more than one. */
+  reply: z.strictObject({ text: line, language: Language, audioUrl: line.optional(), by: key.optional() }).optional(),
   hint: line.optional(),
   nudge: Nudge.optional(),
   // Only after the attempt:
@@ -81,6 +85,8 @@ export const LiveTurn = TurnView.omit({ events: true, moodChange: true, because:
 export const AttemptKind = z.enum(['assigned', 'free', 'branch', 'preview', 'demo']);
 export const AttemptStatus = z.enum(['active', 'paused', 'completed', 'debriefed', 'reviewed', 'abandoned', 'stopped']);
 
+export const Bloom = z.enum(['bloom', 'half', 'droop', 'knot']);
+
 export const FullAttempt = z.strictObject({
   id: Id,
   kind: AttemptKind,
@@ -90,19 +96,53 @@ export const FullAttempt = z.strictObject({
   language: Language,
   mood,
   cue: key,
+  /** What his body does now, in words. */
+  description: line,
   nudge: Nudge.optional(),
+  /** Only for the trainee, while the visit goes on, and never on an independent one. */
+  hint: line.optional(),
   spokenTurns: count,
+  briefing: line,
+  /** His first line, with which the door opens. No turn holds it. */
+  opening: z.strictObject({ text: line, cue: key, audioUrl: line.optional() }),
+  scene: z.strictObject({
+    room: key,
+    figures: z.array(key).min(1).max(LIMITS.characters),
+    /** Who is there, by the ID that `reply.by` names. */
+    people: z
+      .array(z.strictObject({ id: key, name: line }))
+      .min(1)
+      .max(LIMITS.characters),
+  }),
   turns: z.array(TurnView),
   endedAs: EndingKind.optional(),
+  /** How it ended, in the scenario's own words. Only after the visit. */
+  ending: line.optional(),
+  /** One flower for each turn. Only after the visit, because it would give hints (SDD 12.7). */
+  garland: z.array(Bloom).optional(),
+  /** For the trainee alone, on a visit that was set: who trains the batch. */
+  trainers: z.array(line).optional(),
 });
 /** All that any other device may see while the attempt is open (INV-07). */
-export const AttemptElsewhere = z.strictObject({ id: Id, title: line, startedAt: At, elsewhere: z.literal(true) });
+export const AttemptElsewhere = z.strictObject({
+  ...{ id: Id, title: line, startedAt: At, elsewhere: z.literal(true) },
+  /** This same sign-in held the visit last, in a tab that is closed. Only for the person whose visit it is. */
+  sameBrowser: z.literal(true).optional(),
+});
 const isOpen = (status: string) => status === 'active' || status === 'paused';
 export const AttemptView = z.union([
   FullAttempt.refine((a) => !isOpen(a.status) || a.turns.every((t) => LiveTurn.safeParse(t).success), {
     error: 'Events and reasons only after the attempt',
     path: ['turns'],
-  }),
+  })
+    .refine((a) => !isOpen(a.status) || a.ending === undefined, {
+      error: 'How it ended only after the attempt',
+      path: ['ending'],
+    })
+    .refine((a) => !isOpen(a.status) || a.garland === undefined, {
+      error: 'The garland only after the attempt',
+      path: ['garland'],
+    }),
   AttemptElsewhere,
 ]);
 export type AttemptView = z.infer<typeof AttemptView>;
@@ -111,13 +151,9 @@ export const AttemptStart = FullAttempt.extend({
   turns: z.array(LiveTurn),
   deviceKey: z.string(),
   deviceNo: z.int().min(1),
-  briefing: line,
-  opening: z.strictObject({ text: line, cue: key, audioUrl: line.optional() }),
-  scene: z.strictObject({ room: key, figures: z.array(key).min(1).max(LIMITS.characters) }),
 });
 export type AttemptStart = z.infer<typeof AttemptStart>;
 
-export const Bloom = z.enum(['bloom', 'half', 'droop', 'knot']);
 export const AttemptSummary = z.strictObject({
   id: Id,
   kind: AttemptKind,
@@ -152,11 +188,13 @@ export const ListAttempts = z.strictObject({
 });
 export const Heartbeat = z.strictObject({ visible: z.boolean() });
 export const HeartbeatAnswer = z.strictObject({ status: AttemptStatus, n: count });
-export const PauseAttempt = z.strictObject({ break: z.boolean() });
+/** `emergency`: a real person needs help, so the visit stops for good and uses no try (SDD 5.3). */
+export const PauseAttempt = z.strictObject({ break: z.boolean(), emergency: z.literal(true).optional() });
 export const MoveAttempt = z.strictObject({
   secret: Secret,
   reason: z.enum(['closed_tab', 'battery', 'network', 'other']),
 });
+export type MoveAttempt = z.infer<typeof MoveAttempt>;
 export const SendSignals = z.strictObject({
   signals: z
     .array(

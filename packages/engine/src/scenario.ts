@@ -18,6 +18,8 @@ export type Scenario = ReadOnly<{
   events: ItemOf<'events'>[];
   rules: Rule[];
   endings: ItemOf<'endings'>[];
+  /** Which events show a goal. Only for the look back; small tests have none. */
+  rubric?: ItemOf<'rubric'>[];
   /** Only the "because" sentences, by language and then by rule. */
   text: Record<string, { because?: Record<string, string> | undefined }>;
 }>;
@@ -30,6 +32,8 @@ export const AUTO = 'auto';
 
 /** A visit closes by itself after this many turns (design, section 5.3). */
 export const MOST_TURNS = 30;
+/** "A live demo attempt, up to 6 turns" (SDD 12.6). */
+export const DEMO_TURNS = 6;
 
 /** The facts a trainee has to find out, each once. */
 export function hiddenFacts({ facts }: Pick<Scenario, 'facts'>): string[] {

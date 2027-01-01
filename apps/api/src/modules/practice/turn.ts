@@ -1,6 +1,9 @@
 import { masked, type TurnInput } from '@caresim/contracts';
 import {
+  DEMO_TURNS,
   ENGINE_VERSION,
+  findEmergency,
+  findNamed,
   groupOf,
   keepProven,
   MOST_TURNS,
@@ -9,9 +12,10 @@ import {
   type TurnEvent,
   type TurnResult,
 } from '@caresim/engine';
-import type { Filter } from 'mongodb';
+import type { ClientSession, Filter } from 'mongodb';
 import { now } from '../../clock.ts';
 import type { AttemptDoc, TurnDoc, VersionDoc } from '../../data/collections.ts';
+import { createMessages } from '../../data/messages.ts';
 import { scoped, together } from '../../data/repository.ts';
 import { createScopes } from '../../data/scope.ts';
 import { attemptsSavedAsActive, attemptsThatAre } from '../../data/time.ts';
@@ -20,10 +24,15 @@ import { ApiError, toApiError } from '../../http/errors.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
 import { newToken } from '../../keyed.ts';
-import { CLOSING, isActiveDevice, isClaimed, isOpen, notClaimed } from './attempts.ts';
-import type { Minds } from './minds.ts';
+import { createAskForDebrief } from '../debrief/ask.ts';
+import { CLOSING, deviceMoved, isActiveDevice, isClaimed, isOpen, notClaimed } from './attempts.ts';
+import { createHints } from './hint.ts';
+import { type Minds, type Moment, NoCallLeft } from './minds.ts';
+import { speakerOf } from './patient.ts';
+import { createNeutral, linesOf } from './said.ts';
 import type { PracticeParts } from './service.ts';
-import { cueOf, endedAs, fallbackLines, liveTurn } from './view.ts';
+import { ABUSE, abusiveIn, EMERGENCY, isTrainerTold, stopMessage, stopOf } from './stop.ts';
+import { cueOf, endedAs, liveTurn, preparedLine } from './view.ts';
 
 // Saving a turn safely: design, section 9.1. The eight steps below are its eight steps, in the same order. An AI call
 // takes seconds, and a database transaction must not stay open that long. So a turn is claimed, worked on, then saved.
@@ -33,19 +42,23 @@ const SECOND = 1000;
 const CLAIM = 60 * SECOND;
 /** "All AI work in a turn has 45 seconds in total, less than the claim." */
 const AI_WORK = 45 * SECOND;
+/** Of it, what the Listener has to leave for the reply. It may need all its tries, and he has still to answer. */
+const FOR_REPLY = 12 * SECOND;
 /** "Limited to one change every 3 seconds" (SDD 9.4), for movements sent without words. */
 const BETWEEN_MOVES = 3 * SECOND;
+const NAMING = 'named_hidden_fact';
 /** Each time, somebody else was faster or has just finished. More than this cannot happen by chance. */
 const MOST_TRIES = 5;
 
-export type TurnTimes = { readonly claim: number; readonly ai: number };
-export const TURN_TIMES: TurnTimes = { claim: CLAIM, ai: AI_WORK };
+export type TurnTimes = { readonly claim: number; readonly ai: number; readonly reply: number };
+export const TURN_TIMES: TurnTimes = { claim: CLAIM, ai: AI_WORK, reply: FOR_REPLY };
 
 type Cue = ReturnType<typeof cueOf>;
 export type TurnReply = {
   readonly turn: ReturnType<typeof liveTurn>;
   readonly ended: NonNullable<ReturnType<typeof endedAs>> | null;
   readonly closed: boolean;
+  readonly safetyStop?: Awaited<ReturnType<typeof stopMessage>>;
 };
 /** What the browser hears while the turn is worked on (API 5.1). `routes` makes a stream of it. */
 export type TurnListener = {
@@ -58,20 +71,28 @@ export type TurnListener = {
 type Claimed = AttemptDoc & { readonly claim: NonNullable<AttemptDoc['claim']> };
 type Played = Extract<TurnResult, { ok: true }>;
 
-export function createTurn({ client, db, minds }: PracticeParts & { readonly minds: Minds }, times = TURN_TIMES) {
+export function createTurn({ client, db, minds, wake }: PracticeParts & { readonly minds: Minds }, times = TURN_TIMES) {
   const scopes = createScopes(db);
   const attempts = scoped(db, 'attempts');
   const turns = scoped(db, 'turns');
   const versions = scoped(db, 'scenarioVersions');
   const photos = scoped(db, 'photos');
+  const memberships = scoped(db, 'memberships');
+  const batches = scoped(db, 'batches');
+  const messages = createMessages(db);
+  const hintFor = createHints(db);
+  const asked = createAskForDebrief(db);
+  const neutralIn = createNeutral(db);
 
   /** The same words and movements. An ID that comes back with others is not the same turn. */
-  const isSame = (turn: TurnDoc, asked: TurnInput) => JSON.stringify(givenIn(turn)) === JSON.stringify(givenIn(asked));
+  const isSame = (turn: TurnDoc, asked: TurnInput) =>
+    // What was said in an emergency is not there to compare. The ID alone says that it is the same turn.
+    turn.stop === 'emergency' || JSON.stringify(givenIn(turn)) === JSON.stringify(givenIn(asked));
 
   /** Step 1: "Check the session, permission and mode." The router has checked the first two. */
   async function check(caller: Session, id: string, device: Device | undefined): Promise<AttemptDoc> {
     const doc = await attempts.get(scopes.self(caller), id);
-    if (!isActiveDevice(doc, device)) throw new ApiError('DEVICE_MOVED');
+    if (!isActiveDevice(doc, device)) throw deviceMoved(doc);
     if (doc.needsPhoto && isOpen(doc) && (await photos.count(await scopes.attempt(caller, id))) === 0)
       throw new ApiError('PHOTO_NEEDED');
     return doc;
@@ -90,7 +111,8 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
         ...(asked.text === undefined ? [hasStoodStill()] : []),
       ],
     };
-    const mine = { token: newToken(), turnId: asked.turnId, until: new Date(now().getTime() + times.claim) };
+    const until = new Date(now().getTime() + times.claim);
+    const mine = { token: newToken(), turnId: asked.turnId, until, device: device.no };
     const doc = await attempts.noteIf(scopes.self(caller), _id, ask, { claim: mine });
     return doc && { ...doc, claim: mine };
   }
@@ -110,7 +132,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
     asked: TurnInput,
   ): Promise<TurnDoc | undefined> {
     const doc = await attempts.get(scopes.self(caller), id);
-    if (!isActiveDevice(doc, device)) throw new ApiError('DEVICE_MOVED');
+    if (!isActiveDevice(doc, device)) throw deviceMoved(doc);
     const saved = await savedTurn(caller, id, asked.turnId);
     if (saved && isSame(saved, asked)) return saved;
     // Whatever number it came with: this turn has its place already, with other words.
@@ -131,44 +153,101 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
       .catch(() => undefined);
   }
 
+  /** What an AI needs to know of the visit so far, and which names it may not read (SDD 18). */
+  async function momentOf(caller: Session, { content }: VersionDoc, doc: Claimed): Promise<Moment> {
+    const [saved, neutral] = await Promise.all([
+      turns.list(await scopes.attempt(caller, doc._id), { attemptId: doc._id }),
+      neutralIn(caller, doc, content),
+    ]);
+    return { content, before: doc.state, lines: linesOf(content, doc.language, saved), neutral };
+  }
+
+  /**
+   * Our own code finds the naming of a secret, and only while he still keeps it (SDD 6). A trainee who has the name of
+   * somebody in it, and only says who they are, has guessed nothing.
+   */
+  async function namedIn(
+    content: VersionDoc['content'],
+    { state, language }: Claimed,
+    text: string,
+    moment: () => Promise<Moment>,
+  ): Promise<TurnEvent[]> {
+    if (!content.events.some(({ id }) => id === NAMING)) return [];
+    const found = findNamed(content, text, language).filter(({ fact }) => !state.facts.includes(fact));
+    if (found.length === 0) return [];
+    const without = findNamed(content, (await moment()).neutral.hide(text), language);
+    return found
+      .filter(({ fact }) => without.some((one) => one.fact === fact))
+      .map(({ fact, at }) => ({ event: NAMING, from: 'system', fact, at }));
+  }
+
   /** Step 4: "Listener, quote check, rules engine." */
-  async function play({ content }: VersionDoc, doc: Claimed, asked: TurnInput, signal: AbortSignal): Promise<Played> {
+  async function play(
+    { content }: VersionDoc,
+    doc: Claimed,
+    asked: TurnInput,
+    moment: () => Promise<Moment>,
+    signal: AbortSignal,
+  ): Promise<Played> {
     const { text, body = [] } = asked;
+    // Before anything else, and without any AI: whoever is in danger must not wait for one.
+    if (text !== undefined && findEmergency(text) !== undefined) return emergency(content, doc.state);
     const moved: TurnEvent[] = body.map(({ event, source }) => ({ event, from: 'body', source }));
-    const listening = { text: text ?? '', language: doc.language, events: content.events.map(({ id }) => id) };
+    const events = [...content.events.map(({ id }) => id), EMERGENCY, ABUSE];
+    const listening = { text: text ?? '', language: doc.language, events, moment };
     const heard =
       text === undefined
         ? []
-        : await inTime(minds.listen(listening, signal), signal).catch(() => {
-            throw new ApiError('AI_BUSY');
+        : await inTime(minds.listen(listening, signal), signal).catch((error) => {
+            throw new ApiError('AI_BUSY', error instanceof NoCallLeft ? { details: { usedUp: true } } : {});
           });
+    const proven = keepProven(listening.text, heard);
+    if (proven.some((one) => one.event === EMERGENCY && one.from === 'words' && one.certainty === 'clear'))
+      return emergency(content, doc.state);
+    const named = await namedIn(content, doc, listening.text, moment);
     // Only here do an AI's words become events, and only with their proof (INV-03).
-    const result = playTurn(content, doc.state, [...moved, ...keepProven(listening.text, heard)]);
-    if (!result.ok) throw new Error(`The rules do not settle: ${result.fault.rules.join(', ')}`);
-    return result;
+    const result = playTurn(content, doc.state, [...moved, ...proven, ...named]);
+    return settled(result);
   }
+  /** Nothing else of the turn counts, and no quote is kept. */
+  const emergency = (content: VersionDoc['content'], state: State): Played =>
+    settled(playTurn(content, state, [{ event: EMERGENCY, from: 'system' }]));
+
+  /** Only read if this turn has abuse in it. */
+  const abusiveBefore = async (caller: Session, { _id }: Claimed, { events }: Played): Promise<number> =>
+    events.some(({ event }) => event === ABUSE)
+      ? abusiveIn(await turns.list(await scopes.attempt(caller, _id), { attemptId: _id }))
+      : 0;
 
   /** Step 6: "Patient, reply check." If it fails, a prepared line of this moment, another one each turn. */
   async function answer(
     { content }: VersionDoc,
-    { language, n }: Claimed,
-    { state, events }: Played,
+    { language, n, state: before }: Claimed,
+    text: string,
+    { state, events, ran }: Played,
     closing: boolean,
+    moment: () => Promise<Moment>,
     signal: AbortSignal,
   ): Promise<NonNullable<TurnDoc['reply']>> {
     const seen = events.flatMap(({ event, applied }) => (applied ? [event] : []));
+    const speaker = speakerOf(
+      content,
+      ran.map(({ rule }) => rule),
+    );
+    const by = (id?: string) => (id !== undefined && content.characters.length > 1 ? { by: id } : {});
     try {
-      const said = minds.reply({ language, stage: state.stage, events: seen, closing }, signal);
-      return { text: await inTime(said, signal), language, prepared: false };
+      const said = minds.reply({ language, text, state, speaker, events: seen, closing, moment }, signal);
+      return { text: await inTime(said, signal), language, prepared: false, ...by(speaker) };
     } catch {
-      const lines = fallbackLines(content, state, language);
-      return { text: lines[n % lines.length] ?? '', language, prepared: true };
+      const ready = preparedLine(content, before, state, { language, n });
+      return { text: ready.text, language, prepared: true, ...by(ready.by) };
     }
   }
 
   /**
    * Step 7: "Save in a transaction: add the turn, update the attempt. Succeeds only if the claim token still matches."
-   * Moving, giving up and a pause take the claim away, so nothing unfinished is saved after them.
+   * Another device, giving up and a pause take the claim away, so nothing unfinished is saved after them. A tab that
+   * was closed and opened again leaves it: closing it is no way to undo what went badly.
    */
   async function save(caller: Session, doc: Claimed, turn: NewTurn, endedAs: AttemptDoc['endedAs']): Promise<TurnDoc> {
     const time = now();
@@ -183,27 +262,59 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
           ...{ n, state: turn.state, garland: [...doc.garland, turn.flower], lastTurnAt: time, updatedAt: time },
           ...(turn.text === undefined ? {} : { spokenTurns: doc.spokenTurns + 1 }),
           ...(turn.body === undefined ? {} : { lastMovedAt: time }),
-          ...(turn.closes ? { status: 'completed' as const } : {}),
+          ...(turn.closes ? { status: turn.stop ? ('stopped' as const) : ('completed' as const) } : {}),
           ...(endedAs ? { endedAs } : {}),
         },
         { session, without: turn.closes ? CLOSING : ['claim'] },
       );
       if (!saved) throw new ApiError('TURN_LOST');
       const given = { _id: newId(), attemptId: doc._id, turnId: doc.claim.turnId, n };
-      return (await turns.create(scope, given, { ...turn, at: time }, { session })).doc;
+      const { doc: added } = await turns.create(scope, given, { ...turn, at: time }, { session });
+      if (isTrainerTold(doc.kind, turn.stop)) await tellTrainers(caller, doc, session);
+      if (saved.status === 'completed') await asked.byRules(saved, { session });
+      return added;
     }).catch((error: { code?: unknown }) => {
       // The same ID was saved meanwhile, sent with another number. The database allows it once (SDD 16.2).
       throw error.code === 11000 ? new ApiError('TURN_LOST') : error;
     });
   }
 
+  /** That the visit stopped, and no word of why (SDD 18). In the same transaction, so nobody hears of it twice. */
+  async function tellTrainers(caller: Session, doc: AttemptDoc, session: ClientSession): Promise<void> {
+    const [batch, trainee] = await Promise.all([
+      batches.find(await scopes.batch(caller), { _id: doc.batchId ?? '' }, { session }),
+      memberships.find(scopes.centre(caller), { userId: doc.traineeId }, { session }),
+    ]);
+    const values = { name: trainee?.name ?? '', title: doc.title.en ?? '' };
+    const link = `/assignments/${doc.assignmentId ?? ''}`;
+    await messages.send(caller, batch?.trainerIds ?? [], { kind: 'visit_stopped', values, link }, { session });
+  }
+
+  /** A saved turn as the page shows it, with the hint that follows it. After the last turn there is nothing left to do. */
+  async function toldTo(caller: Session, content: VersionDoc['content'], doc: AttemptDoc, turn: TurnDoc) {
+    const shown = liveTurn(turn, content, doc.language);
+    if (turn.closes) return shown;
+    const all = await turns.list(await scopes.attempt(caller, doc._id), { attemptId: doc._id });
+    const soFar = all.filter(({ n }) => n <= turn.n);
+    const hint = await hintFor(caller, doc, content, soFar);
+    return { ...shown, ...(hint === undefined ? {} : { hint }) };
+  }
+
   /** Step 8: "Send the reply." Only what is saved is ever sent (INV-08), so this takes a saved turn and nothing else. */
-  const send = ({ content }: VersionDoc, { language }: AttemptDoc, turn: TurnDoc, to: TurnListener): void =>
+  async function send(
+    caller: Session,
+    { content }: VersionDoc,
+    doc: AttemptDoc,
+    turn: TurnDoc,
+    to: TurnListener,
+  ): Promise<void> {
     to.reply({
-      turn: liveTurn(turn, content, language),
+      turn: await toldTo(caller, content, doc, turn),
       ended: endedAs(content, turn.state) ?? null,
       closed: turn.closes,
+      ...(turn.stop ? { safetyStop: await stopMessage(doc, turn.stop) } : {}),
     });
+  }
 
   return {
     async take(
@@ -220,7 +331,7 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
       const again = (saved: TurnDoc) => {
         to.accepted(saved.turnId);
         to.cue(cueOf(version.content, saved.state, before.language));
-        send(version, before, saved, to);
+        return send(caller, version, before, saved, to);
       };
       if (await savedTurn(caller, id, asked.turnId)) {
         const saved = await whyNot(caller, id, device, asked);
@@ -235,24 +346,36 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
       }
       to.accepted(asked.turnId);
       const signal = AbortSignal.timeout(times.ai);
+      const listening = AbortSignal.timeout(times.ai > times.reply ? times.ai - times.reply : times.ai / 2);
+      const claimed = doc;
+      let read: Promise<Moment> | undefined;
+      const moment = () => {
+        read ??= momentOf(caller, version, claimed);
+        return read;
+      };
       let turn: TurnDoc;
       try {
-        const played = await play(version, doc, asked, signal); // 4
+        const played = await play(version, doc, asked, moment, listening); // 4
         const { state } = played;
         const cue = cueOf(version.content, state, doc.language);
         to.cue(cue); // 5
-        const isLast = asked.text !== undefined && doc.spokenTurns + 1 >= MOST_TURNS;
-        const ends = state.ending !== undefined || isLast;
-        const reply = asked.text === undefined ? undefined : await answer(version, doc, played, ends, signal); // 6
+        const isLast =
+          asked.text !== undefined && doc.spokenTurns + 1 >= (doc.guestVisit === undefined ? MOST_TURNS : DEMO_TURNS);
+        const stop = stopOf(played.events, await abusiveBefore(caller, claimed, played));
+        const ends = state.ending !== undefined || isLast || stop !== undefined;
+        const { text } = asked;
+        const reply =
+          text === undefined || stop ? undefined : await answer(version, doc, text, played, ends, moment, signal); // 6
         const found = {
           ...{ events: played.events, ran: played.ran.map(({ rule, event }) => ({ rule, event })), state },
           ...{ engine: ENGINE_VERSION, flower: flowerOf(version, doc.state, played), cue: cue.cue, closes: ends },
+          ...(stop ? { stop } : {}),
         };
         turn = await save(
           caller,
           doc,
-          { ...givenIn(asked), ...found, ...(reply ? { reply } : {}) },
-          endedAs(version.content, state),
+          { ...(stop === 'emergency' ? {} : givenIn(asked)), ...found, ...(reply ? { reply } : {}) },
+          stop ? undefined : endedAs(version.content, state),
         ); // 7
       } catch (error) {
         const freed = release(caller, doc);
@@ -260,19 +383,25 @@ export function createTurn({ client, db, minds }: PracticeParts & { readonly min
         if (toApiError(error).code !== 'DB_UNAVAILABLE') await freed;
         throw error;
       }
-      send(version, doc, turn, to); // 8
+      if (turn.closes) wake?.();
+      await send(caller, version, doc, turn, to); // 8
     },
 
     /** For a page whose stream broke off (API 9.2). "Not found" means: send the same turn again. */
     async saved(caller: Session, id: string, turnId: string, device: Device | undefined) {
       const doc = await attempts.get(scopes.self(caller), id);
-      if (!isActiveDevice(doc, device)) throw new ApiError('DEVICE_MOVED');
+      if (!isActiveDevice(doc, device)) throw deviceMoved(doc);
       const turn = await savedTurn(caller, id, turnId);
       if (!turn) throw new ApiError(isClaimed(doc) && doc.claim?.turnId === turnId ? 'TURN_IN_PROGRESS' : 'NOT_FOUND');
-      return liveTurn(turn, (await versions.get(scopes.centre(caller), doc.versionId)).content, doc.language);
+      return toldTo(caller, (await versions.get(scopes.centre(caller), doc.versionId)).content, doc, turn);
     },
   };
 }
+function settled(result: TurnResult): Played {
+  if (!result.ok) throw new Error(`The rules do not settle: ${result.fault.rules.join(', ')}`);
+  return result;
+}
+
 /** Long enough since the last movement. */
 const hasStoodStill = (): Filter<AttemptDoc> => ({
   $or: [{ lastMovedAt: { $exists: false } }, { lastMovedAt: { $lte: new Date(now().getTime() - BETWEEN_MOVES) } }],
@@ -309,7 +438,11 @@ function inTime<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
 }
 
 /** One marigold for each saved turn (SDD 12.7). From the engine, never from an AI. */
-function flowerOf({ content }: VersionDoc, before: State, { state, events }: Played): TurnDoc['flower'] {
+export function flowerOf(
+  { content }: Pick<VersionDoc, 'content'>,
+  before: State,
+  { state, events }: Played,
+): TurnDoc['flower'] {
   if (events.some(({ event, applied }) => applied && groupOf(content, event) === 'unsafe')) return 'knot';
   const change = (state.vars.trust ?? 0) - (before.vars.trust ?? 0);
   return change > 0 ? 'bloom' : change < 0 ? 'droop' : 'half';

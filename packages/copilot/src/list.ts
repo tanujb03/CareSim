@@ -3,6 +3,7 @@ import type { Control } from '@caresim/ui';
 
 // Every control of the app, by name (SDD 14.2). Every page loads this list, so it holds only what a page needs. The
 // sentence that tells the Copilot what a control does is in describe.ts.
+// A part that few people open has a list of its own, such as studio.ts.
 // Only the types of the route list are used here, so that a page does not load all of it.
 
 type Of<K extends RouteId> = (typeof ROUTES)[K];
@@ -41,6 +42,18 @@ export const CONTROLS = {
   'signIn.forgot': { risk: 'safe', closed: true },
   'signIn.shared': { risk: 'safe', closed: true },
 
+  'landing.words': { risk: 'safe', closed: true, holds: 'words' },
+  'landing.say': { route: 'attempts.turn', risk: 'safe', closed: true },
+  'landing.reply': { route: 'attempts.turn', risk: 'safe', closed: true },
+  'landing.again': { route: 'attempts.start', risk: 'safe', closed: true },
+  'landing.call': { risk: 'safe', closed: true },
+  'landing.signIn': { risk: 'safe', closed: true },
+  'landing.around': { risk: 'safe', closed: true },
+
+  'guest.goIn': { route: 'me.switch', risk: 'safe', closed: true },
+  'guest.landing': { risk: 'safe', closed: true },
+  'guest.change': { risk: 'safe', closed: true },
+
   'activate.back': { risk: 'safe', closed: true },
   'activate.id': { risk: 'safe', closed: true },
   'activate.shared': { risk: 'safe', closed: true },
@@ -56,6 +69,61 @@ export const CONTROLS = {
   'visits.practise': { risk: 'safe' },
 
   'visits.messages': { risk: 'safe' },
+  'visits.goIn': { risk: 'safe' },
+  'visits.continue': { risk: 'safe' },
+  'visits.again': { risk: 'safe' },
+
+  'practise.language': { route: 'library.list', risk: 'safe' },
+  'practise.goIn': { risk: 'safe' },
+
+  'briefing.back': { risk: 'safe' },
+  'briefing.change': { risk: 'safe' },
+  'briefing.language': { risk: 'safe' },
+  'briefing.code': { risk: 'safe', closed: true },
+  'briefing.goIn': { route: 'attempts.start', risk: 'safe', closed: true },
+
+  'elsewhere.reason': { risk: 'safe', closed: true },
+  'elsewhere.secret': { risk: 'safe', closed: true },
+  'elsewhere.move': { route: 'attempts.move', risk: 'safe', closed: true },
+
+  // Nothing of a visit is shown to the Copilot, and on an independent one it is not there at all.
+  'practice.leave': { risk: 'safe', closed: true },
+  'practice.sound': { route: 'me.update', risk: 'safe', closed: true },
+  'practice.comeDown': { route: 'attempts.turn', risk: 'safe', closed: true },
+  'practice.standUp': { risk: 'safe', closed: true },
+  'practice.type': { risk: 'safe', closed: true },
+  'practice.words': { risk: 'safe', closed: true, holds: 'words' },
+  'practice.say': { route: 'attempts.turn', risk: 'safe', closed: true },
+  'practice.break': { route: 'attempts.pause', risk: 'safe', closed: true },
+  'practice.goBack': { route: 'attempts.resume', risk: 'safe', closed: true },
+  'practice.stopToday': { risk: 'safe', closed: true },
+  'practice.again': { route: 'attempts.turn', risk: 'safe', closed: true },
+  'practice.realPerson': { risk: 'safe', closed: true },
+  'practice.call': { risk: 'safe', closed: true },
+  'practice.home': { risk: 'safe', closed: true },
+
+  'leave.keep': { route: 'attempts.pause', risk: 'safe', closed: true },
+  'leave.goBack': { risk: 'safe', closed: true },
+  'leave.finish': { route: 'attempts.finish', path: '/api/v1/attempts/:id/finish', risk: 'critical', closed: true },
+  'leave.giveUp': { route: 'attempts.abandon', path: '/api/v1/attempts/:id/abandon', risk: 'critical', closed: true },
+
+  'after.rate': { route: 'debrief.selfRate', risk: 'change', closed: true },
+  'after.why': { route: 'debrief.selfRate', risk: 'change', closed: true },
+  'after.show': { route: 'debrief.selfRate', risk: 'safe', closed: true },
+  'after.read': { risk: 'safe', closed: true },
+  'after.home': { risk: 'safe', closed: true },
+  'after.ready': { risk: 'safe', closed: true },
+
+  'feedback.back': { risk: 'safe', closed: true },
+  'feedback.flower': { risk: 'safe', closed: true },
+  'feedback.next': { risk: 'safe', closed: true },
+  'feedback.compare': { risk: 'safe', closed: true },
+  'feedback.disagree': { risk: 'safe', closed: true },
+  // The words must be the trainee's own.
+  'disagree.why': { route: 'debrief.disagree', risk: 'change', closed: true },
+  'disagree.send': { route: 'debrief.disagree', risk: 'safe', closed: true },
+  'disagree.keep': { risk: 'safe', closed: true },
+  'path.back': { risk: 'safe', closed: true },
 
   'messages.back': { risk: 'safe' },
   'messages.readAll': { route: 'notifications.read', risk: 'change' },
@@ -91,6 +159,7 @@ export const CONTROLS = {
   'people.name': { risk: 'safe', closed: true },
   'people.rename': { route: 'people.rename', risk: 'change', closed: true },
   'people.keepName': { risk: 'safe', closed: true },
+  'coverage.settle': { risk: 'safe' },
   'people.settleName': { risk: 'safe', closed: true },
   'people.openRoles': { risk: 'safe' },
   'people.role': { risk: 'safe' },
@@ -154,6 +223,7 @@ export const CONTROLS = {
   'assignment.close': { route: 'assignments.close', risk: 'change' },
   'assignment.reopen': { risk: 'safe' },
   'assignment.giveMore': { risk: 'safe', closed: true },
+  'assignment.review': { route: 'review.get', risk: 'safe' },
   'assignment.lastDay': { risk: 'change' },
   'assignment.lastDay.calendar.earlier': { risk: 'safe' },
   'assignment.lastDay.calendar.later': { risk: 'safe' },
@@ -177,6 +247,13 @@ export const CONTROLS = {
   'batches.keep': { risk: 'safe' },
   'batches.settle': { risk: 'safe', holds: 'words' },
   'batch.choose': { risk: 'safe' },
+  'batch.change': { risk: 'safe' },
+  'batch.visits': { risk: 'safe' },
+  // The words of a goal may name a hidden fact (INV-01).
+  'batch.goal': { risk: 'safe', holds: 'words' },
+  'batch.person': { route: 'people.get', risk: 'safe' },
+  'batch.visit': { risk: 'safe' },
+  'batch.close': { risk: 'safe' },
   'batch.newCode': { route: 'people.resetSecret', risk: 'safe', closed: true },
 
   'settings.name': { route: 'centre.update', risk: 'change', holds: 'groups' },
@@ -194,16 +271,23 @@ export const CONTROLS = {
   'activity.showMore': { route: 'audit.list', risk: 'safe' },
 
   'nav.visits': { risk: 'safe' },
+  'nav.practise': { risk: 'safe' },
   'nav.messages': { risk: 'safe' },
   'nav.people': { risk: 'safe' },
+  'nav.review': { risk: 'safe' },
+  'nav.try': { risk: 'safe' },
   'nav.assignments': { risk: 'safe' },
   'nav.batches': { risk: 'safe' },
+  'nav.coverage': { risk: 'safe' },
   'nav.activity': { risk: 'safe' },
   'nav.settings': { risk: 'safe' },
   'nav.me': { risk: 'safe' },
 
   'trouble.tryAgain': { risk: 'safe' },
   'trouble.home': { risk: 'safe' },
+
+  'nav.reviews': { risk: 'safe' },
+  'nav.scenarios': { risk: 'safe' },
 } as const satisfies Record<string, NamedControl>;
 
 export type ControlName = keyof typeof CONTROLS;
@@ -213,19 +297,26 @@ export type ControlName = keyof typeof CONTROLS;
  * For a critical route it is what stands in the address, in that order: "id", or "id.n" for a version of a scenario.
  */
 export function control(name: ControlName, item?: string): Control {
-  return { id: item === undefined ? name : `${name}.${item}`, risk: CONTROLS[name].risk };
+  return controlOf(name, CONTROLS[name], item);
+}
+export const controlOf = (name: string, { risk }: NamedControl, item?: string): Control => ({
+  id: item === undefined ? name : `${name}.${item}`,
+  risk,
+});
+
+let known: Readonly<Record<string, NamedControl>> = CONTROLS;
+/** A part of the app with many controls of its own brings its list when it loads, such as studio.ts. */
+export function addControls(list: Readonly<Record<string, NamedControl>>): void {
+  known = { ...known, ...list };
 }
 
 /** An entry of the list with its name, and which item it was, if the control on the page named one. */
 export type FoundControl = { readonly name: string; readonly entry: NamedControl; readonly item: string | undefined };
 
 /** Finds a control on the page. An item, such as "messages.open.7", has the entry of its list. */
-export function findControl(
-  id: string,
-  known: Readonly<Record<string, NamedControl>> = CONTROLS,
-): FoundControl | undefined {
+export function findControl(id: string, among = known): FoundControl | undefined {
   for (let name = id; name; name = name.slice(0, Math.max(0, name.lastIndexOf('.')))) {
-    const entry = Object.hasOwn(known, name) ? known[name] : undefined;
+    const entry = Object.hasOwn(among, name) ? among[name] : undefined;
     if (entry) return { name, entry, item: name === id ? undefined : id.slice(name.length + 1) };
   }
   return undefined;

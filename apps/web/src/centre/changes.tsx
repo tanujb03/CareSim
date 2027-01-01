@@ -33,7 +33,12 @@ export function useChanges() {
 
   function did({ action: name, target, after }: AuditEntry): string {
     // A reviewer approves or gives back, and the log calls both the same.
-    const action = name === 'versions.decide' ? `${name}.${after?.status === 'approved' ? 'approve' : 'return'}` : name;
+    const action =
+      name === 'versions.decide'
+        ? `${name}.${after?.status === 'approved' ? 'approve' : 'return'}`
+        : name === 'attempts.move'
+          ? `${name}.${after?.how === 'reopened' ? 'reopened' : 'moved'}`
+          : name;
     // A kind of change that is newer than this page has no sentence yet.
     const key = `activity.did.${action}` as 'activity.did.people.invite';
     if (!t.has(key)) return t('activity.did.other');

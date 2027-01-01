@@ -244,6 +244,25 @@ test('INV-05 a saved turn is never changed or taken over, by no function of the 
   expect((await turns.get(scope, turn._id)).text).toBe('Namaste');
 });
 
+test('INV-12 a saved step of a review is never changed or taken over either', async () => {
+  const trainee = person(newId(), 'trainee');
+  const id = newId();
+  await attempts.create(scopes.self(trainee), { _id: id, traineeId: trainee.userId, kind: 'free', status: 'active' });
+  const scope = await scopes.attempt(trainee, id);
+  const reviews = scoped(database.db, 'reviews');
+  const step = { _id: newId(), attemptId: id, by: trainee.userId, did: { kind: 'comment' as const, text: 'Good' } };
+  await reviews.create(scope, step, { createdAt: new Date() });
+  const change = { did: { kind: 'comment' as const, text: 'Bad' } };
+  const never = 'A saved step of a review never changes';
+  await expect(reviews.note(scope, step._id, change)).rejects.toThrow(never);
+  await expect(reviews.noteIf(scope, step._id, {}, change)).rejects.toThrow(never);
+  await expect(reviews.noteAll(scope, {}, change)).rejects.toThrow(never);
+  const replacing = together(database.client, (session) => reviews.replaced(scope, step._id, { session }));
+  await expect(replacing).rejects.toThrow(never);
+  expect(await code(reviews.create(scope, { ...step, ...change }, { createdAt: new Date() }))).toBe('ID_IN_USE');
+  expect((await reviews.get(scope, step._id)).did).toEqual(step.did);
+});
+
 describe('INV-22: guests share one centre', () => {
   test('a visit sees the prepared demo and its own work, and changes only its own', async () => {
     const centreId = newId();
