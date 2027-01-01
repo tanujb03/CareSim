@@ -317,7 +317,9 @@ test('INV-01: no AI hears of an event whose name tells a secret, and none writes
     ...BATH.text,
     en: { ...en, events: { ...en.events, [own.id]: { meaning: 'Asks him about the fall.' } } },
   };
-  const content = { ...BATH, events: [...BATH.events, own, poor], text } as ScenarioContent;
+  // The goals name it too, as something that shows them.
+  const rubric = BATH.rubric.map((one) => ({ ...one, shownBy: [...(one.shownBy ?? []), own.id] }));
+  const content = { ...BATH, events: [...BATH.events, own, poor], rubric, text } as ScenarioContent;
   const { sent, debrief } = await feedbackOn([{ text: 'Ha ha ha.', hears: { laughed: 'Ha ha ha' } }], {}, content);
   expect(JSON.stringify(sent)).not.toMatch(/the.fall/);
   expect(debrief.points[0]).not.toHaveProperty('better');
@@ -339,9 +341,7 @@ test('INV-01: a harmless name with a meaning that tells a secret, and a goal tha
   const content = { ...BATH, events: [...BATH.events, own], text } as ScenarioContent;
   const goalWords = new Map(goals.map((id, i) => [id, i === 1 ? 'Knows that he slipped' : 'A goal']));
   const floor = { text: 'Is the floor wet?', hears: { [own.id]: 'Is the floor wet' } };
-  const answers = {
-    ...{ judges: [WRITES], hears: HEARS },
-  };
+  const answers = { judges: [WRITES], hears: HEARS };
   const { sent, goal, debrief } = await feedbackOn([floor, ORDER, SHORT], answers, content, goalWords);
   expect(sent.length).toBeGreaterThan(1);
   const all = JSON.stringify(sent);
