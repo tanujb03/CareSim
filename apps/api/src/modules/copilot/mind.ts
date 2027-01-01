@@ -1,7 +1,7 @@
-import type { Completed, Thinking, Thought } from '@caresim/ai';
+import type { Budget, Completed, Thinking, Thought } from '@caresim/ai';
 
 /** The one job of a run that needs an AI. The real one is `think` of packages/ai. */
-export type CopilotMind = (thinking: Thinking, signal: AbortSignal) => Promise<Completed<Thought>>;
+export type CopilotMind = (thinking: Thinking, signal: AbortSignal, tries: Budget) => Promise<Completed<Thought>>;
 
 const NOTHING = {
   next: 'cannot',

@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { costOf, PAGE_COST, pageAsLines } from '@caresim/ai';
 import { CopilotScreen } from '@caresim/contracts';
 import { AWAY, isOpen } from '@caresim/copilot/act';
 import { devices, expect, type Page, test } from '@playwright/test';
 import { find, look, setSpeed, take, tell } from './hand.ts';
-import { copyScenario, PAGES } from './pages.ts';
+import { copyScenario, menuOf, PAGES } from './pages.ts';
 import { PASSWORD, signIn } from './people.ts';
 import { openBatch, openReview } from './reviews.ts';
 
@@ -129,6 +130,10 @@ for (const [path, states] of Object.entries(PAGES))
       expect(PRIVATE.filter((one) => one.test(sent)).map(String)).toEqual([]);
       // It did look: a page without a word would hold no name either.
       expect(seen?.text.length).toBeGreaterThan(10);
+      // What a model gets of it fits into one call, and nothing had to be cut off at its end.
+      const lines = seen ? pageAsLines(seen) : '';
+      expect(costOf(lines)).toBeLessThanOrEqual(PAGE_COST);
+      expect(lines).not.toContain('(The page goes on.)');
     });
 
 /** What the Copilot is given of the page: its text, and the words and values of every control. */
@@ -199,6 +204,56 @@ test('INV-01: the words of a goal, which may name a secret, never leave a review
   await page.getByRole('heading', { name: goal }).waitFor();
   await isKept();
 });
+
+/** What a hand that takes critical controls for ordinary ones would press, on three pages. */
+const CRITICAL = {
+  'batches.archive': async (page: Page) => {
+    await page.goto('/centre/batches');
+    await page.getByRole('row', { name: /^South class/ }).click();
+    await page.getByRole('button', { name: 'Archive South class' }).click();
+  },
+  'people.remove': (page: Page) => menuOf(page, 'Prakash Dalvi', 'Remove'),
+  'invite.send': async (page: Page) => {
+    await page.goto('/centre/people/invite');
+    await page.getByLabel('Batch', { exact: true }).selectOption('Weekend class');
+    await page.getByLabel('Names, one on each line').fill('Vimal Pote');
+  },
+};
+for (const [name, open] of Object.entries(CRITICAL))
+  test(`INV-10 with the first lock taken out the server still refuses ${name} to the Copilot`, async ({ page }) => {
+    // The built app, without the two places in the browser that refuse: the hand, and the question whether a click is real.
+    const taken = { hand: 0, click: 0 };
+    await page.route('**/_next/static/chunks/*.js', async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text())
+        .replace(/throw new [\w$]+\("critical"\)/g, () => `void ${++taken.hand}`)
+        .replace(/[\w$]+\.isTrusted&&"click"===/g, () => `${++taken.click}&&"click"===`);
+      await route.fulfill({ response, body });
+    });
+    const sent: { path: string; acting: string | undefined; status: number; code: unknown }[] = [];
+    page.on('response', async (response) => {
+      const request = response.request();
+      if (request.method() === 'GET' || !request.url().includes('/api/v1/')) return;
+      const { code } = await response.json().catch(() => ({}));
+      const acting = request.headers()['x-acting'];
+      sent.push({ path: new URL(request.url()).pathname, acting, status: response.status(), code });
+    });
+    await signIn(page, 'anyManager');
+    await open(page);
+    await setSpeed(page, 'just_do_it');
+    const isIt = ({ id }: { id: string }) => id === name || id.startsWith(`${name}.`);
+    await expect.poll(async () => (await look(page))?.controls.some(isIt)).toBe(true);
+    const control = (await look(page))?.controls.find(isIt)?.id ?? '';
+    sent.length = 0;
+    await take(page, { do: 'click', control });
+    await expect.poll(() => sent.length).toBeGreaterThan(0);
+    expect(taken.hand).toBeGreaterThan(1);
+    expect(taken.click).toBeGreaterThan(0);
+    // It got as far as the question for a code, and no further.
+    expect(sent).toEqual([
+      { path: '/api/v1/confirmations', acting: 'copilot', status: 403, code: 'COPILOT_FORBIDDEN' },
+    ]);
+  });
 
 test('every built page is on the Copilot’s map, or it is away there', () => {
   const pages = Object.keys(PAGES);

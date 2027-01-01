@@ -23,6 +23,8 @@ const Settings = z.object({
   DEMO_ENABLED: z.enum(['true', 'false']).transform((value) => value === 'true'),
   /** Guests in a day, and visits with Mr. Joshi in a day, for everybody together (API 8). */
   DEMO_DAILY_LIMIT: z.coerce.number().int().min(1).max(100_000),
+  /** Calls of a model for the Copilot in a day, for everybody together. The rest of a free day is for visits. */
+  AI_LIMIT_COPILOT: z.coerce.number().int().min(1).max(100_000).default(60),
   LOG_LEVEL: z.enum(['error', 'warn', 'info', 'debug', 'silent']).default('info'),
 });
 export type Settings = z.infer<typeof Settings>;

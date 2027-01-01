@@ -12,6 +12,7 @@
     "checker": "playwright test --config playwright.checker.config.ts"
   },
   "devDependencies": {
+    "@caresim/ai": "workspace:*",
     "@caresim/contracts": "workspace:*",
     "@caresim/copilot": "workspace:*",
     "@caresim/engine": "workspace:*",

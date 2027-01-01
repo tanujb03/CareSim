@@ -1,4 +1,4 @@
-import { type AiSettings, readAiSettings } from '@caresim/ai';
+import { type AiSettings, readAiSettings, think } from '@caresim/ai';
 import { ROUTE_IDS } from '@caresim/contracts';
 import { startAi } from './ai.ts';
 import { createApp } from './app.ts';
@@ -11,6 +11,7 @@ import { createHandlers } from './handlers.ts';
 import { createLimiter, memoryCounts, savedCounts } from './http/limits.ts';
 import { createLog } from './http/log.ts';
 import { missingRoutes } from './http/router.ts';
+import { BUDGET } from './modules/copilot/runs.ts';
 import { debriefWork } from './modules/debrief/work.ts';
 import { createIdentity } from './modules/identity/service.ts';
 import { createDemo } from './modules/platform/demo.ts';
@@ -53,6 +54,11 @@ const handlers = createHandlers({
   db,
   identity,
   ...(hasAi || !isDevelopment ? { minds } : {}),
+  copilot: {
+    mind: (thinking, signal, budget) => think(ai, thinking, { signal, budget }),
+    counts: counts.long,
+    budget: { ...BUDGET, calls: settings.AI_LIMIT_COPILOT },
+  },
   wake: () => jobs.wake(),
 });
 

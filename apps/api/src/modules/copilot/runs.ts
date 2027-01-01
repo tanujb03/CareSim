@@ -22,6 +22,7 @@ import { newToken } from '../../keyed.ts';
 import type { Identity } from '../identity/service.ts';
 import type { CopilotMind } from './mind.ts';
 import { createNames, type Hidden, openAll } from './names.ts';
+import { createSecrets } from './secrets.ts';
 import { CHANGES_WITHOUT_PLAN, changesIn, type Kept, MOST_KEPT, type Move, nextMove, type Result } from './steps.ts';
 import { createTruth, type Ending } from './truth.ts';
 
@@ -31,6 +32,8 @@ import { createTruth, type Ending } from './truth.ts';
 const DAY = 24 * 60 * 60;
 /** One call of a model takes 10 seconds at most, and it may be asked three times. */
 const CLAIM_MS = 45_000;
+/** For one thought: the call, and once more if its answer could not be read. */
+const TRIES = 2;
 export type Budget = {
   /** Requests of one person in a day. */
   readonly requests: number;
@@ -79,6 +82,7 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
   const runs = scoped(db, 'copilotRuns');
   const attempts = scoped(db, 'attempts');
   const { hide } = createNames(db);
+  const { keepBack } = createSecrets(db);
   const truth = createTruth(db);
 
   /** "Refused while the person has an independent attempt open" (API 4.11, INV-11). */
@@ -88,25 +92,34 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
     if (caller.centreId !== undefined && (await attempts.count(scopes.self(caller), mine)) > 0)
       throw new ApiError('COPILOT_OFF');
   }
-  /** Used up: says when, and never why. */
+  /** No help any more today: says when it comes back, and never why. */
   const busyUntil = (until: Date) =>
-    new ApiError('AI_BUSY', { retryAfter: secondsUntil(until), details: { until: until.toISOString() } });
+    new ApiError('AI_BUSY', {
+      retryAfter: secondsUntil(until),
+      details: { usedUp: true, until: until.toISOString() },
+    });
 
   async function mustHaveRequestsLeft({ userId }: Session): Promise<void> {
     const { count, until } = await counts.add('copilot_requests', userId, DAY);
     if (count > budget.requests) throw busyUntil(until);
   }
 
-  async function think(doc: CopilotRunDoc, screen: CopilotScreen, move: Move & { do: 'think' }) {
+  async function think(caller: Session, doc: CopilotRunDoc, screen: CopilotScreen, move: Move & { do: 'think' }) {
     const { count, until } = await counts.add('copilot_calls', 'everybody', DAY);
     if (count > budget.calls) throw busyUntil(until);
     const because = BECAUSE[move.because];
     const done = doc.steps.map(({ did, result }) => `${did}: ${result}`);
     const { request, answers } = doc;
+    const shown = await keepBack(caller, screen);
+    const tries = { left: TRIES };
     const thought = await mind(
-      { request, screen, done, answers, ...(because === undefined ? {} : { because }) },
+      { request, screen: shown, done, answers, ...(because === undefined ? {} : { because }) },
       AbortSignal.timeout(CLAIM_MS),
+      tries,
     );
+    // An answer without the right shape was asked for a second time. That was a call too.
+    for (let more = tries.left + 1; more < TRIES; more++) await counts.add('copilot_calls', 'everybody', DAY);
+    if (!thought.ok && thought.why === 'used_up') throw new ApiError('AI_BUSY', { details: { usedUp: true } });
     // Nobody is there to ask, or every one of them is failing: it may be better in a minute.
     if (!thought.ok) throw new ApiError('AI_BUSY', { retryAfter: 60 });
     return thought.data;
@@ -160,7 +173,7 @@ export function createRuns({ db, identity, mind, counts, budget = BUDGET }: Copi
     move: Move & { do: 'think' },
     language: Language,
   ) {
-    const thought = await think(doc, screen, move);
+    const thought = await think(caller, doc, screen, move);
     const counted = { calls: doc.calls + 1, fails: move.fails, page: screen.page };
     const with_ = ({ changes, ...rest }: Outcome): Outcome => ({ changes: { ...counted, ...changes }, ...rest });
     const { next, words, choices, plan } = thought;

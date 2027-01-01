@@ -8,7 +8,7 @@ import { toApiError } from '../../http/errors.ts';
 import { memoryCounts } from '../../http/limits.ts';
 import type { Session } from '../../http/session.ts';
 import { newId } from '../../ids.ts';
-import { attemptOf, saveVersion } from '../../test/practice.ts';
+import { attemptOf, BATH, saveVersion } from '../../test/practice.ts';
 import { testDatabase } from '../../test/server.ts';
 import { type CopilotMind, mindFrom } from './mind.ts';
 import { type Budget, createRuns } from './runs.ts';
@@ -231,7 +231,7 @@ test('a person has 5 requests a day, and everybody together 60 calls. It says wh
   const one = person(thoughts);
   for (let n = 0; n < 5; n++) expect(await one.start(BATCHES, newId())).toMatchObject([{ event: 'done' }]);
   const [refused] = await one.start(BATCHES, newId());
-  expect(refused).toEqual({ event: 'AI_BUSY', data: { until: expect.stringMatching(/^\d{4}-.*Z$/) } });
+  expect(refused).toEqual({ event: 'AI_BUSY', data: { usedUp: true, until: expect.stringMatching(/^\d{4}-.*Z$/) } });
   expect(one.asked).toHaveLength(5);
   // The next day.
   setNow(new Date(Date.now() + 25 * 3_600_000));
@@ -490,4 +490,48 @@ test('a run that is saved late, with a newer one already going on, gives way by 
     status: 'stopped',
     summary: 'I stopped, because you started something new. Nothing was changed.',
   });
+});
+
+test('INV-01 words of a hidden fact on a page of the studio never reach the model, and the rest of the page does', async () => {
+  const { caller, start, asked } = person([{ next: 'done' }]);
+  Object.assign(caller, { roles: ['trainer'] });
+  await saveVersion(db, caller.centreId ?? '', { content: BATH });
+  const title = control('studio.fact.id-1', 'He slipped last week', {
+    kind: 'text',
+    state: { disabled: false, value: 'He fell' },
+  });
+  const send = control('studio.send', 'Send for review');
+  const page = '/scenarios/id-1/versions/1/people';
+  await start({
+    page,
+    language: 'en',
+    text: 'Secrets\n[name 1] fell in the bathroom.\nHe was a teacher.',
+    controls: [title, send],
+  });
+  expect(asked[0]?.screen.text).toBe('Secrets\n(private)\nHe was a teacher.');
+  expect(asked[0]?.screen.controls).toMatchObject([
+    { id: 'studio.fact.id-1', label: '(private)', state: { value: '(private)' } },
+    { id: 'studio.send', label: 'Send for review' },
+  ]);
+  // Another centre's secrets are nothing that this one could learn from a gap in its own page.
+  const other = person([{ next: 'done' }]);
+  await other.start({ page, language: 'en', text: 'The cup fell.', controls: [send] });
+  expect(other.asked[0]?.screen.text).toBe('The cup fell.');
+});
+
+test('a day without calls is told apart from a service that only fails, and a second try counts too', async () => {
+  const usedUp = person([], { mind: async () => ({ ok: false, why: 'used_up' }) });
+  expect(await usedUp.start()).toEqual([{ event: 'AI_BUSY', data: { usedUp: true } }]);
+  const failing = person([], { mind: async () => ({ ok: false, why: 'failing' }) });
+  expect(await failing.start()).toEqual([{ event: 'AI_BUSY', data: {} }]);
+
+  const thinks = mindFrom([]);
+  const twice: CopilotMind = async (thinking, signal, tries) => {
+    tries.left -= 2;
+    return thinks(thinking, signal, tries);
+  };
+  const all = person([], { mind: twice, budget: { requests: 5, calls: 3 } });
+  expect(await all.start()).toMatchObject([{ event: 'done' }]);
+  expect(await all.start(BATCHES, newId())).toMatchObject([{ event: 'done' }]);
+  expect(await all.start(BATCHES, newId())).toMatchObject([{ event: 'AI_BUSY', data: { usedUp: true } }]);
 });

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { createAsk } from './ask.ts';
+import { copilot } from './copilot.ts';
 import { debrief } from './debrief.ts';
 import { emergency } from './emergency.ts';
 import { format } from './format.ts';
@@ -8,7 +9,7 @@ import { listener } from './listener.ts';
 import { patient } from './patient.ts';
 
 // pnpm eval <job> [provider:model] [set]. Asks real services with real keys and few free calls a day, so only when a chapter says so.
-const JOBS = { debrief, emergency, format, imagined, listener, patient };
+const JOBS = { copilot, debrief, emergency, format, imagined, listener, patient };
 
 const job = process.argv[2] ?? '';
 if (!Object.hasOwn(JOBS, job)) {

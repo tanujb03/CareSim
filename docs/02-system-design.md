@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.27, locked** |
+| Version | **1.28, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -53,6 +53,7 @@
 | 1.25 | Day 8 | 5.1, 19 | Whoever is in a visit when its scenario is paused hears nothing of it until afterwards. The mark is worked out on reading. | A notice in the middle of a hard talk disturbs, and there is nothing the trainee could do | Agreed by the lead |
 | 1.26 | Day 8 | 11.4, 16.2 | How a review is kept: records that are only ever added. What a trainer sees before scoring first. An index of `reviews` by attempt | Nothing said how two trainers at once are kept apart, or how a hidden result goes together with “safety first” | Agreed by the lead |
 | 1.27 | Day 8 | 12.6, 16.2, 17.1, 22 | Each guest gets copies of prepared work with the first change of role. A guest's trial of a version ends after 6 turns and has a key of its own. The demo's daily limit counts visits, not people | The prepared centre is read-only, so a guest who is a trainer had nothing to do. All guests are the same few people, so their trials got in each other's way. A small limit for the AI closed the whole demo | Agreed by the lead |
+| 1.28 | Day 9 | 14.3, 22 | The model may name several next steps; the server still gives out one at a time and checks each. A daily limit for the Copilot | One call for each step would use up a day in four requests | Agreed by the lead |
 
 ---
 
@@ -930,7 +931,7 @@ What an AI service is shown of a page holds marks in place of names, IDs and cen
 1. The user asks, by text or voice.
 2. The browser sends the request, page, control list and recent steps.
 3. For tasks with more than two changes, the Copilot shows a short plan first.
-4. The server returns **one** next step: click, type, choose, open page, ask, finish or stop.
+4. The server returns **one** next step: click, type, choose, open page, ask, finish or stop. The model may name several next steps for the page it sees; the server keeps them and gives out one at a time, each checked against the newest list.
 5. The browser checks that the control exists, is enabled and is not critical.
 6. The sparrow flies there and acts. The element receives the same events as from a real person.
 7. The browser waits for the page to settle, reads the result and goes back to step 4.
@@ -1282,6 +1283,7 @@ The build fails if page size limits are exceeded. These are targets until measur
 | `AI_CHAIN_LISTENER`, `AI_CHAIN_PATIENT`, `AI_CHAIN_DEBRIEF`, `AI_CHAIN_COPILOT`, `AI_CHAIN_DRAFTER` | Ordered providers and models |
 | `AI_FOR_PEOPLE` | Providers that may get a person's words. Default: groq |
 | `AI_KEY_*`, `AI_LIMIT_*` | Keys and daily limits per provider |
+| `AI_LIMIT_COPILOT` | Calls of a model for the Copilot in a day, for everybody together. Default: 60. The rest of the day is for visits |
 | `STT_CHAIN`, `TTS_CHAIN` | Speech order, per language |
 | `DEMO_ENABLED`, `DEMO_DAILY_LIMIT` | Public demo, and how many visits of guests may use an AI in a day. Coming in to look around is counted apart, and is not closed by it |
 | `LOG_LEVEL` | Logging |

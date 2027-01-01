@@ -31,7 +31,8 @@ const Step = z.strictObject({
 });
 /** Why it cannot. Our own words stand behind each, because a model's words could claim what is not true. */
 const WHY_NOT = ['not_on_page', 'only_the_person', 'not_understood', 'not_in_caresim', 'none'] as const;
-const Thought = z.strictObject({
+/** What a model must answer. */
+export const copilotShape = z.strictObject({
   next: z.enum(['steps', 'ask', 'done', 'cannot', 'health']),
   why: z.enum(WHY_NOT),
   steps: z.array(Step),
@@ -40,7 +41,9 @@ const Thought = z.strictObject({
   changes: z.int(),
   plan: z.array(z.string()),
 });
-export type Thought = z.infer<typeof Thought>;
+export type Thought = z.infer<typeof copilotShape>;
+/** How it is asked. */
+export const COPILOT_HOW = { maxTokens: 700 } as const;
 
 /** One line, and nothing that could look like the marks around the page. */
 const plain = (text: string) =>
@@ -74,8 +77,8 @@ export async function think(
   thinking: Thinking,
   options: Omit<Options, 'prompt' | 'words'> = {},
 ): Promise<Completed<Thought>> {
-  const more = { maxTokens: 700, ...options, words: 'of a person' as const, prompt: COPILOT_PROMPT };
-  const answer = await ai.complete('copilot', await copilotMessages(thinking), Thought, more);
+  const more = { ...COPILOT_HOW, ...options, words: 'of a person' as const, prompt: COPILOT_PROMPT };
+  const answer = await ai.complete('copilot', await copilotMessages(thinking), copilotShape, more);
   if (!answer.ok) return answer;
   const { steps, choices, plan } = answer.data;
   const cut = { steps: steps.slice(0, MOST), choices: choices.slice(0, MOST), plan: plan.slice(0, MOST) };

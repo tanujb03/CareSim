@@ -34,6 +34,8 @@ export function startAi({ settings, counts, log, send }: Parts): Ai {
     log.server(
       'A provider in AI_CHAIN_LISTENER, AI_CHAIN_PATIENT or AI_CHAIN_DEBRIEF is not in AI_FOR_PEOPLE, and gets nothing of a visit',
     );
+  if (leftOutForPeople(settings, ['copilot']).length > 0)
+    log.server('A provider in AI_CHAIN_COPILOT is not in AI_FOR_PEOPLE, and gets nothing of what somebody asks for');
   const record: typeof log.asked = (call) => {
     log.asked(call);
     // A preview may end at short notice, and the next one then answers in its place, so nobody would notice.

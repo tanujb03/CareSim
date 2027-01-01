@@ -83,6 +83,13 @@ test('says at the start that somebody in the chain gets nothing of a visit', () 
   expect(lines.join()).toContain('AI_FOR_PEOPLE');
 });
 
+test('says the same of the Copilot, whose requests are typed by people', () => {
+  const { lines, log } = listening();
+  const env = { AI_CHAIN_COPILOT: 'gemini:b', AI_KEY_GEMINI: 'key', AI_LIMIT_GEMINI: '9' };
+  startAi({ settings: readAiSettings(env).settings, counts, log });
+  expect(lines.join()).toContain('AI_CHAIN_COPILOT');
+});
+
 test('a model that no longer exists is said clearly, and the next one answers', async () => {
   const { lines, log } = listening();
   let n = 0;

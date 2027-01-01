@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.26, locked** |
+| Version | **1.27, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 129 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -43,6 +43,7 @@
 | 1.24 | Day 8 | Section 3. Evidence: `rev`, `visit`, `goals`, `scoresNeeded`, `scores`, `perhapsUnsafe`, `trust`, `garland`, `strengths`. `status` and `version` are missing where there is never feedback. An override of a goal that nobody had judged has `notJudged` in place of the first result. Debrief: a result from a trainer has its `reason`. Section 4.8: `review.override` and `review.complete` need the `rev` that was read, and answer `EDIT_CONFLICT` if a part was added since. `review.comment` may answer `INVALID_STATE`. A reason or a note that names a hidden fact the trainee never heard is refused | The page of a review shows whose visit it is, every goal, what was scored first, and something unsafe that was heard only uncertainly, and no answer carried them. Two trainers at once would not have noticed each other. The trainee reads reasons and notes, so one could give a secret away (INV-01) | Agreed by the lead |
 | 1.25 | Day 8 | Section 3. QueueItem: `opened` and `scoresDiffer` | The page that marks several visits says which ones can be marked together, when each was opened, and why the others cannot, before anybody presses. No answer carried that | Agreed by the lead |
 | 1.26 | Day 8 | Section 4.12. insight.batch: `visits`, how many wait and are reviewed. `trainees`: for each person in the batch how many set visits they have finished, and the last day of one. For a trainer of the batch, each goal in `missed` has `visits`: whose, and whether it is reviewed | The page of a batch shows these numbers, and every number there can be explained by opening something. No answer carried them. Free practice, stopped visits and previews are in none of them. A visit that waits for a trainer’s own scores is in no number of `missed` | Agreed by the lead |
+| 1.27 | Day 9 | Section 7.2: `AI_BUSY` of the Copilot may have `details.until` | The Copilot has a limit for each day. A page that knows when it ends can say “tomorrow” and not “in a moment” | Agreed by the lead |
 
 ---
 
@@ -533,7 +534,7 @@ Every error has the same shape: `code`, `message` in the person's language, `ret
 | `SCORES_FIRST` | 409 | no | Give your own scores before seeing or changing AI results |
 | `RATE_LIMITED` | 429 | later | Too many requests. `Retry-After` says how long |
 | `DEMO_LIMIT` | 429 | no | Demo limit reached. Offer the version that needs no AI |
-| `AI_BUSY` | 503 | later | Every AI service is at its limit or failing. Nothing was saved. `details.usedUp` is true only if no call is left today |
+| `AI_BUSY` | 503 | later | Every AI service is at its limit or failing. Nothing was saved. `details.usedUp` is true only if no call is left today. From the Copilot, `details.until` may say when it can help again: only when, never why |
 | `SPEECH_UNAVAILABLE` | 503 | later | Use text |
 | `DB_UNAVAILABLE` | 503 | later | Cannot save right now |
 | `INTERNAL` | 500 | once | Our fault. `requestId` helps find it |

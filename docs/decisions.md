@@ -4,6 +4,9 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-480 | 9 | The daily limit of the Copilot counts a second try, when the first answer could not be read, as a call too. `AI_BUSY` then also says `usedUp`, as for a visit | Counting requests to the model only once | It is what the service counts |
+| B-479 | 9 | Lines, labels and values of a page with words of a hidden fact become "(private)" on the server before a model reads them, for staff and only on pages that can show a scenario | Trusting the browser alone, which keeps them back already | INV-01 then has a second lock, for a page that forgets to. What staff type into a request themselves is not changed |
+| B-478 | 9 | `AI_LIMIT_COPILOT` may be left out, and is 60 then | A setting that must be there | Without a chain for the Copilot nobody is asked in any case |
 | B-477 | 4 | One person has one run of the Copilot. A newer one stops the older, which says so. If two start in one moment, both choose the same one to go on | Several at once, each with its number in the log | What the Copilot saved can then be told apart without a change to the log |
 | B-476 | 4 | When the Copilot cannot do something, the model only chooses a reason from a list of five, and our words stand behind each | Showing the model's words | They could claim something that is not true |
 | B-475 | 4 | A step of the Copilot that failed is named at the end, also when the model says that all is done. If it was stopped in the middle of a change, it says that this is not confirmed | Trusting "done" | A form can be saved without the choice that did not work, and nobody would notice |

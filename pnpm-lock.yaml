@@ -666,6 +666,9 @@ importers:
 
   tests:
     devDependencies:
+      '@caresim/ai':
+        specifier: workspace:*
+        version: link:../packages/ai
       '@caresim/contracts':
         specifier: workspace:*
         version: link:../packages/contracts

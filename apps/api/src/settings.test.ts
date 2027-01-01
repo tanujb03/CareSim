@@ -17,7 +17,7 @@ const good = {
 
 test('good settings are read, and an unnamed environment counts as live', () => {
   const demo = { DEMO_ENABLED: true, DEMO_DAILY_LIMIT: 200 };
-  expect(readSettings(good)).toEqual({ ...good, ...demo, NODE_ENV: 'production', PORT: 4000, LOG_LEVEL: 'info' });
+  expect(readSettings(good)).toEqual({ ...good, ...demo, NODE_ENV: 'production', PORT: 4000, LOG_LEVEL: 'info', AI_LIMIT_COPILOT: 60 });
 });
 
 test.each(Object.keys(good))('a missing %s stops the start with its name', (name) => {
