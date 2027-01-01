@@ -55,7 +55,7 @@
 | 1.27 | Day 8 | 12.6, 16.2, 17.1, 22 | Each guest gets copies of prepared work with the first change of role. A guest's trial of a version ends after 6 turns and has a key of its own. The demo's daily limit counts visits, not people | The prepared centre is read-only, so a guest who is a trainer had nothing to do. All guests are the same few people, so their trials got in each other's way. A small limit for the AI closed the whole demo | Agreed by the lead |
 | 1.28 | Day 9 | 4.1, 14.3, 16.2, 16.3, 22 | The model may name several next steps; the server still gives out one at a time and checks each. A daily limit for the Copilot. What it was asked and did is deleted after 7 days. Its AI test may import the Copilot of the API | One call for each step would use up a day in four requests. Nothing said how long a request is kept. What is measured is what runs | Agreed by the lead |
 | 1.29 | Day 9 | 10.1, 10.3, 11.3 | The AI finds no points of its own. It judges the goals and writes a better line for each point of the rules, and none in Marathi. It is asked again only for a goal whose result cannot be right, or for “not shown” without the words of the moment | On ten visits with a real model 1 of its 29 points passed the checks, in wrong Marathi, and the rules had found all that matter. Asking again for them took nearly half of its calls | Agreed by the lead |
-| 1.30 | Day 9 | 10.2, 22 | Who may get a person's words is listed in the code, and the settings only choose among those. `AI_ACCOUNT_*` | Two services only for tests are in the code now, and one wrong word in a setting would have sent them what people say | Agreed by the lead |
+| 1.30 | Day 9 | 10.2, 18, 22 | Who may get a person's words is listed in the code, and the settings only choose among those. `AI_ACCOUNT_*` | Two services only for tests are in the code now, and one wrong word in a setting would have sent them what people say | Agreed by the lead |
 
 ---
 
@@ -1178,7 +1178,7 @@ Y = yes. O = own only. B = own batches. C = with the trainee's consent. T = time
 | Large or strange requests | Size limits: 2,000 characters a turn, 60 seconds of audio |
 | Vulnerable packages | Weekly automated check |
 
-**AI providers** receive no name of the trainee, their trainers or managers, no IDs and no centre details. What a person types or says goes only to services that may not train with it. The settings name them, and a test holds it. A service that may use content for training receives only lines that we made up ourselves, for tests.
+**AI providers** receive no name of the trainee, their trainers or managers, no IDs and no centre details. What a person types or says goes only to services that may not train with it. The code lists them, the settings choose among them, and a test holds it. A service that may use content for training receives only lines that we made up ourselves, for tests.
 
 **Indian data protection.** Most duties under the 2025 rules start on 13 May 2027. The design already includes clear notices in the user's language, separate consent for voice, movement camera, presence check and photo, easy withdrawal, deletion on request, and access logs. This is a design guide, not legal advice.
 
