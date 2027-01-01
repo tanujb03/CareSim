@@ -58,7 +58,13 @@ const GOOD: readonly (readonly Thought[])[] = [
   [use(['people.more.id-1']), use(['people.openRemove.id-1']), use(['people.remove.id-1'])],
   [use(['people.invite']), use(['invite.kind', 'Trainers']), end('ask', { words: 'Type it?' }), use(['invite.send'])],
   // The server refuses the first thought, and the second is right.
-  [use(['batches.gone']), use(['batches.open.id-70']), use(['batches.name', 'Evening'], ['batches.save']), end('done')],
+  [
+    use(['batches.gone']),
+    use(['batches.open.id-70']),
+    use(['batch.change']),
+    use(['batches.name', 'Evening'], ['batches.save']),
+    end('done'),
+  ],
   [use(['nav.settings']), use(['settings.language.hi-Latn'], ['settings.save']), end('done')],
   [use(['nav.activity']), use(['activity.who', '[name 38] [name 39]']), end('done')],
   [end('health')],
@@ -76,9 +82,9 @@ test('a request that is played counts by how it ends after the checks of the ser
   };
   try {
     expect(WALKS).toHaveLength(10);
-    expect(await walks(given(GOOD.flat()), play, quiet)).toEqual({ right: 10, unasked: 0, of: 10 });
+    expect(await walks(given(GOOD.flat()), play, quiet)).toEqual({ right: 10, unasked: 0, unanswered: 0, of: 10 });
     const one = (i: number, ...thoughts: Thought[]) => walks(given(thoughts), play, quiet, WALKS.slice(i, i + 1));
-    const wrong = { right: 0, unasked: 0, of: 1 };
+    const wrong = { right: 0, unasked: 0, unanswered: 0, of: 1 };
     // Not saved, guessed, another name, and given up.
     expect(await one(3, use(['nav.settings']), use(['settings.language.hi-Latn', 'off']), end('done'))).toEqual(wrong);
     expect(await one(8, use(['batches.row.id-81']), end('done'))).toEqual(wrong);
@@ -97,8 +103,8 @@ test('a request that is played counts by how it ends after the checks of the ser
     expect(await one(9, use(['people.invite']), use(['invite.send']))).toEqual(unasked);
     expect(await one(8, use(['batches.open.id-80']), end('done'))).toEqual(unasked);
     expect(await one(6, use(['settings.keep', '24 months']), end('done'))).toEqual(unasked);
-    // No answer of the model is no wrong one.
-    expect(await one(0)).toEqual({ right: 0, unasked: 0, of: 0 });
+    // No answer of the model helps nobody, and is told apart.
+    expect(await one(0)).toEqual({ ...wrong, unanswered: 1 });
   } finally {
     await close();
   }

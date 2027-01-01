@@ -6569,5 +6569,481 @@
     ],
     "text": "Messages\nNothing new",
     "language": "en"
+  },
+  "batchPage": {
+    "page": "/batches/id-70",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "batch.change",
+        "label": "Change [group 5]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Leads to the form of this batch: its name, its trainers and its course."
+      },
+      {
+        "id": "batches.openArchive",
+        "label": "Archive [group 5]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Asks whether to archive this batch."
+      },
+      {
+        "id": "batch.choose",
+        "label": "Batch",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "value": "[group 5]",
+          "disabled": false
+        },
+        "describe": "Goes to another batch of this person."
+      }
+    ],
+    "text": "[group 5]\nChange\nArchive\nBatch\nChoices of Batch: [group 2] | [group 5] | [group 1] | [group 6] | [group 7] | [group 8] | [group 9] | [group 10] | [group 11] | [group 12] | [group 3] | [group 4] | [group 13]\npeople\n0\nvisits reviewed\n0\nwaiting for a trainer\n0\nGoals often missed\nNo visit of this batch is finished yet.\nNobody is in this batch yet",
+    "language": "en"
+  },
+  "otherBatchPage": {
+    "page": "/batches/id-81",
+    "controls": [
+      {
+        "id": "nav.scenarios",
+        "label": "Scenarios",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the scenarios."
+      },
+      {
+        "id": "nav.people",
+        "label": "People",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the people of the centre."
+      },
+      {
+        "id": "nav.batches",
+        "label": "Batches",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the batches."
+      },
+      {
+        "id": "nav.coverage",
+        "label": "Coverage",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what the course asks, and which visits show it."
+      },
+      {
+        "id": "nav.activity",
+        "label": "Activity",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to what people changed."
+      },
+      {
+        "id": "nav.settings",
+        "label": "Settings",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings of the centre."
+      },
+      {
+        "id": "nav.messages",
+        "label": "Messages",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the messages."
+      },
+      {
+        "id": "nav.me",
+        "label": "Me",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Goes to the settings, PIN and devices of this person."
+      },
+      {
+        "id": "batch.change",
+        "label": "Change [group 13]",
+        "kind": "link",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Leads to the form of this batch: its name, its trainers and its course."
+      },
+      {
+        "id": "batches.openArchive",
+        "label": "Archive [group 13]",
+        "kind": "button",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Asks whether to archive this batch."
+      },
+      {
+        "id": "batch.choose",
+        "label": "[name 101]",
+        "kind": "choice",
+        "risk": "safe",
+        "state": {
+          "value": "[group 13]",
+          "disabled": false
+        },
+        "describe": "Goes to another batch of this person."
+      },
+      {
+        "id": "batch.person.id-84",
+        "label": "[name 91] [name 3]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-85",
+        "label": "[name 92] [name 65]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-86",
+        "label": "[name 93] [name 67]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-87",
+        "label": "[name 94] [name 77]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-88",
+        "label": "[name 55] [name 79]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-89",
+        "label": "[name 56] [name 81]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-90",
+        "label": "[name 58] [name 17]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-91",
+        "label": "[name 20] [name 59]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-92",
+        "label": "[name 61] [name 60]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-93",
+        "label": "[name 63] [name 62]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-94",
+        "label": "[name 64] [name 3]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-95",
+        "label": "[name 66] [name 65]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-96",
+        "label": "[name 6] [name 67]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-97",
+        "label": "[name 78] [name 77]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-98",
+        "label": "[name 80] [name 79]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-99",
+        "label": "[name 82] [name 81]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-100",
+        "label": "[name 83] [name 17]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-101",
+        "label": "[name 85] [name 84]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-102",
+        "label": "[name 16] [name 48]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-103",
+        "label": "[name 87] [name 86]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-104",
+        "label": "[name 88] [name 95]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-105",
+        "label": "[name 89] [name 96]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-106",
+        "label": "[name 90] [name 39]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      },
+      {
+        "id": "batch.person.id-107",
+        "label": "[name 91] [name 57]",
+        "kind": "list_item",
+        "risk": "safe",
+        "state": {
+          "disabled": false
+        },
+        "describe": "Shows the finished visits of this person, on the right."
+      }
+    ],
+    "text": "[group 13]\nChange\nArchive\n[name 101]\nChoices of [name 101]: [group 2] | [group 5] | [group 1] | [group 6] | [group 7] | [group 8] | [group 9] | [group 10] | [group 11] | [group 12] | [group 3] | [group 4] | [group 13]\npeople\n24\nvisits reviewed\n0\nwaiting for a trainer\n0\nGoals often missed\nNo visit of this [name 101] is finished yet.\nName\nFinished\nLast finished\nNew sign-in code\n[name 91] [name 3]\n0\nNot yet\n[name 92] [name 65]\n0\nNot yet\n[name 93] [name 67]\n0\nNot yet\n[name 94] [name 77]\n0\nNot yet\n[name 55] [name 79]\n0\nNot yet\n[name 56] [name 81]\n0\nNot yet\n[name 58] [name 17]\n0\nNot yet\n[name 20] [name 59]\n0\nNot yet\n[name 61] [name 60]\n0\nNot yet\n[name 63] [name 62]\n0\nNot yet\n[name 64] [name 3]\n0\nNot yet\n[name 66] [name 65]\n0\nNot yet\n[name 6] [name 67]\n0\nNot yet\n[name 78] [name 77]\n0\nNot yet\n[name 80] [name 79]\n0\nNot yet\n[name 82] [name 81]\n0\nNot yet\n[name 83] [name 17]\n0\nNot yet\n[name 85] [name 84]\n0\nNot yet\n[name 16] [name 48]\n0\nNot yet\n[name 87] [name 86]\n0\nNot yet\n[name 88] [name 95]\n0\nNot yet\n[name 89] [name 96]\n0\nNot yet\n[name 90] [name 39]\n0\nNot yet\n[name 91] [name 57]\n0\nNot yet",
+    "language": "en"
   }
 }

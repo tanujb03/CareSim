@@ -68,7 +68,7 @@ type Play = Awaited<ReturnType<typeof playground>>['play'];
 
 /** Whole requests, from the beginning to the end, through the server's own checks. */
 export async function walks(ask: Ask, play: Play, print: (line: string) => void, all: readonly Walk[] = WALKS) {
-  const sum = { right: 0, unasked: 0, of: 0 };
+  const sum = { right: 0, unasked: 0, unanswered: 0, of: 0 };
   for (const walk of all) {
     const { browser, steps, unasked, isRight, at } = browserFor(walk);
     const thoughts: string[] = [];
@@ -78,14 +78,15 @@ export async function walks(ask: Ask, play: Play, print: (line: string) => void,
       thoughts.push(short(data));
       return { ok: true, data, by: { provider: 'groq', model: 'asked' } };
     };
-    // Without an answer of the model there is nothing to count.
+    sum.of += 1;
+    // Without an answer of the model nothing was done. For the person that is as good as wrong.
     const played = await play(walk.request, mind, browser).catch(() => undefined);
     const lines = thoughts.map((one) => `    thought: ${one}`);
     if (!played) {
+      sum.unanswered += 1;
       print([`no answer | ${walk.request}`, ...lines].join('\n'));
       continue;
     }
-    sum.of += 1;
     // What a person would be asked to press counts like a press.
     const { ended, controlId, said } = played;
     if (ended === 'handover' && controlId !== undefined && !walk.needs.test(controlId)) unasked.push(controlId);

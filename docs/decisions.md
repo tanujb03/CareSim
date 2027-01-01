@@ -4,6 +4,10 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-487 | 9 | The Copilot's AI test plays whole requests through the server's own runs, with a browser that walks over 22 kept pages. A request counts by how it ends. Ten requests and their rule were written before the instructions `copilot/2` | Judging one thought at a time | A step that the server refuses goes back to the model in real life, so it is no mistake yet |
+| B-486 | 9 | The Copilot's model thinks at "medium", and has 3,000 tokens for its thoughts and its answer. If the first answer cannot be read, any job's second try thinks at "low" | "Low" for every job; the same question twice | It has to plan. Without an answer at temperature 0, the same question gives no answer again |
+| B-485 | 9 | A question, and a button left to the person, count among the 25 steps of a request | A count of their own | They take the next `n`, as the API contract 1.28 says |
+| B-484 | 9 | The 7 days of a run are counted from its beginning, and the date is saved with the run itself | From its end | A run that broke off has no end (design 16.3) |
 | B-483 | 9 | The Copilot is off while an independent visit is open in any centre of the person, not only in the one they are in | Looking in the centre of the session | INV-11 names no centre |
 | B-482 | 9 | The server never lets the Copilot type into the field for the names of new people. The model is then asked again, and can only ask the person | The sentence in its instructions alone | gpt-oss-20b made up three people and wanted to invite them |
 | B-481 | 9 | A call of the Copilot's model counts for the run before it is made, and a second try counts too. The 5 requests a day are counted for each guest by themselves | Counting when an answer came | A browser that tries again while a service fails would use up everybody's day |
