@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   type Answer,
   ask,
+  type Effort,
   type Failure,
   type Message,
   type ProviderName,
@@ -62,6 +63,8 @@ export type Options = {
   readonly timeout?: number;
   readonly maxTokens?: number;
   readonly temperature?: number;
+  /** Low, if nothing is said. */
+  readonly effort?: Effort;
   /** For several jobs that belong together: how many calls are left for them, with every second try. */
   readonly budget?: Budget;
 };
@@ -122,7 +125,16 @@ export function createAi({ settings, count, record, send = fetch, time = Date.no
     shape: Shape<T>,
     options: Options,
   ): Promise<Completed<T>> {
-    const { words, prompt, signal, timeout = 10 * SECOND, maxTokens = 1024, temperature = 0, budget } = options;
+    const {
+      words,
+      prompt,
+      signal,
+      timeout = 10 * SECOND,
+      maxTokens = 1024,
+      temperature = 0,
+      effort = 'low',
+      budget,
+    } = options;
     const allowed = allowedFor(job, words);
     if (allowed.length === 0) return { ok: false, why: 'none' };
     const links = await inOrder(allowed);
@@ -150,7 +162,10 @@ export function createAi({ settings, count, record, send = fetch, time = Date.no
 
         const start = time();
         const late = AbortSignal.timeout(timeout);
-        const call = { provider, model, key, messages, shape: { name: job, schema }, maxTokens, temperature };
+        // Whoever thinks long sometimes answers with nothing, and would do so again. The second time it thinks briefly.
+        const thinks = tried === 1 ? effort : 'low';
+        const how = { maxTokens, temperature, effort: thinks };
+        const call = { provider, model, key, messages, shape: { name: job, schema }, ...how };
         const answer: Answer | Failure = await ask(call, signal ? AbortSignal.any([signal, late]) : late, send);
         const data = answer.ok ? shape.safeParse(answer.content) : undefined;
         const outcome: CallRecord['outcome'] = answer.ok

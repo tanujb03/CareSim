@@ -39,6 +39,7 @@ type Question<T> = {
   readonly prompt: string;
   readonly temperature?: number;
   readonly maxTokens?: number;
+  readonly effort?: 'low' | 'medium';
   /** Asked again on purpose, such as "2": then a saved answer is only one of the same time. */
   readonly again?: string;
   readonly budget?: Budget | undefined;

@@ -8,6 +8,17 @@ const CALL: Call = {
   ...{ shape: { name: 'patient', schema: {} }, maxTokens: 100, temperature: 0 },
 };
 
+test('a model that can think thinks briefly, and longer only for a job that says so', async () => {
+  const bodies: Record<string, unknown>[] = [];
+  const send: typeof fetch = async (_, init) => {
+    bodies.push(JSON.parse(String(init?.body)));
+    return Response.json({});
+  };
+  const call = { ...CALL, model: 'openai/gpt-oss-20b' };
+  for (const one of [call, { ...call, effort: 'medium' as const }]) await ask(one, AbortSignal.timeout(5000), send);
+  expect(bodies.map(({ reasoning_effort }) => reasoning_effort)).toEqual(['low', 'medium']);
+});
+
 const servers: ReturnType<typeof createServer>[] = [];
 /** A real server, so that the real fetch decides whether to follow. */
 async function serve(react: RequestListener): Promise<string> {

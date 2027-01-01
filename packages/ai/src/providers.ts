@@ -9,21 +9,23 @@ export type Tokens = { readonly in: number; readonly out: number; readonly cache
 type Provider = {
   readonly address: string;
   /** What a model needs so that it thinks briefly and keeps its thoughts out of the answer. */
-  readonly extras: (model: string) => Readonly<Record<string, unknown>>;
+  readonly extras: (model: string, effort: Effort) => Readonly<Record<string, unknown>>;
 };
+/** How long a model thinks before it answers, if it can think in steps at all. */
+export type Effort = 'low' | 'medium';
 
 export const PROVIDERS = {
   groq: {
     address: 'https://api.groq.com/openai/v1/chat/completions',
-    extras: (model) =>
+    extras: (model, effort) =>
       model.startsWith('openai/gpt-oss')
-        ? { reasoning_effort: 'low', include_reasoning: false }
+        ? { reasoning_effort: effort, include_reasoning: false }
         : { reasoning_effort: 'none', reasoning_format: 'hidden' },
   },
   // Its free plan may train with what it gets. Which providers may get a person's words, the settings say (SDD 18).
   gemini: {
     address: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
-    extras: () => ({ reasoning_effort: 'low' }),
+    extras: (_model, effort) => ({ reasoning_effort: effort }),
   },
 } as const satisfies Record<string, Provider>;
 export type ProviderName = keyof typeof PROVIDERS;
@@ -37,6 +39,7 @@ export type Call = {
   readonly shape: { readonly name: string; readonly schema: Readonly<Record<string, unknown>> };
   readonly maxTokens: number;
   readonly temperature: number;
+  readonly effort?: Effort;
 };
 /** Why there is no answer. A number is the status of the service. Never what it said: that may repeat our words. */
 export type Failure = { readonly ok: false; readonly why: 'unreachable' | number; readonly waitSeconds?: number };
@@ -70,7 +73,7 @@ export async function ask(call: Call, signal: AbortSignal, send: typeof fetch): 
   const { address, extras } = PROVIDERS[call.provider];
   const body = {
     ...{ model: call.model, messages: call.messages, temperature: call.temperature },
-    ...{ max_completion_tokens: call.maxTokens, ...extras(call.model) },
+    ...{ max_completion_tokens: call.maxTokens, ...extras(call.model, call.effort ?? 'low') },
     response_format: { type: 'json_schema', json_schema: { ...call.shape, strict: true } },
   };
   try {
