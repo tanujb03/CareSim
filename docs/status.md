@@ -4,6 +4,8 @@ Newest first. Kept current at the end of every chapter. Plans use relative days;
 
 ## Now
 
+**S4-02**, the Copilot's loop, on the branch `s4-02`. Somebody asks, and the server gives out one step at a time, each checked against the newest list of controls. A critical button is left to the person, and the server refuses it a second time. What was done is said from the log, not from the model. Names and hidden facts are kept back. Nothing in the app opens it yet: the panel is S4-03.
+
 **S3-12**, the full demo. One set of tests goes the whole circle, on a phone and on a laptop: a trainer writes a visit, a reviewer tries and approves it, a batch gets it, a trainee visits him and reads the feedback, the trainer comments and changes a result, and the manager sees who changed what. What it found is mended: a trainee now reads the results that their trainer changed, with the first one beside them; the studio no longer loses the last words when a page has to load again; Activity shows a week when the month is new. `pnpm seed` brings three scenarios, and `pnpm phone` opens the app to a phone in the same Wi-Fi. Six visits with the real AI come on 3 January.
 
 **S3-11**, the landing page, and looking around as a guest. The first page is Mr. Joshi's room: a circle of light opens, he looks up, and a stranger can answer him at once, without an account, in English, Hindi or Marathi. After six lines the page says what happened and why, with a garland. When the server sleeps or no AI is left, the same scene goes on in the browser with the real rules and his prepared lines. "Look around first" shows the day of a trainee, a trainer, a manager or a reviewer in a made-up centre; from the first page to a trainer's review it is three presses. What a guest makes is seen by nobody else and is deleted after two hours. System design 1.27. The scrolling story comes with S6-02, voice with S5-01, the film and the class code later.
@@ -127,15 +129,14 @@ The targets of the product spec (section 6) and the limits of the design (sectio
 | A phone without network still shows the conversation after the visit has moved away. It forgets it as soon as it has a network again | S3-03 | It stays: nobody can tell it before |
 | Two devices and the page of a visit were tried in Chromium and Firefox. Safari's engine takes no sign-in from an address without https, and no two real phones were at hand | S3-03, S3-06 | S1-11, part B, on the first real address |
 | A name that is also a word, such as Grace or More, leaves for the AI service at the start of a sentence and in small letters, unless "I am" or the like stands before it. So does a single word of the centre's name | S3-04 | Hiding every "more" would take ordinary words away from the Listener. Accepted |
-| A name that is on no page yet, such as somebody to invite, is not known in the browser. If a person says it to the Copilot, it would reach the AI service | S4-01 | S4-02: the server knows the names of the centre |
-| A few names sound too different in their two spellings, such as Gaikwad and गायकवाड. Asked in the other script than the page has, such a name would reach the AI service. The search does not find it either | S4-01 | S4-02, with the names on the server |
+| A name in a request to the Copilot that nobody in the centre has, such as somebody to invite, reaches the AI service. Names of the centre's own people are hidden by the server | S4-01, S4-02 | Accepted: to invite, the Copilot opens the page and the person types the names |
+| A few names sound too different in their two spellings, such as Gaikwad and गायकवाड. Asked in the other script than the page has, such a name would reach the AI service. The search does not find it either | S4-01 | The server finds them no better than the browser. With Hindi and Marathi, S5-03 |
 | Whether a screen reader or voice control stops the sparrow was tested only with made-up events, not with NVDA or TalkBack | S4-01 | S4-03, with the panel |
 | A manager, or the Copilot for them, can shorten "Keep visits for" without the press that critical acts need. Nothing removes a visit yet | S4-01 | S6-05: fewer months become a critical act of their own, with the number of visits that go |
 | The marigold ring on a critical button has a contrast of 1.8:1 by day. The words "Please press this yourself" carry the meaning, and the sparrow stands there | S4-01 | With the accessibility work before going live, S6-07: perhaps a thin dark edge |
 | On a phone at 200% zoom a long question fills the window. "Please press this yourself" then lies on some of its words until the person scrolls, and the sparrow is left out | S4-01 | S4-03: the panel can say it |
 | Messages are shown to the Copilot as "(private)", so it cannot tell one from another | S4-01 | The API could send the parts of a message apart |
-| The choices of a select reach the Copilot only in the page's text | S4-01 | S4-02, with a proposal for the contract |
-| What the hand does carries no `X-Acting: copilot` yet. Nothing in the app starts it | S4-01 | S4-02.2 |
+| The choices of a select reach the Copilot only in the page's text. They stand first there, and every page still fits into one call | S4-01 | A field `options` in the contract, if the real model fails with it |
 | The scripted run in AssignmentNew | S4-01 | S3-01, once the page is there |
 | The sparrow was tried in Chromium only, not in Firefox, Safari or on a real phone | S4-01 | With the panel, S4-03 |
 | No professional has read the three scenarios. Of their Hindi and Marathi, Tanuj alone has read aloud what the people say. `content/README.md` says what each rests on | S2-04 | A native speaker for the rest, before anybody practises with them |
@@ -184,7 +185,6 @@ The targets of the product spec (section 6) and the limits of the design (sectio
 | No Hindi, Hinglish or Marathi words yet, so only English can be chosen | S1-08 | S5-03 |
 | The components have not been tried in Firefox, Safari or with Hindi as the page language | S1-08 | With each screen's chapter |
 | The error sentences in `packages/lang` are outside the language packs, in English only | S1-08 | S1-09 |
-| Hidden facts must not reach the Copilot when a trainer opens it in the studio. No schema can stop that | S1-03 | S4-02 |
 | `pnpm sizes` measures JavaScript only | S1-01 | 3D, sound and fonts with the chapters that add them |
 | The moving room was tried on one phone, a strong one. The fall to still pictures is proven by a browser test that slows the pictures down, not by a weak phone | S1-12 | When somebody has one |
 | Mr. Joshi's room has no radio and no pressure cooker, though design 12.1 names them: no free recording was good enough. A Hindi song of the 80s or 90s, heard softly, is what Tanuj would like | S3-05 | When a free one is found |
