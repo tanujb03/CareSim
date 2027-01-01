@@ -9,7 +9,7 @@ import {
   type Shape,
   type Tokens,
 } from './providers.ts';
-import type { AiSettings, Job, Link } from './settings.ts';
+import { type AiSettings, type Job, type Link, mayHavePeoplesWords } from './settings.ts';
 
 const SECOND = 1000;
 /** "A provider failing 5 times in a minute is skipped for 2 minutes" (SDD 10.2). */
@@ -102,7 +102,7 @@ export function createAi({ settings, count, record, send = fetch, time = Date.no
   }
 
   const allowedFor = (job: Job, words: Options['words']) =>
-    settings.chains[job].filter(({ provider }) => words === 'made up' || settings.forPeople.includes(provider));
+    settings.chains[job].filter(({ provider }) => words === 'made up' || mayHavePeoplesWords(settings, provider));
   const usedToday = (links: readonly Link[]) =>
     Promise.all(
       links.map(async (link) => {

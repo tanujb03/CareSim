@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.29, locked** |
+| Version | **1.30, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -55,6 +55,7 @@
 | 1.27 | Day 8 | 12.6, 16.2, 17.1, 22 | Each guest gets copies of prepared work with the first change of role. A guest's trial of a version ends after 6 turns and has a key of its own. The demo's daily limit counts visits, not people | The prepared centre is read-only, so a guest who is a trainer had nothing to do. All guests are the same few people, so their trials got in each other's way. A small limit for the AI closed the whole demo | Agreed by the lead |
 | 1.28 | Day 9 | 4.1, 14.3, 16.2, 16.3, 22 | The model may name several next steps; the server still gives out one at a time and checks each. A daily limit for the Copilot. What it was asked and did is deleted after 7 days. Its AI test may import the Copilot of the API | One call for each step would use up a day in four requests. Nothing said how long a request is kept. What is measured is what runs | Agreed by the lead |
 | 1.29 | Day 9 | 10.1, 10.3, 11.3 | The AI finds no points of its own. It judges the goals and writes a better line for each point of the rules, and none in Marathi. It is asked again only for a goal whose result cannot be right, or for “not shown” without the words of the moment | On ten visits with a real model 1 of its 29 points passed the checks, in wrong Marathi, and the rules had found all that matter. Asking again for them took nearly half of its calls | Agreed by the lead |
+| 1.30 | Day 9 | 10.2, 22 | Who may get a person's words is listed in the code, and the settings only choose among those. `AI_ACCOUNT_*` | Two services only for tests are in the code now, and one wrong word in a setting would have sent them what people say | Agreed by the lead |
 
 ---
 
@@ -626,7 +627,7 @@ The Debrief may see hidden facts, because it runs after the attempt. Any fact th
 |---|---|
 | Interface | `complete(job, messages, schema, options)` returns checked data, or a typed failure |
 | Order | Each job has an ordered list in settings, for example `AI_CHAIN_PATIENT` |
-| Who gets a person's words | Only providers named in the settings for that (section 18). When none is left for the Patient, he answers with a prepared line. When none is left for the Listener, section 19 applies |
+| Who gets a person's words | Only providers whose terms were read and allow it, listed in the code, and of those only the ones named in the settings (section 18). When none is left for the Patient, he answers with a prepared line. When none is left for the Listener, section 19 applies |
 | Model names | Only in settings, never in code. Providers retire models at short notice |
 | Moving on | After a timeout, rate limit, server error, or two invalid answers |
 | Circuit breaker | A provider failing 5 times in a minute is skipped for 2 minutes |
@@ -1283,8 +1284,9 @@ The build fails if page size limits are exceeded. These are targets until measur
 | `EDGE_SECRET` | Proves a request came through our web app |
 | `FINGERPRINT_SECRET` | Keys the fingerprints of confirmed contents, which may include a PIN |
 | `AI_CHAIN_LISTENER`, `AI_CHAIN_PATIENT`, `AI_CHAIN_DEBRIEF`, `AI_CHAIN_COPILOT`, `AI_CHAIN_DRAFTER` | Ordered providers and models |
-| `AI_FOR_PEOPLE` | Providers that may get a person's words. Default: groq |
+| `AI_FOR_PEOPLE` | Providers that may get a person's words. Default: groq. One that is not on the list in the code is refused |
 | `AI_KEY_*`, `AI_LIMIT_*` | Keys and daily limits per provider |
+| `AI_ACCOUNT_*` | The account, for a provider that wants it in its address |
 | `AI_LIMIT_COPILOT` | Calls of a model for the Copilot in a day, for everybody together. Default: 60. The rest of the day is for visits |
 | `STT_CHAIN`, `TTS_CHAIN` | Speech order, per language |
 | `DEMO_ENABLED`, `DEMO_DAILY_LIMIT` | Public demo, and how many visits of guests may use an AI in a day. Coming in to look around is counted apart, and is not closed by it |

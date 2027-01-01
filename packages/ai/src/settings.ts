@@ -1,4 +1,4 @@
-import { isAccount, isProvider, needsAccount, type ProviderName } from './providers.ts';
+import { isAccount, isProvider, needsAccount, PROVIDERS, type ProviderName } from './providers.ts';
 
 /** The five jobs of SDD 10.1. */
 export const JOBS = ['listener', 'patient', 'debrief', 'copilot', 'drafter'] as const;
@@ -13,7 +13,7 @@ export type AiSettings = {
   readonly accounts?: Readonly<Partial<Record<ProviderName, string>>>;
   /** Calls in a day for each model of a provider. */
   readonly limits: Readonly<Partial<Record<ProviderName, number>>>;
-  /** Who may get what a person types or says (SDD 18). */
+  /** Who may get what a person types or says (SDD 18), among those whose terms allow it: see `mayHavePeoplesWords`. */
   readonly forPeople: readonly ProviderName[];
 };
 type Env = Readonly<Record<string, string | undefined>>;
@@ -57,16 +57,22 @@ export function readAiSettings(env: Env): { readonly settings: AiSettings; reado
     else wrong.add(accountName);
   }
   const forPeople = listIn(env['AI_FOR_PEOPLE'] ?? 'groq').flatMap((name) => {
-    if (isProvider(name)) return [name];
+    if (isProvider(name) && PROVIDERS[name].forPeople) return [name];
     wrong.add('AI_FOR_PEOPLE');
     return [];
   });
   return { settings: { chains, keys, accounts, limits, forPeople }, wrong: [...wrong] };
 }
 
+/** Both have to say yes: the list in the code, and the settings. So one mistake alone sends nothing. */
+export const mayHavePeoplesWords = ({ forPeople }: Pick<AiSettings, 'forPeople'>, provider: ProviderName): boolean =>
+  PROVIDERS[provider].forPeople && forPeople.includes(provider);
+
 /** Those that stand in the chain of a job and are never asked there, because it is about what people say. */
-export const leftOutForPeople = ({ chains, forPeople }: AiSettings, jobs: readonly Job[]): readonly ProviderName[] => [
+export const leftOutForPeople = (settings: AiSettings, jobs: readonly Job[]): readonly ProviderName[] => [
   ...new Set(
-    jobs.flatMap((job) => chains[job].map(({ provider }) => provider)).filter((one) => !forPeople.includes(one)),
+    jobs
+      .flatMap((job) => settings.chains[job].map(({ provider }) => provider))
+      .filter((one) => !mayHavePeoplesWords(settings, one)),
   ),
 ];

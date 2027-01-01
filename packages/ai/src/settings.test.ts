@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { leftOutForPeople, readAiSettings } from './settings.ts';
+import { type AiSettings, type Link, leftOutForPeople, readAiSettings } from './settings.ts';
 
 const FULL = {
   AI_CHAIN_LISTENER: 'groq:openai/gpt-oss-20b, groq:qwen/qwen3.8-27b',
@@ -19,12 +19,10 @@ test('reads who is asked, in order. Without any setting there is no AI, and noth
   expect([none.wrong, none.settings.chains.patient, none.settings.keys]).toEqual([[], [], {}]);
 });
 
-test('a person’s words go to Groq only, until a setting names another one', () => {
+test('a person’s words go to Groq only, and to nobody if the setting is empty', () => {
   const { settings } = readAiSettings(FULL);
   expect(settings.forPeople).toEqual(['groq']);
   expect(leftOutForPeople(settings, ['listener', 'patient'])).toEqual(['gemini']);
-  const both = readAiSettings({ ...FULL, AI_FOR_PEOPLE: 'groq, gemini' }).settings;
-  expect(leftOutForPeople(both, ['listener', 'patient'])).toEqual([]);
   expect(readAiSettings({ ...FULL, AI_FOR_PEOPLE: '' }).settings.forPeople).toEqual([]);
 });
 
@@ -52,6 +50,17 @@ test('Cloudflare wants an account beside its key, and nothing else may stand the
   expect(readAiSettings(FULL).wrong).toEqual([]);
 });
 
-test('Cloudflare gets no words of a person, like Gemini, as long as the settings do not name it', () => {
-  expect(leftOutForPeople(readAiSettings(CLOUD).settings, ['patient'])).toEqual(['cloudflare']);
-});
+test.each(['gemini', 'cloudflare'])(
+  'people’s words are kept from a service whose terms do not allow it, also when a setting names it: %s',
+  (name) => {
+    for (const AI_FOR_PEOPLE of [name, `groq, ${name}`]) {
+      const { settings, wrong } = readAiSettings({ ...FULL, AI_FOR_PEOPLE });
+      expect(wrong).toEqual(['AI_FOR_PEOPLE']);
+      expect(settings.forPeople).toEqual(AI_FOR_PEOPLE.startsWith('groq') ? ['groq'] : []);
+    }
+    // Nor by settings that somebody made by hand.
+    const made = { ...readAiSettings({ ...FULL, ...CLOUD }).settings, forPeople: ['groq', name] } as AiSettings;
+    const link = { provider: name, model: 'm' } as Link;
+    expect(leftOutForPeople({ ...made, chains: { ...made.chains, patient: [link] } }, ['patient'])).toEqual([name]);
+  },
+);

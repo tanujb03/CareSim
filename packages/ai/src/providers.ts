@@ -14,6 +14,11 @@ export type Tokens = {
 };
 
 type Provider = {
+  /**
+   * Whether somebody has read its terms and they allow what people type or say (SDD 10.2): no training with it, and use by
+   * real users. The settings choose among those, and can add none.
+   */
+  readonly forPeople: boolean;
   /** `account`: whose account it is, for a service that wants it in the address. */
   readonly address: string | ((account: string) => string);
   /** What a model needs so that it thinks briefly and keeps its thoughts out of the answer. */
@@ -24,19 +29,22 @@ export type Effort = 'low' | 'medium';
 
 export const PROVIDERS = {
   groq: {
+    forPeople: true,
     address: 'https://api.groq.com/openai/v1/chat/completions',
     extras: (model, effort) =>
       model.startsWith('openai/gpt-oss')
         ? { reasoning_effort: effort, include_reasoning: false }
         : { reasoning_effort: 'none', reasoning_format: 'hidden' },
   },
-  // Its free plan may train with what it gets. Which providers may get a person's words, the settings say (SDD 18).
+  // Its free plan may train with what it gets.
   gemini: {
+    forPeople: false,
     address: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
     extras: (_model, effort) => ({ reasoning_effort: effort }),
   },
-  // For our own tests. Nobody has read its terms for what people say yet, so the settings must not name it for people.
+  // For our own tests. Nobody has read its terms whole yet.
   cloudflare: {
+    forPeople: false,
     address: (account) => `https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1/chat/completions`,
     extras: (model, effort) =>
       model.startsWith('@cf/openai/gpt-oss')

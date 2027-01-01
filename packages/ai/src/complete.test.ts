@@ -276,3 +276,15 @@ describe('Cloudflare', () => {
     expect([await alone.run(PERSON), alone.sent]).toEqual([{ ok: false, why: 'none' }, []]);
   });
 });
+
+test('people’s words never leave for a service whose terms do not allow it, even if the settings were made by hand', async () => {
+  const cloud: Link = { provider: 'cloudflare', model: '@cf/openai/gpt-oss-120b' };
+  const byHand = { accounts: { cloudflare: ACCOUNT }, forPeople: ['groq', 'gemini', 'cloudflare'] } as const;
+  const some = setUp([GOOGLE, cloud, BIG], HELLO, byHand);
+  expect(await some.run(PERSON)).toMatchObject({ ok: true, by: BIG });
+  expect(some.sent.map(({ url }) => new URL(url).host)).toEqual(['api.groq.com']);
+  const none = setUp([GOOGLE, cloud], HELLO, byHand);
+  expect([await none.run(PERSON), none.sent]).toEqual([{ ok: false, why: 'none' }, []]);
+  // Our own made-up lines may go there.
+  expect(await none.run(MADE_UP)).toMatchObject({ ok: true, by: GOOGLE });
+});
