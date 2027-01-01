@@ -1,9 +1,10 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { CallRecord } from '@caresim/ai';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { z } from 'zod';
-import { createAsk } from './ask.ts';
+import { createAsk, usedIn } from './ask.ts';
 
 let folder = '';
 beforeEach(() => {
@@ -44,4 +45,17 @@ test('INV-18 the calls of the day are counted over several runs, and no key is w
   const written = readdirSync(folder).map((file) => readFileSync(join(folder, file), 'utf8'));
   expect(written).toHaveLength(3);
   expect(written.join()).not.toContain('the-key');
+});
+
+test('a run says how many tokens each prompt took, and why some calls gave nothing', () => {
+  const call: CallRecord = {
+    ...{ job: 'patient', provider: 'groq', model: 'one', prompt: 'patient/2', ms: 9, tried: 1 },
+    ...{ tokens: { in: 900, out: 100, cached: 0 }, outcome: 'answered' },
+  };
+  const failed = { ...call, tokens: { in: 0, out: 0, cached: 0 }, outcome: 429 };
+  const other = { ...call, prompt: 'debrief/2', tokens: { in: 2000, out: 1, cached: 500 } };
+  expect(usedIn([call, call, failed, other])).toEqual([
+    { of: 'one, patient/2', calls: 3, answered: 2, tokens: 2000, average: 1000, others: [429] },
+    { of: 'one, debrief/2', calls: 1, answered: 1, tokens: 2001, average: 2001 },
+  ]);
 });

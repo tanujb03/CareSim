@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { createAsk } from './ask.ts';
+import { createAsk, usedIn } from './ask.ts';
 import { copilot } from './copilot.ts';
 import { debrief } from './debrief.ts';
 import { emergency } from './emergency.ts';
@@ -23,7 +23,6 @@ const folder = process.env.EVAL_ANSWERS ?? fileURLToPath(new URL('../../private/
 const groq = Number(process.env.EVAL_LIMIT_GROQ ?? 100);
 // A minute has 8,000 tokens, and a call counts with all that its answer may take. The Copilot's may take the most.
 const pace = { groq: job === 'copilot' ? 35_000 : 20_000, gemini: 4500 };
-await JOBS[job as keyof typeof JOBS](
-  createAsk({ folder, limits: { groq, gemini: 200 }, pace }),
-  ...process.argv.slice(3),
-);
+const asking = createAsk({ folder, limits: { groq, gemini: 200 }, pace });
+await JOBS[job as keyof typeof JOBS](asking, ...process.argv.slice(3));
+for (const one of usedIn(asking.calls)) console.log(one);

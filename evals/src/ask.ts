@@ -66,6 +66,21 @@ function countIn(file: string): DayCount {
   };
 }
 
+/** What a run has used, for each model and prompt: a day has a limit of tokens too. `average` is of one answer. */
+export function usedIn(calls: readonly CallRecord[]) {
+  const groups = Map.groupBy(calls, ({ model, prompt }) => `${model}, ${prompt}`);
+  return [...groups].map(([of, all]) => {
+    const answered = all.filter(({ outcome }) => outcome === 'answered');
+    const sum = (some: typeof all) => some.reduce((so, { tokens }) => so + tokens.in + tokens.out, 0);
+    const others = all.filter(({ outcome }) => outcome !== 'answered').map(({ outcome }) => outcome);
+    return {
+      ...{ of, calls: all.length, answered: answered.length, tokens: sum(all) },
+      ...(answered.length > 0 ? { average: Math.round(sum(answered) / answered.length) } : {}),
+      ...(others.length > 0 ? { others: [...new Set(others)] } : {}),
+    };
+  });
+}
+
 export function createAsk({ folder, limits, pace = {}, keyOf = (one) => keyFor(one), send }: AskSettings) {
   mkdirSync(folder, { recursive: true });
   const calls: CallRecord[] = [];
