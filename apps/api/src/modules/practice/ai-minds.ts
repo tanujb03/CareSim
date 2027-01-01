@@ -14,10 +14,11 @@ const FOR_ONE_REPLY = 5500;
 /** "Regenerate", and after a second failure the stage's prepared line (SDD 10.3). */
 const TRIES = 2;
 /**
- * Here no AI speaks, though one listens: a prepared line answers. Both models that were tried in Marathi had wrong words,
- * wrong forms, or never stopped (SDD 10.1). To let one speak, take the language out.
+ * Here no AI speaks, though one listens: a prepared line answers, and the feedback has no line of an AI. Both models that
+ * were tried in Marathi had wrong words, wrong forms, or never stopped (SDD 10.1). To let one speak, take the language out.
  */
 const NO_AI_SPEAKS: readonly string[] = ['mr'];
+export const mayAiSpeak = (language: string): boolean => !NO_AI_SPEAKS.includes(language);
 
 export function known(language: string): Language {
   const found = LANGUAGES.find((one) => one === language);
@@ -65,7 +66,7 @@ export function aiMinds(ai: Ai, note: (fault: Fault) => void): Minds {
     },
 
     async reply({ text, language, state, speaker, events, closing, moment }, signal) {
-      if (NO_AI_SPEAKS.includes(language)) throw new Error(`No AI speaks in "${language}"`);
+      if (!mayAiSpeak(language)) throw new Error(`No AI speaks in "${language}"`);
       const { content, before, lines, neutral } = await moment();
       const nameOf = (id: string) => content.text.en?.characters?.[id]?.name ?? id;
       const hidden = [...lines, { text }].map((line) => ({

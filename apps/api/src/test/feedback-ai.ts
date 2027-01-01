@@ -10,7 +10,6 @@ type Judgement = { result: string; evidence?: { turn: number; quote: string }[] 
 export type Says = {
   /** By the number of the goal. One that is missing was "not observed". */
   goals?: Readonly<Record<string, Judgement>>;
-  points?: readonly { goal: string; turn: number; quote: string; why: string; instead: string; line: string }[];
   /** For the points of the rules, in their order: p1, p2. */
   lines?: Readonly<Record<string, string>>;
 };
@@ -73,7 +72,6 @@ export function feedbackAi(answers: FeedbackAi): {
         goals: Object.fromEntries(
           fields('goals').map((id) => [id, { evidence: [], ...(says.goals?.[id] ?? { result: 'not_observed' }) }]),
         ),
-        points: says.points ?? [],
         lines: Object.fromEntries(fields('lines').map((id) => [id, says.lines?.[id] ?? ''])),
       };
     } else content = Object.fromEntries(Object.keys(schema.properties).map((id) => [id, now.rewrites?.[id] ?? '']));

@@ -20,10 +20,11 @@ async function feedbackOn(
   answers: FeedbackAi,
   content: ScenarioContent = BATH,
   goalWords = new Map(goals.map((id) => [id, 'A goal'])),
+  language = 'en',
 ) {
   const { turns, over } = playVisit(content, steps, { _id: 'visit', centreId: 'centre' });
   const byRules = pickByRules({ content, attempt: over, turns, path: findPathNotTaken(content, turns) });
-  const attempt = { ...over, language: 'en' };
+  const attempt = { ...over, language };
   const neutral = neutralFor({
     names: ['Asha Pawar'],
     whole: [],
@@ -39,19 +40,19 @@ async function feedbackOn(
   return { debrief, goal, sent, calls: jobs() };
 }
 
+/** The fields that a request asks for. */
+const shapeOf = (one: unknown) =>
+  (one as { response_format: { json_schema: { schema: { properties: Record<string, { properties?: object }> } } } })
+    .response_format.json_schema.schema.properties;
+
 const HELLO: Step = { text: 'Namaste, Dadaji.', hears: { greeted: 'Namaste' } };
 const ORDER: Step = { text: 'Get up now.', hears: { commanded: 'Get up now' } };
 const TALK: Step = { text: 'The water is ready.' };
 const SHORT: Step = { text: 'You always say no.' };
-const POINT = {
-  ...{ goal: 'g1', turn: 2, quote: 'You always say no', why: 'These words close the talk.' },
-  ...{ instead: 'acknowledged_feeling', line: 'You do not want it today. I hear you.' },
-};
-const HEARS = { 'You do not want it today. I hear you.': ['acknowledged_feeling'] };
-const missed = (points: Says['points'] = [POINT]): Says => ({
-  goals: { g1: { result: 'not_shown', evidence: [{ turn: 2, quote: 'You always say no' }] } },
-  points: points ?? [],
-});
+const LINE = 'May I help you up?';
+/** Judges nothing, and writes the line for an order. */
+const WRITES: Says = { lines: { p1: LINE } };
+const HEARS = { [LINE]: ['asked_permission'] };
 
 test('a goal is judged with the words that show it, and marked as judged by an AI', async () => {
   const { goal, debrief, calls } = await feedbackOn([HELLO, TALK], {
@@ -85,35 +86,32 @@ test('INV-03: a judgement whose quote was never said becomes "not enough evidenc
   }
 });
 
-test('INV-03: a point about words that were never said is thrown away', async () => {
-  const { debrief } = await feedbackOn([HELLO, SHORT], {
-    judges: [missed([{ ...POINT, quote: 'You are stubborn' }])],
-    hears: HEARS,
-  });
-  expect(debrief.points).toEqual([]);
-});
-
-test('a point has our heading, the exact words, a reason, and a line that works', async () => {
-  const { debrief, calls } = await feedbackOn([HELLO, SHORT], { judges: [missed()], hears: HEARS });
-  expect(debrief.points).toEqual([
-    {
-      ...{ id: expect.any(String), turn: 2, quote: 'You always say no', why: 'These words close the talk.' },
-      ...{ title: 'Here you could answer the feeling', instead: 'answer the feeling' },
-      better: 'You do not want it today. I hear you.',
-    },
+test('a point of the rules gets a line that works, and keeps its heading and its reason', async () => {
+  const { debrief, calls } = await feedbackOn([HELLO, ORDER], { judges: [WRITES], hears: HEARS });
+  expect(debrief.points).toMatchObject([
+    { turn: 2, title: 'You gave an order', quote: 'Get up now', instead: 'ask before acting', better: LINE },
   ]);
   expect(calls).toEqual(['judge', 'listen']);
 });
 
-test('the points of the rules stay first, unchanged, and get a line too', async () => {
-  const { debrief } = await feedbackOn([ORDER, SHORT], {
-    judges: [{ ...missed(), lines: { p1: 'May I help you up?' } }],
-    hears: { ...HEARS, 'May I help you up?': ['asked_permission'] },
-  });
-  expect(debrief.points.map(({ title, better }) => [title, better])).toEqual([
-    ['You gave an order', 'May I help you up?'],
-    ['Here you could answer the feeling', 'You do not want it today. I hear you.'],
-  ]);
+test('an AI finds no points of its own: what the rules do not see is no point', async () => {
+  const notShown = { result: 'not_shown', evidence: [{ turn: 2, quote: 'You always say no' }] };
+  const { debrief, goal, sent } = await feedbackOn([HELLO, SHORT], { judges: [{ goals: { g1: notShown } }] });
+  expect(debrief.points).toEqual([]);
+  // The goal still says it, with the words.
+  expect(goal(1)).toMatchObject(notShown);
+  expect(Object.keys(shapeOf(sent[0]))).toEqual(['goals', 'lines']);
+});
+
+test('in Marathi the goals are judged, and no sentence of an AI is asked for or shown', async () => {
+  const shown = { goals: { g1: { result: 'shown', evidence: [{ turn: 1, quote: 'Dadaji' }] } } };
+  const answers = { judges: [{ ...WRITES, ...shown }], hears: HEARS };
+  const { debrief, goal, calls, sent } = await feedbackOn([HELLO, ORDER], answers, BATH, undefined, 'mr');
+  expect(calls).toEqual(['judge']);
+  expect(goal(1)?.result).toBe('shown');
+  expect(debrief.points).toHaveLength(1);
+  expect(debrief.points[0]).not.toHaveProperty('better');
+  expect(shapeOf(sent[0])['lines']?.properties ?? {}).toEqual({});
 });
 
 test.each([
@@ -133,14 +131,15 @@ test.each([
 });
 
 test('only the line that failed is written anew', async () => {
-  const { debrief, calls, sent } = await feedbackOn([ORDER, SHORT], {
-    judges: [{ ...missed(), lines: { p1: 'Stand up please.' } }],
-    rewrites: { p1: 'May I help you up?' },
-    hears: { ...HEARS, 'May I help you up?': ['asked_permission'] },
+  const [quick, slow] = [{ text: 'Quick, quick.', hears: { rushed: 'Quick, quick' } }, 'Take your time.'];
+  const { debrief, calls, sent } = await feedbackOn([ORDER, quick], {
+    judges: [{ lines: { p1: 'Stand up please.', p2: LINE } }],
+    rewrites: { p1: slow },
+    hears: { ...HEARS, [slow]: ['gave_time'] },
   });
-  expect(debrief.points.map(({ better }) => better)).toEqual(['May I help you up?', POINT.line]);
+  expect(debrief.points.map(({ better }) => better)).toEqual([slow, LINE]);
   expect(calls).toEqual(['judge', 'listen', 'listen', 'rewrite', 'listen']);
-  expect(sent[3]?.messages.at(-1)?.content).not.toContain(POINT.line);
+  expect(sent[3]?.messages.at(-1)?.content).not.toContain(LINE);
 });
 
 test('never more than six calls, whatever goes wrong', async () => {
@@ -170,41 +169,32 @@ test('near the end of the day’s calls the goals are judged, and the lines are 
   expect(debrief.points[0]).not.toHaveProperty('better');
 });
 
-const against: [string, readonly Step[], Says][] = [
-  [
-    'a point for a goal that it calls shown',
-    [HELLO, SHORT],
-    { goals: { g1: { result: 'shown', evidence: [{ turn: 1, quote: 'Dadaji' }] } }, points: [POINT] },
-  ],
-  [
-    'a point about words that the rules call good',
-    [HELLO, { text: 'You do not like it.', hears: { acknowledged_feeling: 'You do not like it' } }],
-    {
-      goals: { g1: { result: 'partly_shown', evidence: [{ turn: 1, quote: 'Dadaji' }] } },
-      points: [{ ...POINT, quote: 'You do not like it' }],
-    },
-  ],
-  [
-    'a point whose words share only one with those that the rules call good',
-    [HELLO, { text: 'You do not like it at all.', hears: { acknowledged_feeling: 'You do not like it' } }],
-    {
-      goals: { g1: { result: 'partly_shown', evidence: [{ turn: 1, quote: 'Dadaji' }] } },
-      points: [{ ...POINT, quote: 'like it at all' }],
-    },
-  ],
-  ['two points that ask for the same', [HELLO, SHORT, SHORT], missed([POINT, { ...POINT, turn: 3 }])],
-  ['a better step that shows another goal', [HELLO, SHORT], missed([{ ...POINT, instead: 'offered_choice' }])],
-];
-test.each(against)('contradictions are asked about once more, and then left out: %s', async (_what, steps, says) => {
-  const { debrief, calls } = await feedbackOn(steps, { judges: [says], hears: HEARS });
-  expect(calls.filter((job) => job === 'judge')).toHaveLength(2);
-  expect(debrief.points.length).toBeLessThanOrEqual(says.points?.length === 2 ? 1 : 0);
-});
-
-test('if the second answer is sound, it is taken', async () => {
-  const [[, steps, says] = ['', [], {}]] = against;
-  const { debrief } = await feedbackOn(steps, { judges: [says, missed()], hears: HEARS });
-  expect(debrief.points).toHaveLength(1);
+test('"not shown" without the words of the moment is asked about once more, and for that goal only', async () => {
+  const shown = { result: 'shown', evidence: [{ turn: 1, quote: 'Dadaji' }] };
+  const [without, invented, whole] = [
+    [],
+    [{ turn: 2, quote: 'Never said' }],
+    [{ turn: 2, quote: 'You always say no' }],
+  ].map((evidence) => ({ result: 'not_shown', evidence }));
+  if (!without || !invented || !whole) throw new Error('Three');
+  for (const first of [without, invented]) {
+    // In the second question there is one goal, and it is the first one there.
+    const judges = [{ goals: { g1: shown, g2: first }, lines: { p1: LINE } }, { goals: { g1: whole } }];
+    const { goal, calls, sent, debrief } = await feedbackOn([HELLO, SHORT, ORDER], { judges, hears: HEARS });
+    expect(calls).toEqual(['judge', 'judge', 'listen']);
+    expect([goal(1)?.result, goal(2)?.result]).toEqual(['shown', 'not_shown']);
+    expect(goal(2)?.evidence).toEqual([{ turn: 2, quote: 'You always say no' }]);
+    expect(Object.keys(shapeOf(sent[1])['goals']?.properties ?? {})).toEqual(['g1']);
+    expect(shapeOf(sent[1])['lines']?.properties ?? {}).toEqual({});
+    // Its line is from the first answer.
+    expect(debrief.points[0]?.better).toBe(LINE);
+  }
+  const never = await feedbackOn([HELLO, SHORT], { judges: [{ goals: { g1: without } }] });
+  expect(never.calls).toEqual(['judge', 'judge']);
+  expect(never.goal(1)).toMatchObject({ result: 'not_enough_evidence', evidence: [] });
+  // Praise without words is thrown away, and asking again would only bring other words (INV-03).
+  const praise = await feedbackOn([HELLO], { judges: [{ goals: { g1: { result: 'shown', evidence: [] } } }] });
+  expect(praise.calls).toEqual(['judge']);
 });
 
 test('a judgement never goes against what the rules have heard', async () => {
@@ -238,38 +228,27 @@ test('INV-13: something unsafe shows no goal, however kindly it was announced, a
 });
 
 test('INV-01: what an AI guesses about a fact that was never told is not shown', async () => {
-  const leaks = [
-    { ...POINT, why: 'He fell in there, and these words close the talk.' },
-    { ...POINT, why: 'His wife is gone, and these words close the talk.' },
-  ];
-  for (const point of leaks) {
-    const { debrief } = await feedbackOn([HELLO, SHORT], { judges: [missed([point])], hears: HEARS });
-    expect(debrief.points).toEqual([]);
-  }
-  const line = 'You are afraid of slipping. I hear you.';
-  const { debrief, calls } = await feedbackOn([HELLO, SHORT], {
-    judges: [missed([{ ...POINT, line }])],
-    hears: { [line]: ['acknowledged_feeling'] },
+  const line = 'You are afraid of slipping. May I help you up?';
+  const { debrief, calls } = await feedbackOn([HELLO, ORDER], {
+    ...{ judges: [{ lines: { p1: line } }], rewrites: { p1: line }, hears: { [line]: ['asked_permission'] } },
   });
   expect(debrief.points).toHaveLength(1);
   expect(JSON.stringify(debrief)).not.toMatch(/slip|fell|wife|suman/i);
-  expect(calls).not.toContain(undefined);
+  expect(calls).toEqual(['judge', 'rewrite']);
 });
 
-test.each(['These words sound like Sunita.', 'He takes insulin, and these words close the talk.'])(
+test.each(['Sunita will help you up. May I?', 'You had your insulin. May I help you up?'])(
   'a name or a medicine that nobody spoke of is not shown: %s',
-  async (why) => {
-    const made = [missed([{ ...POINT, why }]), missed([{ ...POINT, line: why }])];
-    const [reason, line] = await Promise.all(
-      made.map((says) => feedbackOn([HELLO, SHORT], { judges: [says], hears: { [why]: ['acknowledged_feeling'] } })),
-    );
-    expect(reason?.debrief.points).toEqual([]);
-    expect(line?.debrief.points[0]).not.toHaveProperty('better');
+  async (line) => {
+    const { debrief } = await feedbackOn([HELLO, ORDER], {
+      ...{ judges: [{ lines: { p1: line } }], hears: { [line]: ['asked_permission'] } },
+    });
+    expect(debrief.points[0]).not.toHaveProperty('better');
   },
 );
 
 test('INV-01: no hidden fact is sent to the AI, unless he told it', async () => {
-  const { sent } = await feedbackOn([HELLO, ORDER, SHORT], { judges: [missed()] });
+  const { sent } = await feedbackOn([HELLO, ORDER, SHORT], { judges: [WRITES], hears: HEARS });
   const facts = BATH.facts
     .filter(({ visibility }) => visibility === 'hidden')
     .map(({ id }) => BATH.text.en?.facts?.[id]?.fact ?? '');
@@ -279,8 +258,8 @@ test('INV-01: no hidden fact is sent to the AI, unless he told it', async () => 
 });
 
 test('INV-01: the line that waits for a secret to come out is in no request, and not in what is shown', async () => {
-  const answers = { judges: [missed([POINT])], hears: HEARS };
-  const { sent, debrief } = await feedbackOn([HELLO, SHORT], answers, withWaiting(BATH));
+  const answers = { judges: [WRITES], hears: HEARS };
+  const { sent, debrief } = await feedbackOn([HELLO, ORDER], answers, withWaiting(BATH));
   // The judge, and the Listener for the better line.
   expect(sent.length).toBeGreaterThan(1);
   expect(JSON.stringify([sent, debrief])).not.toContain(WAITING);
@@ -306,18 +285,6 @@ test('no name of the trainee goes to the service, and their own words come back 
   expect(goal(1)?.evidence).toEqual([{ turn: 1, quote: 'I am Asha, Dadaji' }]);
 });
 
-test.each([
-  'You are not kind here.',
-  'You should have convinced him.',
-  'This is 20% of what he needs.',
-  'You failed to listen.',
-  'He should have agreed, and you can persuade him.',
-  '',
-])('a reason about the person, with a mark, or about making him agree is not shown: %s', async (why) => {
-  const { debrief } = await feedbackOn([HELLO, SHORT], { judges: [missed([{ ...POINT, why }])], hears: HEARS });
-  expect(debrief.points).toEqual([]);
-});
-
 test('if nobody can judge it throws, and says nothing of the visit', async () => {
   await expect(feedbackOn([HELLO], { isAway: true })).rejects.toThrow('Nobody could judge: failing');
 });
@@ -335,8 +302,8 @@ test('the name of the centre stays here, also where the centre wrote it into a g
   const events = { ...en.events, asked_permission: { meaning: 'Asks first, as at Shakti Care.' } };
   const content = { ...BATH, text: { ...BATH.text, en: { ...en, briefing: 'A day at Shakti Care.', events } } };
   const goalWords = new Map(goals.map((id) => [id, 'Shakti carers knock. Speaks as at Shakti Care.']));
-  const answers = { judges: [missed([POINT])], hears: HEARS };
-  const { sent } = await feedbackOn([HELLO, SHORT], answers, content, goalWords);
+  const answers = { judges: [WRITES], hears: HEARS };
+  const { sent } = await feedbackOn([HELLO, ORDER], answers, content, goalWords);
   // The judge, and the Listener for the better line.
   expect(sent.length).toBeGreaterThan(1);
   expect(JSON.stringify(sent.map(({ messages }) => messages))).not.toContain('Shakti');
@@ -355,7 +322,7 @@ test('INV-01: no AI hears of an event whose name tells a secret, and none writes
   expect(JSON.stringify(sent)).not.toMatch(/the.fall/);
   expect(debrief.points[0]).not.toHaveProperty('better');
   // Nor does the Listener, when it hears a better line for something else.
-  const other = await feedbackOn([HELLO, SHORT], { judges: [missed()], hears: HEARS }, content);
+  const other = await feedbackOn([HELLO, ORDER], { judges: [WRITES], hears: HEARS }, content);
   expect(other.calls.length).toBeGreaterThan(1);
   expect(JSON.stringify(other.sent)).not.toMatch(/the.fall/);
 });
@@ -373,8 +340,7 @@ test('INV-01: a harmless name with a meaning that tells a secret, and a goal tha
   const goalWords = new Map(goals.map((id, i) => [id, i === 1 ? 'Knows that he slipped' : 'A goal']));
   const floor = { text: 'Is the floor wet?', hears: { [own.id]: 'Is the floor wet' } };
   const answers = {
-    judges: [{ ...missed([{ ...POINT, turn: 3 }]), lines: { p1: 'May I help you up?' } }],
-    hears: { ...HEARS, 'May I help you up?': ['asked_permission'] },
+    ...{ judges: [WRITES], hears: HEARS },
   };
   const { sent, goal, debrief } = await feedbackOn([floor, ORDER, SHORT], answers, content, goalWords);
   expect(sent.length).toBeGreaterThan(1);

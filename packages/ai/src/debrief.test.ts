@@ -14,7 +14,6 @@ const JUDGING: Judging = {
   points: [{ id: 'point_a', turn: 1, quote: 'Good morning, sir.', instead: 'offered_choice' }],
   good: [{ id: 'offered_choice', means: 'Offers a choice' }],
   avoid: [{ id: 'commanded', means: 'Gives an order' }],
-  room: 2,
 };
 const OPTIONS = { words: 'made up' } as const;
 
@@ -45,7 +44,6 @@ test('every goal and every point that waits for a line has to be answered, and o
   const shape = judgingShape(JUDGING);
   const whole = {
     goals: { g1: judged('shown'), g2: judged('not_observed') },
-    points: [],
     lines: { p1: 'Now or later?' },
   };
   expect(shape.safeParse(whole).success).toBe(true);
@@ -53,13 +51,13 @@ test('every goal and every point that waits for a line has to be answered, and o
   expect(shape.safeParse({ ...whole, lines: {} }).success).toBe(false);
   expect(shape.safeParse({ ...whole, goals: { ...whole.goals, g1: judged('wonderful') } }).success).toBe(false);
   expect(shape.safeParse({ ...whole, score: 90 }).success, 'no number for a person').toBe(false);
+  expect(shape.safeParse({ ...whole, points: [] }).success, 'nor points of its own').toBe(false);
 });
 
 test('the answer comes back with the IDs it was asked with, in the language of the visit', async () => {
-  const point = { goal: 'g2', turn: 1, quote: 'Good morning', why: 'He had no choice.', instead: 'offered_choice' };
   const { ai, asked } = standIn({
     goals: { g1: judged('shown'), g2: judged('not_shown') },
-    ...{ points: [{ ...point, line: 'Now, or after tea?' }], lines: { p1: 'Would you like tea first?' } },
+    lines: { p1: 'Would you like tea first?' },
   });
   const answer = await judge(ai, JUDGING, OPTIONS);
   expect(answer).toMatchObject({
@@ -69,12 +67,20 @@ test('the answer comes back with the IDs it was asked with, in the language of t
         { id: 'goal_calm', result: 'shown' },
         { id: 'goal_choice', result: 'not_shown' },
       ],
-      points: [{ goal: 'goal_choice', instead: 'offered_choice' }],
       lines: { point_a: 'Would you like tea first?' },
     },
   });
-  expect(asked[0]?.prompt).toBe('debrief/1');
-  expect(asked[0]?.text).toContain('Hindi');
+  expect(asked[0]?.prompt).toBe('debrief/2');
+  expect(asked[0]?.text).toContain('Write the lines in Hindi');
+  expect(asked[0]?.text).toContain('Gives an order');
+});
+
+test('without a moment that waits for a line, nothing is said about lines', async () => {
+  const { ai, asked } = standIn({ goals: { g1: judged('shown'), g2: judged('shown') }, lines: {} });
+  await judge(ai, { ...JUDGING, points: [], isSecondTry: true }, OPTIONS);
+  const user = asked[0]?.text.slice(asked[0].text.indexOf('The scene:')) ?? '';
+  expect(user).not.toMatch(/Write the lines|Gives an order/);
+  expect(user).toContain('You have judged these goals once.');
 });
 
 test('lines that failed are written anew in one call', async () => {

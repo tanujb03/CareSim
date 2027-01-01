@@ -302,9 +302,7 @@ export type AiPart = {
   prompt?: string;
   model?: string;
   goals: readonly (Omit<RuleResult, 'evidence'> & { evidence: readonly { turn: number; quote: string }[] })[];
-  /** `better`: the event that was missing. Its words are ours, and only `why` is the AI's. */
-  points: readonly { id: string; turn: number; quote: string; why: string; better: string }[];
-  /** Lines that are proven to work, by the ID of the point. */
+  /** Lines that are proven to work, by the ID of the point that the rules have found. */
   lines: Readonly<Record<string, string>>;
 };
 

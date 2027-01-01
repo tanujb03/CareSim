@@ -2,7 +2,6 @@ import type { Debrief, ScenarioContent } from '@caresim/contracts';
 import type { FeedbackWords } from '@caresim/lang';
 import type { AttemptDoc, DebriefDoc, RulesPart } from '../../data/collections.ts';
 import type { Reviewed } from '../review/steps.ts';
-import { MOST_POINTS } from './check-judged.ts';
 import { createSentences } from './words.ts';
 
 type Shown = {
@@ -51,19 +50,13 @@ export function debriefOf(shown: Shown): Debrief {
         ? []
         : [{ turn: one.turn, text, ...(one.quote === undefined ? {} : { quote: one.quote }) }];
     }),
-    points: [
-      ...(byRules?.points ?? []).map((one) => {
-        const instead = say.insteadOf(one.event, one.better?.[0]);
-        const { id, turn, quote } = one;
-        const said = { id, turn, title: say.title(one.event), quote, why: say.why(one) };
-        return { ...said, ...(instead === undefined ? {} : { instead }), ...lineFor(byAi, id) };
-      }),
-      ...(byAi?.points ?? []).map(({ id, turn, quote, why, better }) => {
-        const instead = say.instead(better);
-        const said = { id, turn, title: say.missed(better), quote, why };
-        return { ...said, ...(instead === undefined ? {} : { instead }), ...lineFor(byAi, id) };
-      }),
-    ].slice(0, MOST_POINTS),
+    points: (byRules?.points ?? []).map((one) => {
+      const instead = say.insteadOf(one.event, one.better?.[0]);
+      const { id, turn, quote } = one;
+      const said = { id, turn, title: say.title(one.event), quote, why: say.why(one) };
+      const better = byAi?.lines[id];
+      return { ...said, ...(instead === undefined ? {} : { instead }), ...(better === undefined ? {} : { better }) };
+    }),
     safety: (byRules?.safety ?? []).map((one) => ({
       ...{ turn: one.turn, text: say.safety(one) },
       ...(one.quote === undefined ? {} : { quote: one.quote }),
@@ -101,11 +94,6 @@ export function debriefOf(shown: Shown): Debrief {
     trainerNotes: [...(review?.notes ?? [])],
   };
 }
-
-const lineFor = (byAi: DebriefDoc['byAi'], id: string) => {
-  const better = byAi?.lines[id];
-  return better === undefined ? {} : { better };
-};
 
 function pathOf(path: RulesPart['path'], tell: ReturnType<typeof createSentences>['moment']) {
   if (!path) return {};

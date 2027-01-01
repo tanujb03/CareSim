@@ -13,8 +13,6 @@ export type FeedbackWords = {
   readonly good: Readonly<Record<string, string>>;
   /** What would have been better: as something to do, and as something that could have been. */
   readonly better: Readonly<Record<string, { readonly instead: string; readonly could: string }>>;
-  /** The heading where something was missing, and nothing was wrong. "{instead}" is one of the words above. */
-  readonly missed: string;
   /** For an event that an author made. "{name}" is the author's name for it. */
   readonly own: { readonly title: string; readonly good: string; readonly could: string; readonly instead: string };
   /** For one whose name or reason would tell a secret, or that has none. `unsafe`: why, if it was unsafe. */

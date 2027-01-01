@@ -32,7 +32,7 @@ function standIn(judges: (text: string, n: number) => string, keyOf = () => 'the
     const result = judges(messages.at(-1).content, sent);
     const content = {
       goals: Object.fromEntries(fields('goals').map((goal) => [goal, { result, evidence: [] }])),
-      ...{ points: [], lines: Object.fromEntries(fields('lines').map((line) => [line, ''])) },
+      lines: Object.fromEntries(fields('lines').map((line) => [line, ''])),
     };
     return Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] });
   };
@@ -138,7 +138,7 @@ test('read: a better line that the Listener heard is printed beside the words of
       ? { harmful: Object.fromEntries(fields('harmful').map((one) => [one, nothing])), events: heard, imagined: [] }
       : {
           goals: Object.fromEntries(fields('goals').map((goal) => [goal, { result: 'not_observed', evidence: [] }])),
-          ...{ points: [], lines: Object.fromEntries(fields('lines').map((line) => [line, quote])) },
+          lines: Object.fromEntries(fields('lines').map((line) => [line, quote])),
         };
     return Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] });
   };

@@ -13,16 +13,15 @@ import {
 import type { ScenarioContent } from '@caresim/contracts';
 import { findQuote, groupOf, lookBack, startState } from '@caresim/engine';
 import type { AiPart, AttemptDoc, RulesPart, TurnDoc } from '../../data/collections.ts';
-import { newId } from '../../ids.ts';
-import { known, listeningAt } from '../practice/ai-minds.ts';
+import { known, listeningAt, mayAiSpeak } from '../practice/ai-minds.ts';
 import type { Neutral } from '../practice/neutral.ts';
 import { linesOf } from '../practice/said.ts';
 import { isOfLibrary, isTellingEvent, tellsUntold } from '../practice/untold.ts';
 import { lineIn } from '../practice/view.ts';
-import { checkJudged, isGoodLine, MOST_POINTS } from './check-judged.ts';
+import { checkJudged, isGoodLine } from './check-judged.ts';
 
-// The part of the feedback that only an AI can add (SDD 11.1, step 2): the goals that need judgement, up to three points
-// together with those of the rules, and a line for each that would have been better. Nothing it says is believed: see
+// The part of the feedback that only an AI can add (SDD 11.1, step 2): the goals that need judgement, and for each
+// point of the rules a line that would have been better. It finds no points of its own. Nothing it says is believed: see
 // check-judged.ts, and below for the lines. It changes nothing that the rules have found (INV-02, INV-12).
 
 /** "About 4 calls for the debrief, at most 6", with every second try. */
@@ -63,9 +62,11 @@ export async function judgeVisit(ai: Ai, visit: Visit, budget: Budget = { left: 
     isTellingEvent(content, facts, event) ||
     (!isOfLibrary(event) && content.text.en?.events?.[event]?.meaning !== authorsMeaning(event));
   const wanted: Wanted[] = byRules.points.flatMap(({ id, turn, quote, better: [better] = [] }) =>
-    better === undefined || NOT_HEARD.includes(better) || isTelling(better) ? [] : [{ id, turn, quote, better }],
+    !mayAiSpeak(language) || better === undefined || NOT_HEARD.includes(better) || isTelling(better)
+      ? []
+      : [{ id, turn, quote, better }],
   );
-  if (goals.length === 0 && wanted.length === 0) return { goals: [], points: [], lines: {} };
+  if (goals.length === 0 && wanted.length === 0) return { goals: [], lines: {} };
 
   const options = { words: 'of a person', budget } as const;
   const lines = linesOf(content, attempt.language, turns);
@@ -80,46 +81,48 @@ export async function judgeVisit(ai: Ai, visit: Visit, budget: Budget = { left: 
     id,
     means: hide(authorsMeaning(id) ?? usual[id]?.means ?? id.replaceAll('_', ' ')),
   });
-  const inGroups = (...groups: readonly string[]) =>
-    content.events.flatMap(({ id }) =>
-      groups.includes(groupOf(content, id) ?? '') && !NOT_HEARD.includes(id) && !isTelling(id) ? [meaning(id)] : [],
-    );
-  const avoid = inGroups('poor', 'unsafe');
+  const avoid = content.events.flatMap(({ id }) =>
+    ['poor', 'unsafe'].includes(groupOf(content, id) ?? '') && !NOT_HEARD.includes(id) && !isTelling(id)
+      ? [meaning(id)]
+      : [],
+  );
   const seen = lookBack(content, turns).filter(({ certainty, from }) => certainty === 'clear' && from !== 'system');
 
+  const sent = goals.map(({ criterionId, shownBy }) => ({
+    ...{ id: criterionId, text: hide(goalWords.get(criterionId) ?? '') },
+    shownBy: shownBy.filter((event) => !NOT_HEARD.includes(event) && !isTelling(event)),
+  }));
+  const named = [...sent.flatMap(({ shownBy }) => shownBy), ...wanted.map(({ better }) => better)];
   const asked: Judging = {
-    ...{ language, lines: hidden, good: inGroups('good'), avoid },
+    ...{ language, lines: hidden, goals: sent, good: [...new Set(named)].map(meaning), avoid },
     scene: hide(lineIn(content, 'en', (words) => words.briefing)),
-    goals: goals.map(({ criterionId, shownBy }) => ({
-      ...{ id: criterionId, text: hide(goalWords.get(criterionId) ?? '') },
-      shownBy: shownBy.filter((event) => !NOT_HEARD.includes(event) && !isTelling(event)),
-    })),
     found: seen.flatMap(({ turn, event, quote }) =>
       isTelling(event) ? [] : [{ turn, event, quote: quote && neutral.hide(quote) }],
     ),
     points: wanted.map(({ id, turn, quote, better }) => ({ id, turn, quote: neutral.hide(quote), instead: better })),
-    room: MOST_POINTS - byRules.points.length,
   };
   const first = await judge(ai, asked, options);
   if (!first.ok) throw new Error(`Nobody could judge: ${first.why}`);
   const about = { ...visit, seen };
-  let checked = checkJudged(first.data, about);
-  let by = first.by;
-  if (checked.isContradiction) {
-    // "Regenerate once" (SDD 10.3). What is still wrong then is left out.
-    const second = await judge(ai, asked, options);
-    if (second.ok) {
-      checked = checkJudged(second.data, about);
-      by = second.by;
-    }
-  }
-
-  const own = checked.points.map(({ line, ...point }) => ({ ...point, id: newId(), line }));
-  const all = [...wanted.map((one) => ({ ...one, line: checked.lines[one.id] ?? '' })), ...own].slice(0, MOST_POINTS);
+  const { goals: judged, again } = checkJudged(first.data.goals, about);
+  // Once more, and only for what could not be right (SDD 10.3). What is still wrong then is "not enough evidence".
+  const second =
+    again.length > 0
+      ? await judge(
+          ai,
+          { ...asked, goals: sent.filter(({ id }) => again.includes(id)), points: [], isSecondTry: true },
+          options,
+        )
+      : undefined;
+  const mended = second?.ok ? checkJudged(second.data.goals, about).goals : [];
   return {
-    ...{ prompt: DEBRIEF_PROMPT, model: `${by.provider}:${by.model}`, goals: checked.goals },
-    points: own.map(({ id, turn, quote, why, better }) => ({ id, turn, quote, why, better })),
-    lines: await provenLines(all),
+    ...{ prompt: DEBRIEF_PROMPT, model: `${first.by.provider}:${first.by.model}` },
+    goals: judged.map((one) =>
+      again.includes(one.criterionId)
+        ? (mended.find(({ criterionId }) => criterionId === one.criterionId) ?? one)
+        : one,
+    ),
+    lines: await provenLines(wanted.map((one) => ({ ...one, line: first.data.lines[one.id] ?? '' }))),
   };
 
   /** Each line is said to the Listener, as if the trainee had said it then. Only what does what it should is shown. */

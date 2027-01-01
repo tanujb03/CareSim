@@ -4,6 +4,9 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-490 | 9 | When a goal is asked about again, only that goal is sent, without lines, and the other results and all lines of the first answer stay | The whole question once more | Fewer tokens, which are the day's limit, and a sound result is not lost |
+| B-489 | 9 | The judge gets the meaning of an event only if a goal or a point names it | Every good event of the scene | It no longer chooses a better step itself |
+| B-488 | 9 | The feedback's AI finds no points, so B-377 is over: no heading "Here you could …" | Up to three points of its own | 1 of 29 passed the checks (design 10.3, version 1.29) |
 | B-487 | 9 | The Copilot's AI test plays whole requests through the server's own runs, with a browser that walks over 22 kept pages. A request counts by how it ends. Ten requests and their rule were written before the instructions `copilot/2` | Judging one thought at a time | A step that the server refuses goes back to the model in real life, so it is no mistake yet |
 | B-486 | 9 | The Copilot's model thinks at "medium", and has 3,000 tokens for its thoughts and its answer. If the first answer cannot be read, any job's second try thinks at "low" | "Low" for every job; the same question twice | It has to plan. Without an answer at temperature 0, the same question gives no answer again |
 | B-485 | 9 | A question, and a button left to the person, count among the 25 steps of a request | A count of their own | They take the next `n`, as the API contract 1.28 says |

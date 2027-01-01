@@ -56,7 +56,7 @@ const FEEDBACK: Debrief = {
     {
       id: 'p2',
       turn: 1,
-      title: 'Here you could offer a choice',
+      title: 'You hurried',
       quote: 'Now.',
       why: 'It was sudden.',
       instead: 'offer a choice',
@@ -106,9 +106,9 @@ test('a flower opens its moment and what there is to say about it, and closes it
   press('Turn 1. No change.');
   expect(screen.getByText('Line 1').lang).toBe('hi');
   expect(screen.getByText('Answer 1')).toBeTruthy();
-  expect(screen.getByRole('heading', { name: 'Here you could offer a choice' })).toBeTruthy();
-  // The heading has said it already.
-  expect(screen.queryByText('offer a choice')).toBeNull();
+  expect(screen.getByRole('heading', { name: 'You hurried' })).toBeTruthy();
+  // No line was written for it, so what to do stands there.
+  expect(screen.getByText('offer a choice')).toBeTruthy();
   press('Turn 4. Trust rose.');
   expect(screen.getByText('You came down to eye level.')).toBeTruthy();
   press('Turn 4. Trust rose.');

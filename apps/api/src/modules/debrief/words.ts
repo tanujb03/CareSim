@@ -49,18 +49,11 @@ export function createSentences({ content, told, language, words }: About) {
   return {
     title,
     why,
-    /** What to do in place of a good step that was missing. */
-    instead,
     /** What to do in place of a mistake. `better`: the step that the engine found. */
     insteadOf: (mistake: string, better: string | undefined): string | undefined =>
       of(words.mistakes, mistake)?.instead ?? (better === undefined ? undefined : instead(better)),
     /** Whether a text that is not of the scenario, such as the wording of a goal, names what was never told. */
     tells: (text: string): boolean => tellsUntold(content, told, text),
-    /** The heading where something good was missing. */
-    missed(event: string): string {
-      const text = instead(event);
-      return text === undefined ? words.nameless.title : words.missed.replace('{instead}', () => text);
-    },
     /** Nothing if there is no sentence that tells no secret. Then it is left out. */
     wentWell: (one: Happened): string | undefined =>
       because(one) ?? (isOfLibrary(one.event) ? of(words.good, one.event) : named(one.event, words.own.good)),

@@ -154,11 +154,8 @@ export async function debrief(
     for (const [i, { text, reply }] of visit.steps.entries()) console.log(`  ${i + 1}. ${text}\n     – ${reply ?? ''}`);
     for (const { criterionId, result, evidence } of first.goals)
       console.log(`= ${result}: ${goalWords.get(criterionId)} ${evidence.map(({ quote }) => `"${quote}"`).join(' ')}`);
-    for (const point of [...byRules.points, ...first.points]) {
-      const [better] = Array.isArray(point.better) ? point.better : [point.better];
-      const why = 'why' in point ? ` ${point.why}` : '';
-      console.log(`- [${point.turn}] "${point.quote}"${why} ${better ?? ''}: ${first.lines[point.id] ?? 'no line'}`);
-    }
+    for (const { id, turn, quote, better: [better] = [] } of byRules.points)
+      console.log(`- [${turn}] "${quote}" ${better ?? ''}: ${first.lines[id] ?? 'no line'}`);
   }
   console.log({ ...report, isWhole: report.done === VISITS.length });
 }

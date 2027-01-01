@@ -345,10 +345,10 @@ function Changed({ criteria, language }: { criteria: Debrief['criteria']; langua
   );
 }
 
-/** A line to say, or else what to do. The heading of some points says that already. */
-function betterOf({ title, better, instead }: Point, lang: string) {
+/** A line to say, or else what to do. */
+function betterOf({ better, instead }: Point, lang: string) {
   if (better !== undefined) return { words: better, lang, isLine: true };
-  if (instead === undefined || title.includes(instead)) return undefined;
+  if (instead === undefined) return undefined;
   return { words: instead, lang, isLine: false };
 }
 

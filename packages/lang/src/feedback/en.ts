@@ -90,7 +90,6 @@ export const en: FeedbackWords = {
     offered_to_return_later: { instead: 'offer to come back later', could: 'If you had offered to come back later' },
     reported_accurately: { instead: 'pass on what happened', could: 'If you had passed on what happened' },
   },
-  missed: 'Here you could {instead}',
   own: {
     title: 'What you did: {name}',
     good: 'This helped: {name}',

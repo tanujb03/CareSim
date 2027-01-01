@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.28, locked** |
+| Version | **1.29, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -54,6 +54,7 @@
 | 1.26 | Day 8 | 11.4, 16.2 | How a review is kept: records that are only ever added. What a trainer sees before scoring first. An index of `reviews` by attempt | Nothing said how two trainers at once are kept apart, or how a hidden result goes together with “safety first” | Agreed by the lead |
 | 1.27 | Day 8 | 12.6, 16.2, 17.1, 22 | Each guest gets copies of prepared work with the first change of role. A guest's trial of a version ends after 6 turns and has a key of its own. The demo's daily limit counts visits, not people | The prepared centre is read-only, so a guest who is a trainer had nothing to do. All guests are the same few people, so their trials got in each other's way. A small limit for the AI closed the whole demo | Agreed by the lead |
 | 1.28 | Day 9 | 4.1, 14.3, 16.2, 16.3, 22 | The model may name several next steps; the server still gives out one at a time and checks each. A daily limit for the Copilot. What it was asked and did is deleted after 7 days. Its AI test may import the Copilot of the API | One call for each step would use up a day in four requests. Nothing said how long a request is kept. What is measured is what runs | Agreed by the lead |
+| 1.29 | Day 9 | 10.1, 10.3, 11.3 | The AI finds no points of its own. It judges the goals and writes a better line for each point of the rules, and none in Marathi. It is asked again only for a goal whose result cannot be right, or for “not shown” without the words of the moment | On ten visits with a real model 1 of its 29 points passed the checks, in wrong Marathi, and the rules had found all that matter. Asking again for them took nearly half of its calls | Agreed by the lead |
 
 ---
 
@@ -611,13 +612,13 @@ Choosing "try again from here" on turn *n* creates a new attempt of kind `branch
 |---|---|---|---|
 | **Listener** | Trainee's text, last 4 lines, event definitions with examples in that language | Events, each with quote and confidence | Rules, score, hidden facts |
 | **Patient** | Persona, unlocked facts, tells, stage direction, trust as a word, last 12 lines, events just seen, language and respect level | Reply text, facts used | Locked facts, rubric, trainee's name |
-| **Debrief** | Transcript, confirmed events, rubric, engine results | Judgements with quotes, up to 3 points, better lines | Trainee's identity, earlier attempts |
+| **Debrief** | Transcript, confirmed events, rubric, engine results | Judgements with quotes, and a better line for each point that the rules have found | Trainee's identity, earlier attempts |
 | **Copilot** | Request, control list, screen text marked as untrusted | One next step | Hidden facts, other centres' data |
 | **Drafter** | Learning goal, chosen criteria, scenario format, checker findings | Scenario draft | Learner data |
 
 The Debrief may see hidden facts, because it runs after the attempt. Any fact the trainee never unlocked is kept out of the text shown to them.
 
-**Marathi, for now.** In a Marathi visit the Patient is not called: a prepared line answers, and `said` tells what comes out. The Listener hears as in any language. This changes when a model speaks Marathi well enough.
+**Marathi, for now.** In a Marathi visit the Patient is not called: a prepared line answers, and `said` tells what comes out. The Listener hears as in any language. After the visit the goals are judged, and no better line of an AI is asked for or shown. This changes when a model speaks Marathi well enough.
 
 ### 10.2 Providers
 
@@ -651,9 +652,9 @@ The Debrief may see hidden facts, because it runs after the attempt. Any fact th
 | Patient | Only the letters of the visit's language: no Devanagari in English or Hinglish, no Latin letters in Hindi or Marathi | Regenerate |
 | Patient | No medicine, dose, number or name missing from the case | Regenerate |
 | Patient | Second failure | Use the stage's fallback line. If facts come out on this turn, use their `said`, in their order |
-| Debrief | Every judgement has a real quote, or is "not observed" or "not enough evidence" | Replaced by "not enough evidence" |
+| Debrief | Every judgement has a real quote, or is "not observed" or "not enough evidence" | Replaced by "not enough evidence". "Not shown" without the words of the moment: asked again once first, for that goal only |
 | Debrief | Each "better line" is run through the Listener and must produce the intended event | Rewrite once, then leave it out |
-| Debrief | Points do not contradict each other or the engine results | Regenerate once |
+| Debrief | No judgement goes against what the engine has found | Asked again once, for that goal only. Then "not enough evidence" |
 
 ### 10.4 Prompts
 
@@ -707,7 +708,7 @@ It runs as a background job, normally within 20 seconds. The trainee can read th
 
 1. How do *you* think it went? One question, before anything else.
 2. What went well.
-3. Up to three things to work on, most important first, each with the line that caused it and a better line.
+3. Up to three things to work on, most important first, each with the line that caused it and, where one is proven, a better line. The rules find them. An AI only writes the better line (10.3), and none in Marathi (10.1).
 4. Any safety concern, on its own.
 5. The path not taken.
 6. "I disagree" on any point.
