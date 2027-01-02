@@ -9,7 +9,7 @@ import type { Message } from './providers.ts';
 // been better. All of it is a claim: whoever asks looks for each quote in the trainee's words (INV-03) and lets the
 // Listener hear each line. No hidden fact is sent. The rules know those, and this job can do without (INV-01).
 
-export const DEBRIEF_PROMPT = 'debrief/2';
+export const DEBRIEF_PROMPT = 'debrief/3';
 export const REWRITE_PROMPT = 'debrief/rewrite-1';
 
 type Event = { readonly id: string; readonly means: string };
@@ -34,16 +34,17 @@ export type Judging = {
   readonly good: readonly Event[];
   /** What a line must not do. */
   readonly avoid: readonly Event[];
-  /** These goals have been judged once, and the result could not be right. */
+  /** Asked once more, because nobody said the words that it gave for these goals. */
   readonly isSecondTry?: boolean;
 };
 
-const RESULTS = ['shown', 'partly_shown', 'not_shown', 'not_observed', 'not_enough_evidence'] as const;
 const Quoted = { turn: z.int(), quote: z.string() };
 
 /** What it has to answer. Every goal and every point that waits for a line is a field of its own, so that none is left out. */
 export function judgingShape({ goals, points }: Pick<Judging, 'goals' | 'points'>) {
-  const judged = z.strictObject({ result: z.enum(RESULTS), evidence: z.array(z.strictObject(Quoted)) });
+  const quotes = z.array(z.strictObject(Quoted));
+  // No result: a model that is asked for one likes the middle. Our code makes it from these (SDD 10.3).
+  const judged = z.strictObject({ did: quotes, missed: quotes });
   return z.strictObject({
     goals: z.strictObject(Object.fromEntries(goals.map((_, i) => [`g${i + 1}`, judged]))),
     lines: z.strictObject(Object.fromEntries(points.map((_, i) => [`p${i + 1}`, z.string()]))),
@@ -79,7 +80,7 @@ export async function judgingMessages(judging: Judging): Promise<Message[]> {
     )}\n</waiting>`,
     ...(isSecondTry
       ? [
-          'You have judged these goals once. The result went against what the checks have found, or the exact words were missing. Judge them again.',
+          'You have done these goals once, and the trainee never said the words that you gave. Look again, and copy only what stands in that turn.',
         ]
       : []),
     ...(points.length > 0 ? [`Write the lines in ${LANGUAGE[language]}.`] : []),

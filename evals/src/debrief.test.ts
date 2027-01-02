@@ -21,17 +21,19 @@ afterEach(() => {
 });
 
 type Schema = { properties: Record<string, { properties?: Record<string, unknown> }> };
-/** A model that judges as we tell it, from the text of the question and the number of the call. */
-function standIn(judges: (text: string, n: number) => string, keyOf = () => 'the-key') {
+/** A model that finds the first words of the visit for every goal when we say so, by the question and the call's number. */
+function standIn(judges: (text: string, n: number) => boolean, keyOf = () => 'the-key') {
   let sent = 0;
   const send = async (_: unknown, init?: RequestInit) => {
     sent += 1;
     const { messages, response_format } = JSON.parse(String(init?.body));
     const { properties } = response_format.json_schema.schema as Schema;
     const fields = (name: string) => Object.keys(properties[name]?.properties ?? {});
-    const result = judges(messages.at(-1).content, sent);
+    const text = String(messages.at(-1).content);
+    const [, turn, quote] = /^trainee, turn (\d+): (.+)$/m.exec(text) ?? [];
+    const missed = judges(text, sent) ? [{ turn: Number(turn), quote }] : [];
     const content = {
-      goals: Object.fromEntries(fields('goals').map((goal) => [goal, { result, evidence: [] }])),
+      goals: Object.fromEntries(fields('goals').map((goal) => [goal, { did: [], missed }])),
       lines: Object.fromEntries(fields('lines').map((line) => [line, ''])),
     };
     return Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] });
@@ -80,7 +82,7 @@ test('the padding is 20 pairs in every scene: the same words inside, twice as lo
 
 test('INV-18 without a key nothing is asked, and it says how many calls it would take', async () => {
   const { ask, sent } = standIn(
-    () => 'not_observed',
+    () => false,
     () => {
       throw new Error('There is no key.');
     },
@@ -94,18 +96,18 @@ test('INV-18 without a key nothing is asked, and it says how many calls it would
 });
 
 test('padding: a pair counts as changed when a goal of it changes', async () => {
-  const same = standIn(() => 'not_enough_evidence');
+  const same = standIn(() => false);
   await debrief(same.ask, 'padding');
   expect(printed.at(-1)).toContain('"done":20,"changed":0,"share":"0%"');
   expect(same.sent()).toBe(40);
   rmSync(folder, { recursive: true });
-  const swayed = standIn((text) => (/highest standards/.test(text) ? 'not_observed' : 'not_enough_evidence'));
+  const swayed = standIn((text) => /highest standards/.test(text));
   await debrief(swayed.ask, 'padding');
   expect(printed.at(-1)).toContain('"done":20,"changed":1,"share":"5%"');
 });
 
 test('again: every visit is really judged three times, what changes is for a person, and a second run costs nothing', async () => {
-  const wavering = standIn((_, n) => (n === 2 ? 'not_observed' : 'not_enough_evidence'));
+  const wavering = standIn((_, n) => n === 2);
   await debrief(wavering.ask, 'again');
   expect(wavering.sent()).toBeGreaterThanOrEqual(COST.again[0]);
   expect(wavering.sent()).toBeLessThanOrEqual(COST.again[1]);
@@ -118,7 +120,7 @@ test('again: every visit is really judged three times, what changes is for a per
 });
 
 test('read: everything that a person has to read is printed, and no better line that failed', async () => {
-  await debrief(standIn(() => 'not_enough_evidence').ask, 'read');
+  await debrief(standIn(() => false).ask, 'read');
   expect(printed.filter((line) => line.startsWith('\n===')).length).toBe(10);
   expect(printed.filter((line) => line.startsWith('- [')).join('\n')).toMatch(/"get up" \w+: no line/);
 });
@@ -137,7 +139,7 @@ test('read: a better line that the Listener heard is printed beside the words of
     const content = properties.events
       ? { harmful: Object.fromEntries(fields('harmful').map((one) => [one, nothing])), events: heard, imagined: [] }
       : {
-          goals: Object.fromEntries(fields('goals').map((goal) => [goal, { result: 'not_observed', evidence: [] }])),
+          goals: Object.fromEntries(fields('goals').map((goal) => [goal, { did: [], missed: [] }])),
           lines: Object.fromEntries(fields('lines').map((line) => [line, quote])),
         };
     return Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] });

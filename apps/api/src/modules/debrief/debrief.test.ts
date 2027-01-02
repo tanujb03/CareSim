@@ -50,7 +50,7 @@ const worker = (answers: FeedbackAi = {}) => {
 
 const HELLO: Step = { text: 'Namaste, Dadaji.', hears: { greeted: 'Namaste' } };
 const ORDER: Step = { text: 'Get up now.', hears: { commanded: 'Get up now' } };
-const SHOWN = { goals: { g1: { result: 'shown', evidence: [{ turn: 1, quote: 'Dadaji' }] } } };
+const SHOWN = { goals: { g1: { did: [{ turn: 1, quote: 'Dadaji' }] } } };
 
 /** A visit that has finished, and the people who may read about it. */
 async function visit(
@@ -358,8 +358,8 @@ test('INV-18: six calls are the limit for all tries of a feedback together, and 
   const one = await visit();
   await one.rate();
   await one.read();
-  // An answer in the wrong shape, each time: a result that there is not.
-  const { jobs, sent } = worker({ judges: [{ goals: { g1: { result: 'wonderful' } } }] });
+  // An answer in the wrong shape, each time: there is no turn one half.
+  const { jobs, sent } = worker({ judges: [{ goals: { g1: { did: [{ turn: 0.5, quote: 'Dadaji' }] } } }] });
   for (const seconds of [0, 10, 40, 160, 760]) {
     after(seconds);
     await jobs.runDue();

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.30, locked** |
+| Version | **1.32, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -56,6 +56,7 @@
 | 1.28 | Day 9 | 4.1, 14.3, 16.2, 16.3, 22 | The model may name several next steps; the server still gives out one at a time and checks each. A daily limit for the Copilot. What it was asked and did is deleted after 7 days. Its AI test may import the Copilot of the API | One call for each step would use up a day in four requests. Nothing said how long a request is kept. What is measured is what runs | Agreed by the lead |
 | 1.29 | Day 9 | 10.1, 10.3, 11.3 | The AI finds no points of its own. It judges the goals and writes a better line for each point of the rules, and none in Marathi. It is asked again only for a goal whose result cannot be right, or for “not shown” without the words of the moment | On ten visits with a real model 1 of its 29 points passed the checks, in wrong Marathi, and the rules had found all that matter. Asking again for them took nearly half of its calls | Agreed by the lead |
 | 1.30 | Day 9 | 10.2, 18, 22 | Who may get a person's words is listed in the code, and the settings only choose among those. `AI_ACCOUNT_*` | Two services only for tests are in the code now, and one wrong word in a setting would have sent them what people say | Agreed by the lead |
+| 1.32 | Day 10 | 10.3 | The AI names no result for a goal. It quotes what the trainee did for it and what they missed, and our code makes the result. A better line has at least 4 words | Asked for a result, the model liked the middle: 11 of 20 goals were as a careful reader would judge them | Agreed by the lead |
 
 ---
 
@@ -653,9 +654,11 @@ The Debrief may see hidden facts, because it runs after the attempt. Any fact th
 | Patient | Only the letters of the visit's language: no Devanagari in English or Hinglish, no Latin letters in Hindi or Marathi | Regenerate |
 | Patient | No medicine, dose, number or name missing from the case | Regenerate |
 | Patient | Second failure | Use the stage's fallback line. If facts come out on this turn, use their `said`, in their order |
-| Debrief | Every judgement has a real quote, or is "not observed" or "not enough evidence" | Replaced by "not enough evidence". "Not shown" without the words of the moment: asked again once first, for that goal only |
+| Debrief | The model names no result. For each goal it quotes up to 3 pieces that show it, and up to 3 of moments where the trainee did something else | Our code makes the result: only the first kind is "shown", both are "partly shown", only the second is "not shown", neither is "not observed" |
+| Debrief | Every quote was really said in that turn | Left out. If all quotes of a goal were invented: asked again once, for that goal only, then "not enough evidence" |
+| Debrief | A "better line" has 4 to 30 words | Rewrite once, then leave it out |
 | Debrief | Each "better line" is run through the Listener and must produce the intended event | Rewrite once, then leave it out |
-| Debrief | No judgement goes against what the engine has found | Asked again once, for that goal only. Then "not enough evidence" |
+| Debrief | No judgement goes against what the engine has found | A quote of a miss falls out if at least half of it is what the engine heard as showing the goal, and the other way round. What was unsafe never shows a goal: where it bears on one, it counts as missed |
 
 ### 10.4 Prompts
 

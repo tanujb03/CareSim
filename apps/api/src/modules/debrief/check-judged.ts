@@ -12,9 +12,9 @@ import type { Visit } from './judge.ts';
 // against what the rules have found (SDD 10.3). What does not pass is left out, or becomes "not enough evidence".
 
 const MOST_QUOTES = 3;
+/** Fewer words are a sound, and no line to say: "I hear you." */
+const LEAST_LINE = 4;
 const MOST_LINE = 30;
-/** These results say that something was there to see, so they need a line that shows it (INV-03). */
-const NEEDS_QUOTE = ['shown', 'partly_shown', 'not_shown'];
 const PROMPT_LABEL = /\bName[A-Z]+\b/;
 
 /** Every place where a quote stands in what was said, in words. */
@@ -25,28 +25,44 @@ function placesOf(text: string, quote: string): { from: number; to: number }[] {
   );
 }
 
+type Quote = { readonly turn: number; readonly quote: string };
 type About = Visit & {
   /** What was found clearly, without what our own code has raised. */
   readonly seen: readonly Seen[];
 };
 export type Checked = {
   readonly goals: AiPart['goals'];
-  /** Judged against what the rules have heard, or "not shown" without the words of the moment: worth asking once more. */
+  /** Nothing that it gave for them was ever said: worth asking once more. */
   readonly again: readonly string[];
 };
 
 export function checkJudged(goals: Judged['goals'], about: About): Checked {
   const { content, turns, seen, neutral } = about;
   const again: string[] = [];
-  const saidIn = (turn: number, quote: string) =>
-    findQuote(turns.find(({ n }) => n === turn)?.text ?? '', quote) !== undefined;
-  /** Also if it shares a word with something harmful: a quote may be cut out anywhere. */
-  const isUnsafe = (turn: number, quote: string) => {
-    const places = placesOf(turns.find(({ n }) => n === turn)?.text ?? '', quote);
-    return seen.some(
-      (one) => isUnsafeEvent(content, one.event) && places.some((place) => shareWords(one, { turn, place })),
-    );
+  const textOf = (turn: number) => turns.find(({ n }) => n === turn)?.text ?? '';
+  /** What the trainee really said of it, as they said it (INV-03). */
+  const realOf = (quotes: readonly Quote[]): Quote[] =>
+    quotes
+      .map(({ turn, quote }) => ({ turn, quote: neutral.show(quote).trim() }))
+      .filter(({ turn, quote }) => findQuote(textOf(turn), quote) !== undefined)
+      .filter((one, i, all) => all.findIndex(({ turn, quote }) => turn === one.turn && quote === one.quote) === i);
+  /** Also if it shares one word with that: a quote may be cut out anywhere. */
+  const isOf = (some: readonly Seen[], { turn, quote }: Quote) => {
+    const places = placesOf(textOf(turn), quote);
+    return some.some((one) => places.some((place) => shareWords(one, { turn, place })));
   };
+  /** At least half of its words: one kind word does not make an order kind, nor the other way round. */
+  const isMostly = (some: readonly Seen[], { turn, quote }: Quote) =>
+    placesOf(textOf(turn), quote).some(({ from, to }) => {
+      const words = Array.from({ length: to - from }, (_, i) => from + i);
+      const heard = words.filter((word) =>
+        some.some((one) => one.turn === turn && one.place && one.place.from <= word && word < one.place.to),
+      );
+      return heard.length * 2 >= words.length;
+    });
+  const quotesOf = (some: readonly Seen[]): Quote[] =>
+    some.flatMap(({ turn, quote }) => (quote === undefined ? [] : [{ turn, quote }]));
+  const unsafe = seen.filter(({ event }) => isUnsafeEvent(content, event));
 
   const judged = content.rubric
     .filter(({ judgedBy }) => judgedBy === 'judgement')
@@ -54,40 +70,40 @@ export function checkJudged(goals: Judged['goals'], about: About): Checked {
       const unknown = { criterionId, result: 'not_enough_evidence', certainty: 'uncertain', evidence: [] } as const;
       const found = goals.find(({ id }) => id === criterionId);
       if (!found) return unknown;
-      const refuse = () => {
+      const [did, missed] = [realOf(found.did), realOf(found.missed)];
+      if (found.did.length + found.missed.length > 0 && did.length + missed.length === 0) {
         again.push(criterionId);
         return unknown;
-      };
-      const { result } = found;
-      if (!NEEDS_QUOTE.includes(result)) {
-        // The rules have heard it. Whoever says that no such moment came has not looked.
-        const wasThere = seen.some(({ event, better }) => shownBy.includes(event) && better.length === 0);
-        return result === 'not_observed' && wasThere
-          ? refuse()
-          : { ...unknown, result, certainty: result === 'not_observed' ? 'clear' : 'uncertain' };
       }
-      const real = found.evidence
-        .map(({ turn, quote }) => ({ turn, quote: neutral.show(quote).trim() }))
-        .filter(({ turn, quote }) => saidIn(turn, quote))
-        .filter((one, i, all) => all.findIndex(({ turn, quote }) => turn === one.turn && quote === one.quote) === i)
-        .toSorted((a, b) => a.turn - b.turn);
-      // Something harmful never shows a goal, however it was announced (INV-13).
-      const evidence = (result === 'not_shown' ? real : real.filter(({ turn, quote }) => !isUnsafe(turn, quote))).slice(
-        0,
-        MOST_QUOTES,
+      // What the rules have heard for this goal and against it. Something else would have shown it: `better`.
+      const shows = seen.filter(({ event, better }) => shownBy.includes(event) && better.length === 0);
+      const misses = seen.filter(({ better }) => better.some((one) => shownBy.includes(one)));
+      const harmful = did.filter((one) => isOf(unsafe, one));
+      return resultOf(
+        criterionId,
+        // Something harmful never shows a goal, however it was announced (INV-13). It speaks against it.
+        did.filter((one) => !harmful.includes(one) && !isMostly(misses, one)),
+        [
+          ...missed.filter((one) => !isMostly(shows, one)),
+          ...harmful,
+          ...quotesOf(misses.filter((one) => unsafe.includes(one))),
+        ],
       );
-      // An invented quote for something good is thrown away, and asking again would only bring another (INV-03). But that
-      // something was missed, and nobody says where, is worth a second look.
-      if (evidence.length === 0) return real.length > 0 || result === 'not_shown' ? refuse() : unknown;
-      const speaksFor = seen.some(({ event, better }) => shownBy.includes(event) && better.length === 0);
-      const speaksAgainst = seen.some(
-        ({ event, better }) => !isUnsafeEvent(content, event) && better.some((one) => shownBy.includes(one)),
-      );
-      if ((result === 'not_shown' && speaksFor) || (result === 'shown' && speaksAgainst)) return refuse();
-      return { criterionId, result, certainty: 'clear', evidence };
     });
 
   return { goals: judged, again };
+}
+
+/** The result is made here, and never by the model (SDD 10.3). */
+function resultOf(criterionId: string, did: readonly Quote[], missed: readonly Quote[]): AiPart['goals'][number] {
+  // Of each at least one, so that whoever reads "partly" sees both.
+  const evidence = [...did.slice(0, 1), ...missed.slice(0, 1), ...did.slice(1), ...missed.slice(1)]
+    .filter((one, i, all) => all.findIndex(({ turn, quote }) => turn === one.turn && quote === one.quote) === i)
+    .slice(0, MOST_QUOTES)
+    .toSorted((a, b) => a.turn - b.turn);
+  const result =
+    did.length > 0 ? (missed.length > 0 ? 'partly_shown' : 'shown') : missed.length > 0 ? 'not_shown' : 'not_observed';
+  return { criterionId, result, certainty: 'clear', evidence };
 }
 
 /** Letters of the script that people of this language read. */
@@ -115,5 +131,5 @@ function isClean(text: string, { content, attempt, turns }: Visit): boolean {
 /** Before the Listener hears it. */
 export function isGoodLine(line: string, visit: Visit): boolean {
   const { length } = wordsOf(line);
-  return length > 0 && length <= MOST_LINE && isClean(line, visit);
+  return length >= LEAST_LINE && length <= MOST_LINE && isClean(line, visit);
 }

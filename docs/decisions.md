@@ -4,6 +4,8 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-502 | 10 | A quote goes against what the rules heard only if at least half of its words are what they heard. For something unsafe one shared word is enough | One shared word everywhere | "Dadaji" alone would save every order that has it in it |
+| B-501 | 10 | The AI gives only quotes for a goal, for it and against it, and our code makes the result. Words that the model gives for a goal and that were unsafe count against it | A third wording of the same question | The model likes "partly shown". A result made by code can be tested and explained |
 | B-492 | 9 | Cloudflare's neurons are counted in a file, by its own day, and an AI test stops at 9,000 of the 10,000. A call without an answer counts as 200 | Counting calls, as for Groq | It counts neurons, and a judgement takes more of them than a reply. Nobody says what a failed call took (INV-18) |
 | B-491 | 9 | Cloudflare Workers AI is a third service, for AI tests. One measurement stays at one service, and every report names it | One service only; adding up two | Groq's free day is too short for the tests. The same model hears otherwise there: 22 of 24 acts found, where Groq found 18 |
 | B-490 | 9 | When a goal is asked about again, only that goal is sent, without lines, and the other results and all lines of the first answer stay | The whole question once more | Fewer tokens, which are the day's limit, and a sound result is not lost |

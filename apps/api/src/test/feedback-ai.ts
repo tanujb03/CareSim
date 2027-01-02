@@ -6,9 +6,10 @@ type Sent = {
   messages: { role: string; content: string }[];
   response_format: { json_schema: { name: string } };
 };
-type Judgement = { result: string; evidence?: { turn: number; quote: string }[] };
+type Quotes = readonly { turn: number; quote: string }[];
+type Judgement = { did?: Quotes; missed?: Quotes };
 export type Says = {
-  /** By the number of the goal. One that is missing was "not observed". */
+  /** By the number of the goal. Without any words it was "not observed". */
   goals?: Readonly<Record<string, Judgement>>;
   /** For the points of the rules, in their order: p1, p2. */
   lines?: Readonly<Record<string, string>>;
@@ -69,9 +70,7 @@ export function feedbackAi(answers: FeedbackAi): {
     } else if ('goals' in schema.properties) {
       const says = now.judges?.[Math.min(judged++, now.judges.length - 1)] ?? {};
       content = {
-        goals: Object.fromEntries(
-          fields('goals').map((id) => [id, { evidence: [], ...(says.goals?.[id] ?? { result: 'not_observed' }) }]),
-        ),
+        goals: Object.fromEntries(fields('goals').map((id) => [id, { did: [], missed: [], ...says.goals?.[id] }])),
         lines: Object.fromEntries(fields('lines').map((id) => [id, says.lines?.[id] ?? ''])),
       };
     } else content = Object.fromEntries(Object.keys(schema.properties).map((id) => [id, now.rewrites?.[id] ?? '']));
