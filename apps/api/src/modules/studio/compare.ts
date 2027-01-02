@@ -7,10 +7,10 @@ type Condition = NonNullable<Rule['when']>[number];
 type Effect = Rule['do'][number];
 type Item = { readonly id: string } & Readonly<Record<string, unknown>>;
 
-const LISTS = ['characters', 'facts', 'vars', 'stages', 'events', 'endings', 'hints'] as const;
+const LISTS = ['characters', 'facts', 'vars', 'stages', 'events', 'endings', 'hints', 'answers'] as const;
 type List = (typeof LISTS)[number];
 /** Where the wording of each kind of thing is. A number has none. */
-const TEXT_OF = ['characters', 'facts', 'stages', 'events', 'endings'] as const;
+const TEXT_OF = ['characters', 'facts', 'stages', 'events', 'endings', 'answers'] as const;
 /** One line for each thing, and the kind of thing that it is about. */
 const LINES = [
   ['because', 'rules'],
@@ -52,7 +52,7 @@ export function changesBetween(
           ? own.facts?.[id]?.fact
           : kind === 'hints'
             ? own.hints?.[id]
-            : kind === 'vars'
+            : kind === 'vars' || kind === 'answers'
               ? undefined
               : own[kind]?.[id]?.name;
       if (name !== undefined) return name;
@@ -75,8 +75,11 @@ export function changesBetween(
       return listed(Object.entries(value).map(([name, inner]) => `${nameOfLanguage(name)}: ${said(inner, field)}`));
     const text = String(value);
     if (field === 'languages') return nameOfLanguage(text);
-    if (field === 'shownBy' || field === 'better') return quoted(nameOf('events', text));
-    if (field === 'stage') return quoted(nameOf('stages', text));
+    if (field === 'shownBy' || field === 'better' || field === 'to' || field === 'not')
+      return quoted(nameOf('events', text));
+    if (field === 'needs' || field === 'lacks') return quoted(nameOf('facts', text));
+    if (field === 'ending') return quoted(nameOf('endings', text));
+    if (field === 'stage' || field === 'stages') return quoted(nameOf('stages', text));
     if (field === 'character') return quoted(nameOf('characters', text));
     return typeof value === 'number' ? text : text.replaceAll('_', ' ');
   }
@@ -157,7 +160,7 @@ export function changesBetween(
   }
 
   for (const list of LISTS) {
-    const [old, now]: (readonly Item[])[] = [before[list], after[list]];
+    const [old, now]: (readonly Item[])[] = [before[list] ?? [], after[list] ?? []];
     for (const { id } of now ?? []) {
       const was = old?.find((one) => one.id === id);
       const is = now?.find((one) => one.id === id);

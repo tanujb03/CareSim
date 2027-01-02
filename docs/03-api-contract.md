@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 03, API Contract |
-| Version | **1.28, locked** |
+| Version | **1.29, locked** |
 | Written | 23 December 2026 (Day 0) |
 | Authority | Second only to `02-system-design.md`. Once locked, it changes the same way: here first, logged, then in code |
 | As data | `03-api-routes.json` lists the same 129 routes. `packages/contracts/src/routes.ts` starts from it, and a test fails if the two ever differ |
@@ -45,6 +45,7 @@
 | 1.26 | Day 8 | Section 4.12. insight.batch: `visits`, how many wait and are reviewed. `trainees`: for each person in the batch how many set visits they have finished, and the last day of one. For a trainer of the batch, each goal in `missed` has `visits`: whose, and whether it is reviewed | The page of a batch shows these numbers, and every number there can be explained by opening something. No answer carried them. Free practice, stopped visits and previews are in none of them. A visit that waits for a trainer’s own scores is in no number of `missed` | Agreed by the lead |
 | 1.27 | Day 9 | Section 7.2: `AI_BUSY` of the Copilot may have `details.until` | The Copilot has a limit for each day. A page that knows when it ends can say “tomorrow” and not “in a moment” | Agreed by the lead |
 | 1.28 | Day 9 | Section 5.2: `ask` and `handover` carry `n`, which goes on counting as with a step | The same answer to two questions, one after the other, could not be told from one that was sent twice | Agreed by the lead |
+| 1.29 | Day 10 | Section 4.4: a scenario may have `answers`, and its wording too. No trainee, no list and no visit, a guest's included, receives them, and a manager none that waits for a hidden fact. Section 3: finding codes up to CHK-24 | Design 1.31: written lines for a language that no model speaks well enough | Agreed by the lead |
 
 ---
 
@@ -141,7 +142,7 @@ Only the fields that matter to a caller. Exact limits live in the Zod schemas.
 | **Goal** | `id`, `rev`, `text`, `criterionIds`, `active`, `addedByCentre`: always true |
 | **Scenario** | `id`, `title`, `author`, `safetyCritical`, `versions` (`n`, `status`, `updated`, `mine`), `live`: published version |
 | **Version** | `id`, `scenarioId`, `n`, `rev`, `status`, `content`, `author`: who made this version, `wrote`: only if the caller wrote a part of it, `fingerprint`, `findings`, `findingsAre`: quick or full (quick ones were found without walking, and say nothing about the rest), `decisions`, `note`: what the author told the reviewer, `pausedBecause`, `languages` with their approval |
-| **CheckReport** | `ok`, `findings` (`code`, `level`, `place`, `message`, `path`: shortest list of events), `size`, `ignored`, `ms`, `engine`. Finding codes go up to CHK-23 |
+| **CheckReport** | `ok`, `findings` (`code`, `level`, `place`, `message`, `path`: shortest list of events), `size`, `ignored`, `ms`, `engine`. Finding codes go up to CHK-24 |
 | **DraftRun** | `id`, `status`: outlining, waiting, writing, repairing, done, stopped or failed; `outline`, `round`: 1 to 4, `findings`, `version` |
 | **LibraryItem** | `scenarioId`, `title`, `briefing`, `contentNote`, `languages`, `open`: yes or no, `whyClosed`, `myBest`: ending kind, `people` and `practise` as in Assignment |
 | **AssignmentSettings** | `batchId`, `recipientIds` or everyone, `mode`: guided or independent, `languages`, `inputs`: text, voice or both, `due`, `limit`, `camera`: off, presence or presence_photo; `supervised`, `hints`, `exceptions` (`traineeId`, `due`, `limit`) |
@@ -246,7 +247,7 @@ Official criteria are never edited or generated here.
 
 ### 4.4 Scenario studio
 
-`:n` is the version number. Content follows section 6 of the design document. One more condition, `names` with the ID of a hidden fact. True only for the event `named_hidden_fact` about that fact. A fact may have `namedBy`: the words in each language that count as naming it. Without it, `guardTerms` counts for that too. The wording of a fact may have `said`: what is said when it comes out and no reply of an AI can be used. Until then it is as secret as the fact. A rule may have `answeredBy`, the ID of the character who answers when it has run.
+`:n` is the version number. Content follows section 6 of the design document. One more condition, `names` with the ID of a hidden fact. True only for the event `named_hidden_fact` about that fact. A fact may have `namedBy`: the words in each language that count as naming it. Without it, `guardTerms` counts for that too. The wording of a fact may have `said`: what is said when it comes out and no reply of an AI can be used. Until then it is as secret as the fact. A rule may have `answeredBy`, the ID of the character who answers when it has run. `answers`, if there are any: `id` and optional `stages`, `to`, `not`, `needs`, `lacks`, `ending`, `general` and `broad`, as section 6 of the design explains them. Their wording has `say`, `words`, `about` and `meaning`. Only the routes of this section give them out: to a manager without those that have `needs` or `lacks`.
 
 | Route | Who | Send | Get back | Errors | Marks |
 |---|---|---|---|---|---|

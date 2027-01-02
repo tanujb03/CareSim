@@ -6,7 +6,7 @@ import { findWords, LIBRARY, wordsOf } from '@caresim/engine';
 const LIBRARY_EVENTS: ReadonlySet<string> = new Set(Object.values(LIBRARY).flat());
 /** Our own words and not the author's, whatever they mean. */
 const FIXED = new Set(['auto', 'trust']);
-const FIXED_FIELDS = new Set(['kind', 'group', 'visibility', 'judgedBy', 'flag', 'languages']);
+const FIXED_FIELDS = new Set(['kind', 'group', 'visibility', 'judgedBy', 'flag', 'languages', 'general']);
 const isId = (text: string) => /^[a-z][a-z0-9_]*$/.test(text);
 
 type Words = ScenarioContent['text'][string];
@@ -18,6 +18,9 @@ function hiderFor(contents: readonly ScenarioContent[]) {
   const terms = lists.flatMap((list) => Object.values(list).flat().map(wordsOf));
   const isTold = (text: string) => {
     const said = wordsOf(text); // Once for all terms: cleaning takes far longer than looking.
+    // A word that takes endings, such as "बायको*", gives away what begins with it.
+    const stem = text.endsWith('*') ? said.join(' ') : '';
+    if (stem && terms.some((term) => term.join(' ').startsWith(stem))) return true;
     return terms.some((term) => findWords(said, term) !== undefined);
   };
   const others = new Map<string, string>();
@@ -61,11 +64,22 @@ function hiderFor(contents: readonly ScenarioContent[]) {
       ]),
     );
   };
-  const content = ({ text, facts, ...rest }: ScenarioContent): ScenarioContent => ({
-    ...(ids(rest) as Omit<ScenarioContent, 'text' | 'facts'>),
-    facts: facts.filter(({ visibility }) => visibility !== 'hidden'),
-    text: Object.fromEntries(Object.entries(text).map(([language, given]) => [language, words(given)])),
-  });
+  /** That a written answer waits for a secret, or is over once it is told, says something about the secret (INV-01). */
+  const isAboutASecret = ({ needs, lacks }: NonNullable<ScenarioContent['answers']>[number]) =>
+    hidden.some(({ id }) => id === needs || id === lacks);
+  const content = ({ text, facts, answers, ...rest }: ScenarioContent): ScenarioContent => {
+    const open = answers?.filter((one) => !isAboutASecret(one));
+    const isOpen = ([name]: [string, unknown]) => open?.some((one) => one.id === name);
+    const withoutThose = ({ answers: written, ...given }: Words): Words => ({
+      ...given,
+      ...(written ? { answers: Object.fromEntries(Object.entries(written).filter(isOpen)) } : {}),
+    });
+    return {
+      ...(ids({ ...rest, ...(open ? { answers: open } : {}) }) as Omit<ScenarioContent, 'text' | 'facts'>),
+      facts: facts.filter(({ visibility }) => visibility !== 'hidden'),
+      text: Object.fromEntries(Object.entries(text).map(([language, given]) => [language, words(withoutThose(given))])),
+    };
+  };
   return { hidden, isTold, id, content };
 }
 

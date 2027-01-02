@@ -27,6 +27,19 @@ const words = (content: ScenarioContent, more: ScenarioContent['text'][string]):
   ...content,
   text: { en: { ...content.text.en, ...more } },
 });
+type Answer = NonNullable<ScenarioContent['answers']>[number];
+type AnswerWords = NonNullable<ScenarioContent['text'][string]['answers']>[string];
+/** The little visit with one written answer, "yes". */
+const withAnswer = (how: Partial<Answer>, text: Record<string, AnswerWords>, content = little()): ScenarioContent => ({
+  ...content,
+  answers: [{ id: 'yes', ...how }],
+  text: {
+    ...content.text,
+    ...Object.fromEntries(
+      Object.entries(text).map(([language, yes]) => [language, { ...content.text[language], answers: { yes } }]),
+    ),
+  },
+});
 
 describe('nothing is wrong', () => {
   test('with scenario 1: 736 situations, and one fact that no rule looks at', () => {
@@ -319,6 +332,12 @@ const BROKEN: Broken[] = [
     'a threat, and nobody hears it when the feeling is acknowledged instead',
     little({ events: withEvents(library('threatened', 'poor')) }),
     'events.threatened',
+  ],
+  [
+    'CHK-24',
+    'a written answer about Suman, and nobody here has that name',
+    withAnswer({}, { en: { meaning: ['Yes, Suman did that.'] } }),
+    'text.en.answers.yes.meaning',
   ],
 ];
 
@@ -1040,4 +1059,38 @@ test('every finding has the level and the sentence of its code, and fits the con
   expect(new Set([...BROKEN.map(([code]) => code), 'CHK-11', 'CHK-15', 'TOO_COMPLEX'])).toEqual(
     new Set(Object.keys(CHECKS)),
   );
+});
+
+describe('written answers', () => {
+  const ENGLISH_ONLY = { en: { about: 'says something', meaning: ['Yes.'] } };
+  const fear = { id: 'fear', visibility: 'hidden' as const, guardTerms: { en: ['fear'], mr: ['भीती'] } };
+  const secret = little({ facts: [fear], rules: [...without(), rule('tell', 'gave_time', { unlock: 'fear' })] });
+  const leaks = (how: Partial<Answer>, text: Record<string, AnswerWords>) =>
+    found(withAnswer(how, text, secret)).filter(([code]) => code === 'CHK-11');
+
+  test('CHK-20 finds each name in one that is nowhere, and two with the same ID', () => {
+    const lost = { stages: ['moon'], to: ['sang'], not: ['danced'], needs: 'sun', lacks: 'rain', ending: 'never' };
+    expect(found(withAnswer(lost, ENGLISH_ONLY)).map(([, place]) => place)).toEqual(
+      ['stages.moon', 'events.sang', 'events.danced', 'facts.sun', 'facts.rain', 'endings.never'].map(
+        (one) => `answers.yes, ${one}`,
+      ),
+    );
+    const twice = withAnswer({}, ENGLISH_ONLY);
+    expect(found({ ...twice, answers: [{ id: 'yes' }, { id: 'yes' }] })).toEqual([['CHK-20', 'answers.yes']]);
+  });
+  test('INV-01 CHK-11: no line, nor what a model reads beside it, names a secret that may still be locked', () => {
+    expect(leaks({}, { mr: { say: ['मला भीती वाटते.'] } })).toEqual([['CHK-11', 'text.mr.answers.yes.say']]);
+    expect(leaks({ lacks: 'fear' }, { en: { about: 'asks about his fear', meaning: ['My fear.'] } })).toEqual([
+      ['CHK-11', 'text.en.answers.yes.about'],
+      ['CHK-11', 'text.en.answers.yes.meaning'],
+    ]);
+  });
+  test('once it is told it may be named, and the words of the trainee always may', () => {
+    expect(leaks({ needs: 'fear' }, { mr: { say: ['मला भीती वाटते.'] } })).toEqual([]);
+    expect(leaks({}, { mr: { say: ['बरं.'], words: ['भीती*'] } })).toEqual([]);
+  });
+  test('CHK-24 knows everybody who stands somewhere in the scenario', () => {
+    const named = words(little(), { briefing: 'You visit Suman.' });
+    expect(found(withAnswer({}, { en: { meaning: ['Yes, Suman. I’ll go, I said.'] } }, named))).toEqual([]);
+  });
 });

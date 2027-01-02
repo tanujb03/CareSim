@@ -9,7 +9,7 @@ paths:
 
 Read design section 10, and 15 for speech.
 
-- Five jobs only: Listener, Patient, Debrief, Copilot, Drafter. Each has its own input, output schema, time limit, chain of providers and tests.
+- Six jobs only: Listener, Patient, Picker, Debrief, Copilot, Drafter. Each has its own input, output schema, time limit, chain of providers and tests.
 - The Patient model never receives a locked fact. Build the request from the allowed list; do not remove facts from a full one (INV-01).
 - Check every answer: schema, quote found in the trainee's words, no locked fact, language, length. If a check fails, follow section 10.3. Never show it unchecked.
 - User text goes in as clearly marked data (INV-17).

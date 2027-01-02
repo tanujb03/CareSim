@@ -4,6 +4,10 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-496 | 10 | The English words of a written answer stand apart, as `meaning`. Only `say` switches the answers on, so an English visit goes on with the Patient | The same field in English | With `say` in English, no model would speak in an English visit any more |
+| B-495 | 10 | A written answer has no `tells`: what comes out is always told by the fact's own `said` | A second kind of line that tells | `said` does it already, and no model is asked on that turn |
+| B-494 | 10 | CHK-24 finds a name by its capital letter inside an English sentence of `meaning` | Looking at the Marathi lines too | Devanagari has no capitals. A name at the beginning of a sentence, or only among the trainee's words, is not found |
+| B-493 | 10 | In the studio a fact that goes takes the written answers with it that wait for it, or are for the time before it. The answers have no page of their own yet, and no language has to have them | Keeping them without the condition | They would speak of something that is not there, and the checker would stop the draft |
 | B-492 | 9 | Cloudflare's neurons are counted in a file, by its own day, and an AI test stops at 9,000 of the 10,000. A call without an answer counts as 200 | Counting calls, as for Groq | It counts neurons, and a judgement takes more of them than a reply. Nobody says what a failed call took (INV-18) |
 | B-491 | 9 | Cloudflare Workers AI is a third service, for AI tests. One measurement stays at one service, and every report names it | One service only; adding up two | Groq's free day is too short for the tests. The same model hears otherwise there: 22 of 24 acts found, where Groq found 18 |
 | B-490 | 9 | When a goal is asked about again, only that goal is sent, without lines, and the other results and all lines of the first answer stay | The whole question once more | Fewer tokens, which are the day's limit, and a sound result is not lost |

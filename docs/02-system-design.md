@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | 02, System Design |
-| Version | **1.30, locked** |
+| Version | **1.31, locked** |
 | Written | 23 December 2026 |
 | Status | Locked on Day 0. The source of truth. Changes only as section 0 allows. How it was verified: `02a-design-review.md` |
 | Format | Text and tables only, so people and AI tools read it the same way |
@@ -56,6 +56,7 @@
 | 1.28 | Day 9 | 4.1, 14.3, 16.2, 16.3, 22 | The model may name several next steps; the server still gives out one at a time and checks each. A daily limit for the Copilot. What it was asked and did is deleted after 7 days. Its AI test may import the Copilot of the API | One call for each step would use up a day in four requests. Nothing said how long a request is kept. What is measured is what runs | Agreed by the lead |
 | 1.29 | Day 9 | 10.1, 10.3, 11.3 | The AI finds no points of its own. It judges the goals and writes a better line for each point of the rules, and none in Marathi. It is asked again only for a goal whose result cannot be right, or for “not shown” without the words of the moment | On ten visits with a real model 1 of its 29 points passed the checks, in wrong Marathi, and the rules had found all that matter. Asking again for them took nearly half of its calls | Agreed by the lead |
 | 1.30 | Day 9 | 10.2, 18, 22 | Who may get a person's words is listed in the code, and the settings only choose among those. `AI_ACCOUNT_*` | Two services only for tests are in the code now, and one wrong word in a setting would have sent them what people say | Agreed by the lead |
+| 1.31 | Day 10 | 6, 8, 10.1, 10.2, 10.3, 22 | A scenario may have written `answers` for a language that no model speaks well enough. A sixth job, the Picker, chooses one of them by its number. CHK-20 looks at them too. New check CHK-24. `AI_CHAIN_PICKER` | In a Marathi visit he had five lines for each moment, whatever was said to him. Every model we could use without money wrote wrong Marathi. Written lines with a model that only chooses fitted in 21 of 24 new made-up moments, judged by an AI and not by a Marathi speaker, with no wrong word | Agreed by the lead |
 
 ---
 
@@ -374,11 +375,14 @@ A scenario version is one document. Facts and rules contain no language; wording
 | `rubric` | How each criterion is judged | 1–8 |
 | `perception` | How each event feels to the patient (section 12.3) | – |
 | `hints` | For guided mode | ≤ 6 |
+| `answers` | Optional. What may be said, written by the author, and when each fits | ≤ 150, each with ≤ 5 lines in a language |
 | `text` | All wording, by language, each with its own approval | – |
 
 **`tell`** is what a character may show about something hidden without giving it away, such as "glances at the bathroom door and goes quiet". The Patient model receives the tell, never the fact.
 
 **`said`** is what is said when the fact comes out and no reply of the Patient model can be used, such as "I fell. Right there." While the fact is locked it is as secret as the fact, and no model ever receives it. Whoever the fact belongs to says it, and otherwise the first person in the list. Without it, a prepared line of the stage is used.
+
+**`answers`** are for a language that no model speaks well enough. Each has up to five lines that mean nearly the same, and conditions without language: the `stages` it fits, the events it answers (`to`) or must never follow (`not`), a fact that must be told already (`needs`) or must still be locked (`lacks`), an `ending` whose last words it is, whether it is `general`, for when nothing else fits, after a question or a statement, and whether its words stand in nearly every sentence (`broad`). In `text`, a language has the lines, `say`, and the `words` of the trainee that call the answer up. A word with “*” at its end also matches with an ending on it. English has `about`, when it fits, and `meaning`, the same lines for whoever picks. **The scenario switches them on:** where a language has lines in `say`, one of these is said (10.1). They are those of the first person in the list. No trainee, no list and no visit, a guest's included, ever receives `answers`. Whoever may not see hidden facts gets none that has `needs` or `lacks`.
 
 **Shared event library**
 
@@ -516,10 +520,11 @@ The check runs in the author's browser while they work. The server repeats it be
 | CHK-17 | Repeating one event reaches a `good` ending, or raises trust to 8 or more | Error |
 | CHK-18 | No ending marked `main`, or more than one | Error |
 | CHK-19 | A poor or unsafe event created by the author has no counterpart | Warning |
-| CHK-20 | A rule that names something that is not there, or two things with the same ID | Error |
+| CHK-20 | A rule or a written answer that names something that is not there, or two things with the same ID | Error |
 | CHK-21 | An ending that can never be reached | Error |
 | CHK-22 | A hidden fact without guard terms in an enabled language | Error |
 | CHK-23 | A mistake whose better event the scenario does not list | Warning |
+| CHK-24 | A written answer with a name that stands nowhere else in the scenario | Warning |
 
 Each finding gives the code, the place, a plain sentence and, where possible, **the shortest list of events that causes it**, so the author can watch it happen.
 
@@ -607,19 +612,27 @@ Choosing "try again from here" on turn *n* creates a new attempt of kind `branch
 
 ## 10. AI design
 
-### 10.1 The five jobs
+### 10.1 The six jobs
 
 | Job | Input | Output | Must never receive |
 |---|---|---|---|
 | **Listener** | Trainee's text, last 4 lines, event definitions with examples in that language | Events, each with quote and confidence | Rules, score, hidden facts |
 | **Patient** | Persona, unlocked facts, tells, stage direction, trust as a word, last 12 lines, events just seen, language and respect level | Reply text, facts used | Locked facts, rubric, trainee's name |
+| **Picker** | At most 20 written answers that fit now, with their meaning in English, persona, stage direction, trust as a word, last 6 lines | The number of a line, or 0 | Locked facts, answers that need one, events, rules, trainee's name |
 | **Debrief** | Transcript, confirmed events, rubric, engine results | Judgements with quotes, and a better line for each point that the rules have found | Trainee's identity, earlier attempts |
 | **Copilot** | Request, control list, screen text marked as untrusted | One next step | Hidden facts, other centres' data |
 | **Drafter** | Learning goal, chosen criteria, scenario format, checker findings | Scenario draft | Learner data |
 
 The Debrief may see hidden facts, because it runs after the attempt. Any fact the trainee never unlocked is kept out of the text shown to them.
 
-**Marathi, for now.** In a Marathi visit the Patient is not called: a prepared line answers, and `said` tells what comes out. The Listener hears as in any language. After the visit the goals are judged, and no better line of an AI is asked for or shown. This changes when a model speaks Marathi well enough.
+**Marathi, for now.** In a Marathi visit the Patient is not called. Who answers, in this order:
+
+1. If a fact comes out on this turn, its `said`. No model is asked.
+2. Our code takes the written `answers` that fit this moment and were not said yet, and puts the best first: what answers both the event and the words, then the event, then the subject named last, then the general ones. After a harsh event only answers to it are left, and at an ending only its last words. The Picker chooses one of the first 20.
+3. Without a valid number in 2 seconds, or without an AI, the first of that order.
+4. If none is left, a prepared line of the stage.
+
+The Picker's number changes no state (INV-02). The Listener hears as in any language. After the visit the goals are judged, and no better line of an AI is asked for or shown. This changes when a model speaks Marathi well enough.
 
 ### 10.2 Providers
 
@@ -627,7 +640,7 @@ The Debrief may see hidden facts, because it runs after the attempt. Any fact th
 |---|---|
 | Interface | `complete(job, messages, schema, options)` returns checked data, or a typed failure |
 | Order | Each job has an ordered list in settings, for example `AI_CHAIN_PATIENT` |
-| Who gets a person's words | Only providers whose terms were read and allow it, listed in the code, and of those only the ones named in the settings (section 18). When none is left for the Patient, he answers with a prepared line. When none is left for the Listener, section 19 applies |
+| Who gets a person's words | Only providers whose terms were read and allow it, listed in the code, and of those only the ones named in the settings (section 18). When none is left for the Patient, he answers with a prepared line, and for the Picker with the first of the written answers. When none is left for the Listener, section 19 applies |
 | Model names | Only in settings, never in code. Providers retire models at short notice |
 | Moving on | After a timeout, rate limit, server error, or two invalid answers |
 | Circuit breaker | A provider failing 5 times in a minute is skipped for 2 minutes |
@@ -653,6 +666,8 @@ The Debrief may see hidden facts, because it runs after the attempt. Any fact th
 | Patient | Only the letters of the visit's language: no Devanagari in English or Hinglish, no Latin letters in Hindi or Marathi | Regenerate |
 | Patient | No medicine, dose, number or name missing from the case | Regenerate |
 | Patient | Second failure | Use the stage's fallback line. If facts come out on this turn, use their `said`, in their order |
+| Picker | Each line passes the checks of a reply before it is offered | It is not offered |
+| Picker | The answer is the number of a line that was offered. One call for each turn, at most 2 seconds | The first written answer of our own order |
 | Debrief | Every judgement has a real quote, or is "not observed" or "not enough evidence" | Replaced by "not enough evidence". "Not shown" without the words of the moment: asked again once first, for that goal only |
 | Debrief | Each "better line" is run through the Listener and must produce the intended event | Rewrite once, then leave it out |
 | Debrief | No judgement goes against what the engine has found | Asked again once, for that goal only. Then "not enough evidence" |
@@ -1283,7 +1298,7 @@ The build fails if page size limits are exceeded. These are targets until measur
 | `WEB_ORIGIN`, `API_ORIGIN` | Addresses |
 | `EDGE_SECRET` | Proves a request came through our web app |
 | `FINGERPRINT_SECRET` | Keys the fingerprints of confirmed contents, which may include a PIN |
-| `AI_CHAIN_LISTENER`, `AI_CHAIN_PATIENT`, `AI_CHAIN_DEBRIEF`, `AI_CHAIN_COPILOT`, `AI_CHAIN_DRAFTER` | Ordered providers and models |
+| `AI_CHAIN_LISTENER`, `AI_CHAIN_PATIENT`, `AI_CHAIN_PICKER`, `AI_CHAIN_DEBRIEF`, `AI_CHAIN_COPILOT`, `AI_CHAIN_DRAFTER` | Ordered providers and models |
 | `AI_FOR_PEOPLE` | Providers that may get a person's words. Default: groq. One that is not on the list in the code is refused |
 | `AI_KEY_*`, `AI_LIMIT_*` | Keys and daily limits per provider |
 | `AI_ACCOUNT_*` | The account, for a provider that wants it in its address |

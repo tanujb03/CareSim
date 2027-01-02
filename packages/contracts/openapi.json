@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CareSim",
-    "version": "1.28",
+    "version": "1.29",
     "description": "Made from packages/contracts/src/routes.ts. Do not edit."
   },
   "tags": [
@@ -16471,7 +16471,7 @@
               "properties": {
                 "code": {
                   "type": "string",
-                  "pattern": "^(CHK-(0[1-9]|1\\d|2[0-3])|TOO_COMPLEX)$"
+                  "pattern": "^(CHK-(0[1-9]|1\\d|2[0-4])|TOO_COMPLEX)$"
                 },
                 "level": {
                   "type": "string",
@@ -17247,6 +17247,73 @@
               "additionalProperties": false
             }
           },
+          "answers": {
+            "maxItems": 150,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                },
+                "stages": {
+                  "minItems": 1,
+                  "maxItems": 12,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                  }
+                },
+                "to": {
+                  "minItems": 1,
+                  "maxItems": 30,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                  }
+                },
+                "not": {
+                  "minItems": 1,
+                  "maxItems": 30,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                  }
+                },
+                "needs": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                },
+                "lacks": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                },
+                "ending": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                },
+                "general": {
+                  "type": "string",
+                  "enum": [
+                    "question",
+                    "statement"
+                  ]
+                },
+                "broad": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": false
+            }
+          },
           "text": {
             "type": "object",
             "propertyNames": {
@@ -17457,6 +17524,52 @@
                     "pattern": "\\S",
                     "description": "At most 500 characters, counted as a person sees them"
                   }
+                },
+                "answers": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                  },
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "say": {
+                        "minItems": 1,
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "\\S",
+                          "description": "At most 500 characters, counted as a person sees them"
+                        }
+                      },
+                      "words": {
+                        "maxItems": 40,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "\\S",
+                          "description": "At most 100 characters, counted as a person sees them"
+                        }
+                      },
+                      "about": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "description": "At most 500 characters, counted as a person sees them"
+                      },
+                      "meaning": {
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "\\S",
+                          "description": "At most 500 characters, counted as a person sees them"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
                 }
               },
               "additionalProperties": false
@@ -17493,7 +17606,7 @@
               "properties": {
                 "code": {
                   "type": "string",
-                  "pattern": "^(CHK-(0[1-9]|1\\d|2[0-3])|TOO_COMPLEX)$"
+                  "pattern": "^(CHK-(0[1-9]|1\\d|2[0-4])|TOO_COMPLEX)$"
                 },
                 "level": {
                   "type": "string",
@@ -17619,7 +17732,7 @@
               "properties": {
                 "code": {
                   "type": "string",
-                  "pattern": "^(CHK-(0[1-9]|1\\d|2[0-3])|TOO_COMPLEX)$"
+                  "pattern": "^(CHK-(0[1-9]|1\\d|2[0-4])|TOO_COMPLEX)$"
                 },
                 "level": {
                   "type": "string",

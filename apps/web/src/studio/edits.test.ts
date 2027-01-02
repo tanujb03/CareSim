@@ -19,14 +19,14 @@ test('a new fact becomes a secret with a way out, and the draft still has the ri
   const id = edits.freeId('fact', bath.facts);
   const steps = [
     edits.addFact(id, 'joshi'),
-    edits.write(['text', 'en', 'facts', id, 'fact'], 'He misplaced his glasses.'),
+    edits.write(['text', 'en', 'facts', id, 'fact'], 'He misplaced his cane.'),
     edits.setSecret(id, true),
     edits.write(['text', 'en', 'facts', id, 'tell'], 'He pats his pocket.'),
-    edits.set(['facts', id, 'guardTerms', 'en'], edits.listOf('glasses, spectacles,, glasses ')),
+    edits.set(['facts', id, 'guardTerms', 'en'], edits.listOf('cane, stick,, cane ')),
     edits.addWay('offered_choice', id),
   ];
   const next = ScenarioContent.parse(steps.reduce((now, step) => step(now), bath));
-  expect(next.facts.at(-1)).toMatchObject({ visibility: 'hidden', guardTerms: { en: ['glasses', 'spectacles'] } });
+  expect(next.facts.at(-1)).toMatchObject({ visibility: 'hidden', guardTerms: { en: ['cane', 'stick'] } });
   expect(edits.waysOf(next, id)).toEqual([
     {
       ...{ id: expect.stringMatching(/^opens_\d+$/), on: 'offered_choice' },

@@ -23,6 +23,7 @@ const ENGLISH = {
   kinds: {
     ...{ characters: 'the person', facts: 'the fact', vars: 'the number', stages: 'the moment', rules: 'a rule' },
     ...{ events: 'what somebody does,', endings: 'the ending', hints: 'the hint', criteria: 'the goal' },
+    answers: 'the written answer',
   },
   parts: {
     ...{ title: 'The title', briefing: 'The briefing', contentNote: 'The note on the contents', setting: 'The room' },
@@ -43,6 +44,10 @@ const ENGLISH = {
     ...{ name: 'The name', persona: 'The character', fact: 'The wording', tell: 'The sign that hints at it' },
     said: 'The sentence that is ready for when it comes out',
     ...{ direction: 'What happens', fallback: 'The prepared lines', meaning: 'The meaning', line: 'The last line' },
+    ...{ stages: 'The moments', to: 'What it answers', not: 'What it never follows', ending: 'The ending it is for' },
+    ...{ needs: 'The secret that is told before it', lacks: 'The secret that is not told yet' },
+    ...{ general: 'When nothing else fits', broad: 'The mark “its words say little”' },
+    ...{ say: 'The lines', words: 'The words that call it up', about: 'When it fits' },
     ...{ because: 'The reason given', rubric: 'How it is judged', perception: 'How it feels', hints: 'The wording' },
   },
   rule: {

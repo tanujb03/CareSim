@@ -17,7 +17,7 @@ test('the finished scenario has no line missing in any of its languages', () => 
 
 test('every line that another language can miss is on the page', () => {
   // What is read by a model or an author alone is written in English only, as the API counts it.
-  const alone = new Set(['persona', 'direction', 'meaning', 'facts', 'rubric']);
+  const alone = new Set(['persona', 'direction', 'meaning', 'facts', 'rubric', 'answers']);
   const places = (value: unknown, path: string[] = []): string[] =>
     typeof value !== 'object' || value === null || Array.isArray(value)
       ? [path.join('.')]

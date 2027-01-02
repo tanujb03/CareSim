@@ -140,19 +140,28 @@ const PART_OF: { readonly [problem in BrokenRule['problem']]: string } = {
   same_id: 'rules',
 };
 
-/** CHK-20: "A rule that names something that is not there, or two things with the same ID". */
+/** CHK-20: "A rule or a written answer that names something that is not there, or two things with the same ID". */
 function findLost(content: Content): Finding[] {
   const places = brokenRules(content).map(({ rule, problem, name }) =>
     problem === 'same_id' ? `rules.${rule}` : `rules.${rule}, ${PART_OF[problem]}.${name}`,
   );
-  const { stages, endings, facts, vars, events, characters, hints } = content;
-  for (const [part, list] of Object.entries({ stages, endings, facts, vars, events, characters, hints })) {
+  const { stages, endings, facts, vars, events, characters, hints, answers = [] } = content;
+  for (const [part, list] of Object.entries({ stages, endings, facts, vars, events, characters, hints, answers })) {
     const ids = list.map((one) => one.id);
     places.push(...ids.filter((id, i) => ids.indexOf(id) < i).map((id) => `${part}.${id}`));
   }
   for (const { id, answeredBy } of content.rules)
     if (answeredBy !== undefined && !characters.some((one) => one.id === answeredBy))
       places.push(`rules.${id}, characters.${answeredBy}`);
+  for (const { id, stages: at = [], to = [], not = [], needs, lacks, ending } of answers) {
+    const named = [
+      ...at.filter((one) => !idsOf(stages).includes(one)).map((one) => `stages.${one}`),
+      ...[...to, ...not].filter((one) => !idsOf(events).includes(one)).map((one) => `events.${one}`),
+      ...[needs, lacks].flatMap((one) => (one === undefined || idsOf(facts).includes(one) ? [] : [`facts.${one}`])),
+      ...(ending === undefined || idsOf(endings).includes(ending) ? [] : [`endings.${ending}`]),
+    ];
+    places.push(...named.map((one) => `answers.${id}, ${one}`));
+  }
   return [...new Set(places)].map((place) => finding('CHK-20', place));
 }
 
@@ -205,7 +214,30 @@ function findWithoutWalking(content: Content, approved: readonly string[]): Find
     const better = [...betterIfItEnds(content, id), ...(hasPartial ? betterIfItEnds(content, id, 'partial') : [])];
     if (better.some((one) => !canHappen.has(one))) found.push(finding('CHK-23', `events.${id}`));
   }
+  found.push(...strangersIn(content).map((id) => finding('CHK-24', `text.${ENGLISH}.answers.${id}.meaning`)));
   return found;
+}
+
+/**
+ * CHK-24: "A written answer with a name that stands nowhere else in the scenario", such as that of a wife who has
+ * another name in a copy. A name is a word with a capital letter inside a sentence, so only English can show it.
+ */
+function strangersIn({ text }: Content): string[] {
+  const { answers, ...others } = text[ENGLISH] ?? {};
+  const known = new Set(wordsOf(JSON.stringify(others)));
+  const isStranger = (word: string) =>
+    /^\p{Lu}/u.test(word) && !/^I(?!\p{L})/u.test(word) && !wordsOf(word).every((one) => known.has(one));
+  return Object.entries(answers ?? {}).flatMap(([id, { meaning = [] }]) => {
+    const inside = meaning.flatMap((line) =>
+      line.split(/[.!?…:“”"]+/u).flatMap((one) =>
+        one
+          .trim()
+          .split(/[\s,–—-]+/u)
+          .slice(1),
+      ),
+    );
+    return inside.some(isStranger) ? [id] : [];
+  });
 }
 
 /**

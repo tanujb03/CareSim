@@ -137,10 +137,13 @@ export const dropFact =
     const never = opened.rules
       .filter(({ when = [] }) => when.some((one) => isAbout(one) && !('lacks' in one)))
       .map(({ id }) => id);
-    const left = withoutRules(opened, never);
+    // So could a written answer, and one that is for the time before would speak of nothing.
+    const gone = (opened.answers ?? []).filter(({ needs, lacks }) => needs === factId || lacks === factId);
+    const left = gone.reduce((now, { id }) => dropWords(now, 'answers', id), withoutRules(opened, never));
     return dropWords(
       {
         ...left,
+        ...(left.answers ? { answers: left.answers.filter((one) => !gone.includes(one)) } : {}),
         rules: left.rules.map((rule) =>
           rule.when?.some(isAbout)
             ? needs(

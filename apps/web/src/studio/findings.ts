@@ -47,6 +47,7 @@ const BY_CODE = {
   'CHK-21': 'endingNeverReached',
   'CHK-22': 'noGuard',
   'CHK-23': 'betterNotHere',
+  'CHK-24': 'stranger',
 } as const;
 const isKnown = (code: string): code is keyof typeof BY_CODE => Object.hasOwn(BY_CODE, code);
 
@@ -156,8 +157,11 @@ export function explain(content: ScenarioContent, fault: Fault, named: Named): E
     }
     case 'mainEnding':
       return { says, values: { count: content.endings.filter(({ main }) => main).length } };
+    case 'stranger':
+      return { says, values: { answer: plain(rest[1] ?? '') } };
     case 'lost': {
       const name = places[1]?.[1];
+      if (part === 'answers' && name !== undefined) return { says: 'answerLost', values: { answer: plain(id), name } };
       return name === undefined
         ? { says: 'twice', values: { name: id } }
         : { says, values: { rule: plain(id), name }, fix: wayOf(content, id) };

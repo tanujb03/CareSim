@@ -123,7 +123,7 @@ export function openApi() {
     openapi: '3.1.0',
     info: {
       title: 'CareSim',
-      version: '1.28',
+      version: '1.29',
       description: 'Made from packages/contracts/src/routes.ts. Do not edit.',
     },
     tags: [...new Set(ROUTE_IDS.map((id) => ROUTES[id].module))].map((name) => ({ name })),

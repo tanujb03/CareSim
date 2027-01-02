@@ -96,8 +96,8 @@ test('500 random tiny scenarios: both find the same, in the same places, by equa
     { numRuns: 500, maxSkipsPerRun: 20 },
   );
   expect(compared).toBeGreaterThanOrEqual(500);
-  // The random scenarios must really have these holes, or they would prove nothing. The other three need a scenario
-  // that is larger, or has a second language, and have tests of their own.
-  const rare = ['TOO_COMPLEX', 'CHK-13', 'CHK-15'];
+  // The random scenarios must really have these holes, or they would prove nothing. The other four need a scenario
+  // that is larger, or has a second language or written answers, and have tests of their own.
+  const rare = ['TOO_COMPLEX', 'CHK-13', 'CHK-15', 'CHK-24'];
   expect([...codes]).toEqual(expect.arrayContaining(Object.keys(CHECKS).filter((code) => !rare.includes(code))));
 });

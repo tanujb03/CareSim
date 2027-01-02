@@ -17,16 +17,21 @@ export const BATH = read('bath');
 export const TABLET = read('tablet');
 export const FLOOR = read('floor');
 
-/** Stands in place of every line that waits for a secret to come out, so that a test can look for it anywhere. */
+/**
+ * Stands in place of every line that waits for a secret to come out, and in a written answer, so that a test can look
+ * for it anywhere. That answer has no line to say: otherwise it would be said.
+ */
 export const WAITING = 'Waits until it comes out';
 export const withWaiting = (content: ScenarioContent): ScenarioContent => ({
   ...content,
+  answers: [{ id: 'waiting' }],
   text: Object.fromEntries(
     Object.entries(content.text).map(([language, words]) => [
       language,
       {
         ...words,
         facts: Object.fromEntries(content.facts.map(({ id }) => [id, { ...words.facts?.[id], said: WAITING }])),
+        answers: { waiting: { about: WAITING, words: [WAITING], meaning: [WAITING] } },
       },
     ]),
   ),

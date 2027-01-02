@@ -24,12 +24,19 @@ type Wording = {
 
 const START: Shown = { when: 'from the start' };
 
+/** The latest moment from which on an answer may be said, whatever its other conditions are. */
+function whenAnswered({ needs, ending, stages }: NonNullable<Content['answers']>[number]): Shown[] {
+  if (needs !== undefined) return [{ when: 'fact', id: needs }];
+  if (ending !== undefined) return [{ when: 'ending', id: ending }];
+  return stages?.map((id) => ({ when: 'stage', id })) ?? [START];
+}
+
 /**
  * All wording that must not give a fact away, and when it is shown. Left out: what only the Debrief and people who may
  * see hidden facts get, which is the rubric.
  */
 function* wordingOf(content: Content): Generator<Wording> {
-  const { characters, facts, stages, events, rules, endings, perception, hints } = content;
+  const { characters, facts, stages, events, rules, endings, perception, hints, answers = [] } = content;
   const has = (list: readonly { readonly id: string }[], id: string) => list.some((one) => one.id === id);
 
   for (const [language, words] of Object.entries(content.text)) {
@@ -84,6 +91,16 @@ function* wordingOf(content: Content): Generator<Wording> {
     for (const [id, text] of Object.entries(words.perception ?? {})) {
       for (const { event, feels } of perception) {
         if (event === id || feels === id) yield* say(`perception.${id}`, { when: 'event', id: event }, text);
+      }
+    }
+    // Whoever picks an answer reads all of it but "words". Those are what the trainee says, and only our code looks at them.
+    for (const [id, one] of Object.entries(words.answers ?? {})) {
+      const answer = answers.find((entry) => entry.id === id);
+      if (!answer) continue;
+      for (const shown of whenAnswered(answer)) {
+        yield* say(`answers.${id}.say`, shown, ...(one.say ?? []));
+        yield* say(`answers.${id}.about`, shown, one.about);
+        yield* say(`answers.${id}.meaning`, shown, ...(one.meaning ?? []));
       }
     }
   }

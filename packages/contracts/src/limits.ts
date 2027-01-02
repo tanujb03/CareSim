@@ -52,6 +52,9 @@ export const LIMITS = {
   hints: 6, // SDD 6
   guardTerms: 20, // New. For each fact and language
   fallbackLines: 5, // New. For each moment and language
+  answers: 150, // SDD 6
+  answerLines: 5, // SDD 6. For each answer and language
+  answerWords: 40, // New. Words of the trainee that call up one answer, in one language
   ruleParts: 10, // New. Conditions in a rule, and effects in a rule
   topics: 10, // New
   draftRounds: 4, // SDD 14.7

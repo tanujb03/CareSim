@@ -44,11 +44,12 @@ export const CHECKS = {
   'CHK-19': { level: 'warning', sentence: 'A poor or unsafe event created by the author has no counterpart' },
   'CHK-20': {
     level: 'error',
-    sentence: 'A rule that names something that is not there, or two things with the same ID',
+    sentence: 'A rule or a written answer that names something that is not there, or two things with the same ID',
   },
   'CHK-21': { level: 'error', sentence: 'An ending that can never be reached' },
   'CHK-22': { level: 'error', sentence: 'A hidden fact without guard terms in an enabled language' },
   'CHK-23': { level: 'warning', sentence: 'A mistake whose better event the scenario does not list' },
+  'CHK-24': { level: 'warning', sentence: 'A written answer with a name that stands nowhere else in the scenario' },
 } as const satisfies Record<string, { level: Finding['level']; sentence: string }>;
 
 /** `path`: the shortest list of events that causes it. Left out if there is none, or if it is so from the start. */

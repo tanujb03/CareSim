@@ -1176,6 +1176,14 @@ export const en = {
         title: 'This scenario does not listen for what is better than “{event}”',
         text: 'The feedback would advise it, and nobody would hear it. Add it to what the scenario listens for.',
       },
+      stranger: {
+        title: 'The written answer “{answer}” has a name that stands nowhere else in this scenario',
+        text: 'Perhaps somebody has another name now. Look at the lines of this answer in every language.',
+      },
+      answerLost: {
+        title: 'The written answer “{answer}” names something that is not there',
+        text: 'It is called “{name}”. Choose something that is there. The rest is checked after that.',
+      },
       noGoal: { title: 'There is no goal yet', text: 'Add what a trainee should learn here.' },
       nobody: { title: 'Nobody is in this scenario yet', text: 'Add the person whom the trainee visits.' },
       fewEndings: { title: 'A visit needs at least 2 endings', text: 'This scenario has {count}.' },

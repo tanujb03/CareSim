@@ -19,8 +19,11 @@ export function mustBeComplete(content: ScenarioContent): void {
     throw new ApiError('VALIDATION_FAILED', { details: { fields: fields.map((one) => ({ ...one })) } });
 }
 
-/** Read by a model or by the author only, so they are written in English alone (B-142). */
-const ENGLISH_ONLY = new Set(['persona', 'direction', 'meaning', 'facts', 'rubric']);
+/**
+ * Read by a model or by the author only, so they are written in English alone (B-142). Written answers are for a language
+ * that no model speaks well enough, so no language has to have them.
+ */
+const ENGLISH_ONLY = new Set(['persona', 'direction', 'meaning', 'facts', 'rubric', 'answers']);
 
 /** Where a line is, such as "stages.open.nudge". Prepared lines count as one: there may be more in one language. */
 function placesIn(value: unknown, path = ''): string[] {

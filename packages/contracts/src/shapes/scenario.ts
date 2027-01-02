@@ -61,6 +61,28 @@ export const Rule = z.strictObject({
 });
 export type Rule = z.infer<typeof Rule>;
 
+/**
+ * When a written answer fits (SDD 6). For a language in which an author writes what is said, because no model speaks it
+ * well enough. Everything left out here fits always.
+ */
+export const Answer = z.strictObject({
+  id: key,
+  stages: z.array(key).min(1).max(LIMITS.stages).optional(),
+  /** The events that it answers, and those after which it would be wrong. */
+  to: z.array(key).min(1).max(LIMITS.events).optional(),
+  not: z.array(key).min(1).max(LIMITS.events).optional(),
+  /** A hidden fact that is told already, or that is not told yet. */
+  needs: key.optional(),
+  lacks: key.optional(),
+  /** Only as the last words of this ending. */
+  ending: key.optional(),
+  /** For when nothing else fits: after a question, or after anything else. */
+  general: z.enum(['question', 'statement']).optional(),
+  /** Its words stand in nearly every sentence, so they say little. */
+  broad: z.literal(true).optional(),
+});
+export type Answer = z.infer<typeof Answer>;
+
 export const EventGroup = z.enum(['good', 'poor', 'unsafe', 'body', 'system']);
 const short = words(LIMITS.line).optional();
 const long = words(LIMITS.longText).optional();
@@ -93,6 +115,18 @@ export const ScenarioWords = z.strictObject({
   rubric: z.record(Id, words(LIMITS.line)).optional(),
   perception: keyed(words(LIMITS.line)),
   hints: keyed(words(LIMITS.line)),
+  /**
+   * "say" is what may be said, as it is: a model only picks one. "words" of the trainee call the answer up; "बायको*" also
+   * matches with an ending on it. Only in English: "about", when it fits, and "meaning", the same lines for whoever picks.
+   */
+  answers: keyed(
+    z.strictObject({
+      say: z.array(words(LIMITS.line)).min(1).max(LIMITS.answerLines).optional(),
+      words: z.array(words(LIMITS.name)).max(LIMITS.answerWords).optional(),
+      about: short,
+      meaning: z.array(words(LIMITS.line)).max(LIMITS.answerLines).optional(),
+    }),
+  ),
 });
 
 /**
@@ -165,6 +199,7 @@ export const ScenarioContent = z.strictObject({
   /** How an event feels to the patient (SDD 12.3). */
   perception: z.array(z.strictObject({ event: key, feels: key })).max(LIMITS.events),
   hints: z.array(z.strictObject({ id: key, stage: key.optional() })).max(LIMITS.hints),
+  answers: z.array(Answer).max(LIMITS.answers).optional(),
   text: byLanguage(ScenarioWords),
 });
 export type ScenarioContent = z.infer<typeof ScenarioContent>;
@@ -214,7 +249,7 @@ export const Scenario = z.strictObject({
 export type Scenario = z.infer<typeof Scenario>;
 
 export const Finding = z.strictObject({
-  code: z.string().regex(/^(CHK-(0[1-9]|1\d|2[0-3])|TOO_COMPLEX)$/),
+  code: z.string().regex(/^(CHK-(0[1-9]|1\d|2[0-4])|TOO_COMPLEX)$/),
   level: z.enum(['error', 'warning']),
   place: line,
   message: line,

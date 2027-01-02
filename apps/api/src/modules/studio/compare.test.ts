@@ -153,6 +153,12 @@ describe('a manager reads everything but hidden facts', () => {
     });
     expect([...new Set(lines)].flatMap(told)).toEqual([]);
     expect(seen.answer.content.facts).toEqual(content.facts.filter(({ visibility }) => visibility === 'known'));
+    // That a written answer waits for a secret would already say something about it.
+    const secret = (content.answers ?? []).filter(({ needs, lacks }) => needs ?? lacks).map(({ id }) => id);
+    const shown = (seen.answer.content as ScenarioContent).answers?.map(({ id }) => id) ?? [];
+    expect(shown).toHaveLength((content.answers?.length ?? 0) - secret.length);
+    for (const { answers = {} } of Object.values((seen.answer.content as ScenarioContent).text))
+      expect(Object.keys(answers).every((id) => shown.includes(id))).toBe(true);
     // Everything else is there: as many rules, moments and endings, and nearly all lines.
     for (const part of ['rules', 'stages', 'endings', 'events'] as const)
       expect(seen.answer.content[part]).toHaveLength(content[part].length);

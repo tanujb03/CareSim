@@ -1007,6 +1007,8 @@ export const mr: Draft = {
       endingNeverReached: { title: null, text: null },
       noGuard: { title: null, text: null },
       betterNotHere: { title: null, text: null },
+      stranger: { title: null, text: null },
+      answerLost: { title: null, text: null },
       noGoal: { title: null, text: null },
       nobody: { title: null, text: null },
       fewEndings: { title: null, text: null },

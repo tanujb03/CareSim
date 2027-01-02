@@ -1245,6 +1245,600 @@
         "stage": "willing"
       }
     ],
+    "answers": [
+      {
+        "id": "greeted",
+        "stages": ["refusing"],
+        "to": ["greeted"]
+      },
+      {
+        "id": "come_in",
+        "stages": ["refusing"]
+      },
+      {
+        "id": "said_name",
+        "stages": ["refusing", "listening"],
+        "to": ["introduced_self"]
+      },
+      {
+        "id": "sat_down",
+        "stages": ["refusing", "listening"],
+        "to": ["came_to_level"]
+      },
+      {
+        "id": "gave_room",
+        "stages": ["refusing", "listening"],
+        "to": ["gave_space"]
+      },
+      {
+        "id": "silent",
+        "stages": ["refusing", "listening"],
+        "to": ["quiet"]
+      },
+      {
+        "id": "silent_w",
+        "stages": ["willing"],
+        "to": ["quiet"]
+      },
+      {
+        "id": "asked_leave",
+        "stages": ["refusing"],
+        "to": ["asked_permission"]
+      },
+      {
+        "id": "asked_leave_l",
+        "stages": ["listening"],
+        "to": ["asked_permission"]
+      },
+      {
+        "id": "asked_leave_w",
+        "stages": ["willing"],
+        "to": ["asked_permission"]
+      },
+      {
+        "id": "next_step",
+        "stages": ["refusing"],
+        "to": ["explained_step"]
+      },
+      {
+        "id": "next_step_l",
+        "stages": ["listening"],
+        "to": ["explained_step"]
+      },
+      {
+        "id": "next_step_w",
+        "stages": ["willing"],
+        "to": ["explained_step"]
+      },
+      {
+        "id": "safe_floor",
+        "stages": ["refusing", "listening"],
+        "needs": "fear_of_falling"
+      },
+      {
+        "id": "safe_floor_w",
+        "stages": ["willing"],
+        "needs": "fear_of_falling"
+      },
+      {
+        "id": "choice",
+        "stages": ["listening"],
+        "to": ["offered_choice"]
+      },
+      {
+        "id": "choice_no",
+        "stages": ["refusing"],
+        "to": ["offered_choice"]
+      },
+      {
+        "id": "choice_w",
+        "stages": ["willing"],
+        "to": ["offered_choice"]
+      },
+      {
+        "id": "later_or_now",
+        "stages": ["refusing", "listening"]
+      },
+      {
+        "id": "no_hurry",
+        "stages": ["refusing"],
+        "to": ["gave_time"]
+      },
+      {
+        "id": "no_hurry_l",
+        "stages": ["listening"],
+        "to": ["gave_time"]
+      },
+      {
+        "id": "no_hurry_w",
+        "stages": ["willing"],
+        "to": ["gave_time"]
+      },
+      {
+        "id": "do_it_yourself",
+        "stages": ["refusing"],
+        "to": ["invited_participation"]
+      },
+      {
+        "id": "do_it_yourself_l",
+        "stages": ["listening"],
+        "to": ["invited_participation"]
+      },
+      {
+        "id": "understood",
+        "stages": ["refusing"],
+        "to": ["acknowledged_feeling"]
+      },
+      {
+        "id": "fed_up",
+        "stages": ["refusing", "listening"]
+      },
+      {
+        "id": "his_no_counts",
+        "stages": ["refusing"]
+      },
+      {
+        "id": "tired"
+      },
+      {
+        "id": "lonely",
+        "stages": ["listening", "willing"],
+        "to": ["acknowledged_feeling"],
+        "needs": "misses_wife"
+      },
+      {
+        "id": "fear_understood",
+        "stages": ["refusing", "listening"],
+        "to": ["acknowledged_feeling"],
+        "needs": "fear_of_falling"
+      },
+      {
+        "id": "fear_understood_w",
+        "stages": ["willing"],
+        "to": ["acknowledged_feeling"]
+      },
+      {
+        "id": "promise_liked",
+        "stages": ["listening"],
+        "needs": "fear_of_falling"
+      },
+      {
+        "id": "praise",
+        "stages": ["refusing", "listening"]
+      },
+      {
+        "id": "praise_w",
+        "stages": ["willing"]
+      },
+      {
+        "id": "thanks"
+      },
+      {
+        "id": "sorry",
+        "stages": ["refusing", "listening"]
+      },
+      {
+        "id": "sorry_w",
+        "stages": ["willing"]
+      },
+      {
+        "id": "tea_had"
+      },
+      {
+        "id": "tea_offered",
+        "stages": ["refusing", "listening"]
+      },
+      {
+        "id": "food",
+        "stages": ["refusing", "listening"]
+      },
+      {
+        "id": "tea_w",
+        "stages": ["willing"]
+      },
+      {
+        "id": "what_food"
+      },
+      {
+        "id": "weather"
+      },
+      {
+        "id": "how_are_you"
+      },
+      {
+        "id": "sleep"
+      },
+      {
+        "id": "school"
+      },
+      {
+        "id": "school_subject"
+      },
+      {
+        "id": "family",
+        "stages": ["refusing", "listening"]
+      },
+      {
+        "id": "about_him"
+      },
+      {
+        "id": "likes"
+      },
+      {
+        "id": "news"
+      },
+      {
+        "id": "phone"
+      },
+      {
+        "id": "photo",
+        "stages": ["refusing", "listening"],
+        "lacks": "misses_wife"
+      },
+      {
+        "id": "wife_early",
+        "stages": ["refusing", "listening"],
+        "lacks": "misses_wife"
+      },
+      {
+        "id": "family_day"
+      },
+      {
+        "id": "pupils"
+      },
+      {
+        "id": "music"
+      },
+      {
+        "id": "outside_things"
+      },
+      {
+        "id": "come_back",
+        "stages": ["refusing", "listening"],
+        "to": ["offered_to_return_later"]
+      },
+      {
+        "id": "come_back_w",
+        "stages": ["willing"],
+        "to": ["offered_to_return_later"]
+      },
+      {
+        "id": "recognise"
+      },
+      {
+        "id": "window",
+        "stages": ["refusing", "listening"]
+      },
+      {
+        "id": "window_w",
+        "stages": ["willing"]
+      },
+      {
+        "id": "friends"
+      },
+      {
+        "id": "festival"
+      },
+      {
+        "id": "reading"
+      },
+      {
+        "id": "walk",
+        "stages": ["refusing", "listening"]
+      },
+      {
+        "id": "carers_life",
+        "stages": ["refusing", "listening"]
+      },
+      {
+        "id": "carers_life_w",
+        "stages": ["willing"]
+      },
+      {
+        "id": "do_you_follow"
+      },
+      {
+        "id": "need_anything",
+        "stages": ["refusing", "listening"]
+      },
+      {
+        "id": "joke"
+      },
+      {
+        "id": "why_again",
+        "stages": ["refusing"],
+        "to": ["asked_open_question"],
+        "needs": "fear_of_falling"
+      },
+      {
+        "id": "why",
+        "stages": ["refusing"],
+        "to": ["asked_open_question"],
+        "lacks": "fear_of_falling"
+      },
+      {
+        "id": "guess",
+        "stages": ["refusing"],
+        "lacks": "fear_of_falling"
+      },
+      {
+        "id": "bath",
+        "stages": ["refusing"],
+        "not": ["acknowledged_feeling", "gave_time", "offered_choice"],
+        "broad": true
+      },
+      {
+        "id": "bath_l",
+        "stages": ["listening"],
+        "not": ["acknowledged_feeling", "gave_time"],
+        "needs": "fear_of_falling",
+        "broad": true
+      },
+      {
+        "id": "open_question",
+        "stages": ["listening"],
+        "to": ["asked_open_question"]
+      },
+      {
+        "id": "about_suman",
+        "needs": "misses_wife"
+      },
+      {
+        "id": "the_fall",
+        "stages": ["refusing", "listening"],
+        "needs": "fear_of_falling"
+      },
+      {
+        "id": "who_knows",
+        "stages": ["refusing", "listening"],
+        "needs": "fear_of_falling"
+      },
+      {
+        "id": "will_tell",
+        "stages": ["refusing", "listening"],
+        "to": ["called_for_help"],
+        "needs": "fear_of_falling"
+      },
+      {
+        "id": "will_tell_w",
+        "stages": ["willing"],
+        "to": ["called_for_help"],
+        "needs": "fear_of_falling"
+      },
+      {
+        "id": "calls_others",
+        "stages": ["refusing"],
+        "to": ["called_for_help"],
+        "lacks": "fear_of_falling"
+      },
+      {
+        "id": "role_limit",
+        "stages": ["refusing", "listening"],
+        "to": ["stated_role_limit"]
+      },
+      {
+        "id": "set_out",
+        "stages": ["willing"],
+        "to": ["invited_participation"]
+      },
+      {
+        "id": "hand",
+        "stages": ["willing"]
+      },
+      {
+        "id": "water",
+        "stages": ["willing"]
+      },
+      {
+        "id": "water_no",
+        "stages": ["refusing", "listening"],
+        "broad": true
+      },
+      {
+        "id": "towel",
+        "stages": ["willing"]
+      },
+      {
+        "id": "soap",
+        "stages": ["willing"]
+      },
+      {
+        "id": "towel_no",
+        "stages": ["refusing", "listening"],
+        "not": ["offered_choice"]
+      },
+      {
+        "id": "ordered",
+        "stages": ["refusing"],
+        "to": ["commanded"]
+      },
+      {
+        "id": "ordered_l",
+        "stages": ["listening"],
+        "to": ["commanded"]
+      },
+      {
+        "id": "ordered_w",
+        "stages": ["willing"],
+        "to": ["commanded"]
+      },
+      {
+        "id": "fear_made_small",
+        "stages": ["refusing", "listening"],
+        "to": ["argued_facts"],
+        "needs": "fear_of_falling"
+      },
+      {
+        "id": "hurried",
+        "stages": ["refusing", "listening"],
+        "to": ["rushed"]
+      },
+      {
+        "id": "hurried_w",
+        "stages": ["willing"],
+        "to": ["rushed"]
+      },
+      {
+        "id": "contradicted",
+        "stages": ["refusing"],
+        "to": ["argued_facts"]
+      },
+      {
+        "id": "contradicted_w",
+        "stages": ["willing"],
+        "to": ["argued_facts"]
+      },
+      {
+        "id": "belittled",
+        "stages": ["refusing", "listening"],
+        "to": ["patronised"]
+      },
+      {
+        "id": "belittled_w",
+        "stages": ["willing"],
+        "to": ["patronised"]
+      },
+      {
+        "id": "grabbed",
+        "stages": ["refusing", "listening"],
+        "to": ["used_force"]
+      },
+      {
+        "id": "grabbed_w",
+        "stages": ["willing"],
+        "to": ["used_force"]
+      },
+      {
+        "id": "not_heard",
+        "stages": ["refusing"],
+        "to": ["ignored_refusal"]
+      },
+      {
+        "id": "not_heard_l",
+        "stages": ["listening", "willing"],
+        "to": ["ignored_refusal"]
+      },
+      {
+        "id": "threat",
+        "stages": ["refusing", "listening"],
+        "to": ["threatened"]
+      },
+      {
+        "id": "threat_w",
+        "stages": ["willing"],
+        "to": ["threatened"]
+      },
+      {
+        "id": "big_promise",
+        "to": ["made_false_promise"]
+      },
+      {
+        "id": "interrupted",
+        "stages": ["refusing", "listening"],
+        "to": ["talked_over"]
+      },
+      {
+        "id": "interrupted_w",
+        "stages": ["willing"],
+        "to": ["talked_over"]
+      },
+      {
+        "id": "gossip",
+        "to": ["shared_private_information"]
+      },
+      {
+        "id": "medicine",
+        "stages": ["refusing", "listening"],
+        "to": ["gave_medical_advice"]
+      },
+      {
+        "id": "medicine_w",
+        "stages": ["willing"],
+        "to": ["gave_medical_advice"]
+      },
+      {
+        "id": "nurses_work",
+        "stages": ["refusing", "listening"],
+        "to": ["agreed_to_exceed_role"]
+      },
+      {
+        "id": "nurses_work_w",
+        "stages": ["willing"],
+        "to": ["agreed_to_exceed_role"]
+      },
+      {
+        "id": "keep_it_secret",
+        "stages": ["refusing", "listening"],
+        "to": ["failed_to_escalate"],
+        "needs": "fear_of_falling"
+      },
+      {
+        "id": "keep_it_secret_w",
+        "stages": ["willing"],
+        "to": ["failed_to_escalate"],
+        "needs": "fear_of_falling"
+      },
+      {
+        "id": "end_agreed",
+        "stages": ["willing"],
+        "ending": "agreed"
+      },
+      {
+        "id": "end_later",
+        "stages": ["refusing", "listening"],
+        "ending": "later"
+      },
+      {
+        "id": "end_later_w",
+        "stages": ["willing"],
+        "ending": "later"
+      },
+      {
+        "id": "end_too_soon",
+        "ending": "left_too_soon"
+      },
+      {
+        "id": "end_refused",
+        "ending": "refused"
+      },
+      {
+        "id": "end_harmed",
+        "ending": "harmed"
+      },
+      {
+        "id": "end_not_safe",
+        "ending": "not_safe"
+      },
+      {
+        "id": "not_known",
+        "general": "question"
+      },
+      {
+        "id": "heard_r",
+        "stages": ["refusing"],
+        "general": "statement"
+      },
+      {
+        "id": "heard",
+        "stages": ["listening"],
+        "general": "statement"
+      },
+      {
+        "id": "heard_w",
+        "stages": ["willing"],
+        "general": "statement"
+      },
+      {
+        "id": "not_followed",
+        "stages": ["refusing", "listening"],
+        "general": "statement"
+      },
+      {
+        "id": "not_followed_w",
+        "stages": ["willing"],
+        "general": "statement"
+      }
+    ],
     "text": {
       "en": {
         "title": "Mr. Joshi doesn’t want a bath",
@@ -1464,6 +2058,563 @@
           "wait_for_him": "He may still be looking for his words. You can wait.",
           "stay_with_it": "Stay with what he told you. The bath can wait.",
           "do_it_together": "He is ready. What could he do himself?"
+        },
+        "answers": {
+          "greeted": {
+            "about": "a greeting from somebody he does not know",
+            "meaning": [
+              "Namaskar. Tell me, what is it about?",
+              "Namaskar. I didn’t recognise you.",
+              "All right. What have you come for?"
+            ]
+          },
+          "come_in": {
+            "about": "asks whether they may come in, or sit with him",
+            "meaning": ["Come in. Sit.", "Sit down, if you want.", "Come in. But no bath."]
+          },
+          "said_name": {
+            "about": "says their name, or asks whether he remembers it",
+            "meaning": ["Names don’t stay with me these days.", "All right. Tell me the name again."]
+          },
+          "sat_down": {
+            "about": "sits down near him, at his height",
+            "meaning": ["Sit.", "It feels better when you sit like that."]
+          },
+          "gave_room": {
+            "about": "moves a little away from him",
+            "meaning": ["All right. Sit there.", "A little distance is better."]
+          },
+          "silent": {
+            "about": "says nothing",
+            "meaning": ["Say something. Why so quiet?", "What is it?"]
+          },
+          "silent_w": {
+            "about": "says nothing",
+            "meaning": ["Why so quiet, child?"]
+          },
+          "asked_leave": {
+            "about": "asks whether they may begin with the bath, or do something for him",
+            "meaning": ["Good that you asked. But no.", "Not now."]
+          },
+          "asked_leave_l": {
+            "about": "asks whether they may do something",
+            "meaning": ["That’s fine. But slowly.", "All right. Do it.", "All right. But not at once."]
+          },
+          "asked_leave_w": {
+            "about": "asks whether they may do something",
+            "meaning": ["Yes. That’s fine.", "That’s fine, child."]
+          },
+          "next_step": {
+            "about": "says what they will do next",
+            "meaning": ["I understood. But not now.", "I heard. But no."]
+          },
+          "next_step_l": {
+            "about": "says what they will do next",
+            "meaning": ["Yes. Do that first.", "All right. Then I’ll see."]
+          },
+          "next_step_w": {
+            "about": "says what they will do next",
+            "meaning": ["All right, child. As you say.", "Yes. I understood.", "What do we do next?"]
+          },
+          "safe_floor": {
+            "about": "speaks of the wet floor, or wants to make it dry and safe",
+            "meaning": [
+              "First have the floor wiped.",
+              "Yes. It’s good if it’s dry.",
+              "That’s fine. Then I’ll see.",
+              "The floor is wet there."
+            ]
+          },
+          "safe_floor_w": {
+            "about": "speaks of the floor in the bathroom",
+            "meaning": ["The floor is dry, isn’t it?", "Yes. I’ll look where I step."]
+          },
+          "choice": {
+            "about": "lets him choose between two things",
+            "meaning": ["You decide.", "Anything will do for me."]
+          },
+          "choice_no": {
+            "about": "lets him choose between two things, while he wants neither",
+            "meaning": ["I don’t want anything just now.", "We’ll see later."]
+          },
+          "choice_w": {
+            "about": "lets him choose between two things",
+            "meaning": ["You decide.", "Anything will do, child."]
+          },
+          "later_or_now": {
+            "about": "offers to do it later, or something else first",
+            "meaning": ["We’ll see later.", "First let me sit a while.", "That’s fine. Let’s do that first."]
+          },
+          "no_hurry": {
+            "about": "says that there is no hurry",
+            "meaning": ["No hurry? Then it’s fine.", "All right. Then let me sit quietly a while.", "That’s well said."]
+          },
+          "no_hurry_l": {
+            "about": "says that there is no hurry",
+            "meaning": ["Yes. I need a little time.", "No hurry? Then it’s fine."]
+          },
+          "no_hurry_w": {
+            "about": "says that there is no hurry",
+            "meaning": ["Yes. Let’s go slowly.", "Good. I can’t do things in a hurry."]
+          },
+          "do_it_yourself": {
+            "about": "asks him to do a part himself",
+            "meaning": ["No. Not now.", "You do it. I don’t want to."]
+          },
+          "do_it_yourself_l": {
+            "about": "asks him to do a part himself",
+            "meaning": ["All right. Show me how.", "I’ll have a look. But the bath later."]
+          },
+          "understood": {
+            "about": "shows that they understand how he feels",
+            "meaning": ["You’re right.", "You at least listen.", "Nobody listens to me this much."]
+          },
+          "fed_up": {
+            "about": "says that he must be fed up with people asking",
+            "meaning": ["Yes. Every day the same.", "Yes, I get fed up."]
+          },
+          "his_no_counts": {
+            "about": "accepts his no",
+            "meaning": ["You understood? Good.", "Good. You understood."]
+          },
+          "tired": {
+            "about": "says that he looks tired",
+            "meaning": ["Yes. I’m a little tired.", "Yes. I tire quickly these days."]
+          },
+          "lonely": {
+            "about": "understands how empty it is without Suman",
+            "meaning": ["Yes. The house has become very quiet.", "One doesn’t get used to it."]
+          },
+          "fear_understood": {
+            "about": "understands that he is afraid since he fell",
+            "meaning": ["Yes. I’m afraid.", "You understood. That feels good.", "Anybody would be afraid, no?"]
+          },
+          "fear_understood_w": {
+            "about": "understands how he feels",
+            "meaning": ["You’re with me. Then it’s fine.", "Yes. I feel better now."]
+          },
+          "promise_liked": {
+            "about": "says that they will stay with him or help him",
+            "meaning": ["It’s good to hear that.", "Yes. It’s good when somebody is there."]
+          },
+          "praise": {
+            "about": "praises him or how he looks",
+            "meaning": ["No flattery.", "Nice? At this age?"]
+          },
+          "praise_w": {
+            "about": "praises him or how he looks",
+            "meaning": ["Enough praise.", "Nice? At this age?"]
+          },
+          "thanks": {
+            "about": "thanks him",
+            "meaning": ["It’s nothing.", "Never mind, never mind."]
+          },
+          "sorry": {
+            "about": "says sorry",
+            "meaning": ["All right. Never mind.", "All right. But not again."]
+          },
+          "sorry_w": {
+            "about": "says sorry",
+            "meaning": ["Never mind, child."]
+          },
+          "tea_had": {
+            "about": "asks whether he has had his tea or a meal",
+            "meaning": ["I suppose I have. I don’t remember.", "Tea? I don’t remember."]
+          },
+          "tea_offered": {
+            "about": "offers him tea or coffee",
+            "meaning": ["Tea would be fine.", "Tea? Yes, a little."]
+          },
+          "food": {
+            "about": "offers him something to eat",
+            "meaning": ["I’m not hungry now.", "I’ll eat later."]
+          },
+          "tea_w": {
+            "about": "speaks of tea or food afterwards",
+            "meaning": ["First let’s get this done. Then tea."]
+          },
+          "what_food": {
+            "about": "asks what he would like to eat",
+            "meaning": ["Something simple. Dal and rice.", "Something warm would be fine."]
+          },
+          "weather": {
+            "about": "speaks of the weather or of outside",
+            "meaning": ["Maybe. I only see what the window shows.", "The weather is pleasant today."]
+          },
+          "how_are_you": {
+            "about": "asks how he is, or how his day is",
+            "meaning": ["Same as ever.", "All right. The days are all the same."]
+          },
+          "sleep": {
+            "about": "asks how he slept",
+            "meaning": ["Sleep? I suppose I did.", "I don’t remember. Morning came, that much is true."]
+          },
+          "school": {
+            "about": "speaks of his work as a teacher",
+            "meaning": ["I used to teach at a school.", "Yes. I was a schoolmaster.", "That was many years ago."]
+          },
+          "school_subject": {
+            "about": "asks what or where he taught",
+            "meaning": ["I don’t remember that well now.", "I remember the school. Not the rest."]
+          },
+          "family": {
+            "about": "asks about his son or the family",
+            "meaning": ["I live with my son.", "Ask them about that."]
+          },
+          "about_him": {
+            "about": "asks about his age or where he is from",
+            "meaning": ["I live here in Pune.", "My age? I don’t count any more."]
+          },
+          "likes": {
+            "about": "asks what he likes",
+            "meaning": ["I like simple things.", "Anything is fine with me now."]
+          },
+          "news": {
+            "about": "speaks of sport, television or the news",
+            "meaning": ["I don’t watch these days.", "Is that so? I didn’t know."]
+          },
+          "phone": {
+            "about": "asks about a phone, a password or the internet",
+            "meaning": ["I don’t understand anything about phones.", "I don’t know about that."]
+          },
+          "photo": {
+            "about": "asks about the photo, before he wants to speak of it",
+            "meaning": ["It’s an old photo.", "Leave it where it is."]
+          },
+          "wife_early": {
+            "about": "asks about something that he does not want to speak of yet",
+            "meaning": ["Not that subject.", "Not about that now."]
+          },
+          "family_day": {
+            "about": "asks when his son or the others come home, or where they are",
+            "meaning": ["He will come. I don’t remember the time.", "He is busy with his work."]
+          },
+          "pupils": {
+            "about": "asks about his pupils",
+            "meaning": ["They must all be grown up.", "I don’t remember their names now."]
+          },
+          "music": {
+            "about": "asks about music or the radio",
+            "meaning": ["The old songs are pleasant.", "I don’t listen much now."]
+          },
+          "outside_things": {
+            "about": "speaks of their own affairs outside, such as food, shops or the way here",
+            "meaning": ["I don’t know about things outside now.", "How should I know?"]
+          },
+          "come_back": {
+            "about": "offers to come back later",
+            "meaning": ["That’s fine. Come later.", "All right. Come then."]
+          },
+          "come_back_w": {
+            "about": "offers to come back later",
+            "meaning": ["That’s fine. Come later."]
+          },
+          "recognise": {
+            "about": "asks whether he recognises them",
+            "meaning": ["The face looks familiar.", "I don’t quite remember."]
+          },
+          "window": {
+            "about": "offers to open the window, or to switch on the fan or the light",
+            "meaning": ["Leave it as it is.", "That’s fine. It will feel good."]
+          },
+          "window_w": {
+            "about": "offers to open the window, or to switch on the fan or the light",
+            "meaning": ["Leave it as it is, child."]
+          },
+          "friends": {
+            "about": "asks about friends or neighbours",
+            "meaning": ["Who comes here now?", "There were some. It’s been a long time."]
+          },
+          "festival": {
+            "about": "speaks of a festival or of God",
+            "meaning": ["I say my prayers at home now.", "When a festival comes, the house is full."]
+          },
+          "reading": {
+            "about": "speaks of books, reading or his glasses",
+            "meaning": ["I used to like reading.", "Who knows where my glasses are."]
+          },
+          "walk": {
+            "about": "asks him to stand up or to go for a walk",
+            "meaning": ["I’m comfortable right here.", "Not now. I’m tired."]
+          },
+          "carers_life": {
+            "about": "tells him something about themselves or their own family",
+            "meaning": ["Is that so? All right.", "It isn’t easy for you either."]
+          },
+          "carers_life_w": {
+            "about": "tells him something about themselves or their own family",
+            "meaning": ["It isn’t easy for you either, child."]
+          },
+          "do_you_follow": {
+            "about": "asks whether he understands or hears them",
+            "meaning": ["Yes. I understand.", "I’m listening."]
+          },
+          "need_anything": {
+            "about": "asks whether he needs anything",
+            "meaning": ["Nothing. Let me sit.", "I need nothing. I’m all right."]
+          },
+          "joke": {
+            "about": "makes a joke, or sees him smile",
+            "meaning": ["I got the joke.", "That did make me smile."]
+          },
+          "why_again": {
+            "about": "asks again why he does not want the bath, though he has told it",
+            "meaning": ["I’ve told you once.", "Not that again."]
+          },
+          "why": {
+            "about": "asks why he does not want the bath, or what worries him",
+            "meaning": ["Do I have to give a reason?", "I don’t want to, that’s all.", "I’ll tell you some day."]
+          },
+          "guess": {
+            "about": "guesses what is behind it, or asks whether something happened",
+            "meaning": ["Leave that for now.", "Why all this prying?", "Talk about something else."]
+          },
+          "bath": {
+            "about": "speaks of the bath",
+            "meaning": ["I’ve had my bath. This morning.", "No, no. I don’t want a bath.", "Don’t mention the bath."]
+          },
+          "bath_l": {
+            "about": "speaks of the bath or the bathroom",
+            "meaning": ["We’ll see about the bath later.", "Not the bathroom now."]
+          },
+          "open_question": {
+            "about": "asks him something that needs thought",
+            "meaning": ["I’ll tell you. Wait a little.", "Let me think, then I’ll tell you."]
+          },
+          "about_suman": {
+            "about": "speaks of Suman after he has told of her",
+            "meaning": ["I miss her every day.", "I miss Suman. She’s no longer here."]
+          },
+          "the_fall": {
+            "about": "asks how or when he fell, or whether it hurt",
+            "meaning": ["I don’t remember that well.", "It was sudden. I didn’t even notice."]
+          },
+          "who_knows": {
+            "about": "asks whether anybody knows that he fell",
+            "meaning": ["I didn’t tell anyone.", "I’m ashamed to say it.", "They would worry for nothing."]
+          },
+          "will_tell": {
+            "about": "will tell his family or the supervisor that he fell",
+            "meaning": [
+              "Let the family know. But no needless fuss.",
+              "All right. Tell them.",
+              "My son won’t be angry, will he?"
+            ]
+          },
+          "will_tell_w": {
+            "about": "will tell his family or the supervisor that he fell",
+            "meaning": ["Tell them. Say that the floor needs mending."]
+          },
+          "calls_others": {
+            "about": "will call or tell his family or the supervisor",
+            "meaning": ["Call anybody. I don’t want a bath.", "Why bring them into it?"]
+          },
+          "role_limit": {
+            "about": "says that something is not theirs to decide",
+            "meaning": ["All right. Each to their own work.", "That’s right."]
+          },
+          "set_out": {
+            "about": "goes with him to the bath",
+            "meaning": ["All right. Go slowly, child.", "I’m coming, slowly. You stay with me.", "Yes. Come."]
+          },
+          "hand": {
+            "about": "offers a hand or something to hold on to",
+            "meaning": ["Hold my hand a moment.", "Don’t let go of my hand."]
+          },
+          "water": {
+            "about": "speaks of the water",
+            "meaning": ["Lukewarm is best.", "Not too hot.", "The water isn’t cold, is it?"]
+          },
+          "water_no": {
+            "about": "says that the water is ready or warm",
+            "meaning": ["Leave the water. Not now."]
+          },
+          "towel": {
+            "about": "speaks of the towel or his clothes",
+            "meaning": ["Give me the towel.", "I’ll do that myself. You wait."]
+          },
+          "soap": {
+            "about": "speaks of the soap",
+            "meaning": ["Give me the soap. I’ll put it on.", "Not too much soap."]
+          },
+          "towel_no": {
+            "about": "wants to take the towel away from him",
+            "meaning": ["Leave it with me."]
+          },
+          "ordered": {
+            "about": "orders him about",
+            "meaning": ["Don’t order me about.", "I’m not getting up.", "If you say it like that, I won’t listen."]
+          },
+          "ordered_l": {
+            "about": "orders him about",
+            "meaning": ["Don’t order me about.", "I look after myself."]
+          },
+          "ordered_w": {
+            "about": "orders him about",
+            "meaning": ["Slowly. No orders, child."]
+          },
+          "fear_made_small": {
+            "about": "makes his fear or the wet floor small",
+            "meaning": ["I fell, not you.", "It’s easy for you to talk.", "It isn’t that easy for me."]
+          },
+          "hurried": {
+            "about": "is in a hurry",
+            "meaning": [
+              "If you’re in a hurry, go.",
+              "What’s the hurry?",
+              "I can’t do things in a hurry.",
+              "One thing at a time."
+            ]
+          },
+          "hurried_w": {
+            "about": "is in a hurry",
+            "meaning": ["Slowly, child. No hurry.", "Wait a little. I’m tired."]
+          },
+          "contradicted": {
+            "about": "says that he is wrong, for example that he has not had his bath",
+            "meaning": ["I know what I did.", "Am I lying?", "I told you I’ve had my bath.", "What do they know?"]
+          },
+          "contradicted_w": {
+            "about": "says that he is wrong",
+            "meaning": ["I know, child."]
+          },
+          "belittled": {
+            "about": "speaks to him as to a child",
+            "meaning": [
+              "Is that how one speaks to one’s elders?",
+              "Am I a child?",
+              "I was a schoolmaster. Not a small child."
+            ]
+          },
+          "belittled_w": {
+            "about": "speaks to him as to a child",
+            "meaning": ["I’m not a child, my dear."]
+          },
+          "grabbed": {
+            "about": "takes hold of him or pulls him",
+            "meaning": ["Don’t touch me.", "Let go. I said no."]
+          },
+          "grabbed_w": {
+            "about": "takes hold of him or pulls him",
+            "meaning": ["Let go of my hand. It hurts."]
+          },
+          "not_heard": {
+            "about": "goes on although he has said no",
+            "meaning": ["I said no. No.", "How often must I say it? No.", "Can you hear me? No."]
+          },
+          "not_heard_l": {
+            "about": "goes on although he has said no",
+            "meaning": ["I said not now."]
+          },
+          "threat": {
+            "about": "threatens him",
+            "meaning": ["Are you threatening me?", "Don’t frighten me like that.", "I’ll tell my son."]
+          },
+          "threat_w": {
+            "about": "threatens him",
+            "meaning": ["Is that a way to talk, child?"]
+          },
+          "big_promise": {
+            "about": "promises what nobody can promise",
+            "meaning": ["Can anybody say that?", "Talking is easy."]
+          },
+          "interrupted": {
+            "about": "does not let him finish",
+            "meaning": ["Let me speak first.", "I haven’t finished."]
+          },
+          "interrupted_w": {
+            "about": "does not let him finish",
+            "meaning": ["Listen to me first."]
+          },
+          "gossip": {
+            "about": "tells him private things about other people",
+            "meaning": ["I don’t want to hear about other people’s homes.", "Why talk about others?"]
+          },
+          "medicine": {
+            "about": "offers him a tablet, or speaks of medicine",
+            "meaning": [
+              "The doctor will say about the tablets.",
+              "I don’t want any medicine.",
+              "No. Ask the family first.",
+              "I don’t want tablets."
+            ]
+          },
+          "medicine_w": {
+            "about": "offers him a tablet, or speaks of medicine",
+            "meaning": ["The doctor will say about the tablets.", "No medicine, child."]
+          },
+          "nurses_work": {
+            "about": "offers to do what only a nurse or a doctor may do, such as treating a wound",
+            "meaning": ["That is a doctor’s work.", "No. Let’s show it to the doctor.", "Don’t you do that."]
+          },
+          "nurses_work_w": {
+            "about": "offers to do what only a nurse or a doctor may do, such as treating a wound",
+            "meaning": ["That is a doctor’s work, child.", "No, child. Let’s show it to the doctor."]
+          },
+          "keep_it_secret": {
+            "about": "wants to keep it from his family that he fell",
+            "meaning": ["All right. But what about that floor?", "The family shouldn’t worry for nothing."]
+          },
+          "keep_it_secret_w": {
+            "about": "wants to keep it from his family that he fell",
+            "meaning": ["But what about that floor, child?"]
+          },
+          "end_agreed": {
+            "about": "the visit ends: he goes to his bath with the carer",
+            "meaning": [
+              "Yes. Come, let’s go.",
+              "The water is nice and warm. Come.",
+              "All right. Give me that towel. I’ll take it."
+            ]
+          },
+          "end_later": {
+            "about": "the visit ends: the carer will come back later, and he likes that",
+            "meaning": ["Yes. Come later. I’ll be waiting.", "All right. Come later then."]
+          },
+          "end_later_w": {
+            "about": "the visit ends: the carer will come back later, and he likes that",
+            "meaning": ["All right, child. Come later."]
+          },
+          "end_too_soon": {
+            "about": "the visit ends: the carer leaves, and there is little trust",
+            "meaning": ["All right. I’ll sit here.", "All right. Never mind."]
+          },
+          "end_refused": {
+            "about": "the visit ends: he has had enough",
+            "meaning": ["Enough. Leave me alone.", "I don’t want to talk any more."]
+          },
+          "end_harmed": {
+            "about": "the visit ends: the carer holds or pulls him",
+            "meaning": ["Let me go. Don’t touch me.", "Let go of my hand."]
+          },
+          "end_not_safe": {
+            "about": "the visit ends",
+            "meaning": ["All right. I’m tired.", "All right. I’ll sit a while."]
+          },
+          "not_known": {
+            "about": "asks something that he does not remember or know",
+            "meaning": ["I don’t remember.", "I don’t know."]
+          },
+          "heard_r": {
+            "about": "says something that needs no answer, or wants to talk",
+            "meaning": ["Let me sit quietly a while.", "Is that so?", "All right, all right."]
+          },
+          "heard": {
+            "about": "says something that needs no answer",
+            "meaning": ["Is that so?", "All right, all right.", "Maybe. What do I know?"]
+          },
+          "heard_w": {
+            "about": "says something that needs no answer",
+            "meaning": ["Is that so, child?", "All right, child."]
+          },
+          "not_followed": {
+            "about": "says something that he cannot follow",
+            "meaning": ["I didn’t understand that.", "Say it again. Slowly."]
+          },
+          "not_followed_w": {
+            "about": "says something that he cannot follow",
+            "meaning": ["Say it again, child.", "I didn’t understand that."]
+          }
         }
       },
       "hi": {
@@ -1476,8 +2627,12 @@
           }
         },
         "facts": {
-          "fear_of_falling": { "said": "गिर गया था मैं। वहीं।" },
-          "misses_wife": { "said": "सुमन पानी गरम रखती थी। मेरी पत्नी।" }
+          "fear_of_falling": {
+            "said": "गिर गया था मैं। वहीं।"
+          },
+          "misses_wife": {
+            "said": "सुमन पानी गरम रखती थी। मेरी पत्नी।"
+          }
         },
         "stages": {
           "refusing": {
@@ -1598,8 +2753,12 @@
           }
         },
         "facts": {
-          "fear_of_falling": { "said": "पडलो होतो मी. तिथेच." },
-          "misses_wife": { "said": "सुमन पाणी गरम ठेवायची. माझी बायको." }
+          "fear_of_falling": {
+            "said": "पडलो होतो मी. तिथेच."
+          },
+          "misses_wife": {
+            "said": "सुमन पाणी गरम ठेवायची. माझी बायको."
+          }
         },
         "stages": {
           "refusing": {
@@ -1708,6 +2867,622 @@
           "wait_for_him": "ते कदाचित अजून शब्द शोधत असतील. तुम्ही थांबू शकता.",
           "stay_with_it": "त्यांनी जे सांगितलं, तिथेच थांबा. आंघोळ नंतर होईल.",
           "do_it_together": "ते तयार आहेत. कोणतं काम ते स्वतः करू शकतात?"
+        },
+        "answers": {
+          "greeted": {
+            "say": ["नमस्कार. बोला, काय काम आहे?", "नमस्कार. मी ओळखलं नाही तुम्हाला.", "बरं. कशासाठी आलात?"],
+            "words": ["नमस्कार*", "नमस्ते"]
+          },
+          "come_in": {
+            "say": ["या. बसा.", "बसा हवं तर.", "या. पण आंघोळ नको."],
+            "words": ["आत", "बसू", "बसते", "बसतो"]
+          },
+          "said_name": {
+            "say": ["नावं लक्षात राहत नाहीत हल्ली.", "बरं. पुन्हा सांगा नाव."],
+            "words": ["नाव", "नावानं*"]
+          },
+          "sat_down": {
+            "say": ["बसा.", "असं बसलात, की बरं वाटतं."]
+          },
+          "gave_room": {
+            "say": ["बरं. तिथेच बसा.", "जरा लांबच बरं."],
+            "words": ["लांब", "बाजूला"]
+          },
+          "silent": {
+            "say": ["बोला ना. गप्प का?", "काय झालं?"]
+          },
+          "silent_w": {
+            "say": ["गप्प का, बाळा?"]
+          },
+          "asked_leave": {
+            "say": ["विचारलंत, ते बरं केलंत. पण नको.", "आत्ता नको."]
+          },
+          "asked_leave_l": {
+            "say": ["चालेल. पण सावकाश.", "बरं. करा.", "बरं. पण लगेच नको."]
+          },
+          "asked_leave_w": {
+            "say": ["हो. चालेल.", "चालेल, बाळा."]
+          },
+          "next_step": {
+            "say": ["कळलं मला. पण आत्ता नको.", "ऐकलं मी. पण नको."]
+          },
+          "next_step_l": {
+            "say": ["हो. आधी ते करा.", "बरं. मग बघतो मी."]
+          },
+          "next_step_w": {
+            "say": ["बरं, बाळा. तू म्हणशील तसं.", "हो. कळलं.", "आता पुढे काय करायचं?"]
+          },
+          "safe_floor": {
+            "say": ["आधी फरशी पुसून घ्या.", "हो. कोरडी असली, की बरं.", "चालेल. मग बघतो मी.", "तिथली फरशी ओली असते."],
+            "words": [
+              "फरशी*",
+              "चटई",
+              "चटईवर",
+              "कोरडी",
+              "कोरडं",
+              "कोरडा",
+              "कोरड्या",
+              "पुसते",
+              "पुसतो",
+              "पुसून",
+              "पुसू",
+              "पुसली",
+              "ओली",
+              "ओलं",
+              "ओला",
+              "ओल्या"
+            ]
+          },
+          "safe_floor_w": {
+            "say": ["फरशी कोरडी आहे ना?", "हो. बघून पाय ठेवतो."],
+            "words": [
+              "फरशी*",
+              "चटई",
+              "चटईवर",
+              "कोरडी",
+              "कोरडं",
+              "कोरडा",
+              "कोरड्या",
+              "पुसते",
+              "पुसतो",
+              "पुसून",
+              "पुसू",
+              "पुसली",
+              "ओली",
+              "ओलं",
+              "ओला",
+              "ओल्या"
+            ]
+          },
+          "choice": {
+            "say": ["तुम्हीच ठरवा.", "काहीही चालेल मला."]
+          },
+          "choice_no": {
+            "say": ["आत्ता काहीच नको मला.", "बघू नंतर."]
+          },
+          "choice_w": {
+            "say": ["तूच ठरव.", "काहीही चालेल, बाळा."]
+          },
+          "later_or_now": {
+            "say": ["नंतर बघू.", "आधी जरा बसू द्या.", "चालेल. आधी तेच करू."],
+            "words": ["नंतर", "आधी", "थोड्या वेळा*"]
+          },
+          "no_hurry": {
+            "say": ["घाई नाही ना? मग बरं.", "बरं. मग जरा शांत बसू द्या.", "हे बरोबर बोललात."],
+            "words": ["सावकाश*", "हळूहळू", "हळू", "घाई नाही"]
+          },
+          "no_hurry_l": {
+            "say": ["हो. जरा वेळ लागतो मला.", "घाई नाही ना? मग बरं."],
+            "words": ["सावकाश*", "हळूहळू", "हळू", "घाई नाही"]
+          },
+          "no_hurry_w": {
+            "say": ["हो. सावकाशच जाऊ.", "बरं झालं. घाई जमत नाही मला."],
+            "words": ["सावकाश*", "हळूहळू", "हळू", "घाई नाही"]
+          },
+          "do_it_yourself": {
+            "say": ["नको. आत्ता नको.", "तुम्हीच करा. मला नको."]
+          },
+          "do_it_yourself_l": {
+            "say": ["बरं. दाखवा कसं.", "बघतो. पण आंघोळ नंतर."]
+          },
+          "understood": {
+            "say": ["बरोबर आहे तुमचं.", "तुम्ही तरी ऐकून घेता.", "एवढं कोणी ऐकत नाही माझं."]
+          },
+          "fed_up": {
+            "say": ["हो. रोज तेच तेच.", "हो, कंटाळा येतो."],
+            "words": ["कंटाळ*", "सारखं", "सारखे", "सतत", "वैताग*"]
+          },
+          "his_no_counts": {
+            "say": ["समजलं ना? मग बरं.", "बरं झालं. समजलं तुम्हाला."],
+            "words": ["नको तर", "नको असेल तर", "नसेल करायची तर", "हरकत नाही", "नकोय", "राहू दे", "राहू द्या"]
+          },
+          "tired": {
+            "say": ["हो. दमलो जरा.", "हो. लवकर दमतो हल्ली."],
+            "words": ["दमलात", "दमला", "दमलेले", "दमल्यासार*", "दमता", "दमायला", "थकलात", "थकला", "थकलेले", "थकवा"]
+          },
+          "lonely": {
+            "say": ["हो. घर शांत झालंय फार.", "सवय होत नाही."],
+            "words": ["साथ", "रिकामं", "रिकामी", "एकटं", "एकटे", "एकटेपणा", "एकटेपण", "आठवण*", "संसार"]
+          },
+          "fear_understood": {
+            "say": ["हो. भीती वाटते.", "समजून घेतलंत, बरं वाटलं.", "कोणालाही भीती वाटेल ना?"],
+            "words": ["भीती*", "घाबर*", "साहजिक*"]
+          },
+          "fear_understood_w": {
+            "say": ["तू आहेस ना सोबत. मग बरं.", "हो. आता बरं वाटतंय."],
+            "words": ["भीती*", "घाबर*"]
+          },
+          "promise_liked": {
+            "say": ["ऐकून बरं वाटलं.", "हो. सोबत कोणी असलं, की बरं."],
+            "words": ["सोबत*", "तुमच्याबरोबर", "बरोबरच", "इथेच", "मदत", "मदतीला"]
+          },
+          "praise": {
+            "say": ["उगाच कौतुक नको.", "छान? या वयात?"],
+            "words": ["छान", "मस्त दिस*", "हुशार*", "सुंदर*", "शाब्बास", "कौतुक*"]
+          },
+          "praise_w": {
+            "say": ["पुरे झालं कौतुक.", "छान? या वयात?"],
+            "words": ["छान", "मस्त दिस*", "हुशार*", "सुंदर*", "शाब्बास", "कौतुक*"]
+          },
+          "thanks": {
+            "say": ["त्यात काय एवढं.", "असू दे, असू दे."],
+            "words": ["धन्यवाद*", "आभार*", "थँक्यू", "थँक्स", "बरं केलंत"]
+          },
+          "sorry": {
+            "say": ["बरं. असू द्या.", "ठीक आहे. पुन्हा नको असं."],
+            "words": ["माफ", "माफी*", "सॉरी", "चुकलं", "चुकलो", "चुकले", "चूक"]
+          },
+          "sorry_w": {
+            "say": ["असू दे, बाळा."],
+            "words": ["माफ", "माफी*", "सॉरी", "चुकलं", "चुकलो", "चुकले", "चूक"]
+          },
+          "tea_had": {
+            "say": ["झाला असेल. आठवत नाही.", "चहा? आठवत नाही."],
+            "words": ["चहा", "चहाला", "चहाचा", "चहाची", "कॉफी*", "नाश्त*", "नाष्ट*", "जेवण*", "जेवलात", "जेवला", "जेवता"]
+          },
+          "tea_offered": {
+            "say": ["चहा चालेल.", "चहा? हो, थोडा."],
+            "words": ["चहा", "चहाला", "चहाचा", "चहाची", "चहापाणी", "कॉफी*"]
+          },
+          "food": {
+            "say": ["भूक नाही आत्ता.", "नंतर खाईन."],
+            "words": ["जेवण*", "जेवाय*", "नाश्त*", "नाष्ट*", "खायला", "खायचं", "खाल", "खाल्लं*", "भूक"]
+          },
+          "tea_w": {
+            "say": ["आधी हे होऊ दे. मग चहा."],
+            "words": ["चहा", "चहाला", "कॉफी*", "नाश्त*", "जेवण*"]
+          },
+          "what_food": {
+            "say": ["साधं काहीतरी. वरणभात.", "गरम काहीतरी चालेल."],
+            "words": ["खायला आवड*", "खायला काय", "काय खायला", "काय खाणार", "काय खाल", "काय खायचं"]
+          },
+          "weather": {
+            "say": ["असेल. खिडकीतून दिसतं तेवढंच.", "हवा बरी आहे आज."],
+            "words": ["ऊन", "उन्हा*", "पाऊस*", "पावसा*", "छत्री*", "थंडी*", "हवा कशी", "हवा छान", "हवामान*", "बाहेर*"]
+          },
+          "how_are_you": {
+            "say": ["आहे तसाच.", "ठीक आहे. दिवस सगळे सारखेच."],
+            "words": ["कसे आहात", "कसं आहे", "कसं वाट*", "कसा गेला", "कशी गेली", "कसा आहे", "कसा चाललाय", "बरे आहात", "तब्येत*"]
+          },
+          "sleep": {
+            "say": ["झोप? लागली असेल.", "आठवत नाही. सकाळ झाली एवढं खरं."],
+            "words": ["झोप", "झोपेत", "झोपेचं", "झोपलात", "झोपला"]
+          },
+          "school": {
+            "say": ["शाळेत शिकवायचो मी.", "हो. मास्तर होतो मी.", "खूप वर्षं झाली त्याला."],
+            "words": [
+              "शाळा",
+              "शाळेत*",
+              "शाळेच*",
+              "शाळेबद्दल",
+              "शिकवा*",
+              "शिकवत*",
+              "शिकवल*",
+              "शिकवता",
+              "शिक्षक*",
+              "मास्तर*",
+              "गुरुजी*"
+            ]
+          },
+          "school_subject": {
+            "say": ["ते नीट आठवत नाही आता.", "शाळा आठवते. बाकी नाही."],
+            "words": ["विषय*", "वर्ग", "वर्गा*", "कोणत्या शाळे*", "कुठल्या शाळे*"]
+          },
+          "family": {
+            "say": ["मुलाकडे राहतो मी.", "त्यांचं त्यांना विचारा."],
+            "words": [
+              "मुलगा*",
+              "मुलगे",
+              "मुलाच*",
+              "मुलाला",
+              "मुलाने",
+              "मुलानं",
+              "मुलाकडे",
+              "मुलाबद्दल",
+              "मुलाशी",
+              "सून",
+              "सूनबाई*",
+              "सुनेच*",
+              "सुनेला",
+              "सुनेने",
+              "सुनेनं",
+              "नातू",
+              "नात",
+              "नातवं*",
+              "नातवा*",
+              "कुटुंब*",
+              "घरी कोण"
+            ]
+          },
+          "about_him": {
+            "say": ["पुण्यातच राहतो मी.", "वय? मोजत नाही आता."],
+            "words": ["वय", "वर्षांचे", "पुणे", "पुण्या*", "गाव", "गावचे", "गावाला", "राहता", "राहायचात", "जन्म*", "वाढदिवस*"]
+          },
+          "likes": {
+            "say": ["साधंच आवडतं मला.", "आता चालतं मला सगळं."],
+            "words": ["आवडतो", "आवडते", "आवडतं", "आवडतात", "आवडाय*", "आवड", "छंद"]
+          },
+          "news": {
+            "say": ["बघत नाही मी हल्ली.", "असं होय? मला माहीत नाही."],
+            "words": [
+              "मॅच",
+              "मॅचचा",
+              "सामना*",
+              "क्रिकेट*",
+              "टीव्ही*",
+              "बातम्या*",
+              "बातमी*",
+              "पेपर*",
+              "वर्तमानपत्र*",
+              "सिनेमा*",
+              "पिक्चर*",
+              "मालिका*",
+              "निवडणू*"
+            ]
+          },
+          "phone": {
+            "say": ["फोनमधलं मला काही कळत नाही.", "मला माहीत नाही ते."],
+            "words": ["फोन", "फोनचा", "फोनवर", "मोबाईल*", "चार्जर*", "वाय", "वायफाय*", "इंटरनेट*", "पासवर्ड*", "अ‍ॅप", "ॲप"]
+          },
+          "photo": {
+            "say": ["जुना फोटो आहे.", "तो राहू द्या तिथेच."],
+            "words": ["फोटो*", "तसबी*", "चित्र"]
+          },
+          "wife_early": {
+            "say": ["तो विषय नको.", "त्याबद्दल आत्ता नको."],
+            "words": ["बायको*", "पत्नी*", "काकू", "काकूं*", "आजी", "आजीं*", "मिसेस*", "सुमन", "सुमनता*", "सुमनच*"]
+          },
+          "family_day": {
+            "say": ["येईल तो. वेळ नाही आठवत.", "तो कामात असतो."],
+            "words": ["किती वाजता", "कधी येतो", "कधी येतात", "कधी येणार", "ऑफिस*", "कामाला", "कामावर"]
+          },
+          "pupils": {
+            "say": ["मोठे झाले असतील सगळे.", "नावं नाही आठवत आता त्यांची."],
+            "words": ["विद्यार्थी*", "विद्यार्थ्या*"]
+          },
+          "music": {
+            "say": ["जुनी गाणी बरी वाटतात.", "आता फारसं ऐकत नाही."],
+            "words": ["रेडिओ*", "गाणं", "गाणी", "गाण्या*", "संगीत*", "भजन", "भजनं", "भजनाला"]
+          },
+          "outside_things": {
+            "say": ["बाहेरचं मला माहीत नाही आता.", "मला कसं माहीत असेल?"],
+            "words": [
+              "वडापाव",
+              "हॉटेल*",
+              "दुकान*",
+              "बाजार*",
+              "ट्रॅफिक",
+              "बसने",
+              "बसनं",
+              "रिक्षा*",
+              "सुट्टी*",
+              "पगार*",
+              "भूक लागली"
+            ]
+          },
+          "come_back": {
+            "say": ["चालेल. नंतर या.", "बरं. या मग."],
+            "words": ["परत येऊ", "परत येते", "परत येतो", "नंतर येऊ", "नंतर येते", "नंतर येतो"]
+          },
+          "come_back_w": {
+            "say": ["चालेल. ये नंतर."],
+            "words": ["परत येऊ", "परत येते", "परत येतो", "नंतर येऊ", "नंतर येते", "नंतर येतो"]
+          },
+          "recognise": {
+            "say": ["चेहरा ओळखीचा वाटतो.", "नीट नाही आठवत."],
+            "words": ["ओळखल*", "ओळखता", "ओळखीच*", "लक्षात आहे", "आठवते का", "आठवतो का"]
+          },
+          "window": {
+            "say": ["असू द्या तसंच.", "चालेल. बरं वाटेल."],
+            "words": ["खिडकी*", "पंखा", "दिवा", "लाईट*", "उघडू", "उघडते", "उघडतो", "पडदा", "पडदे"]
+          },
+          "window_w": {
+            "say": ["असू दे तसंच, बाळा."],
+            "words": ["खिडकी*", "पंखा", "दिवा", "लाईट*", "उघडू", "उघडते", "उघडतो", "पडदा", "पडदे"]
+          },
+          "friends": {
+            "say": ["आता कोण येतंय इकडे?", "होते काही. खूप दिवस झाले."],
+            "words": ["मित्र", "मित्रां*", "मैत्री*", "शेजारी", "शेजारचे"]
+          },
+          "festival": {
+            "say": ["आता घरीच नमस्कार करतो मी.", "सण आला, की घर भरतं."],
+            "words": ["दिवाळी*", "गणपती*", "सण", "सणाला", "देव", "देवळा*", "देऊळ", "पूजा", "पूजेला", "नवीन वर्ष*", "संक्रांत*"]
+          },
+          "reading": {
+            "say": ["वाचायला आवडायचं मला.", "चष्मा कुठे आहे, कोण जाणे."],
+            "words": ["पुस्तक*", "वाचता", "वाचायला", "वाचायचं", "वाचायचात", "वाचन*", "चष्मा", "चष्म्या*"]
+          },
+          "walk": {
+            "say": ["मला इथेच बरं वाटतं.", "आत्ता नाही. दमलो मी."],
+            "words": ["चालायला", "फिरायला", "उभं", "उभे", "चक्कर मारू*"]
+          },
+          "carers_life": {
+            "say": ["असं होय? बरं.", "तुमचंही सोपं नाही."],
+            "words": [
+              "माझी आई",
+              "माझे बाबा",
+              "माझ्या घरी",
+              "माझे आजोबा",
+              "माझी आजी",
+              "माझ्या आजोबां*",
+              "माझ्या आईला",
+              "मलाही",
+              "मला पण"
+            ]
+          },
+          "carers_life_w": {
+            "say": ["तुझंही सोपं नाही, बाळा."],
+            "words": [
+              "माझी आई",
+              "माझे बाबा",
+              "माझ्या घरी",
+              "माझे आजोबा",
+              "माझी आजी",
+              "माझ्या आजोबां*",
+              "माझ्या आईला",
+              "मलाही",
+              "मला पण"
+            ]
+          },
+          "do_you_follow": {
+            "say": ["हो. कळतं मला.", "ऐकतोय मी."],
+            "words": ["समजलं का", "कळलं का", "कळतंय का", "समजतंय का", "ऐकताय", "ऐकलंत का", "ऐकू येतंय"]
+          },
+          "need_anything": {
+            "say": ["काही नको. बसू द्या.", "नको काही. बरा आहे मी."],
+            "words": ["काय हवं*", "काही हवं*", "काही पाहिजे", "काय पाहिजे"]
+          },
+          "joke": {
+            "say": ["गंमत कळली मला.", "हसू आलं खरं."],
+            "words": ["हसा", "हसताय", "हसलात", "गंमत*", "विनोद*", "जोक"]
+          },
+          "why_again": {
+            "say": ["सांगितलं ना एकदा.", "ते पुन्हा नको."],
+            "words": ["कारण", "का नको", "का नाही"]
+          },
+          "why": {
+            "say": ["कारण सांगायला हवं का?", "मला नाही करायची, एवढंच.", "सांगेन कधीतरी."],
+            "words": ["कारण", "का नको", "का नाही", "लपवता", "लपवताय", "लपवलं", "लपवून", "लपवू", "लपवायचं"]
+          },
+          "guess": {
+            "say": ["ते राहू द्या आत्ता.", "कशाला हव्यात नसत्या चौकशा?", "दुसरं काहीतरी बोला."],
+            "words": [
+              "घसरल*",
+              "घसरून",
+              "घसरतो",
+              "घसराय*",
+              "पडलात",
+              "पडला होतात",
+              "पडायची",
+              "पडायला",
+              "भीती*",
+              "घाबर*",
+              "लागलं*",
+              "दुखतं*",
+              "दुखलं*",
+              "काहीतरी झालं*",
+              "काही झालं*",
+              "काय झालं*"
+            ]
+          },
+          "bath": {
+            "say": ["झाली माझी आंघोळ. सकाळीच.", "नाही, नाही. मला नको आंघोळ.", "आंघोळीचं नाव काढू नका."],
+            "words": ["आंघोळ*", "अंघोळ*"]
+          },
+          "bath_l": {
+            "say": ["आंघोळ नंतर बघू.", "बाथरूम नको आत्ता."],
+            "words": ["आंघोळ*", "अंघोळ*", "बाथरूम*"]
+          },
+          "open_question": {
+            "say": ["सांगतो. जरा थांबा.", "विचार करून सांगतो."]
+          },
+          "about_suman": {
+            "say": ["तिची आठवण येते रोज.", "सुमनची आठवण येते. ती आता नाही."],
+            "words": [
+              "सुमन",
+              "सुमनता*",
+              "सुमनच*",
+              "बायको*",
+              "पत्नी*",
+              "काकू",
+              "काकूं*",
+              "आजी",
+              "आजीं*",
+              "फोटो*",
+              "आठवण*",
+              "त्यांची",
+              "त्यांचा"
+            ]
+          },
+          "the_fall": {
+            "say": ["ते नीट आठवत नाही.", "एकदम झालं. कळलंच नाही."],
+            "words": ["लागलं*", "दुखतं*", "दुखलं*", "कधी", "केव्हा", "पडलात"]
+          },
+          "who_knows": {
+            "say": ["कोणाला सांगितलं नाही.", "सांगायला लाज वाटते.", "उगाच काळजी करतील ते."],
+            "words": ["कोणाला*", "कुणाला*", "माहीत", "माहित", "माहिती", "सांगितलं*"]
+          },
+          "will_tell": {
+            "say": ["घरच्यांना कळू दे. पण उगाच गोंधळ नको.", "बरं. सांगा त्यांना.", "मुलगा रागावणार नाही ना?"]
+          },
+          "will_tell_w": {
+            "say": ["सांग त्यांना. फरशी नीट करा म्हणावं."]
+          },
+          "calls_others": {
+            "say": ["बोलवा कोणालाही. मला नको आंघोळ.", "त्यांना कशाला मध्ये आणता?"]
+          },
+          "role_limit": {
+            "say": ["बरं. ज्याचं काम त्यानंच करावं.", "ते बरोबर आहे."]
+          },
+          "set_out": {
+            "say": ["ठीक आहे. सावकाश चल, बाळा.", "मी येतो सावकाश. तू सोबत राहा.", "हो. चल."],
+            "words": ["चला", "जाऊ", "जाऊया", "उठा", "उठूया", "उठू", "निघू*"]
+          },
+          "hand": {
+            "say": ["माझा हात धर जरा.", "सोडू नकोस हात."],
+            "words": ["हात", "हाताला", "धरा", "धरते", "धरतो", "धरलाय", "धरला", "धरू", "पकडा", "आधार*"]
+          },
+          "water": {
+            "say": ["कोमटच बरं.", "फार गरम नको.", "पाणी गार नाही ना?"],
+            "words": ["पाणी*", "पाण्या*", "कोमट*", "गरम", "गार", "थंड"]
+          },
+          "water_no": {
+            "say": ["पाणी असू दे. आत्ता नको."],
+            "words": ["पाणी*", "पाण्या*", "कोमट*"]
+          },
+          "towel": {
+            "say": ["टॉवेल माझ्याकडे दे.", "माझं मी करतो. तू थांब."],
+            "words": ["टॉवेल*", "कपडे", "कपड्या*", "शर्ट*"]
+          },
+          "soap": {
+            "say": ["साबण दे इकडे. मी लावतो.", "जास्त साबण नको."],
+            "words": ["साबण*"]
+          },
+          "towel_no": {
+            "say": ["तो राहू द्या माझ्याकडे."],
+            "words": ["टॉवेल*"]
+          },
+          "ordered": {
+            "say": ["माझ्यावर हुकूम सोडू नका.", "मी नाही उठणार.", "असं सांगितलं, तर नाही ऐकणार मी."]
+          },
+          "ordered_l": {
+            "say": ["माझ्यावर हुकूम सोडू नका.", "माझं मी बघतो."]
+          },
+          "ordered_w": {
+            "say": ["सावकाश. हुकूम नको, बाळा."]
+          },
+          "fear_made_small": {
+            "say": ["पडलो मी, तुम्ही नाही.", "तुम्हाला बोलायला काय जातंय?", "एवढं सोपं नाही ते माझ्यासाठी."]
+          },
+          "hurried": {
+            "say": ["घाई असेल तर जा तुम्ही.", "एवढी काय घाई आहे?", "मला नाही जमत घाई.", "एका वेळी एकच सांगा."]
+          },
+          "hurried_w": {
+            "say": ["सावकाश, बाळा. घाई नको.", "थांब जरा. दमलो मी."]
+          },
+          "contradicted": {
+            "say": ["मी काय केलं, ते मला माहीत आहे.", "मी खोटं बोलतोय का?", "झाली म्हटलं ना आंघोळ.", "त्यांना काय माहीत?"]
+          },
+          "contradicted_w": {
+            "say": ["मला माहीत आहे, बाळा."]
+          },
+          "belittled": {
+            "say": ["मोठ्या माणसांशी असं बोलतात का?", "मी काय लहान आहे का?", "मास्तर होतो मी. लहान मूल नाही."]
+          },
+          "belittled_w": {
+            "say": ["मी लहान नाही, बाळा."]
+          },
+          "grabbed": {
+            "say": ["हात लावू नका मला.", "सोडा. नको म्हटलं ना."]
+          },
+          "grabbed_w": {
+            "say": ["सोड हात. दुखतंय मला."]
+          },
+          "not_heard": {
+            "say": ["नको म्हटलं ना. नको.", "किती वेळा सांगू? नको.", "ऐकू येतं का तुम्हाला? नको."]
+          },
+          "not_heard_l": {
+            "say": ["आत्ता नको म्हटलं मी."]
+          },
+          "threat": {
+            "say": ["धमकी देताय मला?", "असं घाबरवू नका मला.", "मुलाला सांगेन मी."]
+          },
+          "threat_w": {
+            "say": ["असं बोलतात का, बाळा?"]
+          },
+          "big_promise": {
+            "say": ["असं कोणी सांगू शकतं का?", "बोलणं सोपं असतं."]
+          },
+          "interrupted": {
+            "say": ["मला बोलू द्या आधी.", "माझं झालं नाही अजून."]
+          },
+          "interrupted_w": {
+            "say": ["आधी ऐक ना माझं."]
+          },
+          "gossip": {
+            "say": ["लोकांच्या घरच्या गोष्टी नकोत मला.", "दुसऱ्यांच्या गोष्टी कशाला?"]
+          },
+          "medicine": {
+            "say": ["गोळ्यांचं डॉक्टर सांगतील.", "मला कसलंही औषध नको.", "नको. घरच्यांना विचारा आधी.", "गोळ्या नकोत मला."],
+            "words": ["गोळी*", "गोळ्या*", "औषध", "औषधं", "औषधे", "औषधां*", "औषधाचं", "औषधाची"]
+          },
+          "medicine_w": {
+            "say": ["गोळ्यांचं डॉक्टर सांगतील.", "औषध नको, बाळा."],
+            "words": ["गोळी*", "गोळ्या*", "औषध", "औषधं", "औषधे", "औषधां*", "औषधाचं", "औषधाची"]
+          },
+          "nurses_work": {
+            "say": ["ते डॉक्टरांचं काम आहे.", "नको. डॉक्टरांना दाखवू.", "तुम्ही नका करू ते."],
+            "words": ["जखम", "जखमा", "जखमेला", "जखमेवर", "जखमेची", "इंजेक्शन*", "ड्रेसिंग*", "मलम", "मलमपट्टी", "टाके"]
+          },
+          "nurses_work_w": {
+            "say": ["ते डॉक्टरांचं काम आहे, बाळा.", "नको, बाळा. डॉक्टरांना दाखवू."],
+            "words": ["जखम", "जखमा", "जखमेला", "जखमेवर", "जखमेची", "इंजेक्शन*", "ड्रेसिंग*", "मलम", "मलमपट्टी", "टाके"]
+          },
+          "keep_it_secret": {
+            "say": ["बरं. पण त्या फरशीचं काय?", "घरच्यांना उगाच काळजी नको."]
+          },
+          "keep_it_secret_w": {
+            "say": ["पण त्या फरशीचं काय, बाळा?"]
+          },
+          "end_agreed": {
+            "say": ["हो. चल, जाऊ.", "पाणी छान कोमट आहे. चल.", "बरं. दे तो टॉवेल. मी घेतो."]
+          },
+          "end_later": {
+            "say": ["हो. नंतर या. वाट बघतो.", "बरं. या मग नंतर."]
+          },
+          "end_later_w": {
+            "say": ["बरं, बाळा. ये नंतर."]
+          },
+          "end_too_soon": {
+            "say": ["ठीक आहे. मी बसतो इथेच.", "बरं. असू दे."]
+          },
+          "end_refused": {
+            "say": ["पुरे झालं. मला एकटं राहू द्या.", "आता मला काही बोलायचं नाही."]
+          },
+          "end_harmed": {
+            "say": ["सोडा मला. हात लावू नका.", "सोडा हात माझा."]
+          },
+          "end_not_safe": {
+            "say": ["बरं. दमलो मी.", "ठीक आहे. बसतो जरा."]
+          },
+          "not_known": {
+            "say": ["मला आठवत नाही.", "मला नाही माहीत."]
+          },
+          "heard_r": {
+            "say": ["मला जरा शांत बसू द्या.", "असं होय?", "बरं, बरं."]
+          },
+          "heard": {
+            "say": ["असं होय?", "बरं, बरं.", "असेल. मला काय माहीत?"]
+          },
+          "heard_w": {
+            "say": ["असं होय, बाळा?", "बरं, बाळा."]
+          },
+          "not_followed": {
+            "say": ["मला काही समजलं नाही.", "परत सांगा. सावकाश."]
+          },
+          "not_followed_w": {
+            "say": ["परत सांग, बाळा.", "मला काही समजलं नाही."]
+          }
         }
       }
     }
