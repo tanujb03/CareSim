@@ -122,6 +122,27 @@ test('the same is not said twice on a visit as long as another line is open', ()
   expect(before.length).toBeGreaterThan(4);
 });
 
+/** As if every word that calls an answer up had been said at once. */
+const EVERYTHING = Object.values(BATH.text.mr?.answers ?? {})
+  .flatMap(({ words = [] }) => words.map((word) => word.replace('*', '')))
+  .join(' ');
+
+test('however much fits, twenty lines are offered and no more', () => {
+  expect(linesOf(at({ ...plain, now: EVERYTHING }))).toHaveLength(20);
+});
+
+test.each([FEAR, WIFE])('INV-01 once %s is told, he no longer evades it', (fact) => {
+  const evasive = (BATH.answers ?? []).filter(({ lacks }) => lacks === fact);
+  expect(evasive.length).toBeGreaterThan(0);
+  const offered = (told: string[]) =>
+    evasive.filter(({ id, to = [] }) => {
+      const now = (BATH.text.mr?.answers?.[id]?.words ?? []).join(' ').replaceAll('*', '');
+      const seen = to.slice(0, 1);
+      return BATH.stages.some(({ id: stage }) => at({ ...plain, stage, told, seen, now }).some((one) => one.id === id));
+    });
+  expect([offered([]), offered([fact])]).toEqual([evasive, []]);
+});
+
 test('a line that may not be said is not offered, and the next one comes', () => {
   const [first, second] = linesOf(at(plain));
   const passes = (line: string) => line !== first;

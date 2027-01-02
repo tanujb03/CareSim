@@ -39,7 +39,14 @@ type Answers = {
 async function visit(
   answers: Answers,
   content: ScenarioContent = BATH,
-  { name = 'Asha Pawar', ...more }: Partial<AttemptDoc> & { name?: string } = {},
+  {
+    name = 'Asha Pawar',
+    centre = 'Shakti Care Centre',
+    ...more
+  }: Partial<AttemptDoc> & {
+    name?: string;
+    centre?: string;
+  } = {},
 ) {
   const [centreId, userId] = [newId(), newId()];
   const version = await saveVersion(db, centreId, { content });
@@ -55,7 +62,7 @@ async function visit(
       person(name, 'SHAKTI-0417', 'trainee', userId),
       person('Vinayak Kulkarni', `v.${centreId}@example.org`, 'trainer'),
     ]);
-  await db.collection<{ _id: string }>('centres').insertOne({ _id: centreId, ...{ name: 'Shakti Care Centre' } });
+  await db.collection<{ _id: string }>('centres').insertOne({ _id: centreId, ...{ name: centre } });
 
   const { settings } = readAiSettings({
     ...{ AI_CHAIN_LISTENER: answers.chain ?? 'groq:one', AI_CHAIN_PATIENT: answers.chain ?? 'groq:one' },
@@ -239,6 +246,49 @@ describe('what leaves for a service', () => {
         expect(requests('picker')).toHaveLength(1);
       },
     );
+    /** One more answer, which the word "टोपी" calls up before all others. */
+    const withHat = (say: string[], how: { needs?: string } = {}): ScenarioContent => {
+      const { mr = {} } = BATH.text;
+      const answers = { ...mr.answers, hat: { say, words: ['टोपी'] } };
+      return {
+        ...{ ...BATH, answers: [{ id: 'hat', ...how }, ...(BATH.answers ?? [])] },
+        text: { ...BATH.text, mr: { ...mr, answers } },
+      };
+    };
+    test('INV-01 a secret comes out by its own sentence, even if a written answer could tell it too', async () => {
+      const content = withHat(['पडलो मी.', 'तिथे पडलो मी.'], { needs: 'fear_of_falling' });
+      const { say, requests } = await visit({ hears: [[['asked_open_question', 'कशामुळे']]], picks: [1] }, content, {
+        language: 'mr',
+        state: stateWithTrust(6),
+      });
+      expect((await say(0, 'टोपी कशामुळे?'))?.text).toBe(content.text.mr?.facts?.fear_of_falling?.said);
+      expect(requests('picker')).toEqual([]);
+    });
+    test('only the first person says them: for anybody else a prepared line answers', async () => {
+      const [first] = BATH.characters;
+      if (!first) throw new Error('Nobody is there');
+      const two = {
+        ...withHat(['टोपी नको.', 'नको ती टोपी.']),
+        characters: [first, { ...first, id: 'son' }],
+        rules: BATH.rules.map((rule) => ({ ...rule, answeredBy: 'son' })),
+      };
+      const words = 'टोपी घालू का?';
+      const hears: Answers['hears'] = [[['asked_permission', 'घालू का']]];
+      const more = { language: 'mr', state: stateWithTrust(3) };
+      const theirs = await visit({ hears, picks: [1] }, two, more);
+      await theirs.say(0, words);
+      expect([theirs.requests('picker'), (await theirs.history())[0]?.reply?.prepared]).toEqual([[], true]);
+      const his = await visit({ hears, picks: [1] }, { ...two, rules: BATH.rules }, more);
+      expect((await his.say(0, words))?.text).toBe('टोपी नको.');
+    });
+    test('the centre’s name in a written line is said, and never leaves for the service', async () => {
+      const content = withHat(['शांतिवन मला नको.', 'नको ते शांतिवन.']);
+      const more = { language: 'mr', state: stateWithTrust(3), centre: 'शांतिवन' };
+      const { say, requests } = await visit({ picks: [2] }, content, more);
+      expect((await say(0, 'टोपी?'))?.text).toBe('नको ते शांतिवन.');
+      expect(requests('picker')).toHaveLength(1);
+      expect(requests('picker')[0]).not.toContain('शांतिवन');
+    });
     test('what comes out is told by its own sentence, and no model hears of it', async () => {
       const { say, requests, history } = await marathi(
         { hears: [[['asked_open_question', 'कशामुळे']]], picks: [1] },

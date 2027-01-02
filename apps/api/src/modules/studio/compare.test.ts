@@ -12,6 +12,7 @@ import { BATH } from '../../test/practice.ts';
 import { testDatabase } from '../../test/server.ts';
 import { saveScenario } from '../../test/studio.ts';
 import { changesBetween } from './compare.ts';
+import { contentsWithoutHiddenFacts } from './hide.ts';
 
 const database = await testDatabase();
 const { db } = database;
@@ -261,4 +262,11 @@ test('what the course asks, and which open scenarios can show it', async () => {
     [],
   );
   expect((await phone.get(`/coverage?frameworkId=${newId()}`)).answer.code).toBe('NOT_FOUND');
+});
+
+test('INV-01 a manager reads no word with “*” that a word of the secret begins with', () => {
+  const words = ['सुमनता*', 'चहा*'];
+  const mr = { ...BATH.text.mr, answers: { hat: { say: ['बरं.'], words } } };
+  const [seen] = contentsWithoutHiddenFacts([{ ...BATH, answers: [{ id: 'hat' }], text: { ...BATH.text, mr } }]);
+  expect(seen?.text.mr?.answers?.hat).toEqual({ say: ['बरं.'], words: ['चहा*'] });
 });

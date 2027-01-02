@@ -89,8 +89,6 @@ export function answersFor(content: ScenarioContent, now: Now): Ready[] {
   const rankOf = ({ to, broad, general }: Answer, isNamed: boolean): number | undefined => {
     if (state.ending !== undefined) return 0;
     if (harm.length > 0) return hears(to, harm) ? (isNamed ? 0 : 1) : undefined;
-    // Nothing harsh was done, so no harsh answer, unless it is about what was named, such as a tablet.
-    if (hears(to, harmful) && !isNamed) return undefined;
     if (isNamed && hears(to, seen)) return 0;
     if (hears(to, strong)) return 1;
     if (isNamed && !broad) return 2;
