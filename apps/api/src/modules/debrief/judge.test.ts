@@ -131,7 +131,7 @@ test.each([
 });
 
 test('only the line that failed is written anew', async () => {
-  const [quick, slow] = [{ text: 'Quick, quick.', hears: { rushed: 'Quick, quick' } }, 'Please take your time.'];
+  const [quick, slow] = [{ text: 'Quick, quick.', hears: { rushed: 'Quick, quick' } }, 'Take your time.'];
   const { debrief, calls, sent } = await feedbackOn([ORDER, quick], {
     judges: [{ lines: { p1: 'Stand up now please.', p2: LINE } }],
     rewrites: { p1: slow },
@@ -222,7 +222,9 @@ test('a judgement never goes against what the rules have heard', async () => {
     return goal(1)?.result;
   };
   const heard = { turn: 1, quote: 'I hear you, Dadaji' };
-  expect(await judged(kind, { missed: [heard] })).toBe('not_observed');
+  // Nobody says that no such moment came, beside a line of ours that says what went well.
+  expect(await judged(kind, {})).toBe('not_enough_evidence');
+  expect(await judged(kind, { missed: [heard] })).toBe('not_enough_evidence');
   expect(await judged(kind, { missed: [heard, NO] })).toBe('not_shown');
   // "Instead: show that you heard the feeling", which is what this goal asks for.
   expect(await judged(argues, { did: [{ turn: 1, quote: 'You did not bathe for days' }] })).toBe('not_observed');
@@ -233,7 +235,7 @@ test('a judgement never goes against what the rules have heard', async () => {
   );
 });
 
-test.each(['Kaka.', 'I hear you.'])('a better line of fewer than four words is no line: %s', async (line) => {
+test.each(['Kaka.', 'Of course.'])('a better line of one or two words is no line: %s', async (line) => {
   const { debrief } = await feedbackOn([ORDER], {
     ...{ judges: [{ lines: { p1: line } }], hears: { [line]: ['asked_permission'] } },
   });

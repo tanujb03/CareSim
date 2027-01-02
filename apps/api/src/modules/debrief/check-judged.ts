@@ -12,8 +12,8 @@ import type { Visit } from './judge.ts';
 // against what the rules have found (SDD 10.3). What does not pass is left out, or becomes "not enough evidence".
 
 const MOST_QUOTES = 3;
-/** Fewer words are a sound, and no line to say: "I hear you." */
-const LEAST_LINE = 4;
+/** One or two words are no line to learn from. "Take your time." is as good as a line gets. */
+const LEAST_LINE = 3;
 const MOST_LINE = 30;
 const PROMPT_LABEL = /\bName[A-Z]+\b/;
 
@@ -79,16 +79,15 @@ export function checkJudged(goals: Judged['goals'], about: About): Checked {
       const shows = seen.filter(({ event, better }) => shownBy.includes(event) && better.length === 0);
       const misses = seen.filter(({ better }) => better.some((one) => shownBy.includes(one)));
       const harmful = did.filter((one) => isOf(unsafe, one));
-      return resultOf(
-        criterionId,
-        // Something harmful never shows a goal, however it was announced (INV-13). It speaks against it.
-        did.filter((one) => !harmful.includes(one) && !isMostly(misses, one)),
-        [
-          ...missed.filter((one) => !isMostly(shows, one)),
-          ...harmful,
-          ...quotesOf(misses.filter((one) => unsafe.includes(one))),
-        ],
-      );
+      // Something harmful never shows a goal, however it was announced (INV-13). It speaks against it.
+      const good = did.filter((one) => !harmful.includes(one) && !isMostly(misses, one));
+      const poor = [
+        ...missed.filter((one) => !isMostly(shows, one)),
+        ...harmful,
+        ...quotesOf(misses.filter((one) => unsafe.includes(one))),
+      ];
+      // The rules have heard it. Then nobody may say that no such moment came.
+      return good.length + poor.length === 0 && shows.length > 0 ? unknown : resultOf(criterionId, good, poor);
     });
 
   return { goals: judged, again };
