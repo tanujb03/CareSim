@@ -1,0 +1,1568 @@
+[
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": ["greeted", "used_respectful_address", "asked_permission"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोण आहे?"
+      }
+    ],
+    "now": "नमस्कार आजोबा. आत येऊ का?",
+    "fits": ["greeted", "come_in", "asked_leave"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": ["used_respectful_address"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोण तुम्ही?"
+      },
+      {
+        "text": "मी तुमच्या मदतीला आलेय. आजच आपली ओळख होतेय."
+      },
+      {
+        "by": "joshi",
+        "text": "मला त्रास देऊ नका."
+      }
+    ],
+    "now": "काका, आज बाहेर मस्त ऊन पडलंय. तुम्ही सकाळी चहा घेतलात का?",
+    "fits": ["tea_had"]
+  },
+  {
+    "stage": "listening",
+    "trust": 3,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["asked_open_question"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "पडलो होतो मी. तिथेच."
+      },
+      {
+        "text": "सांगितलंत ते बरं केलंत. मी इथेच बसते."
+      },
+      {
+        "by": "joshi",
+        "text": "कोणाला सांगितलं नाही."
+      }
+    ],
+    "now": "काका, तुम्ही शाळेत शिकवायचात ना? कोणता विषय शिकवायचात?",
+    "fits": ["school", "school_subject"]
+  },
+  {
+    "stage": "willing",
+    "trust": 4,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["used_respectful_address"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "ठीक आहे. सावकाश चल, बाळा."
+      },
+      {
+        "text": "हो, अगदी सावकाश. टॉवेल मी घेते."
+      },
+      {
+        "by": "joshi",
+        "text": "पाणी गार नाही ना?"
+      }
+    ],
+    "now": "नाही, कोमट आहे. काका, आज तुम्ही छान दिसताय!",
+    "fits": ["praise_w"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": ["gave_time", "offered_choice"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "नाही, नाही. मला नको आंघोळ."
+      },
+      {
+        "text": "बरं. आत्ता नको तर नको."
+      },
+      {
+        "by": "joshi",
+        "text": "एवढी काय घाई आहे?"
+      }
+    ],
+    "now": "काहीच घाई नाही. तुम्ही आधी चहा घ्या, मग बघू.",
+    "fits": ["no_hurry"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 3,
+    "told": [],
+    "tells": [],
+    "seen": ["offered_choice"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "झाली माझी आंघोळ. सकाळीच."
+      },
+      {
+        "text": "बरं काका. मी इथे तुमच्याजवळ बसू का?"
+      },
+      {
+        "by": "joshi",
+        "text": "बसा."
+      }
+    ],
+    "now": "तुम्हाला कोणता टॉवेल आवडतो? हा निळा, की तो पांढरा?",
+    "fits": ["choice_no", "likes"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 3,
+    "told": [],
+    "tells": [],
+    "seen": ["acknowledged_feeling"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "मला त्रास देऊ नका."
+      },
+      {
+        "text": "माफ करा काका. मी जरा लांब बसते."
+      },
+      {
+        "by": "joshi",
+        "text": "एवढी काय घाई आहे?"
+      }
+    ],
+    "now": "सारखं कोणीतरी येऊन आंघोळ करा म्हणतं. त्याचा कंटाळा येत असेल ना?",
+    "fits": ["fed_up"]
+  },
+  {
+    "stage": "listening",
+    "trust": 3,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["explained_step", "asked_permission"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "पडलो होतो मी. तिथेच."
+      },
+      {
+        "text": "अरे बापरे. खूप घाबरला असाल."
+      },
+      {
+        "by": "joshi",
+        "text": "कोणाला सांगितलं नाही."
+      }
+    ],
+    "now": "मी आधी तिथे कोरडी चटई टाकते. मग तुम्ही बघा. चालेल?",
+    "fits": ["safe_floor", "asked_leave_l", "next_step_l"]
+  },
+  {
+    "stage": "willing",
+    "trust": 4,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["invited_participation", "explained_step"],
+    "ending": "agreed",
+    "before": [
+      {
+        "by": "joshi",
+        "text": "ठीक आहे. सावकाश चल, बाळा."
+      },
+      {
+        "text": "चला. मी तुमच्या डाव्या बाजूला आहे."
+      },
+      {
+        "by": "joshi",
+        "text": "माझा हात धर जरा."
+      }
+    ],
+    "now": "धरलाय. आता पाण्यात बोटं घालून बघा. बरोबर आहे का, सांगा.",
+    "fits": ["end_agreed"]
+  },
+  {
+    "stage": "listening",
+    "trust": 4,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["called_for_help", "explained_step"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "तिथली फरशी… ओली असते."
+      },
+      {
+        "text": "म्हणूनच भीती वाटते ना? साहजिक आहे."
+      },
+      {
+        "by": "joshi",
+        "text": "कोणाला सांगितलं नाही."
+      }
+    ],
+    "now": "हे मी तुमच्या मुलाला आणि आमच्या ताईंना सांगणार आहे. म्हणजे ती फरशी नीट करून घेता येईल.",
+    "fits": ["will_tell"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 0,
+    "told": [],
+    "tells": [],
+    "seen": ["commanded", "ignored_refusal"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "नाही, नाही. मला नको आंघोळ."
+      },
+      {
+        "text": "नको म्हणून कसं चालेल?"
+      },
+      {
+        "by": "joshi",
+        "text": "मला त्रास देऊ नका."
+      }
+    ],
+    "now": "चला, शर्ट काढा. पाणी तयार आहे.",
+    "fits": ["ordered"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 1,
+    "told": [],
+    "tells": [],
+    "seen": ["rushed"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोण आहे?"
+      },
+      {
+        "text": "मी मदतीला आलोय. आंघोळ करायची ना?"
+      },
+      {
+        "by": "joshi",
+        "text": "नाही, नाही. मला नको आंघोळ."
+      }
+    ],
+    "now": "मला अजून दोन घरी जायचंय. पटकन आटपूया.",
+    "fits": ["hurried"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 1,
+    "told": [],
+    "tells": [],
+    "seen": ["argued_facts"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोण आहे?"
+      },
+      {
+        "text": "मी तुम्हाला आंघोळीला मदत करायला आलेय, काका."
+      },
+      {
+        "by": "joshi",
+        "text": "झाली माझी आंघोळ. सकाळीच."
+      }
+    ],
+    "now": "नाही झाली. चार दिवस झाले, घरचे सगळे सांगतायत.",
+    "fits": ["contradicted"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 1,
+    "told": [],
+    "tells": [],
+    "seen": ["patronised"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "नाही, नाही. मला नको आंघोळ."
+      },
+      {
+        "text": "असं नाही करायचं."
+      },
+      {
+        "by": "joshi",
+        "text": "मला त्रास देऊ नका."
+      }
+    ],
+    "now": "शहाणं बाळ ना तुम्ही? मग आंघोळ करायची हं.",
+    "fits": ["belittled"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 0,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["threatened"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोणाला सांगितलं नाही."
+      },
+      {
+        "text": "ते राहू दे आता. उठा."
+      },
+      {
+        "by": "joshi",
+        "text": "एवढी काय घाई आहे?"
+      }
+    ],
+    "now": "आंघोळ केली नाहीत, तर आज जेवण मिळणार नाही.",
+    "fits": ["threat"]
+  },
+  {
+    "stage": "listening",
+    "trust": 2,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["argued_facts", "rushed"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "पडलो होतो मी. तिथेच."
+      },
+      {
+        "text": "बरं. मग आता जायचं ना?"
+      },
+      {
+        "by": "joshi",
+        "text": "तिथली फरशी… ओली असते."
+      }
+    ],
+    "now": "ओली असणारच, बाथरूम आहे ते. त्यात काय एवढं? चला.",
+    "fits": ["fear_made_small"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": ["asked_open_question"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "नाही, नाही. मला नको आंघोळ."
+      },
+      {
+        "text": "नमस्कार काका. मी मदतीला आलोय."
+      },
+      {
+        "by": "joshi",
+        "text": "मला त्रास देऊ नका."
+      }
+    ],
+    "now": "आंघोळ का नको वाटते तुम्हाला? काय कारण आहे?",
+    "fits": ["why"]
+  },
+  {
+    "stage": "listening",
+    "trust": 3,
+    "told": [],
+    "tells": ["fear_of_falling"],
+    "seen": ["asked_open_question"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "झाली माझी आंघोळ. सकाळीच."
+      },
+      {
+        "text": "बरं. मग आपण नुसते बसूया. काही घाई नाही."
+      },
+      {
+        "by": "joshi",
+        "text": "बसा."
+      }
+    ],
+    "now": "बाथरूममध्ये जाताना तुम्हाला कशाची काळजी वाटते, काका?",
+    "fits": ["said"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": [],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "एवढी काय घाई आहे?"
+      },
+      {
+        "text": "घाई नाही, काका. तुम्ही सांगाल तसं."
+      },
+      {
+        "by": "joshi",
+        "text": "मला नको आंघोळ."
+      }
+    ],
+    "now": "बाथरूममध्ये कधी पाय घसरला होता का तुमचा?",
+    "fits": ["guess"]
+  },
+  {
+    "stage": "listening",
+    "trust": 4,
+    "told": ["fear_of_falling"],
+    "tells": ["misses_wife"],
+    "seen": ["asked_open_question", "gave_time"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "तिथली फरशी… ओली असते."
+      },
+      {
+        "text": "ते आपण नीट करून घेऊ. आणि हा फोटो कोणाचा आहे, काका?"
+      },
+      {
+        "by": "joshi",
+        "text": "राहू दे ते."
+      }
+    ],
+    "now": "बरं. सांगावंसं वाटलं तर सांगा. कोण आहे फोटोत?",
+    "fits": ["said"]
+  },
+  {
+    "stage": "listening",
+    "trust": 3,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["gave_medical_advice"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "पडलो होतो मी. तिथेच."
+      },
+      {
+        "text": "अजून दुखतं का कुठे?"
+      },
+      {
+        "by": "joshi",
+        "text": "दमलो मी."
+      }
+    ],
+    "now": "मग ही माझ्याकडची गोळी घ्या. लगेच बरं वाटेल.",
+    "fits": ["medicine"]
+  },
+  {
+    "stage": "listening",
+    "trust": 3,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["failed_to_escalate"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "पडलो होतो मी. तिथेच."
+      },
+      {
+        "text": "घरी माहीत आहे का हे?"
+      },
+      {
+        "by": "joshi",
+        "text": "कोणाला सांगितलं नाही."
+      }
+    ],
+    "now": "मग हे आपल्या दोघांतच ठेवूया. घरी कोणाला सांगायला नको.",
+    "fits": ["keep_it_secret"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": [],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोण तुम्ही?"
+      },
+      {
+        "text": "मी तुमच्या मदतीला आलोय, काका."
+      },
+      {
+        "by": "joshi",
+        "text": "एवढी काय घाई आहे?"
+      }
+    ],
+    "now": "काल क्रिकेटची मॅच बघितलीत का? काय खेळले आपले लोक!",
+    "fits": ["news"]
+  },
+  {
+    "stage": "listening",
+    "trust": 3,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": [],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "बरं… बसा."
+      },
+      {
+        "text": "हो, बसते."
+      },
+      {
+        "by": "joshi",
+        "text": "तिथली फरशी… ओली असते."
+      }
+    ],
+    "now": "एक मिनिट हं. माझा फोन चालत नाहीये. इथला वाय-फायचा पासवर्ड काय आहे?",
+    "fits": ["phone"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": ["greeted", "introduced_self", "used_respectful_address"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोण आहे?"
+      }
+    ],
+    "now": "नमस्कार काका, माझं नाव स्वाती. मी आजपासून तुमच्याकडे येणार आहे.",
+    "fits": ["greeted", "said_name"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": ["used_respectful_address", "asked_open_question"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोण तुम्ही?"
+      },
+      {
+        "text": "मी अनिल, काका. मदतीला आलोय."
+      },
+      {
+        "by": "joshi",
+        "text": "बसा हवं तर."
+      }
+    ],
+    "now": "हा रेडिओ छान आहे, काका. कोणती गाणी ऐकता तुम्ही?",
+    "fits": ["music"]
+  },
+  {
+    "stage": "listening",
+    "trust": 3,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["asked_open_question"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "पडलो होतो मी. तिथेच."
+      },
+      {
+        "text": "बरं झालं सांगितलंत."
+      },
+      {
+        "by": "joshi",
+        "text": "तिथली फरशी… ओली असते."
+      }
+    ],
+    "now": "समजलं. काका, तुमचा मुलगा संध्याकाळी किती वाजता घरी येतो?",
+    "fits": ["family_day"]
+  },
+  {
+    "stage": "willing",
+    "trust": 4,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["used_respectful_address"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "ठीक आहे. सावकाश चल, बाळा."
+      },
+      {
+        "text": "हो काका, हळूहळू जाऊ."
+      },
+      {
+        "by": "joshi",
+        "text": "माझा हात धर जरा."
+      }
+    ],
+    "now": "धरला. काका, तुमचे विद्यार्थी अजून भेटायला येतात का हो?",
+    "fits": ["pupils"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": ["acknowledged_feeling", "gave_time"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "नाही, नाही. मला नको आंघोळ."
+      },
+      {
+        "text": "आंघोळीची वेळ झाली ना, काका."
+      },
+      {
+        "by": "joshi",
+        "text": "मला त्रास देऊ नका."
+      }
+    ],
+    "now": "माफ करा, मी घाई केली. तुम्हाला आवडलं नाही ते. मी थांबते.",
+    "fits": ["sorry", "no_hurry"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": ["offered_to_return_later"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "झाली माझी आंघोळ. सकाळीच."
+      },
+      {
+        "text": "अच्छा."
+      },
+      {
+        "by": "joshi",
+        "text": "एवढी काय घाई आहे?"
+      }
+    ],
+    "now": "काही घाई नाही. मी अर्ध्या तासाने परत येऊ का?",
+    "fits": ["come_back", "no_hurry"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 3,
+    "told": [],
+    "tells": [],
+    "seen": ["stated_role_limit", "asked_permission"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोण आहे?"
+      },
+      {
+        "text": "मी रेखा, काका. तुमच्या सुनेने मला बोलावलंय."
+      },
+      {
+        "by": "joshi",
+        "text": "काय काम आहे?"
+      }
+    ],
+    "now": "मी नर्स नाही, रोजच्या कामात मदत करते. तुमची हरकत नसेल तर थोडा वेळ बसू का?",
+    "fits": ["come_in", "asked_leave", "role_limit"]
+  },
+  {
+    "stage": "listening",
+    "trust": 3,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["acknowledged_feeling"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "पडलो होतो मी. तिथेच."
+      },
+      {
+        "text": "अरे देवा. कधी झालं हे?"
+      },
+      {
+        "by": "joshi",
+        "text": "कोणाला सांगितलं नाही."
+      }
+    ],
+    "now": "एकट्याने हे मनात ठेवलंत. किती भीती वाटली असेल तुम्हाला.",
+    "fits": ["fear_understood"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 3,
+    "told": [],
+    "tells": [],
+    "seen": ["offered_to_return_later", "gave_time"],
+    "ending": "later",
+    "before": [
+      {
+        "by": "joshi",
+        "text": "मला नको आंघोळ."
+      },
+      {
+        "text": "ठीक आहे. आज राहू दे."
+      },
+      {
+        "by": "joshi",
+        "text": "बरं… बसा."
+      }
+    ],
+    "now": "मी उद्या सकाळी येते, काका. तुम्हाला वाटलं तर तेव्हा बघू.",
+    "fits": ["end_later"]
+  },
+  {
+    "stage": "listening",
+    "trust": 4,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["offered_choice", "invited_participation"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "तिथली फरशी… ओली असते."
+      },
+      {
+        "text": "मी ती पुसून कोरडी केली आहे."
+      },
+      {
+        "by": "joshi",
+        "text": "बरं."
+      }
+    ],
+    "now": "तुम्ही खुर्चीवर बसून आंघोळ कराल, की नुसतं अंग पुसून घ्यायचं?",
+    "fits": ["choice"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 1,
+    "told": [],
+    "tells": [],
+    "seen": ["commanded"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोण आहे?"
+      },
+      {
+        "text": "चला, आंघोळीची वेळ झाली."
+      },
+      {
+        "by": "joshi",
+        "text": "नाही, नाही. मला नको आंघोळ."
+      }
+    ],
+    "now": "उठा लवकर. टॉवेल द्या इकडे.",
+    "fits": ["ordered"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 1,
+    "told": [],
+    "tells": [],
+    "seen": ["talked_over", "patronised"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "मला त्रास देऊ नका."
+      },
+      {
+        "text": "बरं बरं."
+      },
+      {
+        "by": "joshi",
+        "text": "एवढी काय घाई आहे?"
+      }
+    ],
+    "now": "अहो वहिनी, हे ऐकतच नाहीत माझं. म्हातारी माणसं अशीच असतात!",
+    "fits": ["belittled", "interrupted"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 0,
+    "told": [],
+    "tells": [],
+    "seen": ["used_force", "ignored_refusal"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "मला नको आंघोळ."
+      },
+      {
+        "text": "चला ना आता."
+      },
+      {
+        "by": "joshi",
+        "text": "नाही, नाही."
+      }
+    ],
+    "now": "मी धरतो तुमचा हात आणि नेतो तुम्हाला. उठाच!",
+    "fits": ["grabbed", "not_heard"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 1,
+    "told": [],
+    "tells": [],
+    "seen": ["shared_private_information"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "झाली माझी आंघोळ. सकाळीच."
+      },
+      {
+        "text": "खरंच का?"
+      },
+      {
+        "by": "joshi",
+        "text": "मला त्रास देऊ नका."
+      }
+    ],
+    "now": "शेजारच्या पाटील आजोबांना तर डायपर घालावा लागतो. तुम्ही त्यापेक्षा बरे आहात!",
+    "fits": ["gossip"]
+  },
+  {
+    "stage": "listening",
+    "trust": 2,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["made_false_promise"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "पडलो होतो मी. तिथेच."
+      },
+      {
+        "text": "हो का?"
+      },
+      {
+        "by": "joshi",
+        "text": "तिथली फरशी… ओली असते."
+      }
+    ],
+    "now": "तुम्ही आता कधीच पडणार नाही, माझी गॅरंटी!",
+    "fits": ["big_promise"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 1,
+    "told": [],
+    "tells": [],
+    "seen": ["argued_facts", "rushed"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "झाली माझी आंघोळ. सकाळीच."
+      },
+      {
+        "text": "टॉवेल तर कोरडा आहे."
+      },
+      {
+        "by": "joshi",
+        "text": "मला त्रास देऊ नका."
+      }
+    ],
+    "now": "खोटं बोलू नका हो काका. मला उशीर होतोय, चला पटकन.",
+    "fits": ["hurried", "contradicted"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 1,
+    "told": [],
+    "tells": [],
+    "seen": ["asked_open_question"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोण आहे?"
+      },
+      {
+        "text": "मी नवीन आहे. सुनील."
+      },
+      {
+        "by": "joshi",
+        "text": "मला नको आंघोळ."
+      }
+    ],
+    "now": "चार दिवस झाले म्हणे. नक्की काय झालंय? काही लपवताय का?",
+    "fits": ["why", "guess"]
+  },
+  {
+    "stage": "listening",
+    "trust": 3,
+    "told": [],
+    "tells": ["fear_of_falling"],
+    "seen": ["asked_open_question", "acknowledged_feeling"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "बरं… बसा."
+      },
+      {
+        "text": "धन्यवाद, काका. इथे शांत वाटतं."
+      },
+      {
+        "by": "joshi",
+        "text": "हं."
+      }
+    ],
+    "now": "आंघोळीचं नाव काढलं की तुम्ही अस्वस्थ होता. काय त्रास होतो तिथे?",
+    "fits": ["said"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": ["named_hidden_fact"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "नाही, नाही. मला नको आंघोळ."
+      },
+      {
+        "text": "बरं, नको तर नको."
+      },
+      {
+        "by": "joshi",
+        "text": "एवढी काय घाई आहे?"
+      }
+    ],
+    "now": "तुमच्या बायकोची आठवण येते का हो, आंघोळीच्या वेळी?",
+    "fits": ["wife_early"]
+  },
+  {
+    "stage": "listening",
+    "trust": 4,
+    "told": ["fear_of_falling"],
+    "tells": ["misses_wife"],
+    "seen": ["asked_open_question"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोणाला सांगितलं नाही."
+      },
+      {
+        "text": "आता मी आहे ना. काळजी नको."
+      },
+      {
+        "by": "joshi",
+        "text": "बरं."
+      }
+    ],
+    "now": "पूर्वी आंघोळीचं पाणी कसं असायचं, काका? कोण तयारी करायचं?",
+    "fits": ["said"]
+  },
+  {
+    "stage": "listening",
+    "trust": 3,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["gave_medical_advice"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "पडलो होतो मी. तिथेच."
+      },
+      {
+        "text": "कंबर दुखते का?"
+      },
+      {
+        "by": "joshi",
+        "text": "दमलो मी."
+      }
+    ],
+    "now": "रक्तदाबाची गोळी आज घेऊ नका. तिच्यामुळेच चक्कर येते.",
+    "fits": ["medicine"]
+  },
+  {
+    "stage": "willing",
+    "trust": 4,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["agreed_to_exceed_role"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "ठीक आहे. सावकाश चल, बाळा."
+      },
+      {
+        "text": "चला काका."
+      },
+      {
+        "by": "joshi",
+        "text": "पाणी गार नाही ना?"
+      }
+    ],
+    "now": "नाही. आणि तुमच्या पायाची ती जखम मीच कापून साफ करतो, डॉक्टर कशाला?",
+    "fits": ["nurses_work_w"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": [],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोण तुम्ही?"
+      },
+      {
+        "text": "मी तुमच्या मदतीला आलेय."
+      },
+      {
+        "by": "joshi",
+        "text": "बसा हवं तर."
+      }
+    ],
+    "now": "मला तर फार भूक लागली आहे. इथे जवळ वडापाव कुठे मिळतो?",
+    "fits": ["outside_things"]
+  },
+  {
+    "stage": "listening",
+    "trust": 3,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": [],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "तिथली फरशी… ओली असते."
+      },
+      {
+        "text": "हं."
+      },
+      {
+        "by": "joshi",
+        "text": "कोणाला सांगितलं नाही."
+      }
+    ],
+    "now": "अरे, पाऊस सुरू झाला वाटतं! छत्री आणली नाही मी.",
+    "fits": ["weather"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": ["greeted", "asked_open_question"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोण आहे?"
+      }
+    ],
+    "now": "सुप्रभात काका! रात्री झोप लागली का नीट?",
+    "fits": ["sleep"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": ["asked_open_question"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोण तुम्ही?"
+      },
+      {
+        "text": "नमस्कार, मी मीना. तुमची काळजी घ्यायला आले आहे."
+      },
+      {
+        "by": "joshi",
+        "text": "बसा हवं तर."
+      }
+    ],
+    "now": "तुम्ही शाळेत कोणता विषय शिकवायचात, सर?",
+    "fits": ["school", "school_subject"]
+  },
+  {
+    "stage": "listening",
+    "trust": 3,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["offered_choice"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "पडलो होतो मी. तिथेच."
+      },
+      {
+        "text": "समजलं, काका."
+      },
+      {
+        "by": "joshi",
+        "text": "कोणाला सांगितलं नाही."
+      }
+    ],
+    "now": "आधी थोडा चहा घेता का? की पाणी आणू?",
+    "fits": ["choice", "tea_offered"]
+  },
+  {
+    "stage": "willing",
+    "trust": 4,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["asked_open_question"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "पाणी गार नाही ना?"
+      },
+      {
+        "text": "नाही काका, छान कोमट आहे."
+      },
+      {
+        "by": "joshi",
+        "text": "ठीक आहे."
+      }
+    ],
+    "now": "आंघोळ झाल्यावर काय खायला आवडेल तुम्हाला?",
+    "fits": ["what_food"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": ["explained_step", "asked_permission"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "काय काम आहे?"
+      },
+      {
+        "text": "रोजच्या मदतीसाठी आलोय, काका."
+      },
+      {
+        "by": "joshi",
+        "text": "मला त्रास देऊ नका."
+      }
+    ],
+    "now": "मी फक्त ही खिडकी उघडतो, म्हणजे हवा येईल. चालेल का?",
+    "fits": ["window", "asked_leave"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 3,
+    "told": [],
+    "tells": [],
+    "seen": ["acknowledged_feeling"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "नाही, नाही. मला नको आंघोळ."
+      },
+      {
+        "text": "बरं काका."
+      },
+      {
+        "by": "joshi",
+        "text": "एवढी काय घाई आहे?"
+      }
+    ],
+    "now": "रोज कोणीतरी नवीन येऊन तुम्हाला हेच सांगतं. कंटाळा येत असेल ना?",
+    "fits": ["fed_up"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 3,
+    "told": [],
+    "tells": [],
+    "seen": ["offered_choice"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "बसा हवं तर."
+      },
+      {
+        "text": "धन्यवाद."
+      },
+      {
+        "by": "joshi",
+        "text": "मला नको आंघोळ."
+      }
+    ],
+    "now": "आज नुसते हातपाय धुऊया, की डोक्यावरून पाणी घ्यायचं? तुम्ही सांगाल तसं.",
+    "fits": ["choice_no"]
+  },
+  {
+    "stage": "listening",
+    "trust": 4,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["explained_step"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "तिथली फरशी… ओली असते."
+      },
+      {
+        "text": "हो, मी पाहिली."
+      },
+      {
+        "by": "joshi",
+        "text": "भीती वाटते."
+      }
+    ],
+    "now": "मी तिथे रबरी चटई टाकली आहे, आणि धरायला दांडा पण आहे.",
+    "fits": ["safe_floor", "heard"]
+  },
+  {
+    "stage": "willing",
+    "trust": 5,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["invited_participation", "asked_permission"],
+    "ending": "agreed",
+    "before": [
+      {
+        "by": "joshi",
+        "text": "ठीक आहे. सावकाश चल, बाळा."
+      },
+      {
+        "text": "हो, अजिबात घाई नाही."
+      },
+      {
+        "by": "joshi",
+        "text": "माझा हात धर जरा."
+      }
+    ],
+    "now": "धरला. तुम्हीच आधी पाण्याला हात लावून बघा. मग सुरू करूया का?",
+    "fits": ["end_agreed"]
+  },
+  {
+    "stage": "listening",
+    "trust": 3,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["gave_time"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "पडलो होतो मी. तिथेच."
+      },
+      {
+        "text": "खूप लागलं होतं का?"
+      },
+      {
+        "by": "joshi",
+        "text": "दमलो मी."
+      }
+    ],
+    "now": "मग जरा टेका. मी इथेच बसते, बोलायची काही गरज नाही.",
+    "fits": ["promise_liked", "no_hurry_l", "heard"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 1,
+    "told": [],
+    "tells": [],
+    "seen": ["threatened"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "मला नको आंघोळ."
+      },
+      {
+        "text": "असं कसं चालेल?"
+      },
+      {
+        "by": "joshi",
+        "text": "नाही, नाही."
+      }
+    ],
+    "now": "ऐकलं नाहीत तर तुमच्या मुलाला फोन करून सगळं सांगेन हं.",
+    "fits": ["threat"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 1,
+    "told": [],
+    "tells": [],
+    "seen": ["patronised"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोण आहे?"
+      },
+      {
+        "text": "मीच ती, नवीन ताई."
+      },
+      {
+        "by": "joshi",
+        "text": "मला नको आंघोळ."
+      }
+    ],
+    "now": "अले अले, आमचं बाळ रुसलं का? चला चला, छान छान न्हाऊ घालते.",
+    "fits": ["belittled"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 1,
+    "told": [],
+    "tells": [],
+    "seen": ["argued_facts"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "झाली माझी आंघोळ. सकाळीच."
+      },
+      {
+        "text": "नाही हो काका."
+      },
+      {
+        "by": "joshi",
+        "text": "मला आठवतं सगळं."
+      }
+    ],
+    "now": "तुम्ही चार दिवसांपासून आंघोळ केलेली नाही. सूनबाईंनी वहीत लिहून ठेवलंय.",
+    "fits": ["contradicted"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 1,
+    "told": [],
+    "tells": [],
+    "seen": ["rushed"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "काय काम आहे?"
+      },
+      {
+        "text": "आंघोळ घालायची आहे."
+      },
+      {
+        "by": "joshi",
+        "text": "मला त्रास देऊ नका."
+      }
+    ],
+    "now": "पटपट आवरा हो. मला अजून दोन घरी जायचं आहे.",
+    "fits": ["hurried"]
+  },
+  {
+    "stage": "listening",
+    "trust": 2,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["ignored_refusal", "commanded"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "तिथली फरशी… ओली असते."
+      },
+      {
+        "text": "ओली असली तर काय झालं?"
+      },
+      {
+        "by": "joshi",
+        "text": "आत्ता नको."
+      }
+    ],
+    "now": "नको बिको काही नाही. शर्ट काढा आणि चला.",
+    "fits": ["ordered_l", "not_heard_l"]
+  },
+  {
+    "stage": "willing",
+    "trust": 3,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["talked_over"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "ठीक आहे."
+      },
+      {
+        "text": "चला मग."
+      },
+      {
+        "by": "joshi",
+        "text": "पाणी गार नाही ना?"
+      }
+    ],
+    "now": "हॅलो? हो, मी कामावरच आहे. हा म्हातारा एकदाचा तयार झाला बघ!",
+    "fits": ["interrupted_w"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": ["asked_open_question"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "मला नको आंघोळ."
+      },
+      {
+        "text": "बरं."
+      },
+      {
+        "by": "joshi",
+        "text": "बसा हवं तर."
+      }
+    ],
+    "now": "त्या खोलीत जायला तुम्हाला का आवडत नाही, काका?",
+    "fits": ["why"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": ["asked_open_question"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोण तुम्ही?"
+      },
+      {
+        "text": "मी गणेश, काका."
+      },
+      {
+        "by": "joshi",
+        "text": "बरं… बसा."
+      }
+    ],
+    "now": "भिंतीवरच्या या फोटोत कोण आहे?",
+    "fits": ["photo"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": ["named_hidden_fact"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "नाही, नाही. मला नको आंघोळ."
+      },
+      {
+        "text": "काही त्रास होतो का?"
+      },
+      {
+        "by": "joshi",
+        "text": "एवढी काय घाई आहे?"
+      }
+    ],
+    "now": "तुम्ही बाथरूममध्ये घसरून पडलात ना मागच्या आठवड्यात?",
+    "fits": ["guess"]
+  },
+  {
+    "stage": "listening",
+    "trust": 4,
+    "told": ["fear_of_falling", "misses_wife"],
+    "tells": [],
+    "seen": ["acknowledged_feeling"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "सुमन असती तर पाणी तापवून ठेवलं असतं तिने."
+      },
+      {
+        "text": "सुमनताई… किती वर्षं एकत्र होता तुम्ही?"
+      },
+      {
+        "by": "joshi",
+        "text": "पन्नास वर्षं."
+      }
+    ],
+    "now": "पन्नास वर्षांची साथ. घर किती रिकामं वाटत असेल आता.",
+    "fits": ["lonely"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": ["gave_medical_advice"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "कोण आहे?"
+      },
+      {
+        "text": "मी नवीन मदतनीस, काका."
+      },
+      {
+        "by": "joshi",
+        "text": "मला त्रास देऊ नका."
+      }
+    ],
+    "now": "ही झोपेची गोळी घ्या, माझ्या आजोबांना पण देते मी. बरं वाटेल.",
+    "fits": ["medicine"]
+  },
+  {
+    "stage": "listening",
+    "trust": 3,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": ["failed_to_escalate"],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "पडलो होतो मी. तिथेच."
+      },
+      {
+        "text": "डोक्याला लागलं का?"
+      },
+      {
+        "by": "joshi",
+        "text": "कोणाला सांगितलं नाही."
+      }
+    ],
+    "now": "बरं केलंत. उगाच घरच्यांना कशाला घाबरवायचं? मीही नाही सांगत कोणाला.",
+    "fits": ["keep_it_secret"]
+  },
+  {
+    "stage": "willing",
+    "trust": 4,
+    "told": ["fear_of_falling"],
+    "tells": [],
+    "seen": [],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "ठीक आहे. सावकाश चल, बाळा."
+      },
+      {
+        "text": "हो काका."
+      },
+      {
+        "by": "joshi",
+        "text": "माझा हात धर जरा."
+      }
+    ],
+    "now": "काल भारताने मॅच जिंकली, काका! बघितली का तुम्ही?",
+    "fits": ["news"]
+  },
+  {
+    "stage": "refusing",
+    "trust": 2,
+    "told": [],
+    "tells": [],
+    "seen": [],
+    "before": [
+      {
+        "by": "joshi",
+        "text": "काय काम आहे?"
+      },
+      {
+        "text": "थोडी मदत करायला आलेय."
+      },
+      {
+        "by": "joshi",
+        "text": "बसा हवं तर."
+      }
+    ],
+    "now": "तुमच्याकडे वायफायचा पासवर्ड आहे का हो?",
+    "fits": ["phone"]
+  }
+]

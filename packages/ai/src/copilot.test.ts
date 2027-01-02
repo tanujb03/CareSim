@@ -31,7 +31,7 @@ function answering(content: unknown, forPeople: readonly ('groq' | 'gemini')[] =
   const link = { provider: 'groq', model: 'openai/gpt-oss-20b' } as const;
   const ai = createAi({
     settings: {
-      chains: { listener: [], patient: [], debrief: [], copilot: [link], drafter: [] },
+      chains: { listener: [], patient: [], picker: [], debrief: [], copilot: [link], drafter: [] },
       ...{ keys: { groq: 'key' }, limits: { groq: 100 }, forPeople },
     },
     count: { add: async () => 1, read: async () => 0 },

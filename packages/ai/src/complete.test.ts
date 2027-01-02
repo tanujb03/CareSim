@@ -52,7 +52,7 @@ function setUp(
   const links = chain.flatMap((one) => one ?? []);
   const ai = createAi({
     settings: {
-      chains: { listener: links, patient: links, debrief: [], copilot: [], drafter: [] },
+      chains: { listener: links, patient: links, picker: [], debrief: [], copilot: [], drafter: [] },
       ...{ keys: KEYS, limits: { groq: 100, gemini: 100, cloudflare: 100 }, forPeople: ['groq'], ...settings },
     },
     ...{ count, record: (call) => void records.push(call), send, time: () => clock.now },

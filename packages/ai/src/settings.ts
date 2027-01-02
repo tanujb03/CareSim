@@ -1,7 +1,7 @@
 import { isAccount, isProvider, needsAccount, PROVIDERS, type ProviderName } from './providers.ts';
 
-/** The five jobs of SDD 10.1. */
-export const JOBS = ['listener', 'patient', 'debrief', 'copilot', 'drafter'] as const;
+/** The six jobs of SDD 10.1. */
+export const JOBS = ['listener', 'patient', 'picker', 'debrief', 'copilot', 'drafter'] as const;
 export type Job = (typeof JOBS)[number];
 
 export type Link = { readonly provider: ProviderName; readonly model: string };

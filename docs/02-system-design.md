@@ -632,7 +632,7 @@ The Debrief may see hidden facts, because it runs after the attempt. Any fact th
 3. Without a valid number in 2 seconds, or without an AI, the first of that order.
 4. If none is left, a prepared line of the stage.
 
-The Picker's number changes no state (INV-02). The Listener hears as in any language. After the visit the goals are judged, and no better line of an AI is asked for or shown. This changes when a model speaks Marathi well enough.
+The Picker's number changes no state (INV-02). Which answers fit never depends on `named_hidden_fact` or `quiet`: that a guess was right is a secret, and `quiet` also stands for small talk. The Listener hears as in any language. After the visit the goals are judged, and no better line of an AI is asked for or shown. This changes when a model speaks Marathi well enough.
 
 ### 10.2 Providers
 

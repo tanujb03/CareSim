@@ -1271,16 +1271,6 @@
         "to": ["gave_space"]
       },
       {
-        "id": "silent",
-        "stages": ["refusing", "listening"],
-        "to": ["quiet"]
-      },
-      {
-        "id": "silent_w",
-        "stages": ["willing"],
-        "to": ["quiet"]
-      },
-      {
         "id": "asked_leave",
         "stages": ["refusing"],
         "to": ["asked_permission"]
@@ -2084,14 +2074,6 @@
             "about": "moves a little away from him",
             "meaning": ["All right. Sit there.", "A little distance is better."]
           },
-          "silent": {
-            "about": "says nothing",
-            "meaning": ["Say something. Why so quiet?", "What is it?"]
-          },
-          "silent_w": {
-            "about": "says nothing",
-            "meaning": ["Why so quiet, child?"]
-          },
           "asked_leave": {
             "about": "asks whether they may begin with the bath, or do something for him",
             "meaning": ["Good that you asked. But no.", "Not now."]
@@ -2887,12 +2869,6 @@
           "gave_room": {
             "say": ["बरं. तिथेच बसा.", "जरा लांबच बरं."],
             "words": ["लांब", "बाजूला"]
-          },
-          "silent": {
-            "say": ["बोला ना. गप्प का?", "काय झालं?"]
-          },
-          "silent_w": {
-            "say": ["गप्प का, बाळा?"]
           },
           "asked_leave": {
             "say": ["विचारलंत, ते बरं केलंत. पण नको.", "आत्ता नको."]

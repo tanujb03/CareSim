@@ -20,7 +20,7 @@ import { accountFor, keyFor } from './keys.ts';
 // Asks a real model for an AI test, with lines that we made up. Every answer is saved, and the same question is never
 // asked twice: a day has few free calls. The folder is private/, which git ignores.
 
-const NOBODY: AiSettings['chains'] = { listener: [], patient: [], debrief: [], copilot: [], drafter: [] };
+const NOBODY: AiSettings['chains'] = { listener: [], patient: [], picker: [], debrief: [], copilot: [], drafter: [] };
 const DAY = 24 * 60 * 60 * 1000;
 export type AskSettings = {
   readonly folder: string;

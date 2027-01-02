@@ -51,6 +51,7 @@ export {
   type Speaking,
   speak,
 } from './patient.ts';
+export { PICKER_HOW, PICKER_PROMPT, type Picking, pick, pickerMessages, pickerShape } from './picker.ts';
 export {
   isAccount,
   isProvider,

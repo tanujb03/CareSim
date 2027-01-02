@@ -15,8 +15,11 @@ const TRUST = [
   'You begin to trust the carer.',
   'You trust the carer.',
 ] as const;
-/** Our own code raised these. That a guess was right would give the secret away, and silence says nothing. */
-const UNSAID = ['named_hidden_fact', 'quiet'];
+/**
+ * Our own code raised these. That a guess was right would give the secret away. And "quiet" is no silence: it stands for
+ * words in which nothing was heard, such as small talk.
+ */
+export const UNSAID = ['named_hidden_fact', 'quiet'];
 
 /** By the figure, as the page does it (web, `whoOf`). In Hindi and Marathi a verb about oneself shows it. */
 const FIGURES: Readonly<Record<string, Speaking['self']>> = {

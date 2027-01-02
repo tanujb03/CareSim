@@ -65,7 +65,8 @@ export type Call = {
   readonly key: string;
   readonly account?: string | undefined;
   readonly messages: readonly Message[];
-  readonly shape: { readonly name: string; readonly schema: Readonly<Record<string, unknown>> };
+  /** Left out: the answer is one plain value, such as a number. */
+  readonly shape?: { readonly name: string; readonly schema: Readonly<Record<string, unknown>> };
   readonly maxTokens: number;
   readonly temperature: number;
   readonly effort?: Effort;
@@ -105,7 +106,7 @@ export async function ask(call: Call, signal: AbortSignal, send: typeof fetch): 
   const body = {
     ...{ model: call.model, messages: call.messages, temperature: call.temperature },
     ...{ max_completion_tokens: call.maxTokens, ...extras(call.model, call.effort ?? 'low') },
-    response_format: { type: 'json_schema', json_schema: { ...call.shape, strict: true } },
+    ...(call.shape ? { response_format: { type: 'json_schema', json_schema: { ...call.shape, strict: true } } } : {}),
   };
   try {
     const answer = await send(address, {

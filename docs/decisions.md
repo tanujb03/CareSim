@@ -4,6 +4,10 @@ The design's own decisions, D-01 to D-23, are in `02-system-design.md` section 2
 
 | ID | Day | Decision | Instead of | Why |
 |---|---|---|---|---|
+| B-500 | 10 | The 72 made-up moments with which the written answers were judged are kept in `apps/api/src/test/marathi-moments.json`, each with the answers that fit. They run without a model in every check | Trusting the trial | A new line or word can push a good answer away, and nobody would notice |
+| B-499 | 10 | `quiet` does not count when a written answer is chosen, so there is none for silence | An answer "Why so quiet?" | The engine plays `quiet` also when somebody makes small talk in which nothing is heard |
+| B-498 | 10 | With one line open the Picker is not asked. It is asked in words, without a JSON shape, and answers with a plain number | Always asking; a shape like the other jobs | There is nothing to choose. With a shape the model sometimes gave no answer |
+| B-497 | 10 | Words that only begin like a word with "*", such as पाणीपुरी, stand in a short list in the code | A field of the scenario | They belong to the language, not to one scenario |
 | B-496 | 10 | The English words of a written answer stand apart, as `meaning`. Only `say` switches the answers on, so an English visit goes on with the Patient | The same field in English | With `say` in English, no model would speak in an English visit any more |
 | B-495 | 10 | A written answer has no `tells`: what comes out is always told by the fact's own `said` | A second kind of line that tells | `said` does it already, and no model is asked on that turn |
 | B-494 | 10 | CHK-24 finds a name by its capital letter inside an English sentence of `meaning` | Looking at the Marathi lines too | Devanagari has no capitals. A name at the beginning of a sentence, or only among the trainee's words, is not found |

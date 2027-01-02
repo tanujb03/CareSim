@@ -90,6 +90,18 @@ describe.each(SCENARIOS)('%s', (_, { content, goals, clinicallyReviewed }) => {
     expect(missing).toEqual([]);
   });
 
+  test('each written answer has its lines in Marathi, and the meaning of each in English', () => {
+    const [mr, en] = ['mr', 'en'].map((language) => wordsIn(content, language).answers ?? {});
+    for (const { id } of content.answers ?? []) {
+      expect(en?.[id]?.about, id).toBeTruthy();
+      expect(mr?.[id]?.say?.length, id).toBe(en?.[id]?.meaning?.length);
+    }
+    expect([mr, en].map((one) => Object.keys(one ?? {}))).toEqual([
+      ids(content.answers ?? []),
+      ids(content.answers ?? []),
+    ]);
+  });
+
   test('whatever a person reads is there in English, Hindi and Marathi', () => {
     /** Every sentence by its place. A list counts as its length, because languages may have one line more or less. */
     const placesOf = (value: unknown, place: string): string[] =>
@@ -101,8 +113,13 @@ describe.each(SCENARIOS)('%s', (_, { content, goals, clinicallyReviewed }) => {
       /^\.(characters\.\w+\.persona|facts\.\w+\.(fact|tell)|stages\.\w+\.direction|events\.\w+\.meaning|rubric\.)/.test(
         place,
       );
-    const english = placesOf(wordsIn(content, 'en'), '').filter((place) => !isForModels(place));
-    for (const language of ['hi', 'mr']) expect(placesOf(wordsIn(content, language), '')).toEqual(english);
+    // Written answers are for a language that no model speaks well enough.
+    const ofEveryLanguage = (language: string) => {
+      const { answers: _, ...others } = wordsIn(content, language);
+      return placesOf(others, '');
+    };
+    const english = ofEveryLanguage('en').filter((place) => !isForModels(place));
+    for (const language of ['hi', 'mr']) expect(ofEveryLanguage(language)).toEqual(english);
 
     const { stages = {}, because = {}, endings = {}, perception = {}, hints = {}, ...rest } = wordsIn(content, 'en');
     expect(Object.keys(because)).toEqual(ids(content.rules));

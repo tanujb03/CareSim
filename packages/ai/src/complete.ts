@@ -67,6 +67,8 @@ export type Options = {
   readonly effort?: Effort;
   /** For several jobs that belong together: how many calls are left for them, with every second try. */
   readonly budget?: Budget;
+  /** The answer is one plain value, such as a number, and the service is told nothing of a shape. */
+  readonly plain?: boolean;
 };
 export type Budget = { left: number };
 
@@ -134,6 +136,7 @@ export function createAi({ settings, count, record, send = fetch, time = Date.no
       temperature = 0,
       effort = 'low',
       budget,
+      plain = false,
     } = options;
     const allowed = allowedFor(job, words);
     if (allowed.length === 0) return { ok: false, why: 'none' };
@@ -166,7 +169,8 @@ export function createAi({ settings, count, record, send = fetch, time = Date.no
         const thinks = tried === 1 ? effort : 'low';
         const how = { maxTokens, temperature, effort: thinks };
         const account = settings.accounts?.[provider];
-        const call = { provider, model, key, account, messages, shape: { name: job, schema }, ...how };
+        const form = plain ? {} : { shape: { name: job, schema } };
+        const call = { provider, model, key, account, messages, ...form, ...how };
         const answer: Answer | Failure = await ask(call, signal ? AbortSignal.any([signal, late]) : late, send);
         const data = answer.ok ? shape.safeParse(answer.content) : undefined;
         const outcome: CallRecord['outcome'] = answer.ok

@@ -9,6 +9,7 @@ type Values = { readonly [name: string]: string | number };
 /** "says" is the sentence in the pack, under "studio.found". */
 export type Explained = { readonly says: Says; readonly values: Values; readonly fix?: Fix | undefined };
 export type Says =
+  | 'answerLost'
   | (typeof BY_CODE)[keyof typeof BY_CODE]
   | ('idTellsAll' | 'missingLines' | 'notApproved' | 'repeatTrust' | 'twice')
   | ('noGoal' | 'nobody' | 'fewEndings' | 'noFigure' | 'noCue' | 'noRoom');
